@@ -170,7 +170,7 @@ export function ValidationMes({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <Logo iconSize={26} textClassName="text-lg" />
+          <Logo iconSize={44} />
           <LangToggle lang={lang} basePath={`/partage/validation/${token}`} otherParams={{ apercu: apercu ? "1" : undefined }} />
         </div>
         {apercu && (

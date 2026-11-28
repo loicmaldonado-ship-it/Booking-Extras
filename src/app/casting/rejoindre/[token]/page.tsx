@@ -42,7 +42,7 @@ export default async function RejoindreCastingPage({ params }: { params: Promise
 
   const entete = (
     <Link href="/" aria-label="Accueil">
-      <Logo iconSize={26} textClassName="text-lg" />
+      <Logo iconSize={44} />
     </Link>
   );
 

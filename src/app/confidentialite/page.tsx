@@ -11,7 +11,7 @@ export default function ConfidentialitePage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 py-10">
       <div>
-        <Logo iconSize={26} textClassName="text-lg" />
+        <Logo iconSize={44} />
       </div>
 
       <div>

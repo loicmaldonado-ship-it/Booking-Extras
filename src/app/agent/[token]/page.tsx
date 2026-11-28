@@ -31,7 +31,7 @@ export default async function AgentPage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   const entete = (
     <Link href="/" aria-label="Accueil">
-      <Logo iconSize={26} textClassName="text-lg" />
+      <Logo iconSize={44} />
     </Link>
   );
   const supabase = createAdminClient();

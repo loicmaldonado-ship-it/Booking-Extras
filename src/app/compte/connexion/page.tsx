@@ -18,7 +18,7 @@ export default async function ConnexionCandidatPage({
     <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-10">
       <div>
         <Link href="/" aria-label="Accueil">
-          <Logo iconSize={26} textClassName="text-lg" />
+          <Logo iconSize={44} />
         </Link>
         <h1 className="mt-4 text-2xl font-semibold">Espace candidat·es</h1>
         <p className="mt-1 text-text-muted">

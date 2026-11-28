@@ -12,16 +12,16 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#10141f",
     lang: "fr",
     icons: [
-      { src: "/manifest-icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/manifest-icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/logo/appli-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/logo/appli-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       {
-        src: "/manifest-icon/192?maskable",
+        src: "/logo/appli-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",
       },
       {
-        src: "/manifest-icon/512?maskable",
+        src: "/logo/appli-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
