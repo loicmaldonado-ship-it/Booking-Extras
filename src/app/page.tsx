@@ -327,7 +327,7 @@ export default async function Home() {
                   const total = candidatureCounts.get(a.id) ?? 0;
                   const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
                   return (
-                    <Link key={a.id} href={`/annonces/${a.id}`} className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
+                    <Link key={a.id} href={`/candidatures?annonce_id=${a.id}`} className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{a.titre}</p>
                         <p className="truncate text-xs text-text-muted">
