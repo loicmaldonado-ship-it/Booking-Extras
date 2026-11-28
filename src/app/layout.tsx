@@ -20,6 +20,13 @@ const spaceGrotesk = localFont({
   display: "swap",
 });
 
+// Police du nom « BOOKING EXTRAS » du logo (Raleway, licence SIL OFL), pour le slogan de l'accueil.
+const raleway = localFont({
+  src: [{ path: "./fonts/Raleway-variable.ttf", weight: "100 900", style: "normal" }],
+  variable: "--font-raleway",
+  display: "swap",
+});
+
 const inter = localFont({
   src: [{ path: "./fonts/Inter-400.woff2", weight: "400", style: "normal" }],
   variable: "--font-inter",
@@ -30,12 +37,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Booking Extras",
   description:
-    "Booking Extras, le site de casting rôles, silhouettes et figuration, créé et géré par des chargé·es de casting. Crée ton compte gratuit et candidate aux annonces ouvertes.",
+    "Booking Extras, site spécialisé en casting rôles et figuration, créé et géré par des chargé·es de casting. Crée ton compte gratuit et candidate aux annonces ouvertes.",
   openGraph: {
     type: "website",
     locale: "fr_FR",
     siteName: "Booking Extras",
-    title: "Booking Extras — casting rôles, silhouettes et figuration",
+    title: "Booking Extras — casting rôles et figuration",
     description: "Crée ton compte gratuit et candidate aux annonces de casting ouvertes.",
   },
   appleWebApp: {
@@ -55,7 +62,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang="fr"
-      className={`${spaceGrotesk.variable} ${inter.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${raleway.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col text-text">
         <RegisterServiceWorker />

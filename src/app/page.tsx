@@ -36,7 +36,7 @@ import { formatDelai } from "@/lib/format-date";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Booking Extras — casting rôles, silhouettes et figuration" };
+export const metadata = { title: "Booking Extras — casting rôles et figuration" };
 
 type DashboardProjet = {
   id: string;

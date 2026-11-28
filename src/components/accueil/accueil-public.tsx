@@ -37,12 +37,18 @@ export async function AccueilPublic() {
       </header>
 
       <section className="flex flex-col gap-5">
-        <h1 className="max-w-2xl text-4xl font-semibold leading-tight [text-wrap:balance] sm:text-5xl">
-          Site spécialisé en casting rôles et figuration
-        </h1>
-        <p className="max-w-xl text-lg text-text-muted">
-          Créé et géré par des chargé·es de casting membres de l&apos;ACFDA.
-        </p>
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* Même police et même couleur que le nom du logo ; une seule ligne dès la largeur tablette. */}
+          {/* Police et espacement en style direct : la règle globale des h1 (police des titres) l'emporterait sinon. */}
+          <h1
+            style={{ fontFamily: "var(--font-raleway), sans-serif", letterSpacing: "0.12em" }}
+            className="text-[clamp(1rem,4.4vw,1.2rem)] font-semibold uppercase leading-snug text-[#210063] [text-wrap:balance] md:whitespace-nowrap md:text-[clamp(0.8rem,2.9vw,1.9rem)]"
+          >
+            Site spécialisé en casting rôles et figuration
+          </h1>
+          <p className="max-w-xl text-lg text-text-muted">
+            Créé et géré par des chargé·es de casting membres de l&apos;ACFDA.
+          </p>
         <div className="flex flex-wrap items-center gap-3">
           {candidat ? (
             <Link
@@ -68,9 +74,10 @@ export async function AccueilPublic() {
             </>
           )}
         </div>
-        <p className="text-sm font-medium text-turquoise">
-          Booking Extras est gratuit et le sera toujours : aucune somme d&apos;argent ne te sera jamais demandée.
-        </p>
+          <p className="text-sm font-medium text-turquoise">
+            Booking Extras est gratuit et le sera toujours : aucune somme d&apos;argent ne te sera jamais demandée.
+          </p>
+        </div>
       </section>
 
       <BandeauReferences references={references} />
