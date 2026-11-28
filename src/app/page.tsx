@@ -83,14 +83,12 @@ const GROUPES_SECTIONS: { titre: string; hrefs: string[] }[] = [
   { titre: "Outils", hrefs: ["/modeles", "/bareme", "/rgpd", "/equipe"] },
 ];
 
-// Style « console portable » des grands boutons : gros contour noir, ombre pleine dessous qui s'écrase au clic
-// (le bouton s'enfonce), bulle ronde magenta façon boutons A/B, chiffres sur écran vert pâle façon LCD.
+// Style sobre des grands boutons cliquables : contour net, léger relief, soulèvement discret et contour vert au survol.
 const BOUTON_CARTE =
-  "group flex items-center gap-3 rounded-2xl border-[3px] border-text bg-ink-raised px-4 py-3 shadow-[0_5px_0_0_var(--color-text)] transition-all duration-100 hover:bg-ink-raised-2 active:translate-y-[5px] active:shadow-[0_0_0_0_var(--color-text)]";
-const BULLE_AB =
-  "flex shrink-0 items-center justify-center rounded-full border-[3px] border-text bg-[#9b2161] text-white shadow-[inset_0_-4px_0_rgba(0,0,0,0.28)]";
-const ECRAN_LCD =
-  "rounded-lg border-[3px] border-text bg-[#c7d29b] px-3 py-0.5 font-mono text-3xl font-bold leading-tight text-[#2c3a26] shadow-[inset_2px_2px_0_rgba(0,0,0,0.18)]";
+  "group flex items-center gap-3 rounded-2xl border border-border-strong bg-ink-raised px-4 py-3.5 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-coral hover:shadow-md active:translate-y-0 active:shadow-sm";
+const BULLE_ICONE = "flex shrink-0 items-center justify-center rounded-xl bg-coral/10 text-coral";
+const CHIFFRE = "block text-3xl font-semibold leading-none tabular-nums";
+const FLECHE = "shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral";
 
 const SECTIONS: { label: string; href: string; description: string; icon: LucideIcon; chefOnly?: boolean }[] = [
   { label: "Base Profils", href: "/figurants", description: "Fiches figurant·es, photos, disponibilités", icon: Users },
@@ -215,35 +213,34 @@ export default async function Home() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 pb-1 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Link href="/candidatures" className={BOUTON_CARTE}>
-          <span className={`${BULLE_AB} h-12 w-12`}>
-            <FileText size={22} strokeWidth={2} />
+          <span className={`${BULLE_ICONE} h-12 w-12`}>
+            <FileText size={22} strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`inline-block ${ECRAN_LCD}`}>{totalATrier}</span>
-            <span className="mt-1.5 block text-sm font-semibold">candidature{totalATrier > 1 ? "s" : ""} à trier</span>
+            <span className={CHIFFRE}>{totalATrier}</span>
+            <span className="mt-1 block text-sm text-text-muted">candidature{totalATrier > 1 ? "s" : ""} à trier</span>
           </span>
-          <ArrowRight size={20} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-1" />
+          <ArrowRight size={18} className={FLECHE} />
         </Link>
         <Link href="/bookings" className={BOUTON_CARTE}>
-          <span className={`${BULLE_AB} h-12 w-12`}>
-            <CalendarDays size={22} strokeWidth={2} />
+          <span className={`${BULLE_ICONE} h-12 w-12`}>
+            <CalendarDays size={22} strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`inline-block ${ECRAN_LCD}`}>{aConvoquer}</span>
-            <span className="mt-1.5 block text-sm font-semibold">convocation{aConvoquer > 1 ? "s" : ""} à envoyer</span>
+            <span className={CHIFFRE}>{aConvoquer}</span>
+            <span className="mt-1 block text-sm text-text-muted">convocation{aConvoquer > 1 ? "s" : ""} à envoyer</span>
           </span>
-          <ArrowRight size={20} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-1" />
+          <ArrowRight size={18} className={FLECHE} />
         </Link>
-        <div className="flex items-center gap-3 rounded-2xl border-[3px] border-border-strong bg-ink-raised px-4 py-3">
-          <span className={`${BULLE_AB} h-12 w-12 opacity-60`}>
-            <Bell size={22} strokeWidth={2} />
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-ink-raised px-4 py-3.5">
+          <span className={`${BULLE_ICONE} h-12 w-12`}>
+            <Bell size={22} strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`inline-block ${ECRAN_LCD}`}>{panneau.unreadCount}</span>
-            <span className="mt-1.5 block text-sm font-semibold">nouveauté{panneau.unreadCount > 1 ? "s" : ""} non lue{panneau.unreadCount > 1 ? "s" : ""}</span>
-            <span className="block text-xs text-text-muted">à retrouver dans la cloche en haut</span>
+            <span className={CHIFFRE}>{panneau.unreadCount}</span>
+            <span className="mt-1 block text-sm text-text-muted">nouveauté{panneau.unreadCount > 1 ? "s" : ""} non lue{panneau.unreadCount > 1 ? "s" : ""} · dans la cloche</span>
           </span>
         </div>
       </div>
@@ -382,8 +379,9 @@ export default async function Home() {
                       : "Dates à définir"}
                     {p.lieu ? ` · ${p.lieu}` : ""}
                   </span>
-                  <span className="mt-1 inline-flex items-center gap-1.5 self-start rounded-full border-[3px] border-text bg-[#9b2161] px-3 py-0.5 text-xs font-bold uppercase tracking-wide text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.28)]">
-                    ▶ Ouvrir le booking
+                  <span className="mt-1 inline-flex items-center gap-1.5 self-start rounded-full bg-coral px-3.5 py-1 text-xs font-semibold text-ink transition-colors group-hover:bg-coral-hover">
+                    Ouvrir le booking
+                    <ArrowRight size={13} />
                   </span>
                 </button>
               </form>
@@ -398,20 +396,20 @@ export default async function Home() {
           {GROUPES_SECTIONS.map((g) => (
             <div key={g.titre} className="flex flex-col gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{g.titre}</p>
-              <div className="flex flex-col gap-3 pb-1">
+              <div className="flex flex-col gap-2">
                 {g.hrefs
                   .map((h) => parHref.get(h))
                   .filter((s): s is NonNullable<typeof s> => !!s)
                   .map((s) => (
                     <Link key={s.href} href={s.href} className={BOUTON_CARTE}>
-                      <span className={`${BULLE_AB} h-10 w-10`}>
-                        <s.icon size={18} strokeWidth={2} />
+                      <span className={`${BULLE_ICONE} h-10 w-10`}>
+                        <s.icon size={19} strokeWidth={1.75} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold">{s.label}</span>
                         <span className="block truncate text-xs text-text-muted">{s.description}</span>
                       </span>
-                      <ArrowRight size={18} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-1" />
+                      <ArrowRight size={16} className={FLECHE} />
                     </Link>
                   ))}
               </div>
