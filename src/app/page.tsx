@@ -1,5 +1,7 @@
 import Link from "next/link";
 import {
+  ArrowRight,
+  ChevronRight,
   Bell,
   CalendarDays,
   Clapperboard as ClapIcon,
@@ -80,6 +82,15 @@ const GROUPES_SECTIONS: { titre: string; hrefs: string[] }[] = [
   { titre: "Tourner", hrefs: ["/projets", "/bookings", "/essayages", "/partage"] },
   { titre: "Outils", hrefs: ["/modeles", "/bareme", "/rgpd", "/equipe"] },
 ];
+
+// Style « console portable » des grands boutons : gros contour noir, ombre pleine dessous qui s'écrase au clic
+// (le bouton s'enfonce), bulle ronde magenta façon boutons A/B, chiffres sur écran vert pâle façon LCD.
+const BOUTON_CARTE =
+  "group flex items-center gap-3 rounded-2xl border-[3px] border-text bg-ink-raised px-4 py-3 shadow-[0_5px_0_0_var(--color-text)] transition-all duration-100 hover:bg-ink-raised-2 active:translate-y-[5px] active:shadow-[0_0_0_0_var(--color-text)]";
+const BULLE_AB =
+  "flex shrink-0 items-center justify-center rounded-full border-[3px] border-text bg-[#9b2161] text-white shadow-[inset_0_-4px_0_rgba(0,0,0,0.28)]";
+const ECRAN_LCD =
+  "rounded-lg border-[3px] border-text bg-[#c7d29b] px-3 py-0.5 font-mono text-3xl font-bold leading-tight text-[#2c3a26] shadow-[inset_2px_2px_0_rgba(0,0,0,0.18)]";
 
 const SECTIONS: { label: string; href: string; description: string; icon: LucideIcon; chefOnly?: boolean }[] = [
   { label: "Base Profils", href: "/figurants", description: "Fiches figurant·es, photos, disponibilités", icon: Users },
@@ -204,27 +215,36 @@ export default async function Home() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Link href="/candidatures" className="flex items-center gap-4 rounded-2xl border border-border bg-ink-raised px-5 py-4 transition-colors hover:border-coral/60">
-          <FileText size={22} strokeWidth={1.75} className="shrink-0 text-coral" />
-          <div>
-            <p className="text-2xl font-semibold leading-none">{totalATrier}</p>
-            <p className="mt-1 text-sm text-text-muted">candidature{totalATrier > 1 ? "s" : ""} à trier</p>
-          </div>
+      <div className="grid grid-cols-1 gap-4 pb-1 sm:grid-cols-3">
+        <Link href="/candidatures" className={BOUTON_CARTE}>
+          <span className={`${BULLE_AB} h-12 w-12`}>
+            <FileText size={22} strokeWidth={2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`inline-block ${ECRAN_LCD}`}>{totalATrier}</span>
+            <span className="mt-1.5 block text-sm font-semibold">candidature{totalATrier > 1 ? "s" : ""} à trier</span>
+          </span>
+          <ArrowRight size={20} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-1" />
         </Link>
-        <Link href="/bookings" className="flex items-center gap-4 rounded-2xl border border-border bg-ink-raised px-5 py-4 transition-colors hover:border-coral/60">
-          <CalendarDays size={22} strokeWidth={1.75} className="shrink-0 text-coral" />
-          <div>
-            <p className="text-2xl font-semibold leading-none">{aConvoquer}</p>
-            <p className="mt-1 text-sm text-text-muted">convocation{aConvoquer > 1 ? "s" : ""} à envoyer</p>
-          </div>
+        <Link href="/bookings" className={BOUTON_CARTE}>
+          <span className={`${BULLE_AB} h-12 w-12`}>
+            <CalendarDays size={22} strokeWidth={2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`inline-block ${ECRAN_LCD}`}>{aConvoquer}</span>
+            <span className="mt-1.5 block text-sm font-semibold">convocation{aConvoquer > 1 ? "s" : ""} à envoyer</span>
+          </span>
+          <ArrowRight size={20} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-1" />
         </Link>
-        <div className="flex items-center gap-4 rounded-2xl border border-border bg-ink-raised px-5 py-4">
-          <Bell size={22} strokeWidth={1.75} className="shrink-0 text-coral" />
-          <div>
-            <p className="text-2xl font-semibold leading-none">{panneau.unreadCount}</p>
-            <p className="mt-1 text-sm text-text-muted">nouveauté{panneau.unreadCount > 1 ? "s" : ""} non lue{panneau.unreadCount > 1 ? "s" : ""}</p>
-          </div>
+        <div className="flex items-center gap-3 rounded-2xl border-[3px] border-border-strong bg-ink-raised px-4 py-3">
+          <span className={`${BULLE_AB} h-12 w-12 opacity-60`}>
+            <Bell size={22} strokeWidth={2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`inline-block ${ECRAN_LCD}`}>{panneau.unreadCount}</span>
+            <span className="mt-1.5 block text-sm font-semibold">nouveauté{panneau.unreadCount > 1 ? "s" : ""} non lue{panneau.unreadCount > 1 ? "s" : ""}</span>
+            <span className="block text-xs text-text-muted">à retrouver dans la cloche en haut</span>
+          </span>
         </div>
       </div>
 
@@ -249,8 +269,9 @@ export default async function Home() {
                   </>
                 );
                 return g.lien ? (
-                  <Link key={g.key} href={g.lien} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
+                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
                     {contenu}
+                    <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
                   </Link>
                 ) : (
                   <div key={g.key} className="flex items-start gap-3 px-4 py-3">
@@ -277,7 +298,7 @@ export default async function Home() {
                     <Link
                       key={j.id}
                       href={`/bookings/documents?projet_id=${j.projet_id}&date=${j.date}`}
-                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2"
+                      className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{projetNomPublic(j.projets, "Projet confidentiel")}</p>
@@ -309,7 +330,7 @@ export default async function Home() {
                   const total = candidatureCounts.get(a.id) ?? 0;
                   const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
                   return (
-                    <Link key={a.id} href={`/annonces/${a.id}`} className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
+                    <Link key={a.id} href={`/annonces/${a.id}`} className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{a.titre}</p>
                         <p className="truncate text-xs text-text-muted">
@@ -349,7 +370,7 @@ export default async function Home() {
               <form key={p.id} action={setCurrentProjet.bind(null, p.id, "/bookings")}>
                 <button
                   type="submit"
-                  className="flex w-full flex-col gap-1.5 rounded-2xl border border-border bg-ink-raised px-5 py-4 text-left transition-colors hover:border-coral/60"
+                  className={`${BOUTON_CARTE} w-full flex-col items-stretch gap-1.5 px-5 py-4 text-left`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{projetNomPublic(p)}</span>
@@ -361,7 +382,9 @@ export default async function Home() {
                       : "Dates à définir"}
                     {p.lieu ? ` · ${p.lieu}` : ""}
                   </span>
-                  <span className="text-xs font-medium text-coral">Voir le booking →</span>
+                  <span className="mt-1 inline-flex items-center gap-1.5 self-start rounded-full border-[3px] border-text bg-[#9b2161] px-3 py-0.5 text-xs font-bold uppercase tracking-wide text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.28)]">
+                    ▶ Ouvrir le booking
+                  </span>
                 </button>
               </form>
             ))}
@@ -371,23 +394,24 @@ export default async function Home() {
 
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Aller à</h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {GROUPES_SECTIONS.map((g) => (
             <div key={g.titre} className="flex flex-col gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{g.titre}</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-3 pb-1">
                 {g.hrefs
                   .map((h) => parHref.get(h))
                   .filter((s): s is NonNullable<typeof s> => !!s)
                   .map((s) => (
-                    <Link
-                      key={s.href}
-                      href={s.href}
-                      title={s.description}
-                      className="flex items-center gap-2 rounded-xl border border-border bg-ink-raised px-3 py-2.5 text-sm font-medium transition-colors hover:border-coral/60"
-                    >
-                      <s.icon size={18} strokeWidth={1.75} className="shrink-0 text-coral" />
-                      {s.label}
+                    <Link key={s.href} href={s.href} className={BOUTON_CARTE}>
+                      <span className={`${BULLE_AB} h-10 w-10`}>
+                        <s.icon size={18} strokeWidth={2} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold">{s.label}</span>
+                        <span className="block truncate text-xs text-text-muted">{s.description}</span>
+                      </span>
+                      <ArrowRight size={18} strokeWidth={2.5} className="shrink-0 transition-transform group-hover:translate-x-1" />
                     </Link>
                   ))}
               </div>
