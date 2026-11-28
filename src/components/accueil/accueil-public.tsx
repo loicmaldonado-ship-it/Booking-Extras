@@ -36,23 +36,20 @@ export async function AccueilPublic() {
         </Link>
       </header>
 
-      <section className="flex flex-col items-center gap-8 md:flex-row md:gap-12">
-        {/* Clap du logo en grand, comme sur le logo (image d'origine, non redessinée). */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- logo statique */}
-        <img src="/logo/clap.png" alt="" className="h-40 w-auto shrink-0 sm:h-48 lg:h-56" />
-        <div className="flex min-w-0 flex-col items-center gap-5 text-center md:items-start md:text-left">
+      <section className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           {/* Même police et même couleur que le nom du logo ; une seule ligne dès la largeur tablette. */}
           {/* Police et espacement en style direct : la règle globale des h1 (police des titres) l'emporterait sinon. */}
           <h1
             style={{ fontFamily: "var(--font-raleway), sans-serif", letterSpacing: "0.12em" }}
-            className="text-[clamp(1rem,4.4vw,1.2rem)] font-semibold uppercase leading-snug text-[#210063] [text-wrap:balance] md:whitespace-nowrap md:text-[clamp(0.8rem,1.95vw,1.35rem)]"
+            className="text-[clamp(1rem,4.4vw,1.2rem)] font-semibold uppercase leading-snug text-[#210063] [text-wrap:balance] md:whitespace-nowrap md:text-[clamp(0.8rem,2.9vw,1.9rem)]"
           >
             Site spécialisé en casting rôles et figuration
           </h1>
           <p className="max-w-xl text-lg text-text-muted">
             Créé et géré par des chargé·es de casting membres de l&apos;ACFDA.
           </p>
-        <div className="flex flex-wrap items-center justify-center gap-3 md:justify-start">
+        <div className="flex flex-wrap items-center gap-3">
           {candidat ? (
             <Link
               href="/compte"
