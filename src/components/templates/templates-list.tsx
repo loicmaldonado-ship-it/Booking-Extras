@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { updateTemplate, deleteTemplate, copierModeleDeBase } from "@/lib/templates/actions";
 import type { MessageTemplate } from "@/lib/templates/types";
+import { PiecesJointes } from "@/components/pieces/pieces-jointes";
+import type { PieceJointe } from "@/lib/pieces/types";
 
-function TemplateRow({ template }: { template: MessageTemplate }) {
+function TemplateRow({ template, pieces }: { template: MessageTemplate; pieces: PieceJointe[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -47,6 +49,7 @@ function TemplateRow({ template }: { template: MessageTemplate }) {
           </div>
         </div>
         <p className="whitespace-pre-wrap text-sm text-text-muted">{template.corps}</p>
+        <PiecesJointes cible={{ modele: template.id }} pieces={pieces} />
       </Card>
     );
   }
@@ -126,7 +129,7 @@ export function ModelesDeBaseList({ templates }: { templates: MessageTemplate[] 
   );
 }
 
-export function TemplatesList({ templates }: { templates: MessageTemplate[] }) {
+export function TemplatesList({ templates, pieces = {} }: { templates: MessageTemplate[]; pieces?: Record<string, PieceJointe[]> }) {
   if (templates.length === 0) {
     return (
       <Card>
@@ -140,7 +143,7 @@ export function TemplatesList({ templates }: { templates: MessageTemplate[] }) {
   return (
     <div className="flex flex-col gap-3">
       {templates.map((t) => (
-        <TemplateRow key={t.id} template={t} />
+        <TemplateRow key={t.id} template={t} pieces={pieces[t.id] ?? []} />
       ))}
     </div>
   );

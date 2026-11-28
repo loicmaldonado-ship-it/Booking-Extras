@@ -47,6 +47,9 @@ import { formatDateTime as formatMessageDateTime, formatDelai, formatDateLong } 
 import type { Genre, PhotoType } from "@/lib/figurants/types";
 import { toGalleryPhotos, galleryIndexOfUrl } from "@/lib/figurants/photo-labels";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
+import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
+import { texteAvecLiens, type PieceJointe } from "@/lib/pieces/types";
+import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
 
 export type MessageRow = {
   id: string;
@@ -498,6 +501,8 @@ export function BookingsTable({
   projetIndemnites = [],
   baremeMajorations = [],
   autresJournees = [],
+  piecesConvocation = [],
+  piecesModeles = {},
 }: {
   rows: Row[];
   projetId?: string;
@@ -515,6 +520,9 @@ export function BookingsTable({
   baremeMajorations?: BaremeMajoration[];
   // Autres journées du projet, proposées pour "Changer de date".
   autresJournees?: string[];
+  // Fichiers joints à la convocation de la journée, et à chaque modèle de message.
+  piecesConvocation?: PieceJointe[];
+  piecesModeles?: Record<string, PieceJointe[]>;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -551,6 +559,10 @@ export function BookingsTable({
   );
   const [libreSubject, setLibreSubject] = useState(`Message – ${date ?? ""}`);
   const [libreMessage, setLibreMessage] = useState(DEFAULT_LIBRE_BODY);
+  const [libreModeleId, setLibreModeleId] = useState<string | null>(null);
+  const [libreRetirees, setLibreRetirees] = useState<string[]>([]);
+  const piecesLibre = (libreModeleId ? (piecesModeles[libreModeleId] ?? []) : []).filter((p) => !libreRetirees.includes(p.id));
+  const origineSite = () => (typeof window === "undefined" ? "" : window.location.origin);
   const [sendPending, setSendPending] = useState(false);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; skipped?: number; unmarked?: number; partiels?: number } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -925,6 +937,8 @@ export function BookingsTable({
   }
 
   function applyLibreTemplate(template?: MessageTemplate) {
+    setLibreModeleId(template?.id ?? null);
+    setLibreRetirees([]);
     setLibreSubject(template ? template.sujet : `Message – ${date ?? ""}`);
     setLibreMessage(template ? template.corps : DEFAULT_LIBRE_BODY);
   }
@@ -977,7 +991,7 @@ export function BookingsTable({
         const tokens = rowTokens(r, journeeLieu);
         const subject = substituteTokens(libreSubject, tokens);
         const body = substituteTokens(libreMessage, tokens);
-        const result = await recordBookingMessage(r.figurant_id!, body, r.figurants!.email, subject, projetId, r.id);
+        const result = await recordBookingMessage(r.figurant_id!, body, r.figurants!.email, subject, projetId, r.id, piecesLibre.map((p) => p.id));
         if (result?.error) failed += 1;
         else sent += 1;
       }
@@ -2041,18 +2055,23 @@ export function BookingsTable({
                   {sendResult.failed > 0 ? `, ${sendResult.failed} échec(s)` : ""}.
                 </p>
               )}
+              <PiecesDuMessage
+                pieces={piecesConvocation}
+                note="Fichiers de la convocation de cette journée : joints aux mails, en lien pour les textos. Pour en changer : « Calibrer le message de convocation »."
+              />
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" disabled={sendPending} onClick={cancelMessageComposer}>
                   Annuler
                 </Button>
                 <EnvoyerTextos
                   libelle={`📱 En textos (${selectedRows.length})`}
+                  onEnvoye={() => void prolongerPiecesEnvoi(piecesConvocation.map((p) => p.id))}
                   destinataires={selectedRows
                     .filter((r) => r.figurants)
                     .map((r) => ({
                       nom: nomComplet(r.figurants),
                       telephone: r.figurants!.telephone,
-                      texte: convocationFor(r).body,
+                      texte: texteAvecLiens(convocationFor(r).body, piecesConvocation, origineSite()),
                       figurantId: r.figurant_id ?? null,
                       projetId: projetId ?? null,
                     }))}
@@ -2105,6 +2124,7 @@ export function BookingsTable({
                       ))}
                     </div>
                   )}
+                  <PiecesDuMessage pieces={piecesLibre} onRetirer={(id) => setLibreRetirees((r) => [...r, id])} />
                   <Input value={libreSubject} onChange={(e) => setLibreSubject(e.target.value)} placeholder="Sujet" />
                   <textarea
                     value={libreMessage}
@@ -2120,13 +2140,16 @@ export function BookingsTable({
                     <EnvoyerTextos
                       libelle={`📱 En textos (${selectedRows.length})`}
                       disabled={!libreMessage.trim()}
-                      onEnvoye={() => enregistrerDernierMessage("journee-libre", libreSubject, libreMessage)}
+                      onEnvoye={() => {
+                        enregistrerDernierMessage("journee-libre", libreSubject, libreMessage);
+                        void prolongerPiecesEnvoi(piecesLibre.map((p) => p.id));
+                      }}
                       destinataires={selectedRows
                         .filter((r) => r.figurants)
                         .map((r) => ({
                           nom: nomComplet(r.figurants),
                           telephone: r.figurants!.telephone,
-                          texte: substituteTokens(libreMessage, rowTokens(r, journeeLieu)),
+                          texte: texteAvecLiens(substituteTokens(libreMessage, rowTokens(r, journeeLieu)), piecesLibre, origineSite()),
                           figurantId: r.figurant_id ?? null,
                           projetId: projetId ?? null,
                         }))}

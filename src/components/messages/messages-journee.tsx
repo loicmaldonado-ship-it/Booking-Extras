@@ -13,6 +13,9 @@ import { STATUTS, statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { bulkUpdateBookings, recordBookingMessage } from "@/lib/bookings/actions";
 import { releverReponsesAuto, marquerReponseLueGmail } from "@/lib/bookings/inbox-actions";
 import { mettreEnFileTextos } from "@/lib/textos/actions";
+import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
+import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
+import { texteAvecLiens, type PieceJointe } from "@/lib/pieces/types";
 import { NOM_RACCOURCI } from "@/components/textos/envoyer-textos";
 import { FIGURANT_MESSAGE_CATEGORIES } from "@/lib/candidats/types";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
@@ -140,6 +143,7 @@ export function MessagesJournee({
   templates,
   journeeLieu,
   publicOrigin,
+  piecesModeles,
   messagesByFigurant,
 }: {
   rows: Row[];
@@ -149,6 +153,7 @@ export function MessagesJournee({
   templates: MessageTemplate[];
   journeeLieu: string | null;
   publicOrigin: string;
+  piecesModeles: Record<string, PieceJointe[]>;
   messagesByFigurant: Record<string, MessageRow[]>;
 }) {
   const router = useRouter();
@@ -247,6 +252,7 @@ export function MessagesJournee({
     templates,
     journeeLieu,
     publicOrigin,
+    piecesModeles,
   };
 
   return (
@@ -592,6 +598,7 @@ type PanneauProps = {
   templates: MessageTemplate[];
   journeeLieu: string | null;
   publicOrigin: string;
+  piecesModeles: Record<string, PieceJointe[]>;
 };
 
 function Panneau(props: PanneauProps) {
@@ -708,12 +715,15 @@ function Panneau(props: PanneauProps) {
   );
 }
 
-function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, publicOrigin }: PanneauProps & { choisis: Row[] }) {
+function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, publicOrigin, piecesModeles }: PanneauProps & { choisis: Row[] }) {
   const router = useRouter();
   const [titre, setTitre] = useState("");
   const [sujet, setSujet] = useState(`Infos – ${date}`);
   const [corps, setCorps] = useState("Bonjour {prenom},\n\n");
   const [avecAccuse, setAvecAccuse] = useState(true);
+  const [modeleId, setModeleId] = useState<string | null>(null);
+  const [retirees, setRetirees] = useState<string[]>([]);
+  const pieces = (modeleId ? (piecesModeles[modeleId] ?? []) : []).filter((p) => !retirees.includes(p.id));
   const [etape, setEtape] = useState<"ecrire" | "confirmer" | "iphone" | "fait">("ecrire");
   const [bilan, setBilan] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -767,7 +777,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
       });
       for (let i = 0; i < items.length; i += PAQUET) {
         setProgression(`Envoi… ${envoyes + echecs}/${items.length}`);
-        const res = await envoyerEnvoiEmail(prep.envoiId, items.slice(i, i + PAQUET));
+        const res = await envoyerEnvoiEmail(prep.envoiId, items.slice(i, i + PAQUET), false, pieces.map((p) => p.id));
         envoyes += res.envoyes;
         echecs += res.echecs;
         if (res.error) {
@@ -795,9 +805,10 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
           cle: t.id,
           nom: nomComplet(r.figurants),
           telephone: r.figurants?.telephone ?? null,
-          texte: texteFinal(corps, r, journeeLieu, avecAccuse, lienRecu(publicOrigin, t.token)),
+          texte: texteAvecLiens(texteFinal(corps, r, journeeLieu, avecAccuse, lienRecu(publicOrigin, t.token)), pieces, publicOrigin),
         };
       });
+      void prolongerPiecesEnvoi(pieces.map((p) => p.id));
       if (mode === "mac") {
         const res = await textosDepuisMac(liste);
         if (res.error) {
@@ -859,6 +870,8 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
             if (!t) return;
             setSujet(t.sujet);
             setCorps(t.corps);
+            setModeleId(t.id);
+            setRetirees([]);
             if (!titre.trim()) setTitre(t.nom.replace(/^.*·\s*/, ""));
           }}
           aria-label="Partir d'un modèle"
@@ -872,6 +885,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
           ))}
         </select>
       )}
+      <PiecesDuMessage pieces={pieces} onRetirer={verrouille ? undefined : (id) => setRetirees((r) => [...r, id])} />
       <label className="flex flex-col gap-1 text-xs font-medium">
         Nom du message (pour le suivi)
         <Input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Parking, Horaire avancé, Tenue…" maxLength={80} disabled={verrouille} />

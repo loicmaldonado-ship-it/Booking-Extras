@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { PiecesJointes } from "@/components/pieces/pieces-jointes";
+import type { PieceJointe } from "@/lib/pieces/types";
 import { updateConvocationSettings } from "@/lib/bookings/actions";
 import {
   DEFAULT_CONVOCATION_PRECISIONS,
@@ -20,6 +22,7 @@ const FIELDS = [
 
 export function ConvocationSettingsPanel({
   journeeId,
+  pieces,
   lieu,
   projetLieu,
   precisions,
@@ -28,6 +31,7 @@ export function ConvocationSettingsPanel({
   commentaires,
 }: {
   journeeId: string;
+  pieces: PieceJointe[];
   lieu: string | null;
   projetLieu: string | null;
   precisions: string | null;
@@ -45,7 +49,7 @@ export function ConvocationSettingsPanel({
     convocation_commentaires: commentaires,
   };
 
-  const customized = (lieu && lieu.trim()) || Object.values(values).some((v) => v && v.trim());
+  const customized = pieces.length > 0 || (lieu && lieu.trim()) || Object.values(values).some((v) => v && v.trim());
 
   return (
     <Card className="flex flex-col gap-3">
@@ -99,6 +103,13 @@ export function ConvocationSettingsPanel({
             </Button>
           </div>
         </form>
+      )}
+      {open && (
+        <PiecesJointes
+          cible={{ journee: journeeId }}
+          pieces={pieces}
+          aide="Ex. moodboard costumes, plan d'accès : joints à chaque convocation de cette journée (en lien pour les textos)."
+        />
       )}
     </Card>
   );

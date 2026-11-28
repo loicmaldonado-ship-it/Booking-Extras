@@ -7,6 +7,7 @@ import { listerFonctionsProjet } from "@/lib/projets/fonctions";
 import { trierParNom } from "@/lib/noms";
 import Link from "next/link";
 import { getModelesEquipe } from "@/lib/templates/equipe";
+import { piecesDesJournees, piecesDesModeles } from "@/lib/pieces/data";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -125,6 +126,9 @@ export default async function JourneeDashboardPage({
   const avisMes = dernierVoteParProfil(liensMes.votes);
   const currentIndex = journees.findIndex((j) => j.date === date);
   const currentJournee = currentIndex >= 0 ? journees[currentIndex] : null;
+  // Fichiers joints : à la convocation de cette journée, et à chaque modèle de message de l'équipe.
+  const piecesConvocation = currentJournee ? ((await piecesDesJournees([currentJournee.id]))[currentJournee.id] ?? []) : [];
+  const piecesModeles = await piecesDesModeles((templates ?? []).map((t) => t.id));
   const prevJournee = currentIndex > 0 ? journees[currentIndex - 1] : null;
   const nextJournee =
     currentIndex >= 0 && currentIndex < journees.length - 1 ? journees[currentIndex + 1] : null;
@@ -423,6 +427,8 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
         fonctionsProjet={fonctionsProjet}
         envois={envois}
         journeeId={currentJournee?.id ?? null}
+        piecesConvocation={piecesConvocation}
+        piecesModeles={piecesModeles}
         totalRequis={currentJournee?.total_requis ?? null}
         journeeLieu={currentJournee?.lieu ?? null}
         projetLieu={projet?.lieu ?? null}

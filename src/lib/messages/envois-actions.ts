@@ -71,7 +71,9 @@ export async function creerEnvoi(params: {
 export async function envoyerEnvoiEmail(
   envoiId: string,
   items: { destinataireId: string; figurantId: string; bookingId: string | null; email: string | null; sujet: string; corps: string }[],
-  relance = false
+  relance = false,
+  // Fichiers joints au premier envoi (jamais aux relances, qui ne sont que des rappels).
+  pieceIds: string[] = []
 ): Promise<{ error?: string; envoyes: number; echecs: number }> {
   const projetId = await projetDeLEnvoi(envoiId);
   if (!projetId) return { error: "Envoi introuvable.", envoyes: 0, echecs: 0 };
@@ -110,6 +112,7 @@ export async function envoyerEnvoiEmail(
       subject: it.sujet,
       projetId,
       bookingId: it.bookingId,
+      pieceIds: relance ? [] : pieceIds,
     });
     const maintenant = new Date().toISOString();
     if (res.error) {
