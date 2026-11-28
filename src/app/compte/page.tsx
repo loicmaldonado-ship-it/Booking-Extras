@@ -140,7 +140,7 @@ export default async function CompteCandidatPage({
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 py-10">
       <div>
-        <Logo iconSize={26} textClassName="text-lg" />
+        <Logo iconSize={44} />
         <h1 className="mt-4 text-2xl font-semibold">
           Bonjour {nomComplet(figurant)}
         </h1>

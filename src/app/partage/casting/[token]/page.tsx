@@ -231,7 +231,7 @@ export default async function PartageCastingPage({
       <div>
         <div className="flex items-center justify-between gap-3">
           <span className="logo-sombre">
-            <Logo iconSize={26} textClassName="text-lg" />
+            <Logo iconSize={44} />
           </span>
           <LangToggle lang={lang} basePath={`/partage/casting/${token}`} />
         </div>

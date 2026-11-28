@@ -30,7 +30,7 @@ export default async function ValidationPage({
   if (!lien || lien.source !== "bookings") {
     return (
       <div className="flex flex-col gap-4">
-        <Logo iconSize={26} textClassName="text-lg" />
+        <Logo iconSize={44} />
         <h1 className="text-2xl font-semibold">{t(lang, "lien_introuvable")}</h1>
         <p className="text-text-muted">{ts(lang, "lien_validation_introuvable")}</p>
       </div>

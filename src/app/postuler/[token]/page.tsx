@@ -139,7 +139,7 @@ export default async function PostulerPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Logo iconSize={26} textClassName="text-lg" />
+        <Logo iconSize={44} />
       </div>
 
       <div>

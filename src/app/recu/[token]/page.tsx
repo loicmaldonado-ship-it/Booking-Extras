@@ -29,7 +29,7 @@ export default async function BienRecuPage({ params }: { params: Promise<{ token
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
       <Link href="/" aria-label="Accueil">
-        <Logo iconSize={26} textClassName="text-lg" />
+        <Logo iconSize={44} />
       </Link>
       <Card className="flex flex-col gap-4">
         {!ligne ? (

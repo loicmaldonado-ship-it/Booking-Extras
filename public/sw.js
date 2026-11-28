@@ -47,8 +47,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title || "Booking Extras", {
       body: payload.body,
-      icon: "/manifest-icon/192",
-      badge: "/manifest-icon/192",
+      icon: "/logo/appli-192.png",
+      badge: "/logo/appli-192.png",
       data: { url: payload.url || "/compte" },
     })
   );

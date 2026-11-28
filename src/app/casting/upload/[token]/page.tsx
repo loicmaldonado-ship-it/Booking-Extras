@@ -59,7 +59,7 @@ export default async function CastingUploadPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Logo iconSize={26} textClassName="text-lg" />
+        <Logo iconSize={44} />
         <h1 className="mt-4 text-2xl font-semibold">Bonjour {formatPrenom(entry.figurants?.prenom)}</h1>
         <p className="mt-1 text-text-muted">
           {entry.casting_roles
