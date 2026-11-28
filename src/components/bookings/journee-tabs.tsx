@@ -9,6 +9,7 @@ import { EssayagesPanel, type EssayageRow, type BookedFigurant } from "@/compone
 import { CovoiturageBoard, type CovoiturageRow } from "@/components/bookings/covoiturage-board";
 import { ExportMyroleButtons } from "@/components/bookings/export-myrole-buttons";
 import { BesoinsPanel } from "@/components/bookings/besoins-panel";
+import type { PieceJointe } from "@/lib/pieces/types";
 import { ConvocationSettingsPanel } from "@/components/bookings/convocation-settings-panel";
 import { PartageJourneeButton } from "@/components/partage/partage-journee-button";
 import { MessagesJournee } from "@/components/messages/messages-journee";
@@ -43,6 +44,8 @@ export function JourneeTabs({
   date,
   besoins,
   journeeId,
+  piecesConvocation,
+  piecesModeles,
   totalRequis,
   journeeLieu,
   projetLieu,
@@ -71,6 +74,8 @@ export function JourneeTabs({
   date: string;
   besoins: JourneeBesoin[];
   journeeId: string | null;
+  piecesConvocation: PieceJointe[];
+  piecesModeles: Record<string, PieceJointe[]>;
   totalRequis: number | null;
   journeeLieu: string | null;
   projetLieu: string | null;
@@ -139,6 +144,7 @@ export function JourneeTabs({
           {journeeId && (
             <ConvocationSettingsPanel
               journeeId={journeeId}
+              pieces={piecesConvocation}
               lieu={journeeLieu}
               projetLieu={projetLieu}
               precisions={convocationSettings.precisions ?? null}
@@ -161,6 +167,8 @@ export function JourneeTabs({
             projetIndemnites={projetIndemnites}
             baremeMajorations={baremeMajorations}
             autresJournees={autresDates}
+            piecesConvocation={piecesConvocation}
+            piecesModeles={piecesModeles}
           />
         </div>
       )}
@@ -178,6 +186,7 @@ export function JourneeTabs({
           templates={templates}
           journeeLieu={journeeLieu}
           publicOrigin={publicOrigin}
+          piecesModeles={piecesModeles}
           messagesByFigurant={messagesByFigurant}
         />
       )}

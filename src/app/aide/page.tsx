@@ -1156,7 +1156,7 @@ export default function AidePage() {
       >
         <MiniGrid
           items={[
-            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser." },
+            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser. Tu peux joindre à un modèle des PDF ou des photos (moodboard costumes, plan d'accès…), 5 au maximum : ils partent avec le message, joints aux mails, en lien pour les textos et dans l'espace de la personne. La convocation d'une journée a ses propres fichiers (« Calibrer le message de convocation » dans Bookings). Les fichiers sont supprimés automatiquement 3 semaines après le dernier envoi : il faudra les rajouter ensuite." },
             { title: "Barème", body: "Référence des cachets et majorations ACFDA appliqués automatiquement selon la convention du projet." },
             { title: "RGPD", body: "Outils d'anonymisation pour les profils qui demandent la suppression de leurs données." },
           ]}

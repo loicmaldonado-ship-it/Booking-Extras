@@ -13,6 +13,7 @@ import type { BookingStatut } from "./types";
 import type { Cachet } from "@/lib/candidatures/types";
 import { validateBookingDropSelection, isValidBookingDate } from "./drop-guard";
 import { validateBookingBulkIds, validateBookingBulkChanges } from "./bulk-guard";
+import { piecesParBookings } from "@/lib/pieces/data";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -641,9 +642,10 @@ export async function recordBookingMessage(
   email?: string | null,
   subject?: string,
   projetId?: string | null,
-  bookingId?: string | null
+  bookingId?: string | null,
+  pieceIds?: string[]
 ) {
-  return recordFigurantMessage({ figurantId, corps, categorie: "booking", email, subject, projetId, bookingId });
+  return recordFigurantMessage({ figurantId, corps, categorie: "booking", email, subject, projetId, bookingId, pieceIds });
 }
 
 // Reprend l'organisation covoiturage (rôle, lieu, places, conducteur·rice)
@@ -737,6 +739,8 @@ export async function sendBulkConvocations(
     if ((projetId && booking.projet_id !== projetId) || rows.find(r => r.bookingId === booking.id)?.figurantId !== booking.figurant_id || await checkProjetAccess(booking.projet_id)) return failedResult;
   }
   const dejaEnvoyees = new Set(existing.filter(b => b.convocation_envoyee).map(b => b.id));
+  // Fichiers joints à la convocation de la journée (moodboard, plan…) : les mêmes pour tout le lot.
+  const piecesParBooking = await piecesParBookings(rows.map(r => r.bookingId));
 
   let sent = 0;
   let failed = 0;
@@ -756,6 +760,7 @@ export async function sendBulkConvocations(
       email: r.email,
       subject: r.subject,
       projetId,
+      pieceIds: piecesParBooking.get(r.bookingId) ?? [],
     });
     if (result.error) {
       if (result.messageEnregistre) partiels += 1;

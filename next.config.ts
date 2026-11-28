@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securite },
       ...["/sw.js", "/_next/static/:path*", "/fonts/:path*"].map((source) => ({ source, headers: [cspStatique] })),
-      ...["/partage/:path*", "/casting/upload/:path*", "/casting/rejoindre/:path*", "/disponibilites/:path*", "/recu/:path*", "/compte/verifier"]
+      ...["/partage/:path*", "/casting/upload/:path*", "/casting/rejoindre/:path*", "/disponibilites/:path*", "/recu/:path*", "/piece/:path*", "/compte/verifier"]
         .map((source) => ({ source, headers: sansReferent })),
       { source: "/mineurs/:path*", headers: [
         { key: "Referrer-Policy", value: "no-referrer" },
