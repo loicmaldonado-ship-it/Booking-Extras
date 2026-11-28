@@ -44,7 +44,8 @@ const THEME_SOMBRE = `
   color-scheme: dark;
 }
 html body { background: linear-gradient(160deg, #3a2c63 0%, #2f2352 55%, #271c47 100%) fixed; }
-.logo-sombre span[style] { color: #f1eaff !important; }
+/* Le logo (violet foncé sur fond transparent) disparaîtrait sur ce fond sombre : on l'éclaircit (même violet très pâle que le texte du site). */
+.logo-sombre img { filter: brightness(0) invert(0.93) sepia(0.12) hue-rotate(215deg); }
 `;
 
 export default async function PartageCastingPage({
