@@ -30,12 +30,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Booking Extras",
   description:
-    "Booking Extras, le site de casting rôles, silhouettes et figuration, créé et géré par des chargé·es de casting. Crée ton compte gratuit et candidate aux annonces ouvertes.",
+    "Booking Extras, site spécialisé en casting rôles et figuration, créé et géré par des chargé·es de casting. Crée ton compte gratuit et candidate aux annonces ouvertes.",
   openGraph: {
     type: "website",
     locale: "fr_FR",
     siteName: "Booking Extras",
-    title: "Booking Extras — casting rôles, silhouettes et figuration",
+    title: "Booking Extras — casting rôles et figuration",
     description: "Crée ton compte gratuit et candidate aux annonces de casting ouvertes.",
   },
   appleWebApp: {
