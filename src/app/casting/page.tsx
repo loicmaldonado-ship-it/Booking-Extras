@@ -181,10 +181,12 @@ export default async function CastingPage({
             {entriesFiltered ? ` sur ${totalCategorie}` : ""}
           </p>
         </div>
-        <div className="flex flex-wrap items-start justify-end gap-2">
-          <details className="relative">
+        {/* Le panneau « Partager au réal » s'ancre sur toute la rangée de boutons (relative ici) et non sur son bouton :
+            ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
+        <div className="relative flex flex-wrap items-start justify-end gap-2">
+          <details>
             <summary className="inline-flex cursor-pointer list-none items-center justify-center gap-2 rounded-full border-2 border-text bg-ink px-5 py-2.5 text-sm font-semibold text-coral shadow-sm hover:bg-coral/10 [&::-webkit-details-marker]:hidden">Partager au réal</summary>
-            <div className="absolute right-0 top-12 z-20 flex w-[min(44rem,90vw)] flex-col gap-4 rounded-2xl border border-border-strong bg-ink p-4 shadow-lg">
+            <div className="absolute right-0 top-full z-20 mt-2 flex w-[min(44rem,100%)] flex-col gap-4 rounded-2xl border border-border-strong bg-ink p-4 shadow-lg">
               <div className="flex flex-wrap items-center gap-2">
                 <ButtonLink href={`/casting/apercu?cat=${categorie}`} variant="secondary">
                   👁️ Aperçu du lien : {CATEGORIE_CACHET_LABELS[categorie]}s
