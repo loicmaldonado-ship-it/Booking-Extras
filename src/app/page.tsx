@@ -2,8 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   ChevronRight,
-  Bell,
-  CalendarDays,
   Clapperboard as ClapIcon,
   MessageCircle,
   UserPlus,
@@ -83,13 +81,6 @@ const GROUPES_SECTIONS: { titre: string; hrefs: string[] }[] = [
   { titre: "Outils", hrefs: ["/modeles", "/bareme", "/rgpd", "/equipe"] },
 ];
 
-// Style sobre des grands boutons cliquables : contour net, léger relief, soulèvement discret et contour vert au survol.
-const BOUTON_CARTE =
-  "group flex items-center gap-3 rounded-2xl border border-border-strong bg-ink-raised px-4 py-3.5 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-coral hover:shadow-md active:translate-y-0 active:shadow-sm";
-const BULLE_ICONE = "flex shrink-0 items-center justify-center rounded-xl bg-coral/10 text-coral";
-const CHIFFRE = "block text-3xl font-semibold leading-none tabular-nums";
-const FLECHE = "shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral";
-
 const SECTIONS: { label: string; href: string; description: string; icon: LucideIcon; chefOnly?: boolean }[] = [
   { label: "Base Profils", href: "/figurants", description: "Fiches figurant·es, photos, disponibilités", icon: Users },
   { label: "Projets", href: "/projets", description: "Tournages et infos production", icon: Clapperboard },
@@ -161,7 +152,6 @@ export default async function Home() {
     candidatureCounts.set(c.annonce_id, (candidatureCounts.get(c.annonce_id) ?? 0) + 1);
   }
   const aTrierParAnnonce = new Map(panneau.aTrier.map((x) => [x.annonce_id, x.count]));
-  const totalATrier = panneau.aTrier.reduce((n, x) => n + x.count, 0);
 
   // Bookings des prochaines journées : confirmé·es et convocations pas encore parties.
   const bookingsParJournee = new Map<string, { confirmes: number; aConvoquer: number }>();
@@ -184,13 +174,12 @@ export default async function Home() {
       bookingsParJournee.set(cle, cur);
     }
   }
-  const aConvoquer = journees.reduce((n, j) => n + (bookingsParJournee.get(`${j.projet_id}|${j.date}`)?.aConvoquer ?? 0), 0);
 
   const maintenant = new Date().toISOString();
   const activite: NotificationGroup[] = [
     ...panneau.groups.filter((g) => g.nonLu),
     ...panneau.groups.filter((g) => !g.nonLu),
-  ].slice(0, 8);
+  ].slice(0, 10);
 
   const sections = SECTIONS.filter((s) => (s.href !== "/rgpd" || profile?.isOwner) && (!s.chefOnly || profile?.role === "chef"));
   const parHref = new Map(sections.map((s) => [s.href, s]));
@@ -214,38 +203,6 @@ export default async function Home() {
           <BookOpenCheck size={16} strokeWidth={1.75} />
           Prise en main
         </Link>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Link href="/candidatures" className={BOUTON_CARTE}>
-          <span className={`${BULLE_ICONE} h-11 w-11`}>
-            <FileText size={21} strokeWidth={1.75} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={CHIFFRE}>{totalATrier}</span>
-            <span className="mt-1 block text-sm text-text-muted">candidature{totalATrier > 1 ? "s" : ""} à trier</span>
-          </span>
-          <ArrowRight size={18} className={FLECHE} />
-        </Link>
-        <Link href="/bookings" className={BOUTON_CARTE}>
-          <span className={`${BULLE_ICONE} h-11 w-11`}>
-            <CalendarDays size={21} strokeWidth={1.75} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={CHIFFRE}>{aConvoquer}</span>
-            <span className="mt-1 block text-sm text-text-muted">convocation{aConvoquer > 1 ? "s" : ""} à envoyer</span>
-          </span>
-          <ArrowRight size={18} className={FLECHE} />
-        </Link>
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-ink-raised px-4 py-3.5">
-          <span className={`${BULLE_ICONE} h-11 w-11`}>
-            <Bell size={21} strokeWidth={1.75} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={CHIFFRE}>{panneau.unreadCount}</span>
-            <span className="mt-1 block text-sm text-text-muted">nouveauté{panneau.unreadCount > 1 ? "s" : ""} non lue{panneau.unreadCount > 1 ? "s" : ""} · dans la cloche</span>
-          </span>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -273,11 +230,14 @@ export default async function Home() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Activité récente</h2>
+        <div className="flex flex-col gap-2 lg:col-span-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold">Notifications</h2>
+            {panneau.unreadCount > 0 && <Badge tone="coral">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
+          </div>
           {activite.length === 0 ? (
             <Card>
-              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant.</p>
+              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant : tout est à jour.</p>
             </Card>
           ) : (
             <div className={LISTE}>
@@ -287,21 +247,21 @@ export default async function Home() {
                 const delai = formatDelai(g.latestAt, maintenant);
                 const contenu = (
                   <>
-                    <Icone size={17} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
+                    <Icone size={20} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
+                      <span className={`block text-[15px] ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
                       <span className="block text-xs text-text-muted">{delai === "à l'instant" ? delai : `il y a ${delai}`}</span>
                     </span>
                     {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
                   </>
                 );
                 return g.lien ? (
-                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-ink-raised-2">
+                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-ink-raised-2">
                     {contenu}
                     <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
                   </Link>
                 ) : (
-                  <div key={g.key} className="flex items-start gap-3 px-4 py-2.5">
+                  <div key={g.key} className="flex items-start gap-3 px-5 py-3.5">
                     {contenu}
                   </div>
                 );
@@ -379,39 +339,39 @@ export default async function Home() {
               </div>
             )}
           </div>
-        </div>
 
-        <div className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Annonces en cours</h2>
-          {annonces.length === 0 ? (
-            <Card>
-              <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
-            </Card>
-          ) : (
-            <div className={LISTE}>
-              {annonces.map((a) => {
-                const total = candidatureCounts.get(a.id) ?? 0;
-                const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
-                return (
-                  <Link key={a.id} href={`/candidatures?annonce_id=${a.id}`} className={LIGNE}>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{a.titre}</p>
-                      <p className="truncate text-xs text-text-muted">
-                        {projetNomPublic(a.projets, "Projet confidentiel")}
-                        {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-0.5">
-                      <Badge tone="turquoise">
-                        {total} candidature{total > 1 ? "s" : ""}
-                      </Badge>
-                      {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <div className="flex flex-col gap-2">
+            <h2 className="text-lg font-semibold">Annonces en cours</h2>
+            {annonces.length === 0 ? (
+              <Card>
+                <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
+              </Card>
+            ) : (
+              <div className={LISTE}>
+                {annonces.map((a) => {
+                  const total = candidatureCounts.get(a.id) ?? 0;
+                  const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
+                  return (
+                    <Link key={a.id} href={`/candidatures?annonce_id=${a.id}`} className={LIGNE}>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{a.titre}</p>
+                        <p className="truncate text-xs text-text-muted">
+                          {projetNomPublic(a.projets, "Projet confidentiel")}
+                          {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-0.5">
+                        <Badge tone="turquoise">
+                          {total} candidature{total > 1 ? "s" : ""}
+                        </Badge>
+                        {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
