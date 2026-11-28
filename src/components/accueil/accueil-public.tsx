@@ -38,7 +38,7 @@ export async function AccueilPublic() {
 
       <section className="flex flex-col gap-5">
         <h1 className="max-w-2xl text-4xl font-semibold leading-tight [text-wrap:balance] sm:text-5xl">
-          Le site de casting rôles, silhouettes et figuration près de chez toi.
+          Site spécialisé en casting rôles et figuration
         </h1>
         <p className="max-w-xl text-lg text-text-muted">
           Créé et géré par des chargé·es de casting membres de l&apos;ACFDA.
@@ -69,7 +69,7 @@ export async function AccueilPublic() {
           )}
         </div>
         <p className="text-sm font-medium text-turquoise">
-          Booking Extras est gratuit.
+          Booking Extras est gratuit et le sera toujours : aucune somme d&apos;argent ne te sera jamais demandée.
         </p>
       </section>
 
