@@ -1,5 +1,10 @@
 import Link from "next/link";
 import {
+  Bell,
+  CalendarDays,
+  Clapperboard as ClapIcon,
+  MessageCircle,
+  UserPlus,
   LayoutDashboard,
   Users,
   Clapperboard,
@@ -24,6 +29,9 @@ import { setCurrentProjet } from "@/lib/projet-context";
 import { projetNomPublic } from "@/lib/projets/types";
 import { formatDateShort } from "@/lib/format-date";
 import { AccueilPublic } from "@/components/accueil/accueil-public";
+import { getNotificationsPanel } from "@/lib/notifications/actions";
+import type { NotificationGroup, NotificationType } from "@/lib/notifications/types";
+import { formatDelai } from "@/lib/format-date";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +55,31 @@ type DashboardAnnonce = {
   projet_id: string;
   projets: { nom: string; confidentiel: boolean; nom_code: string | null; archive: boolean } | null;
 };
+
+// Prochaine journée de tournage d'un projet accessible, avec l'état de son booking.
+type ProchaineJournee = {
+  id: string;
+  date: string;
+  projet_id: string;
+  total_requis: number | null;
+  projets: { nom: string; confidentiel: boolean; nom_code: string | null; archive: boolean } | null;
+};
+
+const TYPE_ACTIVITE: Record<NotificationType, { icon: LucideIcon; tone: string }> = {
+  candidature: { icon: FileText, tone: "text-coral" },
+  reponse: { icon: MessageCircle, tone: "text-turquoise" },
+  compte_cree: { icon: UserPlus, tone: "text-text" },
+  casting: { icon: Video, tone: "text-yellow" },
+  validation: { icon: ClapIcon, tone: "text-turquoise" },
+  partage: { icon: Share2, tone: "text-coral" },
+};
+
+// Regroupements de la section « Aller à » : ce qu'on fait pour recruter, pour tourner, et les outils.
+const GROUPES_SECTIONS: { titre: string; hrefs: string[] }[] = [
+  { titre: "Recruter", hrefs: ["/annonces", "/candidatures", "/figurants", "/casting"] },
+  { titre: "Tourner", hrefs: ["/projets", "/bookings", "/essayages", "/partage"] },
+  { titre: "Outils", hrefs: ["/modeles", "/bareme", "/rgpd", "/equipe"] },
+];
 
 const SECTIONS: { label: string; href: string; description: string; icon: LucideIcon; chefOnly?: boolean }[] = [
   { label: "Base Profils", href: "/figurants", description: "Fiches figurant·es, photos, disponibilités", icon: Users },
@@ -87,14 +120,25 @@ export default async function Home() {
     .order("date_recherchee", { ascending: true, nullsFirst: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
-  const [{ data: projets }, { data: annoncesRaw }] = await Promise.all([
+  let journeesQuery = supabase
+    .from("journees")
+    .select("id, date, projet_id, total_requis, projets(nom, confidentiel, nom_code, archive)")
+    .gte("date", today)
+    .order("date", { ascending: true })
+    .limit(8);
+  if (accessibleIds !== null) journeesQuery = journeesQuery.in("projet_id", idsOrNone(accessibleIds));
+
+  const [{ data: projets }, { data: annoncesRaw }, { data: journeesRaw }, panneau] = await Promise.all([
     projetsQuery.returns<DashboardProjet[]>(),
     annoncesQuery.returns<DashboardAnnonce[]>(),
+    journeesQuery.returns<ProchaineJournee[]>(),
+    getNotificationsPanel(),
   ]);
   // Le projet peut être archivé après coup sans que l'annonce elle-même
   // change de statut — filtré ici plutôt que dans la requête (jointure
   // embarquée, plus simple à exclure côté JS qu'en syntaxe PostgREST).
   const annonces = (annoncesRaw ?? []).filter((a) => !a.projets?.archive);
+  const journees = (journeesRaw ?? []).filter((j) => !j.projets?.archive).slice(0, 5);
 
   const annonceIds = (annonces ?? []).map((a) => a.id);
   const { data: candidaturesRaw } =
@@ -107,19 +151,185 @@ export default async function Home() {
   for (const c of candidaturesRaw ?? []) {
     candidatureCounts.set(c.annonce_id, (candidatureCounts.get(c.annonce_id) ?? 0) + 1);
   }
+  const aTrierParAnnonce = new Map(panneau.aTrier.map((x) => [x.annonce_id, x.count]));
+  const totalATrier = panneau.aTrier.reduce((n, x) => n + x.count, 0);
+
+  // Bookings des prochaines journées : confirmé·es et convocations pas encore parties.
+  const bookingsParJournee = new Map<string, { confirmes: number; aConvoquer: number }>();
+  if (journees.length > 0) {
+    const { data: bookingsRaw } = await fetchAll((from, to) =>
+      supabase
+        .from("bookings")
+        .select("id, projet_id, date, statut, convocation_envoyee")
+        .in("projet_id", Array.from(new Set(journees.map((j) => j.projet_id))))
+        .in("date", Array.from(new Set(journees.map((j) => j.date))))
+        .order("id")
+        .range(from, to)
+    );
+    for (const b of (bookingsRaw ?? []) as { projet_id: string; date: string; statut: string; convocation_envoyee: boolean }[]) {
+      if (b.statut !== "confirmé") continue;
+      const cle = `${b.projet_id}|${b.date}`;
+      const cur = bookingsParJournee.get(cle) ?? { confirmes: 0, aConvoquer: 0 };
+      cur.confirmes += 1;
+      if (!b.convocation_envoyee) cur.aConvoquer += 1;
+      bookingsParJournee.set(cle, cur);
+    }
+  }
+  const aConvoquer = journees.reduce((n, j) => n + (bookingsParJournee.get(`${j.projet_id}|${j.date}`)?.aConvoquer ?? 0), 0);
+
+  const maintenant = new Date().toISOString();
+  const activite: NotificationGroup[] = [
+    ...panneau.groups.filter((g) => g.nonLu),
+    ...panneau.groups.filter((g) => !g.nonLu),
+  ].slice(0, 8);
 
   const sections = SECTIONS.filter((s) => (s.href !== "/rgpd" || profile?.isOwner) && (!s.chefOnly || profile?.role === "chef"));
+  const parHref = new Map(sections.map((s) => [s.href, s]));
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="flex items-center gap-2 text-3xl font-semibold">
-          <LayoutDashboard size={28} strokeWidth={1.75} />
-          Tableau de bord
-        </h1>
-        <p className="mt-2 text-text-muted">
-          {profile?.nom ? `Bienvenue, ${profile.nom}.` : "Bienvenue sur Booking Extras."}
-        </p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-3xl font-semibold">
+            <LayoutDashboard size={28} strokeWidth={1.75} />
+            Tableau de bord
+          </h1>
+          <p className="mt-2 text-text-muted">
+            {profile?.nom ? `Bienvenue, ${profile.nom}.` : "Bienvenue sur Booking Extras."}
+          </p>
+        </div>
+        <Link href="/aide" className="flex items-center gap-1.5 text-sm font-medium text-coral hover:underline">
+          <BookOpenCheck size={16} strokeWidth={1.75} />
+          Prise en main
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Link href="/candidatures" className="flex items-center gap-4 rounded-2xl border border-border bg-ink-raised px-5 py-4 transition-colors hover:border-coral/60">
+          <FileText size={22} strokeWidth={1.75} className="shrink-0 text-coral" />
+          <div>
+            <p className="text-2xl font-semibold leading-none">{totalATrier}</p>
+            <p className="mt-1 text-sm text-text-muted">candidature{totalATrier > 1 ? "s" : ""} à trier</p>
+          </div>
+        </Link>
+        <Link href="/bookings" className="flex items-center gap-4 rounded-2xl border border-border bg-ink-raised px-5 py-4 transition-colors hover:border-coral/60">
+          <CalendarDays size={22} strokeWidth={1.75} className="shrink-0 text-coral" />
+          <div>
+            <p className="text-2xl font-semibold leading-none">{aConvoquer}</p>
+            <p className="mt-1 text-sm text-text-muted">convocation{aConvoquer > 1 ? "s" : ""} à envoyer</p>
+          </div>
+        </Link>
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-ink-raised px-5 py-4">
+          <Bell size={22} strokeWidth={1.75} className="shrink-0 text-coral" />
+          <div>
+            <p className="text-2xl font-semibold leading-none">{panneau.unreadCount}</p>
+            <p className="mt-1 text-sm text-text-muted">nouveauté{panneau.unreadCount > 1 ? "s" : ""} non lue{panneau.unreadCount > 1 ? "s" : ""}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div className="flex flex-col gap-3 lg:col-span-3">
+          <h2 className="text-lg font-semibold">Activité récente</h2>
+          {activite.length === 0 ? (
+            <Card>
+              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant.</p>
+            </Card>
+          ) : (
+            <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-ink-raised">
+              {activite.map((g) => {
+                const meta = TYPE_ACTIVITE[g.type];
+                const Icone = meta.icon;
+                const contenu = (
+                  <>
+                    <Icone size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
+                    <span className={`min-w-0 flex-1 text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
+                    {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
+                    <span className="shrink-0 text-xs text-text-muted">{formatDelai(g.latestAt, maintenant) === "à l'instant" ? "à l'instant" : `il y a ${formatDelai(g.latestAt, maintenant)}`}</span>
+                  </>
+                );
+                return g.lien ? (
+                  <Link key={g.key} href={g.lien} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
+                    {contenu}
+                  </Link>
+                ) : (
+                  <div key={g.key} className="flex items-start gap-3 px-4 py-3">
+                    {contenu}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-6 lg:col-span-2">
+          <div className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">Prochains tournages</h2>
+            {journees.length === 0 ? (
+              <Card>
+                <p className="text-sm text-text-muted">Aucune journée à venir.</p>
+              </Card>
+            ) : (
+              <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-ink-raised">
+                {journees.map((j) => {
+                  const etat = bookingsParJournee.get(`${j.projet_id}|${j.date}`) ?? { confirmes: 0, aConvoquer: 0 };
+                  return (
+                    <Link
+                      key={j.id}
+                      href={`/bookings/documents?projet_id=${j.projet_id}&date=${j.date}`}
+                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{projetNomPublic(j.projets, "Projet confidentiel")}</p>
+                        <p className="text-xs text-text-muted">{formatDateShort(j.date)}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge tone="turquoise">
+                          {etat.confirmes}
+                          {j.total_requis ? ` / ${j.total_requis}` : ""} confirmé{etat.confirmes > 1 ? "·es" : "·e"}
+                        </Badge>
+                        {etat.aConvoquer > 0 && <span className="text-xs text-coral">{etat.aConvoquer} à convoquer</span>}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">Annonces en cours</h2>
+            {annonces.length === 0 ? (
+              <Card>
+                <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
+              </Card>
+            ) : (
+              <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-ink-raised">
+                {annonces.map((a) => {
+                  const total = candidatureCounts.get(a.id) ?? 0;
+                  const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
+                  return (
+                    <Link key={a.id} href={`/annonces/${a.id}`} className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{a.titre}</p>
+                        <p className="truncate text-xs text-text-muted">
+                          {projetNomPublic(a.projets, "Projet confidentiel")}
+                          {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge tone="turquoise">
+                          {total} candidature{total > 1 ? "s" : ""}
+                        </Badge>
+                        {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -139,7 +349,7 @@ export default async function Home() {
               <form key={p.id} action={setCurrentProjet.bind(null, p.id, "/bookings")}>
                 <button
                   type="submit"
-                  className="flex w-full flex-col gap-2 rounded-2xl border border-border bg-ink-raised px-5 py-4 text-left transition-colors hover:border-coral/60"
+                  className="flex w-full flex-col gap-1.5 rounded-2xl border border-border bg-ink-raised px-5 py-4 text-left transition-colors hover:border-coral/60"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{projetNomPublic(p)}</span>
@@ -160,68 +370,31 @@ export default async function Home() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Annonces en cours</h2>
-        {(annonces ?? []).length === 0 ? (
-          <Card>
-            <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {annonces!.map((a) => {
-              const count = candidatureCounts.get(a.id) ?? 0;
-              return (
-                <Link
-                  key={a.id}
-                  href={`/annonces/${a.id}`}
-                  className="flex flex-col gap-2 rounded-2xl border border-border bg-ink-raised px-5 py-4 transition-colors hover:border-coral/60"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{a.titre}</span>
-                    <Badge tone="turquoise">
-                      {count} candidature{count > 1 ? "s" : ""}
-                    </Badge>
-                  </div>
-                  <span className="text-xs text-text-muted">
-                    {projetNomPublic(a.projets, "Projet confidentiel")}
-                    {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
-                    {a.lieu ? ` · ${a.lieu}` : ""}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Toutes les sections</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {sections.map((s) => (
-            <Link
-              key={s.href}
-              href={s.href}
-              className="flex flex-col gap-1.5 rounded-2xl border border-border bg-ink-raised px-4 py-4 transition-colors hover:border-coral/60"
-            >
-              <s.icon size={20} strokeWidth={1.75} className="text-coral" />
-              <span className="font-medium">{s.label}</span>
-              <span className="text-xs text-text-muted">{s.description}</span>
-            </Link>
+        <h2 className="text-lg font-semibold">Aller à</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {GROUPES_SECTIONS.map((g) => (
+            <div key={g.titre} className="flex flex-col gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{g.titre}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {g.hrefs
+                  .map((h) => parHref.get(h))
+                  .filter((s): s is NonNullable<typeof s> => !!s)
+                  .map((s) => (
+                    <Link
+                      key={s.href}
+                      href={s.href}
+                      title={s.description}
+                      className="flex items-center gap-2 rounded-xl border border-border bg-ink-raised px-3 py-2.5 text-sm font-medium transition-colors hover:border-coral/60"
+                    >
+                      <s.icon size={18} strokeWidth={1.75} className="shrink-0 text-coral" />
+                      {s.label}
+                    </Link>
+                  ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>
-
-      <Link
-        href="/aide"
-        className="flex items-center gap-4 rounded-2xl border border-coral/40 bg-coral/10 px-5 py-4 transition-colors hover:border-coral/70"
-      >
-        <BookOpenCheck size={22} strokeWidth={1.75} className="shrink-0 text-coral" />
-        <div>
-          <span className="font-medium">Prise en main</span>
-          <p className="text-xs text-text-muted">
-            Nouveau·elle sur Booking Extras ? Le guide de chaque section, étape par étape.
-          </p>
-        </div>
-      </Link>
     </div>
   );
 }
