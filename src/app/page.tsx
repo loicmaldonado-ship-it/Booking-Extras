@@ -29,6 +29,7 @@ import { setCurrentProjet } from "@/lib/projet-context";
 import { projetNomPublic } from "@/lib/projets/types";
 import { formatDateShort } from "@/lib/format-date";
 import { AccueilPublic } from "@/components/accueil/accueil-public";
+import { ToutMarquerLu } from "@/components/accueil/tout-marquer-lu";
 import { getNotificationsPanel } from "@/lib/notifications/actions";
 import type { NotificationGroup, NotificationType } from "@/lib/notifications/types";
 import { formatDelai } from "@/lib/format-date";
@@ -205,7 +206,8 @@ export default async function Home() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {/* Sur écran étroit, les notifications passent avant les raccourcis (order-last) ; sur grand écran, les raccourcis restent en haut. */}
+      <div className="order-last grid grid-cols-1 gap-3 md:order-none md:grid-cols-3">
         {GROUPES_SECTIONS.map((g) => (
           <div key={g.titre} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-ink-raised/60 p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{g.titre}</p>
@@ -229,11 +231,14 @@ export default async function Home() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="flex flex-col gap-2 lg:col-span-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">Notifications</h2>
-            {panneau.unreadCount > 0 && <Badge tone="coral">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="flex flex-col gap-2 md:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">Notifications</h2>
+              {panneau.unreadCount > 0 && <Badge tone="coral" className="whitespace-nowrap">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
+            </div>
+            {panneau.unreadCount > 0 && <ToutMarquerLu />}
           </div>
           {activite.length === 0 ? (
             <Card>
