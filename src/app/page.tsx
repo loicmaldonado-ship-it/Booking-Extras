@@ -195,15 +195,18 @@ export default async function Home() {
   const sections = SECTIONS.filter((s) => (s.href !== "/rgpd" || profile?.isOwner) && (!s.chefOnly || profile?.role === "chef"));
   const parHref = new Map(sections.map((s) => [s.href, s]));
 
+  const LISTE = "flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border-strong bg-ink-raised";
+  const LIGNE = "group flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-ink-raised-2";
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-3xl font-semibold">
             <LayoutDashboard size={28} strokeWidth={1.75} />
             Tableau de bord
           </h1>
-          <p className="mt-2 text-text-muted">
+          <p className="mt-1 text-text-muted">
             {profile?.nom ? `Bienvenue, ${profile.nom}.` : "Bienvenue sur Booking Extras."}
           </p>
         </div>
@@ -215,8 +218,8 @@ export default async function Home() {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Link href="/candidatures" className={BOUTON_CARTE}>
-          <span className={`${BULLE_ICONE} h-12 w-12`}>
-            <FileText size={22} strokeWidth={1.75} />
+          <span className={`${BULLE_ICONE} h-11 w-11`}>
+            <FileText size={21} strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
             <span className={CHIFFRE}>{totalATrier}</span>
@@ -225,8 +228,8 @@ export default async function Home() {
           <ArrowRight size={18} className={FLECHE} />
         </Link>
         <Link href="/bookings" className={BOUTON_CARTE}>
-          <span className={`${BULLE_ICONE} h-12 w-12`}>
-            <CalendarDays size={22} strokeWidth={1.75} />
+          <span className={`${BULLE_ICONE} h-11 w-11`}>
+            <CalendarDays size={21} strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
             <span className={CHIFFRE}>{aConvoquer}</span>
@@ -235,8 +238,8 @@ export default async function Home() {
           <ArrowRight size={18} className={FLECHE} />
         </Link>
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-ink-raised px-4 py-3.5">
-          <span className={`${BULLE_ICONE} h-12 w-12`}>
-            <Bell size={22} strokeWidth={1.75} />
+          <span className={`${BULLE_ICONE} h-11 w-11`}>
+            <Bell size={21} strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
             <span className={CHIFFRE}>{panneau.unreadCount}</span>
@@ -245,33 +248,60 @@ export default async function Home() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <div className="flex flex-col gap-3 lg:col-span-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {GROUPES_SECTIONS.map((g) => (
+          <div key={g.titre} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-ink-raised/60 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{g.titre}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {g.hrefs
+                .map((h) => parHref.get(h))
+                .filter((x): x is NonNullable<typeof x> => !!x)
+                .map((x) => (
+                  <Link
+                    key={x.href}
+                    href={x.href}
+                    title={x.description}
+                    className="group flex items-center gap-2 rounded-xl border border-border-strong bg-ink-raised px-2.5 py-2 text-sm font-medium shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-coral hover:shadow-md active:translate-y-0"
+                  >
+                    <x.icon size={17} strokeWidth={1.75} className="shrink-0 text-coral" />
+                    <span className="truncate">{x.label}</span>
+                  </Link>
+                ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Activité récente</h2>
           {activite.length === 0 ? (
             <Card>
               <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant.</p>
             </Card>
           ) : (
-            <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-ink-raised">
+            <div className={LISTE}>
               {activite.map((g) => {
                 const meta = TYPE_ACTIVITE[g.type];
                 const Icone = meta.icon;
+                const delai = formatDelai(g.latestAt, maintenant);
                 const contenu = (
                   <>
-                    <Icone size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
-                    <span className={`min-w-0 flex-1 text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
+                    <Icone size={17} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
+                      <span className="block text-xs text-text-muted">{delai === "à l'instant" ? delai : `il y a ${delai}`}</span>
+                    </span>
                     {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
-                    <span className="shrink-0 text-xs text-text-muted">{formatDelai(g.latestAt, maintenant) === "à l'instant" ? "à l'instant" : `il y a ${formatDelai(g.latestAt, maintenant)}`}</span>
                   </>
                 );
                 return g.lien ? (
-                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
+                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-ink-raised-2">
                     {contenu}
                     <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
                   </Link>
                 ) : (
-                  <div key={g.key} className="flex items-start gap-3 px-4 py-3">
+                  <div key={g.key} className="flex items-start gap-3 px-4 py-2.5">
                     {contenu}
                   </div>
                 );
@@ -280,28 +310,24 @@ export default async function Home() {
           )}
         </div>
 
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Prochains tournages</h2>
             {journees.length === 0 ? (
               <Card>
                 <p className="text-sm text-text-muted">Aucune journée à venir.</p>
               </Card>
             ) : (
-              <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-ink-raised">
+              <div className={LISTE}>
                 {journees.map((j) => {
                   const etat = bookingsParJournee.get(`${j.projet_id}|${j.date}`) ?? { confirmes: 0, aConvoquer: 0 };
                   return (
-                    <Link
-                      key={j.id}
-                      href={`/bookings/documents?projet_id=${j.projet_id}&date=${j.date}`}
-                      className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2"
-                    >
+                    <Link key={j.id} href={`/bookings/documents?projet_id=${j.projet_id}&date=${j.date}`} className={LIGNE}>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{projetNomPublic(j.projets, "Projet confidentiel")}</p>
                         <p className="text-xs text-text-muted">{formatDateShort(j.date)}</p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
+                      <div className="flex shrink-0 flex-col items-end gap-0.5">
                         <Badge tone="turquoise">
                           {etat.confirmes}
                           {j.total_requis ? ` / ${j.total_requis}` : ""} confirmé{etat.confirmes > 1 ? "·es" : "·e"}
@@ -315,106 +341,77 @@ export default async function Home() {
             )}
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">Annonces en cours</h2>
-            {annonces.length === 0 ? (
+          <div className="flex flex-col gap-2">
+            <h2 className="text-lg font-semibold">Projets en cours</h2>
+            {(projets ?? []).length === 0 ? (
               <Card>
-                <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
+                <p className="text-sm text-text-muted">
+                  Aucun projet en cours.{" "}
+                  <Link href="/projets/nouveau" className="text-coral hover:underline">
+                    Créer un projet
+                  </Link>
+                </p>
               </Card>
             ) : (
-              <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-ink-raised">
-                {annonces.map((a) => {
-                  const total = candidatureCounts.get(a.id) ?? 0;
-                  const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
-                  return (
-                    <Link key={a.id} href={`/candidatures?annonce_id=${a.id}`} className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-ink-raised-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{a.titre}</p>
-                        <p className="truncate text-xs text-text-muted">
-                          {projetNomPublic(a.projets, "Projet confidentiel")}
-                          {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Badge tone="turquoise">
-                          {total} candidature{total > 1 ? "s" : ""}
-                        </Badge>
-                        {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
-                      </div>
-                    </Link>
-                  );
-                })}
+              <div className={LISTE}>
+                {projets!.map((p) => (
+                  <form key={p.id} action={setCurrentProjet.bind(null, p.id, "/bookings")}>
+                    <button type="submit" className={`${LIGNE} w-full text-left`}>
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate text-sm font-medium">{projetNomPublic(p)}</span>
+                          {p.confidentiel && <Badge tone="coral">Confidentiel</Badge>}
+                        </span>
+                        <span className="block truncate text-xs text-text-muted">
+                          {p.date_debut
+                            ? `${formatDateShort(p.date_debut)}${p.date_fin ? ` → ${formatDateShort(p.date_fin)}` : ""}`
+                            : "Dates à définir"}
+                          {p.lieu ? ` · ${p.lieu}` : ""}
+                        </span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-coral px-3 py-1 text-xs font-semibold text-ink transition-colors group-hover:bg-coral-hover">
+                        Booking
+                        <ArrowRight size={13} />
+                      </span>
+                    </button>
+                  </form>
+                ))}
               </div>
             )}
           </div>
         </div>
-      </div>
 
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Projets en cours</h2>
-        {(projets ?? []).length === 0 ? (
-          <Card>
-            <p className="text-sm text-text-muted">
-              Aucun projet en cours.{" "}
-              <Link href="/projets/nouveau" className="text-coral hover:underline">
-                Créer un projet
-              </Link>
-            </p>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {projets!.map((p) => (
-              <form key={p.id} action={setCurrentProjet.bind(null, p.id, "/bookings")}>
-                <button
-                  type="submit"
-                  className={`${BOUTON_CARTE} w-full flex-col items-stretch gap-1.5 px-5 py-4 text-left`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{projetNomPublic(p)}</span>
-                    {p.confidentiel && <Badge tone="coral">Confidentiel</Badge>}
-                  </div>
-                  <span className="text-xs text-text-muted">
-                    {p.date_debut
-                      ? `${formatDateShort(p.date_debut)}${p.date_fin ? ` → ${formatDateShort(p.date_fin)}` : ""}`
-                      : "Dates à définir"}
-                    {p.lieu ? ` · ${p.lieu}` : ""}
-                  </span>
-                  <span className="mt-1 inline-flex items-center gap-1.5 self-start rounded-full bg-coral px-3.5 py-1 text-xs font-semibold text-ink transition-colors group-hover:bg-coral-hover">
-                    Ouvrir le booking
-                    <ArrowRight size={13} />
-                  </span>
-                </button>
-              </form>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Aller à</h2>
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {GROUPES_SECTIONS.map((g) => (
-            <div key={g.titre} className="flex flex-col gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{g.titre}</p>
-              <div className="flex flex-col gap-2">
-                {g.hrefs
-                  .map((h) => parHref.get(h))
-                  .filter((s): s is NonNullable<typeof s> => !!s)
-                  .map((s) => (
-                    <Link key={s.href} href={s.href} className={BOUTON_CARTE}>
-                      <span className={`${BULLE_ICONE} h-10 w-10`}>
-                        <s.icon size={19} strokeWidth={1.75} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold">{s.label}</span>
-                        <span className="block truncate text-xs text-text-muted">{s.description}</span>
-                      </span>
-                      <ArrowRight size={16} className={FLECHE} />
-                    </Link>
-                  ))}
-              </div>
+        <div className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Annonces en cours</h2>
+          {annonces.length === 0 ? (
+            <Card>
+              <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
+            </Card>
+          ) : (
+            <div className={LISTE}>
+              {annonces.map((a) => {
+                const total = candidatureCounts.get(a.id) ?? 0;
+                const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
+                return (
+                  <Link key={a.id} href={`/candidatures?annonce_id=${a.id}`} className={LIGNE}>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{a.titre}</p>
+                      <p className="truncate text-xs text-text-muted">
+                        {projetNomPublic(a.projets, "Projet confidentiel")}
+                        {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-0.5">
+                      <Badge tone="turquoise">
+                        {total} candidature{total > 1 ? "s" : ""}
+                      </Badge>
+                      {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>
