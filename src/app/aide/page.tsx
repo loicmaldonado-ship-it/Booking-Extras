@@ -161,6 +161,29 @@ export default function AidePage() {
         intro="Une fois ton compte créé (invitation reçue par email), voici ce que tu trouves en arrivant et comment naviguer."
       >
         <div>
+          <p className="mb-2 text-sm font-semibold">Le tableau de bord (page d&apos;accueil)</p>
+          <Steps
+            items={[
+              <>
+                <strong className="text-text">Raccourcis</strong> en haut — les sections du site rangées en
+                Recruter (Annonces, Candidatures, Base Profils, Casting), Tourner (Projets, Bookings, Essayages,
+                Partage) et Outils (Modèles, Barème, RGPD, Équipe) : un clic et tu y es.
+              </>,
+              <>
+                <strong className="text-text">Notifications</strong> à gauche — les mêmes que la cloche : nouvelles
+                candidatures, réponses, comptes créés, envois de casting. Les non lues sont en gras avec un point ;
+                un clic ouvre la page concernée. <UI>Tout marquer comme lu</UI> les vide d&apos;un coup pour toute
+                l&apos;équipe.
+              </>,
+              <>
+                <strong className="text-text">À droite</strong> — les prochains tournages (confirmé·es et
+                convocations restant à envoyer), tes projets en cours (bouton <UI>Booking</UI>) et les annonces
+                ouvertes (un clic ouvre leurs candidatures, avec le nombre à trier).
+              </>,
+            ]}
+          />
+        </div>
+        <div>
           <p className="mb-2 text-sm font-semibold">Le bandeau du haut</p>
           <Steps
             items={[
