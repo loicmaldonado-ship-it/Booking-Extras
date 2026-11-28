@@ -33,11 +33,18 @@ jobs:
 
   # Tests d'intégration réels (isolation entre équipes, actions serveur, pages, stockage, authentification,
   # uploads, liens publics, barème, doublons) sur une base Supabase LOCALE démarrée dans le runner.
+  # Les tests sont répartis sur 6 jobs en parallèle (chacun avec sa propre base et sa propre appli) : la passe complète
+  # (toutes les pages × 4 rôles × 4 largeurs) durait ~8 min d'affilée sur ~14 min de tests. Voir scripts/integration-tests.sh.
   integration:
+    name: integration (${{ matrix.groupe }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        groupe: [autres-1, autres-2, passe-1, passe-2, passe-3, passe-4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,5 +73,7 @@ jobs:
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: bash scripts/integration-tests.sh
+        env:
+          GROUPE: ${{ matrix.groupe }}
       - if: failure()
         run: tail -100 /tmp/next.log
