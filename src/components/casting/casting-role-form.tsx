@@ -4,6 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState, useTransition, type
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { Field, Input, Textarea, Select } from "@/components/ui/field";
+import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { createCastingRole, updateCastingRoleCalibration } from "@/lib/casting/actions";
 import { CATEGORIE_CACHET_LABELS, CASTING_MODE_LABELS, type CastingRole, type CategorieCachet } from "@/lib/casting/types";
 
@@ -33,6 +34,8 @@ export function CastingRoleForm({
   const [pdfUploading, setPdfUploading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const pendingPdfRef = useRef<File | null>(null);
+  // PDF choisi dans le champ mais pas encore enregistré : on peut l'ouvrir en aperçu avant de valider.
+  const [pdfChoisi, setPdfChoisi] = useState<File | null>(null);
   const completedRoleRef = useRef<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -228,6 +231,7 @@ export function CastingRoleForm({
               >
                 Ouvrir le PDF « {role.pdf_filename} » (nouvel onglet)
               </a>
+              <BoutonApercuPdf source={{ url: `/casting/roles/${role.id}/pdf` }} titre={role.pdf_filename} />
               <label className="flex items-center gap-2 text-text-muted">
                 <input type="checkbox" name="remove_pdf" className="accent-coral" />
                 Retirer le PDF
@@ -240,8 +244,18 @@ export function CastingRoleForm({
             name="pdf"
             aria-label="PDF du rôle"
             accept="application/pdf"
+            onChange={(e) => setPdfChoisi(e.target.files?.[0] ?? null)}
             className="w-full rounded-lg border border-border bg-ink px-3 py-1.5 text-sm outline-none file:mr-3 file:rounded-full file:border-0 file:bg-ink-raised-2 file:px-3 file:py-1 file:text-xs file:font-medium"
           />
+          {pdfChoisi && (
+            <div className="flex flex-wrap items-center gap-3 text-sm text-text-muted">
+              <span>
+                Nouveau fichier : {pdfChoisi.name}
+                {role?.pdf_filename ? " (remplacera l'actuel à l'enregistrement)" : ""}
+              </span>
+              <BoutonApercuPdf source={{ fichier: pdfChoisi }} titre={pdfChoisi.name} />
+            </div>
+          )}
         </div>
       </Field>
 

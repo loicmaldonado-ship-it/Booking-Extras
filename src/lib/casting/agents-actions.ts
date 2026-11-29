@@ -11,6 +11,7 @@ import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { projetNomPublic } from "@/lib/projets/types";
 import { composerMailAgent } from "./agents-mail";
+import { chargerPdfPourMail, pdfDesRolesOuverts } from "./agents-pdf";
 
 // Lien spécial agent — côté équipe : créer les liens (un par agent), ouvrir des
 // rôles aux agents, traiter les propositions reçues. Chaque action revérifie
@@ -372,7 +373,8 @@ export async function envoyerLiensAgents(
   cibles: CibleEnvoiAgent[],
   sujetModele: string,
   corpsModele: string,
-  afficherRepliques: boolean
+  afficherRepliques: boolean,
+  joindrePdf = false
 ): Promise<{ resultats?: ResultatEnvoiAgent[]; error?: string }> {
   const accessError = await checkProjetAccess(projetId);
   if (accessError) return { error: accessError };
@@ -392,6 +394,15 @@ export async function envoyerLiensAgents(
   ]);
   const nomProjet = projetNomPublic(projet);
   const resultats: ResultatEnvoiAgent[] = [];
+
+  // PDF des rôles ouverts aux agents, joints à chaque mail. Chargés une fois avant la boucle : si c'est impossible
+  // (fichier perdu, total trop lourd), rien n'est envoyé et le message dit quoi corriger.
+  let pdfJoints: { filename: string; content: Buffer }[] = [];
+  if (joindrePdf) {
+    const charge = await chargerPdfPourMail(await pdfDesRolesOuverts(projetId));
+    if (charge.error) return { error: charge.error };
+    pdfJoints = charge.attachments ?? [];
+  }
 
   for (const cible of cibles) {
     // 1. L'agent et son lien (créé s'il n'existe pas encore).
@@ -448,13 +459,17 @@ export async function envoyerLiensAgents(
     const valeurs = { agent: lien.nom, projet: nomProjet, lien: `${origin}/agent/${lien.token}`, signature };
     const sujet = sujetModele.replaceAll("{projet}", nomProjet).replaceAll("{agent}", lien.nom).slice(0, 200);
     const corps = composerMailAgent(corpsModele, valeurs);
-    const res = await sendEmail(lien.email, sujet, corps, credentials);
+    const res = await sendEmail(lien.email, sujet, corps, credentials, pdfJoints.length ? { attachments: pdfJoints } : undefined);
     if (res.error) {
       resultats.push({ nom: lien.nom, ok: false, message: res.error });
       continue;
     }
     await supabase.from("casting_agents").update({ dernier_envoi_le: new Date().toISOString() }).eq("id", lien.id);
-    resultats.push({ nom: lien.nom, ok: true, message: `Envoyé à ${lien.email}` });
+    resultats.push({
+      nom: lien.nom,
+      ok: true,
+      message: `Envoyé à ${lien.email}${pdfJoints.length ? ` avec ${pdfJoints.length} PDF` : ""}`,
+    });
   }
 
   revalidatePath("/casting/agents");

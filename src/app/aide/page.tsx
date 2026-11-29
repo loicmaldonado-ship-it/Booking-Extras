@@ -598,6 +598,10 @@ export default function AidePage() {
                 nom), relis le message — <UI>{"{agent}"}</UI>, <UI>{"{projet}"}</UI>, <UI>{"{lien}"}</UI> et <UI>{"{signature}"}</UI> sont
                 remplacés pour chacun — et envoie : chaque agent reçoit son lien personnel, créé au passage s&apos;il n&apos;existait pas.
                 Une confirmation liste les destinataires, et le résultat s&apos;affiche agent par agent (30 au maximum par envoi).
+                Les <strong className="text-text">PDF des rôles ouverts aux agents</strong> sont joints au mail : la case{" "}
+                <UI>Joindre les PDF des rôles ouverts aux agents</UI> est cochée d&apos;office, avec la liste des fichiers et un
+                bouton <UI>👁️ Aperçu</UI> pour les relire avant d&apos;envoyer (décoche-la pour n&apos;envoyer que le lien ; au-delà de
+                18 Mo en tout, rien ne part et le message te le dit).
               </>,
               <>
                 L&apos;agent ouvre un rôle, <strong className="text-text">glisse les photos</strong> du comédien ou de la comédienne,
@@ -779,7 +783,14 @@ export default function AidePage() {
           renseigné, son adresse est automatiquement mise en <strong className="text-text">copie</strong> à
           l&apos;envoi. En calibrant le rôle, joins un{" "}
           <strong className="text-text">PDF</strong> (ex. extrait de script) : il part en pièce jointe à chaque
-          mail envoyé depuis ce rôle. Le modèle <UI>Convocation présentiel</UI> remplit automatiquement{" "}
+          mail envoyé depuis ce rôle, et avec le mail aux agents si le rôle leur est ouvert. Un bouton{" "}
+          <UI>👁️ Aperçu</UI> (dans <UI>Calibrer</UI>, au moment d&apos;écrire au rôle et dans l&apos;envoi aux agents) ouvre le
+          PDF dans une fenêtre pour vérifier ce qui part. Pour en charger{" "}
+          <strong className="text-text">plusieurs d&apos;un coup</strong>, <UI>📎 Charger des PDF</UI> (à côté de l&apos;import
+          CSV) : choisis ou glisse tous les fichiers ; chacun est rangé dans le rôle dont le nom ressemble au sien (nomme-les comme
+          les rôles, par exemple « Le Migrant - Cousin.pdf ») ; tu vérifies, tu corriges un rôle dans la liste si besoin, tu relis
+          chaque PDF avec <UI>👁️ Aperçu</UI>, puis <UI>Charger</UI>. Un rôle qui a déjà un PDF n&apos;est remplacé que si tu coches{" "}
+          <UI>Remplacer aussi le PDF des rôles qui en ont déjà un</UI>. Le modèle <UI>Convocation présentiel</UI> remplit automatiquement{" "}
           {"{lieu}"} et {"{horaire}"} pour les profils déjà programmés en casting présentiel (sinon un texte à
           confirmer s&apos;affiche) — pas besoin de retourner sur la page du planning pour convoquer. Dans les
           mails de convocation, le rôle, le projet ressortent en <strong className="text-text">gras</strong>, la

@@ -44,6 +44,7 @@ import type { BookingStatut } from "@/lib/bookings/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
+import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 
 const DEFAULT_BODY = "Bonjour {prenom},\n\n";
@@ -663,7 +664,10 @@ export function CastingRoleSection({
                 className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
               />
               {role.pdf_filename && (
-                <p className="text-xs text-text-muted">📎 {role.pdf_filename} sera joint automatiquement.</p>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                  📎 {role.pdf_filename} sera joint automatiquement.
+                  <BoutonApercuPdf source={{ url: `/casting/roles/${role.id}/pdf` }} titre={role.pdf_filename} />
+                </p>
               )}
               <div className="flex flex-col gap-2">
                 {entries

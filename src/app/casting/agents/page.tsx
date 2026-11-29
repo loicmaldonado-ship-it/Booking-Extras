@@ -93,6 +93,10 @@ export default async function AgentsPage() {
 
       <EnvoiAgents
         projetId={projetId}
+        nbRolesOuverts={ouverts.length}
+        pdfRoles={ouverts
+          .filter((r) => r.pdf_storage_path)
+          .map((r) => ({ roleId: r.id, nom: r.nom, fichier: r.pdf_filename ?? `${r.nom}.pdf` }))}
         liens={agents.map((a) => ({
           id: a.id,
           baseId: a.agent_id,
