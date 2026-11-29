@@ -366,6 +366,7 @@ export default async function CastingPage({
             mode: role.mode,
             visible: role.visible_partage,
             ouvertAgents: role.ouvert_agents,
+            pdfFilename: role.pdf_filename,
             initiales: profils
               .slice(0, 3)
               .map((e) => `${(e.figurants?.prenom ?? "?")[0] ?? ""}${(e.figurants?.nom ?? "")[0] ?? ""}`.toUpperCase()),

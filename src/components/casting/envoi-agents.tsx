@@ -8,6 +8,7 @@ import { Input, Textarea } from "@/components/ui/field";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
 import { envoyerLiensAgents, type ResultatEnvoiAgent } from "@/lib/casting/agents-actions";
 import { CORPS_AGENT_PAR_DEFAUT, SUJET_AGENT_PAR_DEFAUT } from "@/lib/casting/agents-mail";
+import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { cn } from "@/lib/cn";
 
 export type LienAgentEnvoi = {
@@ -20,11 +21,24 @@ export type LienAgentEnvoi = {
   dernierEnvoi: string | null;
 };
 
+export type PdfRoleAgent = { roleId: string; nom: string; fichier: string };
+
 type Ajoute = { baseId: string; nom: string; agence: string | null; email: string | null };
 
 // Envoi groupé : on coche les agents du projet, on ajoute d'autres agents de la base, et le
 // lien personnel de chacun part par email (créé au passage s'il n'existe pas encore).
-export function EnvoiAgents({ projetId, liens }: { projetId: string; liens: LienAgentEnvoi[] }) {
+export function EnvoiAgents({
+  projetId,
+  liens,
+  pdfRoles = [],
+  nbRolesOuverts = 0,
+}: {
+  projetId: string;
+  liens: LienAgentEnvoi[];
+  // Rôles ouverts aux agents qui ont un PDF dans leur calibrage, et nombre total de rôles ouverts.
+  pdfRoles?: PdfRoleAgent[];
+  nbRolesOuverts?: number;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [coches, setCoches] = useState<Set<string>>(new Set());
@@ -33,6 +47,7 @@ export function EnvoiAgents({ projetId, liens }: { projetId: string; liens: Lien
   const [sujet, setSujet] = useState(SUJET_AGENT_PAR_DEFAUT);
   const [corps, setCorps] = useState(CORPS_AGENT_PAR_DEFAUT);
   const [repliques, setRepliques] = useState(false);
+  const [joindrePdf, setJoindrePdf] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [resultats, setResultats] = useState<ResultatEnvoiAgent[] | null>(null);
 
@@ -73,9 +88,11 @@ export function EnvoiAgents({ projetId, liens }: { projetId: string; liens: Lien
       ...ajoutesUtiles.filter((a) => a.email).map((a) => a.nom),
     ];
     if (cibles.length === 0) return;
-    if (!window.confirm(`Envoyer le lien par email à ${cibles.length} agent${cibles.length > 1 ? "s" : ""} ?\n\n${noms.join("\n")}`)) return;
+    const nbPdf = joindrePdf ? pdfRoles.length : 0;
+    const pdfTexte = nbPdf > 0 ? `\n\nAvec ${nbPdf} PDF en pièce jointe.` : "";
+    if (!window.confirm(`Envoyer le lien par email à ${cibles.length} agent${cibles.length > 1 ? "s" : ""} ?\n\n${noms.join("\n")}${pdfTexte}`)) return;
     startTransition(async () => {
-      const res = await envoyerLiensAgents(projetId, cibles, sujet, corps, repliques);
+      const res = await envoyerLiensAgents(projetId, cibles, sujet, corps, repliques, joindrePdf);
       if (res.error) return setErreur(res.error);
       const liste = res.resultats ?? [];
       setResultats(liste);
@@ -159,6 +176,32 @@ export function EnvoiAgents({ projetId, liens }: { projetId: string; liens: Lien
       <p className="-mt-1 text-xs text-text-muted">
         {"{agent}"}, {"{projet}"}, {"{lien}"} et {"{signature}"} sont remplacés pour chaque agent.
       </p>
+      {pdfRoles.length > 0 ? (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-border-strong px-3 py-2">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={joindrePdf} onChange={(e) => setJoindrePdf(e.target.checked)} className="accent-coral" />
+            Joindre les PDF des rôles ouverts aux agents ({pdfRoles.length})
+          </label>
+          <ul className={cn("flex flex-col gap-1", !joindrePdf && "opacity-50")}>
+            {pdfRoles.map((p) => (
+              <li key={p.roleId} className="flex flex-wrap items-center gap-2 text-xs">
+                <span>📎 {p.fichier}</span>
+                <span className="text-text-muted">rôle « {p.nom} »</span>
+                <BoutonApercuPdf source={{ url: `/casting/roles/${p.roleId}/pdf` }} titre={p.fichier} />
+              </li>
+            ))}
+          </ul>
+          {nbRolesOuverts > pdfRoles.length && (
+            <p className="text-xs text-text-muted">
+              {nbRolesOuverts - pdfRoles.length} autre{nbRolesOuverts - pdfRoles.length > 1 ? "s" : ""} rôle{nbRolesOuverts - pdfRoles.length > 1 ? "s" : ""} ouvert{nbRolesOuverts - pdfRoles.length > 1 ? "s" : ""} sans PDF : rien à joindre pour {nbRolesOuverts - pdfRoles.length > 1 ? "eux" : "lui"}.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="text-xs text-text-muted">
+          Aucun PDF dans les rôles ouverts aux agents. Tu peux en charger plusieurs d&apos;un coup depuis Casting (« 📎 Charger des PDF ») : ils partiront alors avec ce mail.
+        </p>
+      )}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={repliques} onChange={(e) => setRepliques(e.target.checked)} className="accent-coral" />
         Les liens créés à cet envoi montrent aussi les répliques d&apos;essai

@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CastingRoleForm } from "@/components/casting/casting-role-form";
 import { ImportRolesCsv } from "@/components/casting/import-roles-csv";
+import { ChargerPdfRoles } from "@/components/casting/charger-pdf-roles";
+import type { RolePourPdf } from "@/lib/casting/pdf-roles";
 import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 
 export function NewCastingRoleCard({
@@ -12,11 +14,14 @@ export function NewCastingRoleCard({
   categorie = "role",
   ongletId,
   nomOnglet,
+  roles = [],
 }: {
   projetId: string;
   categorie?: CategorieCachet;
   ongletId?: string | null;
   nomOnglet?: string | null;
+  // Rôles de la catégorie : les PDF chargés en masse y sont rangés d'après leur nom de fichier.
+  roles?: RolePourPdf[];
 }) {
   const [open, setOpen] = useState(false);
 
@@ -27,6 +32,7 @@ export function NewCastingRoleCard({
           + Créer un rôle
         </Button>
         <ImportRolesCsv projetId={projetId} ongletId={ongletId ?? null} nomOnglet={nomOnglet ?? null} />
+        {roles.length > 0 && <ChargerPdfRoles roles={roles} />}
       </div>
     );
   }

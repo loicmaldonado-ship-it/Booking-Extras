@@ -34,6 +34,8 @@ export type ItemRole = {
   visible: boolean;
   // Ouvert aux agents (visible sur leurs liens).
   ouvertAgents: boolean;
+  // Nom du PDF du calibrage (null = aucun), pour le chargement de PDF en masse.
+  pdfFilename: string | null;
   // Initiales des premiers profils, pour la carte.
   initiales: string[];
   // Carte complète du rôle (profils, vidéos, invitation…), affichée au clic.
@@ -596,6 +598,7 @@ export function CastingRolesListe({
         categorie={categorie}
         ongletId={ongletCourant?.id ?? null}
         nomOnglet={ongletCourant?.nom ?? null}
+        roles={items.map((it) => ({ id: it.id, nom: it.nom, pdfFilename: it.pdfFilename }))}
       />
     </div>
   );
