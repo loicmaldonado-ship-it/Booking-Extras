@@ -138,10 +138,10 @@ export default async function Home() {
   // Le projet peut être archivé après coup sans que l'annonce elle-même
   // change de statut — filtré ici plutôt que dans la requête (jointure
   // embarquée, plus simple à exclure côté JS qu'en syntaxe PostgREST).
-  const annonces = (annoncesRaw ?? []).filter((a) => !a.projets?.archive);
+  const annoncesToutes = (annoncesRaw ?? []).filter((a) => !a.projets?.archive);
   const journees = (journeesRaw ?? []).filter((j) => !j.projets?.archive).slice(0, 5);
 
-  const annonceIds = (annonces ?? []).map((a) => a.id);
+  const annonceIds = annoncesToutes.map((a) => a.id);
   const { data: candidaturesRaw } =
     annonceIds.length > 0
       ? await fetchAll((from, to) =>
@@ -153,6 +153,16 @@ export default async function Home() {
     candidatureCounts.set(c.annonce_id, (candidatureCounts.get(c.annonce_id) ?? 0) + 1);
   }
   const aTrierParAnnonce = new Map(panneau.aTrier.map((x) => [x.annonce_id, x.count]));
+  // Beaucoup d'annonces ouvertes : on montre d'abord celles qui ont des candidatures à trier, puis les plus proches,
+  // et seulement quelques-unes (le reste est dans la page Annonces).
+  const NB_ANNONCES = 6;
+  const annonces = [...annoncesToutes]
+    .sort((a, b) => (aTrierParAnnonce.get(b.id) ?? 0) - (aTrierParAnnonce.get(a.id) ?? 0))
+    .slice(0, NB_ANNONCES);
+  const annoncesCachees = annoncesToutes.length - annonces.length;
+  const NB_PROJETS = 5;
+  const projetsVisibles = (projets ?? []).slice(0, NB_PROJETS);
+  const projetsCaches = (projets ?? []).length - projetsVisibles.length;
 
   // Bookings des prochaines journées : confirmé·es et convocations pas encore parties.
   const bookingsParJournee = new Map<string, { confirmes: number; aConvoquer: number }>();
@@ -319,7 +329,7 @@ export default async function Home() {
               </Card>
             ) : (
               <div className={LISTE}>
-                {projets!.map((p) => (
+                {projetsVisibles.map((p) => (
                   <form key={p.id} action={setCurrentProjet.bind(null, p.id, "/bookings")}>
                     <button type="submit" className={`${LIGNE} w-full text-left`}>
                       <span className="min-w-0">
@@ -343,10 +353,17 @@ export default async function Home() {
                 ))}
               </div>
             )}
+            {projetsCaches > 0 && (
+              <Link href="/projets" className="text-sm font-medium text-coral hover:underline">
+                Voir les {projetsCaches} autre{projetsCaches > 1 ? "s" : ""} projet{projetsCaches > 1 ? "s" : ""} →
+              </Link>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">Annonces en cours</h2>
+            <h2 className="text-lg font-semibold">
+              Annonces en cours{annoncesToutes.length > NB_ANNONCES ? ` (${annoncesToutes.length})` : ""}
+            </h2>
             {annonces.length === 0 ? (
               <Card>
                 <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
@@ -375,6 +392,11 @@ export default async function Home() {
                   );
                 })}
               </div>
+            )}
+            {annoncesCachees > 0 && (
+              <Link href="/annonces" className="text-sm font-medium text-coral hover:underline">
+                Voir les {annoncesCachees} autre{annoncesCachees > 1 ? "s" : ""} annonce{annoncesCachees > 1 ? "s" : ""} →
+              </Link>
             )}
           </div>
         </div>
