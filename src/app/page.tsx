@@ -286,7 +286,6 @@ export default async function Home() {
               </Link>
             )}
           </div>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Prochains tournages</h2>
             {journees.length === 0 ? (
@@ -316,8 +315,53 @@ export default async function Home() {
               </div>
             )}
           </div>
+        </div>
+        {/* Grand écran : colonne de gauche (notifications puis projets). Téléphone : le conteneur s'efface (contents) et l'ordre est annonces, tournages, projets, notifications. */}
+        <div className="contents md:order-first md:flex md:flex-col md:gap-5">
+          <div className="order-2 flex flex-col gap-2 md:order-none">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">Notifications</h2>
+              {panneau.unreadCount > 0 && <Badge tone="coral" className="whitespace-nowrap">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
+            </div>
+            {panneau.unreadCount > 0 && <ToutMarquerLu />}
+          </div>
+          {activite.length === 0 ? (
+            <Card>
+              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant : tout est à jour.</p>
+            </Card>
+          ) : (
+            <div className={LISTE}>
+              {activite.map((g) => {
+                const meta = TYPE_ACTIVITE[g.type];
+                const Icone = meta.icon;
+                const delai = formatDelai(g.latestAt, maintenant);
+                const contenu = (
+                  <>
+                    <Icone size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
+                      <span className="block text-xs text-text-muted">{delai === "à l'instant" ? delai : `il y a ${delai}`}</span>
+                    </span>
+                    {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
+                  </>
+                );
+                return g.lien ? (
+                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-3 py-2.5 transition-colors hover:bg-ink-raised-2">
+                    {contenu}
+                    <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
+                  </Link>
+                ) : (
+                  <div key={g.key} className="flex items-start gap-3 px-3 py-2.5">
+                    {contenu}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="order-1 flex flex-col gap-2 md:order-none">
             <h2 className="text-lg font-semibold">Projets en cours</h2>
             {(projets ?? []).length === 0 ? (
               <Card>
@@ -360,52 +404,7 @@ export default async function Home() {
               </Link>
             )}
           </div>
-
-          </div>
         </div>
-        <div className="flex flex-col gap-2 md:order-first">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold">Notifications</h2>
-              {panneau.unreadCount > 0 && <Badge tone="coral" className="whitespace-nowrap">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
-            </div>
-            {panneau.unreadCount > 0 && <ToutMarquerLu />}
-          </div>
-          {activite.length === 0 ? (
-            <Card>
-              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant : tout est à jour.</p>
-            </Card>
-          ) : (
-            <div className={LISTE}>
-              {activite.map((g) => {
-                const meta = TYPE_ACTIVITE[g.type];
-                const Icone = meta.icon;
-                const delai = formatDelai(g.latestAt, maintenant);
-                const contenu = (
-                  <>
-                    <Icone size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
-                      <span className="block text-xs text-text-muted">{delai === "à l'instant" ? delai : `il y a ${delai}`}</span>
-                    </span>
-                    {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
-                  </>
-                );
-                return g.lien ? (
-                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-3 py-2.5 transition-colors hover:bg-ink-raised-2">
-                    {contenu}
-                    <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
-                  </Link>
-                ) : (
-                  <div key={g.key} className="flex items-start gap-3 px-3 py-2.5">
-                    {contenu}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
       </div>
     </div>
   );
