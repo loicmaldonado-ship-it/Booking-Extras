@@ -22,7 +22,7 @@ sql(`insert into journees(projet_id,date) values('${P}','${D}') on conflict do n
 const role = sql(`insert into casting_roles(projet_id,nom) values('${P}','Role export') returning id;`);
 sql(`insert into casting_entries(projet_id,role_id,figurant_id) values('${P}','${role}','${FIG}');`);
 const autre = await admin("users", "POST", { email: `export-autre-${Date.now()}@example.test`, password: "booking-test-x", email_confirm: true });
-sql(`update profiles set role='chef', is_owner=false, acces_complet=true where id='${autre.id}';`);
+sql(`insert into profiles(id) values('${autre.id}') on conflict do nothing; update profiles set role='chef', is_owner=false, acces_complet=true where id='${autre.id}';`);
 
 const routes = [
   { nom: "Export Myrole (CSV)", url: `/bookings/export-myrole?projet_id=${P}&date=${D}`, type: /text\/csv/, contient: nomFig, assistante: true },

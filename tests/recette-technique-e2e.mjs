@@ -43,9 +43,9 @@ const login = async (browser, email, password, path = "/login") => {
 // ---------- Données fictives ----------
 const M = "Rt" + Date.now().toString(36);
 const chef = await admin("users", "POST", { email: `chef-${M}@example.test`.toLowerCase(), password: "booking-test-r", email_confirm: true });
-sql(`update profiles set role='chef', is_owner=false, acces_complet=true, nom='Cheffe ${M}' where id='${chef.id}';`);
+sql(`insert into profiles(id) values('${chef.id}') on conflict do nothing; update profiles set role='chef', is_owner=false, acces_complet=true, nom='Cheffe ${M}' where id='${chef.id}';`);
 const asst = await admin("users", "POST", { email: `asst-${M}@example.test`.toLowerCase(), password: "booking-test-r", email_confirm: true });
-sql(`update profiles set role='assistant', is_owner=false, acces_complet=true where id='${asst.id}';`);
+sql(`insert into profiles(id) values('${asst.id}') on conflict do nothing; update profiles set role='assistant', is_owner=false, acces_complet=true where id='${asst.id}';`);
 const P = one(`insert into projets(nom,owner_id,convention) values('Projet ${M}','${chef.id}','Cinéma') returning id;`);
 sql(`insert into projet_membres(projet_id,profile_id) values('${P}','${asst.id}');`);
 const D = one("select (current_date+20)::text;");

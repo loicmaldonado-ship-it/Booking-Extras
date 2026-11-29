@@ -26,7 +26,7 @@ const fig = sql(`insert into figurants(prenom,nom,email,date_naissance) values('
 sql(`insert into journees(projet_id,date) values('${P}','${D}') on conflict do nothing; insert into bookings(figurant_id,projet_id,date,statut,cachet) values('${fig}','${P}','${D}','confirmé','Figurant');`);
 const autre = await admin("users", "POST", { email: `txt-autre-${Date.now()}@example.test`, password: "booking-test-x", email_confirm: true });
 // Fiche membre complète (sinon l'appli renvoie vers /mon-compte pendant le test).
-sql(`update profiles set role='chef', is_owner=false, acces_complet=true, prenom='Dom', nom='Autre-Equipe', telephone='0600000009', avatar_storage_path='seed/avatar-cheffe.png' where id='${autre.id}';`);
+sql(`insert into profiles(id) values('${autre.id}') on conflict do nothing; update profiles set role='chef', is_owner=false, acces_complet=true, prenom='Dom', nom='Autre-Equipe', telephone='0600000009', avatar_storage_path='seed/avatar-cheffe.png' where id='${autre.id}';`);
 const checks = [];
 const browser = await navigateur.launch();
 try {

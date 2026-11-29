@@ -110,6 +110,7 @@ const created = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users
 }).then((r) => r.json());
 assert.ok(created.id, "Création cheffe B impossible");
 const B = created.id;
+svc(`insert into profiles(id) values('${B}') on conflict do nothing;`); // profil explicite (migration 20261201000002)
 if (ACTOR !== "assistante-hors-projet") svc(`update profiles set role='chef', is_owner=false, nom='Cheffe B fictive' where id='${B}';`);
 if (LEGIT) svc(`update projets set owner_id='${B}' where id='${P}'; update message_templates set equipe_id='${B}' where id='${A.template}'; update figurants set comedien_pool_id='${B}' where id='${FIG}';`);
 else svc(`update profiles set role='assistant', is_owner=false, acces_complet=true, sections_autorisees=null, nom='Assistante B fictive' where id='${B}';`);

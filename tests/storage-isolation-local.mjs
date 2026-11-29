@@ -25,6 +25,7 @@ const h = (key, token) => ({ apikey: key, Authorization: `Bearer ${token ?? key}
 // Session d'une cheffe fictive
 const email = `storage-chef-${Date.now()}@example.test`;
 const created = await fetch(`${URL_}/auth/v1/admin/users`, { method: "POST", headers: { ...h(SVC), "Content-Type": "application/json" }, body: JSON.stringify({ email, password: "booking-test-s", email_confirm: true }) }).then((r) => r.json());
+svcSql(`insert into profiles(id) values('${created.id}') on conflict do nothing;`); // profil explicite (migration 20261201000002)
 const session = await fetch(`${URL_}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: "booking-test-s" }) }).then((r) => r.json());
 assert.ok(session.access_token, "Connexion cheffe fictive impossible");
 
