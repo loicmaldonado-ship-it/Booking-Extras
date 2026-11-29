@@ -599,10 +599,10 @@ export default function AidePage() {
                 nom), relis le message — <UI>{"{agent}"}</UI>, <UI>{"{projet}"}</UI>, <UI>{"{lien}"}</UI> et <UI>{"{signature}"}</UI> sont
                 remplacés pour chacun — et envoie : chaque agent reçoit son lien personnel, créé au passage s&apos;il n&apos;existait pas.
                 Une confirmation liste les destinataires, et le résultat s&apos;affiche agent par agent (30 au maximum par envoi).
-                Les <strong className="text-text">PDF des rôles ouverts aux agents</strong> sont joints au mail : la case{" "}
-                <UI>Joindre les PDF des rôles ouverts aux agents</UI> est cochée d&apos;office, avec la liste des fichiers et un
-                bouton <UI>👁️ Aperçu</UI> pour les relire avant d&apos;envoyer (décoche-la pour n&apos;envoyer que le lien ; au-delà de
-                18 Mo en tout, rien ne part et le message te le dit).
+                Par défaut seul le lien part. Pour y joindre aussi les{" "}
+                <strong className="text-text">PDF des rôles ouverts aux agents</strong> (extraits de scénario), coche{" "}
+                <UI>Joindre les PDF des rôles ouverts aux agents</UI> : la liste des fichiers s&apos;affiche avec un bouton{" "}
+                <UI>👁️ Aperçu</UI> pour les relire avant d&apos;envoyer (au-delà de 18 Mo en tout, rien ne part et le message te le dit).
               </>,
               <>
                 L&apos;agent ouvre un rôle, <strong className="text-text">glisse les photos</strong> du comédien ou de la comédienne,
