@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
-import { RESPONSABLE_TRAITEMENT, CONTACT_RGPD_EMAIL } from "@/lib/legal/contact";
+import { RESPONSABLE_TRAITEMENT, CONTACT_RGPD_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 
 export const metadata = {
   title: "Confidentialité — Booking Extras",
@@ -25,6 +25,7 @@ export default function ConfidentialitePage() {
       <Card className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-text-muted">Qui gère vos données ?</h2>
         <p className="text-sm">{RESPONSABLE_TRAITEMENT}, contact : {CONTACT_RGPD_EMAIL}.</p>
+        <p className="text-xs text-text-muted">{MENTION_SUPPORT_PAS_CANDIDATURE}</p>
       </Card>
 
       <Card className="flex flex-col gap-2">

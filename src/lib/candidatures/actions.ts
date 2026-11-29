@@ -208,7 +208,12 @@ export async function postulerAnnonce(
   const motDePasse = String(formData.get("password") ?? "");
   if (!session) {
     if (motDePasse.length < MOT_DE_PASSE_MIN) {
-      return { error: `Crée ton mot de passe (au moins ${MOT_DE_PASSE_MIN} caractères) pour valider ta candidature.` };
+      return {
+        error:
+          `Crée ton mot de passe (au moins ${MOT_DE_PASSE_MIN} caractères), tout en bas du formulaire, pour valider ta candidature. ` +
+          "Si tu as déjà postulé ou été booké·e chez nous, tu peux aussi te connecter par lien email : tes infos seront déjà remplies.",
+        compteExistant: true,
+      };
     }
     if (motDePasse !== String(formData.get("password_confirmation") ?? "")) {
       return { error: "Les deux mots de passe ne sont pas identiques." };

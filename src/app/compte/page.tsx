@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/logo";
 import { getCurrentFigurant } from "@/lib/candidats/session";
 import { LogoutForm } from "@/components/candidats/logout-form";
 import { MotDePasseForm } from "@/components/candidats/mot-de-passe-form";
-import { CONTACT_SUPPORT_EMAIL } from "@/lib/legal/contact";
+import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import { MessageThread } from "@/components/candidats/message-thread";
@@ -270,6 +270,7 @@ export default async function CompteCandidatPage({
           {CONTACT_SUPPORT_EMAIL}
         </a>
         . Pour un tournage, réponds directement par email à l&apos;équipe casting.
+        <span className="mt-1 block">{MENTION_SUPPORT_PAS_CANDIDATURE}</span>
       </p>
     </div>
   );

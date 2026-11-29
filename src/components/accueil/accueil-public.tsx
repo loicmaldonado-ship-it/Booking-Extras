@@ -5,7 +5,7 @@ import { AnnoncesOuvertes } from "@/components/candidats/annonces-ouvertes";
 import { getCurrentFigurant } from "@/lib/candidats/session";
 import { getReferences } from "@/lib/references/data";
 import { BandeauReferences } from "./bandeau-references";
-import { CONTACT_SUPPORT_EMAIL } from "@/lib/legal/contact";
+import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 
 const ETAPES = [
   {
@@ -102,6 +102,7 @@ export async function AccueilPublic() {
           <a href={`mailto:${CONTACT_SUPPORT_EMAIL}`} className="text-coral hover:underline">
             {CONTACT_SUPPORT_EMAIL}
           </a>
+          <span className="mt-1 block max-w-md">{MENTION_SUPPORT_PAS_CANDIDATURE}</span>
         </span>
         <Link href="/confidentialite" className="hover:text-text">
           Confidentialité
