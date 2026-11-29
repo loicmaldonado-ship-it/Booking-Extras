@@ -46,7 +46,7 @@ const created = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users
 assert.ok(created.id, "Création cheffe B impossible : " + JSON.stringify(created));
 const B = created.id;
 const svc = (q) => sql(`set request.jwt.claim.role='service_role'; ${q}`);
-svc(`update public.profiles set role='chef', is_owner=false, nom='Cheffe B fictive' where id='${B}'`);
+svc(`insert into profiles(id) values('${B}') on conflict do nothing; update public.profiles set role='chef', is_owner=false, nom='Cheffe B fictive' where id='${B}'`);
 const PB = sql(`insert into public.projets(nom, owner_id) values('${TAG} projet B','${B}') returning id`).split("\n")[0];
 
 // --- Ressources fictives dans le projet A ---

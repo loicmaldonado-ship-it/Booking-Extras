@@ -55,7 +55,7 @@ async function compte(suffixe, sections) {
   const email = `${T.toLowerCase()}-${suffixe}@example.test`, password = "booking-test-" + suffixe;
   const u = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email, password, email_confirm: true }) }).then((r) => r.json());
   assert.ok(u.id, "Création du compte impossible");
-  svc(`update profiles set role='assistant', is_owner=false, nom='${suffixe} fictive', sections_autorisees=${sections} where id='${u.id}';
+  svc(`insert into profiles(id) values('${u.id}') on conflict do nothing; update profiles set role='assistant', is_owner=false, nom='${suffixe} fictive', sections_autorisees=${sections} where id='${u.id}';
        insert into projet_membres(projet_id, profile_id) values('${P}','${u.id}');`);
   return { id: u.id, email, password };
 }

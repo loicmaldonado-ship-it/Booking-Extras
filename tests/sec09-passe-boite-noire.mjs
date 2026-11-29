@@ -29,7 +29,7 @@ one(`insert into figurant_messages(figurant_id,sender,corps) values('${X}','figu
 const admin = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" };
 const email = `${T.toLowerCase()}-assistante@example.test`, password = "booking-test-sec09";
 const u = await fetch(`${API}/auth/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email, password, email_confirm: true }) }).then((r) => r.json());
-one(`update profiles set role='assistant', is_owner=false, nom='Assistante SEC09', sections_autorisees=array['/projets','/bookings'] where id='${u.id}';
+one(`insert into profiles(id) values('${u.id}') on conflict do nothing; update profiles set role='assistant', is_owner=false, nom='Assistante SEC09', sections_autorisees=array['/projets','/bookings'] where id='${u.id}';
      insert into projet_membres(projet_id, profile_id) values('${P}','${u.id}') returning id;`);
 
 const tables = psqlBrut("select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind in ('r','v') order by 1;").split("\n").filter(Boolean);

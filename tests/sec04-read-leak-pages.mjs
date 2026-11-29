@@ -35,7 +35,7 @@ const user = async (role, label) => {
   const email = `${label}-${Date.now()}@example.test`;
   const u = await admin("users", "POST", { email, password: "booking-test-x", email_confirm: true });
   assert.ok(u.id, JSON.stringify(u));
-  svc(`update profiles set role='${role}', is_owner=false, nom='${label}' where id='${u.id}';`);
+  svc(`insert into profiles(id) values('${u.id}') on conflict do nothing; update profiles set role='${role}', is_owner=false, nom='${label}' where id='${u.id}';`);
   return { id: u.id, email };
 };
 

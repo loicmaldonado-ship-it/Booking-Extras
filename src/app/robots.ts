@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: ["/$", "/annonces/", "/postuler", "/confidentialite", "/login"],
       disallow: [
-        "/api/", "/auth/", "/partage/", "/casting/", "/disponibilites/", "/recu/", "/compte", "/mon-compte", "/mineurs",
+        "/api/", "/auth/", "/partage/", "/casting/", "/disponibilites/", "/recu/", "/piece/", "/agent/", "/compte", "/mon-compte", "/mineurs",
         "/admin", "/aide", "/equipe", "/essayages", "/modeles", "/rgpd", "/projets", "/bookings", "/figurants",
         "/candidatures", "/bareme",
       ],

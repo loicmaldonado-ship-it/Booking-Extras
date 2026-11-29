@@ -68,7 +68,7 @@ const admin = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${
 const created = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email: B_EMAIL, password: B_PASS, email_confirm: true }) }).then((r) => r.json());
 assert.ok(created.id, "Création de la cheffe B impossible");
 const B = created.id;
-svc(`update profiles set role='chef', is_owner=false, nom='Cheffe B fictive' where id='${B}';`);
+svc(`insert into profiles(id) values('${B}') on conflict do nothing; update profiles set role='chef', is_owner=false, nom='Cheffe B fictive' where id='${B}';`);
 const P_B = one(`insert into projets(nom, owner_id) values('${T} projet B','${B}') returning id;`);
 
 const browser = await chromium.launch();
