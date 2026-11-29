@@ -628,17 +628,6 @@ export function PostulerForm({
             </Field>
           </div>
         </div>
-        {!inscription && (
-          <label className="flex items-start gap-2.5 rounded-xl border border-border bg-ink px-3 py-2.5 text-sm">
-            <input type="checkbox" name="temporaire" className="mt-0.5 h-4 w-4 rounded border-border accent-coral" />
-            <span>
-              Je ne fais de la figuration que pour ce tournage.
-              <span className="mt-0.5 block text-xs text-text-muted">
-                Ton profil sera automatiquement supprimé une fois ce projet terminé et archivé.
-              </span>
-            </span>
-          </label>
-        )}
         <div className="flex flex-col gap-2">
           <span className="text-xs font-medium text-text-muted">As-tu un véhicule ? *</span>
           <div className="flex gap-4">
