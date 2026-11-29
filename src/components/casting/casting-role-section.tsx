@@ -108,6 +108,8 @@ export function CastingRoleSection({
   const [presentielError, setPresentielError] = useState<string | null>(null);
   const [bulkStatut, setBulkStatut] = useState<BookingStatut | "">("");
   const [bulkStatutError, setBulkStatutError] = useState<string | null>(null);
+  // Fenêtre d'action ouverte depuis la barre flottante (le message a la sienne : messageOuvert).
+  const [fenetre, setFenetre] = useState<"statut" | "booking" | "presentiel" | null>(null);
 
   const submitted = entries.filter((e) => e.submitted_at).length;
 
@@ -249,7 +251,6 @@ export function CastingRoleSection({
         setPresentielResult(
           `${result?.ok ?? 0} ajouté${(result?.ok ?? 0) > 1 ? "s" : ""}${result?.deja ? `, ${result.deja} déjà présent(s)` : ""}.`
         );
-        setSelected(new Set());
         router.refresh();
       }
     });
@@ -264,6 +265,7 @@ export function CastingRoleSection({
       if (result?.error) setBulkStatutError(result.error);
       else {
         setSelected(new Set());
+        setFenetre(null);
         router.refresh();
       }
     });
@@ -421,6 +423,16 @@ export function CastingRoleSection({
           >
             {allSelected ? "Tout désélectionner" : `Tout sélectionner (${entries.length})`}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(new Set(entries.map((e) => e.id)));
+              ouvrirMessage();
+            }}
+            className="rounded-full border border-coral/60 bg-coral/10 px-2 py-0.5 text-[11px] font-medium text-coral transition-colors hover:bg-coral/20"
+          >
+            💬 Écrire à tous ({entries.length})
+          </button>
           {valides.length > 0 && (
             <button
               type="button"
@@ -479,7 +491,43 @@ export function CastingRoleSection({
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-col gap-3 rounded-xl border border-coral/40 bg-coral/10 px-4 py-3">
+        <>
+          {/* Barre d'actions flottante : toujours visible en bas de l'écran tant que des profils sont sélectionnés. */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+            <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2 shadow-lg">
+              <span className="px-1 text-sm font-semibold">
+                {selected.size} sélectionné{selected.size > 1 ? "·es" : "·e"}
+              </span>
+              <Button type="button" onClick={ouvrirMessage}>
+                💬 Message
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setFenetre("statut")}>
+                Statut
+              </Button>
+              {valides.length > 0 && (
+                <Button type="button" variant="secondary" onClick={() => setFenetre("booking")}>
+                  → Booking
+                </Button>
+              )}
+              {presentielJournees.length > 0 && (
+                <Button type="button" variant="secondary" onClick={() => setFenetre("presentiel")}>
+                  → Présentiel
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setSelected(new Set());
+                  setFenetre(null);
+                }}
+              >
+                Annuler
+              </Button>
+            </div>
+          </div>
+          {fenetre === "statut" && (
+            <Modale titre="Changer le statut" sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`} onClose={() => setFenetre(null)}>
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2">
             <span className="text-xs font-medium text-text-muted">Statut :</span>
             <Select
@@ -499,6 +547,10 @@ export function CastingRoleSection({
             </Button>
             {bulkStatutError && <span className="text-xs text-danger">{bulkStatutError}</span>}
           </div>
+            </Modale>
+          )}
+          {fenetre === "booking" && (
+            <Modale titre="→ Envoyer en booking" sousTitre={`${idsValidesSelectionnes.length} profil${idsValidesSelectionnes.length > 1 ? "s" : ""} validé${idsValidesSelectionnes.length > 1 ? "s" : ""} sur ${selected.size} sélectionné${selected.size > 1 ? "s" : ""}`} onClose={() => setFenetre(null)} large>
           <EnvoyerEnBooking
             roleId={role.id}
             roleNom={role.nom}
@@ -508,7 +560,10 @@ export function CastingRoleSection({
             idsValides={idsValidesSelectionnes}
             nbSelection={selected.size}
           />
-          {presentielJournees.length > 0 && (
+            </Modale>
+          )}
+          {fenetre === "presentiel" && presentielJournees.length > 0 && (
+            <Modale titre="→ Planning présentiel" sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`} onClose={() => setFenetre(null)}>
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2">
               <span className="text-xs font-medium text-text-muted">→ Planning présentiel :</span>
               <Select
@@ -546,12 +601,8 @@ export function CastingRoleSection({
               {presentielResult && <span className="text-xs text-turquoise">{presentielResult}</span>}
               {presentielError && <span className="text-xs text-danger">{presentielError}</span>}
             </div>
+            </Modale>
           )}
-          <div>
-            <Button type="button" variant="secondary" onClick={ouvrirMessage}>
-              💬 Message ({selected.size})
-            </Button>
-          </div>
           {messageOuvert && (
             <Modale
               titre="💬 Message"
@@ -584,17 +635,25 @@ export function CastingRoleSection({
                 >
                   Vierge
                 </button>
-                {templates.length > 0 &&
-                  templates.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => applyTemplate(t)}
-                      className="rounded-full border border-border-strong px-3 py-1 text-xs font-medium text-text hover:border-coral/60 hover:text-text"
-                    >
-                      {nomModele(t)}
-                    </button>
-                  ))}
+                {templates.length > 0 && (
+                  // Liste déroulante plutôt qu'une pastille par modèle : une vingtaine de modèles poussaient le message hors de l'écran.
+                  <Select
+                    value=""
+                    onChange={(e) => {
+                      const t = templates.find((x) => x.id === e.target.value);
+                      if (t) applyTemplate(t);
+                    }}
+                    className="w-60 text-xs"
+                    aria-label="Autres modèles"
+                  >
+                    <option value="">Autres modèles…</option>
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {nomModele(t)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
               </div>
               <Input value={bulkSubject} onChange={(e) => setBulkSubject(e.target.value)} placeholder="Sujet" />
               <textarea
@@ -666,7 +725,7 @@ export function CastingRoleSection({
             </div>
             </Modale>
           )}
-        </div>
+        </>
       )}
         </>
       )}
