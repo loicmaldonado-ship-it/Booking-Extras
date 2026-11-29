@@ -30,6 +30,7 @@ import type { PreviewItem } from "@/components/figurants/figurant-preview-modal"
 import { CastingRoleForm } from "@/components/casting/casting-role-form";
 import { QuickAddFigurantCasting } from "@/components/casting/quick-add-figurant-casting";
 import { AjoutRapideCasting } from "@/components/casting/ajout-rapide-casting";
+import { EnvoyerEnBooking } from "@/components/casting/envoyer-en-booking";
 import {
   CATEGORIE_CACHET_LABELS,
   CASTING_MODE_LABELS,
@@ -129,6 +130,9 @@ export function CastingRoleSection({
   }
 
   const allSelected = entries.length > 0 && selected.size === entries.length;
+  // Profils au statut « Validé » : les seuls qu'on peut envoyer en booking.
+  const valides = entries.filter((e) => e.statut === "valide");
+  const idsValidesSelectionnes = valides.filter((e) => selected.has(e.id)).map((e) => e.id);
 
   function toggleSelectAll() {
     setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.id)));
@@ -417,6 +421,15 @@ export function CastingRoleSection({
           >
             {allSelected ? "Tout désélectionner" : `Tout sélectionner (${entries.length})`}
           </button>
+          {valides.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelected(new Set(valides.map((e) => e.id)))}
+              className="rounded-full border border-coral/60 bg-coral/10 px-2 py-0.5 text-[11px] font-medium text-coral transition-colors hover:bg-coral/20"
+            >
+              Sélectionner les validés ({valides.length})
+            </button>
+          )}
         </div>
       )}
 
@@ -486,6 +499,15 @@ export function CastingRoleSection({
             </Button>
             {bulkStatutError && <span className="text-xs text-danger">{bulkStatutError}</span>}
           </div>
+          <EnvoyerEnBooking
+            roleId={role.id}
+            roleNom={role.nom}
+            categorie={role.categorie_cachet}
+            dateDebut={role.date_tournage}
+            dateFin={role.date_tournage_fin}
+            idsValides={idsValidesSelectionnes}
+            nbSelection={selected.size}
+          />
           {presentielJournees.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2">
               <span className="text-xs font-medium text-text-muted">→ Planning présentiel :</span>
