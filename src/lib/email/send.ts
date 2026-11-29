@@ -59,7 +59,7 @@ export async function sendEmail(
   if (!resolved) return { error: "Envoi automatique non configuré." };
 
   try {
-    await resolved.transporter.sendMail({
+    const info = await resolved.transporter.sendMail({
       from: resolved.user,
       to,
       cc: options?.cc || undefined,
@@ -68,6 +68,13 @@ export async function sendEmail(
       html: options?.html,
       attachments: options?.attachments,
     });
+    // Journal des envois (sans adresse de destinataire) : la réponse du serveur de messagerie permet de savoir si le
+    // message a vraiment été accepté, et par quelle boîte.
+    const acceptes = Array.isArray(info?.accepted) ? info.accepted.length : 0;
+    const refuses = Array.isArray(info?.rejected) ? info.rejected.length : 0;
+    console.info(`[sendEmail] depuis ${resolved.user} : ${acceptes} accepté(s), ${refuses} refusé(s) — ${String(info?.response ?? "").slice(0, 120)}`);
+    // Aucun destinataire accepté : ce n'est pas un envoi réussi, même si le serveur n'a pas levé d'erreur.
+    if (acceptes === 0 && refuses > 0) return { error: "Le serveur de messagerie a refusé l'adresse du destinataire." };
     return {};
   } catch (error) {
     console.error(`[sendEmail] échec depuis ${resolved.user} :`, error instanceof Error ? error.message : error);
