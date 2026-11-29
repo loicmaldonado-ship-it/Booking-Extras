@@ -5,7 +5,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { sendEmail } from "@/lib/email/send";
-import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { retourAutorise } from "@/lib/candidats/retour";
 import { aCreeSonCompte } from "@/lib/candidats/mot-de-passe";
 import { emailMasque } from "@/lib/candidats/profil";
@@ -17,6 +16,16 @@ export const INVITATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // Pas de nouveau mail si un lien encore valide est parti il y a moins de
 // 10 minutes (double clic, formulaire renvoyé).
 const ANTI_REPETITION_MS = 10 * 60 * 1000;
+
+// Lien « Crée ton compte » : mail du SITE, envoyé depuis l'adresse de support (jamais depuis la boîte d'une cheffe).
+// Sans MAIL_SYSTEME_*, la boîte partagée par défaut sert de secours.
+function boiteSysteme(): { user: string; pass: string; host?: string; port?: number } | null {
+  const user = process.env.MAIL_SYSTEME_USER?.trim();
+  const pass = process.env.MAIL_SYSTEME_PASSWORD?.replace(/\s+/g, "");
+  const host = process.env.MAIL_SYSTEME_HOST?.trim() || undefined;
+  const port = Number(process.env.MAIL_SYSTEME_PORT) || undefined;
+  return user && pass ? { user, pass, host, port } : null;
+}
 
 export type ResultatInvitation = "envoyee" | "deja_envoyee" | "compte_existant" | "pas_email" | { erreur: string; emailEnvoye?: boolean };
 
@@ -74,10 +83,7 @@ export async function envoyerInvitationCompte(
     "Si vous ne nous connaissez pas, ignorez ce message.",
   ].join("\n");
 
-  const { credentials, error: credError } = await getProjetEmailCredentials(supabase, projetId);
-  const envoi = credError
-    ? { error: credError }
-    : await sendEmail(figurant.email, "Booking Extras — créez votre compte", corps, credentials);
+  const envoi = await sendEmail(figurant.email, "Booking Extras — créez votre compte", corps, boiteSysteme());
   if (envoi.error) {
     // Mail pas parti : lien retiré, un nouvel essai en recréera un.
     const { error: retraitError } = await supabase.from("figurant_auth_tokens").delete().eq("token", token);

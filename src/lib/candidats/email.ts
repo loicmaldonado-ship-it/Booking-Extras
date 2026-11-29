@@ -9,6 +9,17 @@ import { getEmailTemplate, applyEmailTemplate } from "@/lib/projets/email-templa
 
 const TOKEN_TTL_MS = 30 * 60 * 1000;
 
+// Les liens de connexion et de création de compte sont des mails du SITE, pas de la cheffe : ils partent de
+// l'adresse de support du site (MAIL_SYSTEME_USER / _PASSWORD, et _HOST / _PORT si ce n'est pas Gmail) et jamais de
+// la boîte d'une cheffe ou d'un projet. Sans ces variables, la boîte partagée par défaut (GMAIL_SMTP_*) sert de secours.
+function boiteSysteme(): { user: string; pass: string; host?: string; port?: number } | null {
+  const user = process.env.MAIL_SYSTEME_USER?.trim();
+  const pass = process.env.MAIL_SYSTEME_PASSWORD?.replace(/\s+/g, "");
+  const host = process.env.MAIL_SYSTEME_HOST?.trim() || undefined;
+  const port = Number(process.env.MAIL_SYSTEME_PORT) || undefined;
+  return user && pass ? { user, pass, host, port } : null;
+}
+
 function genToken() {
   return randomUUID().replace(/-/g, "");
 }
@@ -29,8 +40,8 @@ async function createMagicLinkToken(figurantId: string, retour?: string | null) 
 }
 
 // Envoi réel (Gmail SMTP) du lien de connexion — utilisé pour une demande
-// volontaire du candidat déjà actif (/compte/connexion). projetId absent
-// (demande publique, sans contexte cheffe) => boîte partagée par défaut.
+// volontaire du candidat déjà actif (/compte/connexion). Toujours envoyé depuis l'adresse de support du site
+// (voir boiteSysteme) ; projetId ne sert qu'à choisir le texte personnalisé du mail.
 export async function sendMagicLinkEmail(
   figurant: { id: string; prenom: string; email: string },
   projetId?: string | null,
@@ -54,9 +65,7 @@ export async function sendMagicLinkEmail(
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
       ].join("\n");
 
-  const { credentials, error: credError } = await getProjetEmailCredentials(createAdminClient(), projetId);
-  if (credError) return { error: credError };
-  const result = await sendEmail(figurant.email, subject, body, credentials);
+  const result = await sendEmail(figurant.email, subject, body, boiteSysteme());
   if (result.error) return { error: result.error };
   return { success: true as const };
 }
