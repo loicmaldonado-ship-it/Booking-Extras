@@ -631,6 +631,13 @@ export default function AidePage() {
                 Remarques, Propositions et Statut n&apos;y sont jamais.
               </>,
               "Avant de créer quoi que ce soit, un aperçu liste tous les rôles. Les doublons (même nom dans le fichier, ou rôle déjà présent sur le projet) et les lignes incomplètes sont signalés et simplement passés. Les autres réglages prennent leurs valeurs par défaut — tu les ajustes ensuite avec Calibrer. Si le fichier a une colonne Épisode, une case te propose de créer un onglet par épisode et d'y ranger les rôles ; sinon les rôles vont dans l'onglet ouvert.",
+              <>
+                <strong className="text-text">Compléter des rôles déjà créés.</strong> Si le fichier contient des rôles qui
+                existent déjà, une case <UI>Compléter aussi les rôles qui existent déjà</UI> remplit leur calibrage avec les
+                textes du fichier (profil, âge, séquence, répliques d&apos;essai et message d&apos;invitation) : en une fois
+                pour tous, au lieu de les calibrer un par un. Seules les cases encore vides sont remplies — ce que tu as
+                saisi à la main n&apos;est jamais écrasé.
+              </>,
             ]}
           />
         </div>
@@ -737,7 +744,7 @@ export default function AidePage() {
           repasser en <UI>Complet</UI> une fois le contenu relu et validé — jamais automatique. Puis la même
           suite que les bookings jusqu&apos;à <UI>Validé</UI> (affiche un rond ✓ sur la photo). Sélectionne
           plusieurs profils (case en haut de chaque carte), ou <UI>Tout sélectionner</UI> au-dessus de la liste
-          pour tous les prendre d&apos;un coup, pour changer leur statut ou envoyer un message groupé. <UI>Sélectionner les validés</UI> ne prend que les profils au statut <UI>Validé</UI> : le bloc <UI>→ Booking</UI> qui apparaît alors les envoie dans les journées de booking (un booking par personne et par jour, du premier au dernier jour du tournage ; dates, fonction et cachet sont préremplis d&apos;après le rôle et modifiables). Les personnes déjà bookées ces jours-là sont comptées à part, sans doublon. Pour un rôle
+          pour tous les prendre d&apos;un coup. Dès qu&apos;au moins un profil est sélectionné, une barre reste affichée en bas de l&apos;écran, où que tu sois dans la liste : <UI>Message</UI>, <UI>Statut</UI>, <UI>→ Booking</UI> et <UI>→ Présentiel</UI> ouvrent chacun une fenêtre. <UI>💬 Écrire à tous</UI> (à côté de Tout sélectionner) ouvre directement le message pour tous les profils du rôle. <UI>Sélectionner les validés</UI> ne prend que les profils au statut <UI>Validé</UI> : la fenêtre <UI>→ Booking</UI> les envoie alors dans les journées de booking (un booking par personne et par jour, du premier au dernier jour du tournage ; dates, fonction et cachet sont préremplis d&apos;après le rôle et modifiables). Les personnes déjà bookées ces jours-là sont comptées à part, sans doublon. Pour un rôle
           de catégorie <strong className="text-text">Rôle</strong>,{" "}
           <UI>+ Ajouter un agent</UI> apparaît sous chaque profil pour garder ses coordonnées à portée de main
           (agence comprise). En tapant son nom, les agents déjà rentrés une fois (sur n&apos;importe quelle
