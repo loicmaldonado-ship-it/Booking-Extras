@@ -155,7 +155,7 @@ export default async function Home() {
   const aTrierParAnnonce = new Map(panneau.aTrier.map((x) => [x.annonce_id, x.count]));
   // Beaucoup d'annonces ouvertes : on montre d'abord celles qui ont des candidatures à trier, puis les plus proches,
   // et seulement quelques-unes (le reste est dans la page Annonces).
-  const NB_ANNONCES = 6;
+  const NB_ANNONCES = 8;
   const annonces = [...annoncesToutes]
     .sort((a, b) => (aTrierParAnnonce.get(b.id) ?? 0) - (aTrierParAnnonce.get(a.id) ?? 0))
     .slice(0, NB_ANNONCES);
@@ -242,50 +242,51 @@ export default async function Home() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <div className="flex flex-col gap-2 md:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold">Notifications</h2>
-              {panneau.unreadCount > 0 && <Badge tone="coral" className="whitespace-nowrap">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
-            </div>
-            {panneau.unreadCount > 0 && <ToutMarquerLu />}
+        <div className="flex flex-col gap-5 md:col-span-2">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-xl font-semibold">
+              Annonces en cours{annoncesToutes.length > NB_ANNONCES ? ` (${annoncesToutes.length})` : ""}
+            </h2>
+            {annonces.length === 0 ? (
+              <Card>
+                <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {annonces.map((a) => {
+                  const total = candidatureCounts.get(a.id) ?? 0;
+                  const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
+                  return (
+                    <Link
+                      key={a.id}
+                      href={`/candidatures?annonce_id=${a.id}`}
+                      className="group flex items-start justify-between gap-3 rounded-2xl border border-border-strong bg-ink-raised px-4 py-3.5 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-coral hover:shadow-md"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] font-semibold">{a.titre}</p>
+                        <p className="truncate text-xs text-text-muted">
+                          {projetNomPublic(a.projets, "Projet confidentiel")}
+                          {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-0.5">
+                        <Badge tone="turquoise">
+                          {total} candidature{total > 1 ? "s" : ""}
+                        </Badge>
+                        {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+            {annoncesCachees > 0 && (
+              <Link href="/annonces" className="text-sm font-medium text-coral hover:underline">
+                Voir les {annoncesCachees} autre{annoncesCachees > 1 ? "s" : ""} annonce{annoncesCachees > 1 ? "s" : ""} →
+              </Link>
+            )}
           </div>
-          {activite.length === 0 ? (
-            <Card>
-              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant : tout est à jour.</p>
-            </Card>
-          ) : (
-            <div className={LISTE}>
-              {activite.map((g) => {
-                const meta = TYPE_ACTIVITE[g.type];
-                const Icone = meta.icon;
-                const delai = formatDelai(g.latestAt, maintenant);
-                const contenu = (
-                  <>
-                    <Icone size={20} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block text-[15px] ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
-                      <span className="block text-xs text-text-muted">{delai === "à l'instant" ? delai : `il y a ${delai}`}</span>
-                    </span>
-                    {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
-                  </>
-                );
-                return g.lien ? (
-                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-ink-raised-2">
-                    {contenu}
-                    <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
-                  </Link>
-                ) : (
-                  <div key={g.key} className="flex items-start gap-3 px-5 py-3.5">
-                    {contenu}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Prochains tournages</h2>
             {journees.length === 0 ? (
@@ -360,46 +361,51 @@ export default async function Home() {
             )}
           </div>
 
-          <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">
-              Annonces en cours{annoncesToutes.length > NB_ANNONCES ? ` (${annoncesToutes.length})` : ""}
-            </h2>
-            {annonces.length === 0 ? (
-              <Card>
-                <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
-              </Card>
-            ) : (
-              <div className={LISTE}>
-                {annonces.map((a) => {
-                  const total = candidatureCounts.get(a.id) ?? 0;
-                  const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
-                  return (
-                    <Link key={a.id} href={`/candidatures?annonce_id=${a.id}`} className={LIGNE}>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{a.titre}</p>
-                        <p className="truncate text-xs text-text-muted">
-                          {projetNomPublic(a.projets, "Projet confidentiel")}
-                          {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-0.5">
-                        <Badge tone="turquoise">
-                          {total} candidature{total > 1 ? "s" : ""}
-                        </Badge>
-                        {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-            {annoncesCachees > 0 && (
-              <Link href="/annonces" className="text-sm font-medium text-coral hover:underline">
-                Voir les {annoncesCachees} autre{annoncesCachees > 1 ? "s" : ""} annonce{annoncesCachees > 1 ? "s" : ""} →
-              </Link>
-            )}
           </div>
         </div>
+        <div className="flex flex-col gap-2 md:order-first">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">Notifications</h2>
+              {panneau.unreadCount > 0 && <Badge tone="coral" className="whitespace-nowrap">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
+            </div>
+            {panneau.unreadCount > 0 && <ToutMarquerLu />}
+          </div>
+          {activite.length === 0 ? (
+            <Card>
+              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant : tout est à jour.</p>
+            </Card>
+          ) : (
+            <div className={LISTE}>
+              {activite.map((g) => {
+                const meta = TYPE_ACTIVITE[g.type];
+                const Icone = meta.icon;
+                const delai = formatDelai(g.latestAt, maintenant);
+                const contenu = (
+                  <>
+                    <Icone size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
+                      <span className="block text-xs text-text-muted">{delai === "à l'instant" ? delai : `il y a ${delai}`}</span>
+                    </span>
+                    {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
+                  </>
+                );
+                return g.lien ? (
+                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-3 py-2.5 transition-colors hover:bg-ink-raised-2">
+                    {contenu}
+                    <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
+                  </Link>
+                ) : (
+                  <div key={g.key} className="flex items-start gap-3 px-3 py-2.5">
+                    {contenu}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );
