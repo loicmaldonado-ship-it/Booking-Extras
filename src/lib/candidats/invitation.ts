@@ -18,11 +18,13 @@ export const INVITATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const ANTI_REPETITION_MS = 10 * 60 * 1000;
 
 // Lien « Crée ton compte » : mail du SITE, envoyé depuis l'adresse de support (jamais depuis la boîte d'une cheffe).
-// Sans GMAIL_SUPPORT_*, la boîte partagée par défaut sert de secours.
-function boiteSysteme(): { user: string; pass: string } | null {
-  const user = process.env.GMAIL_SUPPORT_USER?.trim();
-  const pass = process.env.GMAIL_SUPPORT_APP_PASSWORD?.replace(/\s+/g, "");
-  return user && pass ? { user, pass } : null;
+// Sans MAIL_SYSTEME_*, la boîte partagée par défaut sert de secours.
+function boiteSysteme(): { user: string; pass: string; host?: string; port?: number } | null {
+  const user = process.env.MAIL_SYSTEME_USER?.trim();
+  const pass = process.env.MAIL_SYSTEME_PASSWORD?.replace(/\s+/g, "");
+  const host = process.env.MAIL_SYSTEME_HOST?.trim() || undefined;
+  const port = Number(process.env.MAIL_SYSTEME_PORT) || undefined;
+  return user && pass ? { user, pass, host, port } : null;
 }
 
 export type ResultatInvitation = "envoyee" | "deja_envoyee" | "compte_existant" | "pas_email" | { erreur: string; emailEnvoye?: boolean };

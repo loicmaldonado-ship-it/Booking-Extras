@@ -1,4 +1,4 @@
-// Liens de connexion et de création de compte : envoyés depuis l'adresse de support du site (GMAIL_SUPPORT_*),
+// Liens de connexion et de création de compte : envoyés depuis l'adresse de support du site (MAIL_SYSTEME_*),
 // jamais depuis la boîte d'une cheffe ou d'un projet ; à défaut, boîte partagée par défaut. Aucun vrai mail.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,17 +46,19 @@ function charger(code, extra = {}) {
 }
 
 function avecEnv(valeurs, fn) {
-  const avant = { u: process.env.GMAIL_SUPPORT_USER, p: process.env.GMAIL_SUPPORT_APP_PASSWORD };
+  const avant = { u: process.env.MAIL_SYSTEME_USER, p: process.env.MAIL_SYSTEME_PASSWORD, h: process.env.MAIL_SYSTEME_HOST, o: process.env.MAIL_SYSTEME_PORT };
   for (const [k, v] of Object.entries(valeurs)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   return Promise.resolve(fn()).finally(() => {
-    if (avant.u === undefined) delete process.env.GMAIL_SUPPORT_USER; else process.env.GMAIL_SUPPORT_USER = avant.u;
-    if (avant.p === undefined) delete process.env.GMAIL_SUPPORT_APP_PASSWORD; else process.env.GMAIL_SUPPORT_APP_PASSWORD = avant.p;
+    if (avant.u === undefined) delete process.env.MAIL_SYSTEME_USER; else process.env.MAIL_SYSTEME_USER = avant.u;
+    if (avant.p === undefined) delete process.env.MAIL_SYSTEME_PASSWORD; else process.env.MAIL_SYSTEME_PASSWORD = avant.p;
+    if (avant.h === undefined) delete process.env.MAIL_SYSTEME_HOST; else process.env.MAIL_SYSTEME_HOST = avant.h;
+    if (avant.o === undefined) delete process.env.MAIL_SYSTEME_PORT; else process.env.MAIL_SYSTEME_PORT = avant.o;
   });
 }
 
 test('lien de connexion : envoyé depuis l\'adresse de support, mot de passe d\'application sans espaces', async () => {
   const { lib, envois } = charger(emailCode);
-  await avecEnv({ GMAIL_SUPPORT_USER: 'support@example.test', GMAIL_SUPPORT_APP_PASSWORD: 'abcd efgh ijkl mnop' }, async () => {
+  await avecEnv({ MAIL_SYSTEME_USER: 'support@example.test', MAIL_SYSTEME_PASSWORD: 'abcd efgh ijkl mnop' }, async () => {
     const res = await lib.sendMagicLinkEmail({ id: 'f1', prenom: 'Sabine', email: 'sabine@example.test' }, 'projet-hg');
     assert.equal(res.success, true);
   });
@@ -66,7 +68,7 @@ test('lien de connexion : envoyé depuis l\'adresse de support, mot de passe d\'
 
 test('lien de connexion : sans variables de support, boîte partagée par défaut (credentials null)', async () => {
   const { lib, envois } = charger(emailCode);
-  await avecEnv({ GMAIL_SUPPORT_USER: undefined, GMAIL_SUPPORT_APP_PASSWORD: undefined }, async () => {
+  await avecEnv({ MAIL_SYSTEME_USER: undefined, MAIL_SYSTEME_PASSWORD: undefined }, async () => {
     const res = await lib.sendMagicLinkEmail({ id: 'f1', prenom: 'Sabine', email: 'sabine@example.test' }, null);
     assert.equal(res.success, true);
   });
@@ -75,7 +77,7 @@ test('lien de connexion : sans variables de support, boîte partagée par défau
 
 test('lien « Crée ton compte » : depuis l\'adresse de support, même pour un projet qui a sa propre boîte', async () => {
   const { lib, envois } = charger(invitationCode);
-  await avecEnv({ GMAIL_SUPPORT_USER: 'support@example.test', GMAIL_SUPPORT_APP_PASSWORD: 'secret-support' }, async () => {
+  await avecEnv({ MAIL_SYSTEME_USER: 'support@example.test', MAIL_SYSTEME_PASSWORD: 'secret-support' }, async () => {
     const res = await lib.envoyerInvitationCompte('f1', 'projet-hg');
     assert.equal(res, 'envoyee');
   });
@@ -85,8 +87,16 @@ test('lien « Crée ton compte » : depuis l\'adresse de support, même pour un 
 
 test('une seule des deux variables : on retombe sur la boîte partagée plutôt que d\'envoyer à moitié configuré', async () => {
   const { lib, envois } = charger(invitationCode);
-  await avecEnv({ GMAIL_SUPPORT_USER: 'support@example.test', GMAIL_SUPPORT_APP_PASSWORD: undefined }, async () => {
+  await avecEnv({ MAIL_SYSTEME_USER: 'support@example.test', MAIL_SYSTEME_PASSWORD: undefined }, async () => {
     await lib.envoyerInvitationCompte('f1', null);
   });
   assert.equal(envois[0].credentials, null);
+});
+
+test('boîte de nom de domaine (ex. Gandi) : hôte et port transmis à l\'envoi', async () => {
+  const { lib, envois } = charger(emailCode);
+  await avecEnv({ MAIL_SYSTEME_USER: 'support@bookingextras.fr', MAIL_SYSTEME_PASSWORD: 'secret', MAIL_SYSTEME_HOST: 'mail.gandi.net', MAIL_SYSTEME_PORT: '465' }, async () => {
+    await lib.sendMagicLinkEmail({ id: 'f1', prenom: 'Sabine', email: 'sabine@example.test' }, null);
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(envois[0].credentials)), { user: 'support@bookingextras.fr', pass: 'secret', host: 'mail.gandi.net', port: 465 });
 });
