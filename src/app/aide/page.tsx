@@ -382,7 +382,11 @@ export default function AidePage() {
           l&apos;équipe sans compte (ajout rapide), pas de doublon : elle reçoit à cette adresse un lien{" "}
           <UI>Crée ton compte</UI> (valable 30 jours), choisit son mot de passe et revient sur l&apos;annonce. Les candidat·es se
           connectent sur <UI>Espace candidat·es</UI> (/compte/connexion) ; questions générales :
-          bookingextras.support@gmail.com. Photos : chaque candidature garde les siennes (envoyées pour
+          bookingextras.support@gmail.com (cette adresse n&apos;est pas une adresse de candidature : le site l&apos;indique
+          partout où elle apparaît, et aucune candidature envoyée par mail n&apos;est traitée). Une personne qui avait
+          postulé ou été bookée avant que le compte soit obligatoire n&apos;a souvent jamais choisi de mot de passe : le
+          formulaire l&apos;explique en haut et en bas, et lui propose soit de créer son mot de passe, soit de se connecter par
+          lien email pour retrouver ses infos. Photos : chaque candidature garde les siennes (envoyées pour
           l&apos;annonce, ou reprises parmi celles du compte avec <UI>Mes photos</UI>).
         </Callout>
         <Callout>

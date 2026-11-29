@@ -14,7 +14,7 @@ import type { GuardiansData } from "@/lib/minors/model";
 import { inscrireCandidat } from "@/lib/candidats/inscription";
 import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { formatDateShort } from "@/lib/format-date";
-import { CONTACT_RGPD_EMAIL } from "@/lib/legal/contact";
+import { CONTACT_RGPD_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 import { GENRES, PRONOMS } from "@/lib/figurants/types";
 import type { AnnonceQuestion } from "@/lib/annonces/questions";
 import type { AnnonceDate } from "@/lib/annonces/dates";
@@ -528,7 +528,11 @@ export function PostulerForm({
       )}
       {!inscription && !connecte && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-ink-raised px-4 py-3 text-sm">
-          <span>Déjà un compte ? Connecte-toi : tes infos seront remplies automatiquement.</span>
+          <span>
+            <strong>Déjà un compte, ou déjà postulé ou été booké·e chez nous ?</strong> Connecte-toi : tes infos seront remplies
+            automatiquement. Pas de mot de passe ? Sur la page de connexion, demande un <strong>lien de connexion par email</strong>.
+            Sinon, tu crées ton compte (mot de passe) tout en bas de ce formulaire.
+          </span>
           <Link href={lienConnexion} className="font-medium text-coral hover:underline">
             Me connecter →
           </Link>
@@ -815,7 +819,8 @@ export function PostulerForm({
             </p>
             {!inscription && (
               <p className="mt-1 text-sm text-text-muted">
-                Déjà un compte ?{" "}
+                Tu as déjà postulé ou été booké·e, mais tu n&apos;as jamais choisi de mot de passe ? Crée-le ici, ou connecte-toi par
+                lien email pour retrouver tes infos. Déjà un compte ?{" "}
                 <Link href={lienConnexion} className="font-medium text-coral hover:underline">
                   Me connecter
                 </Link>
@@ -868,7 +873,7 @@ export function PostulerForm({
         Les informations de ce formulaire (dont vos photos) sont destinées à l&apos;équipe de casting Booking Extras
         pour étudier votre candidature et vous recontacter si votre profil correspond à un tournage. Elles sont
         conservées 2 ans maximum sans nouveau contact, puis supprimées. Vous pouvez à tout moment demander à les
-        consulter, les corriger ou les supprimer en écrivant à {CONTACT_RGPD_EMAIL}.{" "}
+        consulter, les corriger ou les supprimer en écrivant à {CONTACT_RGPD_EMAIL}. {MENTION_SUPPORT_PAS_CANDIDATURE}{" "}
         <Link href="/confidentialite" target="_blank" className="text-coral hover:underline">
           En savoir plus →
         </Link>

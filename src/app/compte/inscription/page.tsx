@@ -4,7 +4,7 @@ import { Logo } from "@/components/ui/logo";
 import { PostulerForm } from "@/components/candidatures/postuler-form";
 import { getCurrentFigurant } from "@/lib/candidats/session";
 import { retourAutorise } from "@/lib/candidats/retour";
-import { CONTACT_SUPPORT_EMAIL } from "@/lib/legal/contact";
+import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +49,7 @@ export default async function InscriptionPage({
         <a href={`mailto:${CONTACT_SUPPORT_EMAIL}`} className="text-coral hover:underline">
           {CONTACT_SUPPORT_EMAIL}
         </a>
+        <span className="mt-1 block">{MENTION_SUPPORT_PAS_CANDIDATURE}</span>
       </p>
     </div>
   );

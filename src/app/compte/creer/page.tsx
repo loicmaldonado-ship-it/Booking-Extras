@@ -6,7 +6,7 @@ import { invitationValide } from "@/lib/candidats/invitation-lecture";
 import { MOT_DE_PASSE_MIN } from "@/lib/candidats/profil";
 import { retourAutorise } from "@/lib/candidats/retour";
 import { formatPrenom } from "@/lib/noms";
-import { CONTACT_SUPPORT_EMAIL } from "@/lib/legal/contact";
+import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +67,7 @@ export default async function CreerComptePage({
         <a href={`mailto:${CONTACT_SUPPORT_EMAIL}`} className="text-coral hover:underline">
           {CONTACT_SUPPORT_EMAIL}
         </a>
+        <span className="mt-1 block">{MENTION_SUPPORT_PAS_CANDIDATURE}</span>
       </p>
     </div>
   );

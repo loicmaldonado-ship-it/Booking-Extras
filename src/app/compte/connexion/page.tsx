@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { ConnexionForm } from "@/components/auth/connexion-form";
 import { AnnoncesOuvertes } from "@/components/candidats/annonces-ouvertes";
-import { CONTACT_SUPPORT_EMAIL } from "@/lib/legal/contact";
+import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 import { retourAutorise } from "@/lib/candidats/retour";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +57,7 @@ export default async function ConnexionCandidatPage({
         <a href={`mailto:${CONTACT_SUPPORT_EMAIL}`} className="text-coral hover:underline">
           {CONTACT_SUPPORT_EMAIL}
         </a>
+        <span className="mt-1 block">{MENTION_SUPPORT_PAS_CANDIDATURE}</span>
       </p>
     </div>
   );
