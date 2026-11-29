@@ -5,6 +5,7 @@ import { AnnoncesOuvertes } from "@/components/candidats/annonces-ouvertes";
 import { getCurrentFigurant } from "@/lib/candidats/session";
 import { getReferences } from "@/lib/references/data";
 import { BandeauReferences } from "./bandeau-references";
+import { SessionEquipeExpiree } from "./session-equipe-expiree";
 import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 
 const ETAPES = [
@@ -29,6 +30,7 @@ export async function AccueilPublic() {
 
   return (
     <div className="flex flex-col gap-12">
+      <SessionEquipeExpiree />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Logo iconSize={44} />
         <Link href="/login" className="text-sm text-text hover:text-text">
