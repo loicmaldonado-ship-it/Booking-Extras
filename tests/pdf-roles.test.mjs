@@ -9,9 +9,9 @@ function charger(path, requires = {}) {
   const js = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  const module = { exports: {} };
-  runInNewContext(js, { module, exports: module.exports, require: (n) => requires[n] ?? (() => { throw new Error('require ' + n); })() });
-  return module.exports;
+  const mod = { exports: {} };
+  runInNewContext(js, { module: mod, exports: mod.exports, require: (n) => requires[n] ?? (() => { throw new Error('require ' + n); })() });
+  return mod.exports;
 }
 const importRoles = charger('../src/lib/casting/import-roles.ts');
 const lib = charger('../src/lib/casting/pdf-roles.ts', { './import-roles': importRoles });
