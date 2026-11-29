@@ -35,6 +35,54 @@ async function preparer(projetId: string, csv: string): Promise<{ lignes: LigneI
   }
 }
 
+// Complète les rôles déjà présents (même nom « Épisode · Rôle ») avec les textes du fichier : profil, âge, séquence,
+// répliques d'essai et message d'invitation. Seules les cases encore VIDES sont remplies : ce que tu as saisi à la main
+// n'est jamais écrasé.
+async function completerExistants(projetId: string, lignes: LigneImport[]): Promise<{ completes: number; error?: string }> {
+  const aCompleter = lignes.filter((l) => l.etat === "doublon_projet");
+  if (aCompleter.length === 0) return { completes: 0 };
+  const supabase = createAdminClient();
+  type RoleExistant = {
+    id: string;
+    nom: string;
+    message_corps: string | null;
+    agents_description: string | null;
+    agents_age: string | null;
+    agents_sequence: string | null;
+    agents_repliques: string | null;
+  };
+  const existants: RoleExistant[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("casting_roles")
+      .select("id, nom, message_corps, agents_description, agents_age, agents_sequence, agents_repliques")
+      .eq("projet_id", projetId)
+      .range(from, from + 999)
+      .returns<RoleExistant[]>();
+    if (error) return { completes: 0, error: error.message };
+    existants.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  const parNom = new Map(existants.map((r) => [normaliser(r.nom), r]));
+  const vide = (v: string | null) => v === null || v.trim() === "";
+  let completes = 0;
+  for (const l of aCompleter) {
+    const role = parNom.get(normaliser(l.nom));
+    if (!role) continue;
+    const patch: Record<string, string> = {};
+    if (vide(role.message_corps) && l.messageCorps) patch.message_corps = l.messageCorps;
+    if (vide(role.agents_description) && l.agents.description) patch.agents_description = l.agents.description;
+    if (vide(role.agents_age) && l.agents.age) patch.agents_age = l.agents.age;
+    if (vide(role.agents_sequence) && l.agents.sequence) patch.agents_sequence = l.agents.sequence;
+    if (vide(role.agents_repliques) && l.agents.repliques) patch.agents_repliques = l.agents.repliques;
+    if (Object.keys(patch).length === 0) continue;
+    const { error } = await supabase.from("casting_roles").update(patch).eq("id", role.id).eq("projet_id", projetId);
+    if (error) return { completes, error: error.message };
+    completes++;
+  }
+  return { completes };
+}
+
 // Aperçu : ne crée rien. Les doublons de nom (dans le fichier ou avec les
 // rôles déjà présents) sont signalés, jamais une erreur.
 export async function apercuImportRoles(
@@ -51,14 +99,20 @@ export async function importerRoles(
   csv: string,
   // ongletId : onglet d'arrivée de tous les rôles. parEpisode : un onglet par
   // valeur de la colonne « Épisode » (créé s'il n'existe pas encore).
-  options: { ongletId?: string | null; parEpisode?: boolean } = {}
-): Promise<{ crees?: number; ignorees?: number; error?: string }> {
+  // completerExistants : remplit aussi les cases vides des rôles déjà créés (voir plus haut).
+  options: { ongletId?: string | null; parEpisode?: boolean; completerExistants?: boolean } = {}
+): Promise<{ crees?: number; ignorees?: number; completes?: number; error?: string }> {
   const { lignes, error } = await preparer(projetId, csv);
   if (error) return { error };
 
   const aCreer = lignes.filter((l) => l.etat === "ok" && l.categorie);
   const ignorees = lignes.length - aCreer.length;
-  if (aCreer.length === 0) return { crees: 0, ignorees };
+  if (aCreer.length === 0) {
+    if (!options.completerExistants) return { crees: 0, ignorees };
+    const c = await completerExistants(projetId, lignes);
+    revalidatePath("/casting");
+    return { crees: 0, ignorees, completes: c.completes, error: c.error };
+  }
 
   const supabase = createAdminClient();
 
@@ -146,6 +200,16 @@ export async function importerRoles(
     }
   }
 
+  let completes = 0;
+  if (options.completerExistants) {
+    const c = await completerExistants(projetId, lignes);
+    completes = c.completes;
+    if (c.error) {
+      revalidatePath("/casting");
+      return { crees, ignorees: ignorees + doublonsPendantImport, completes, error: c.error };
+    }
+  }
+
   revalidatePath("/casting");
-  return { crees, ignorees: ignorees + doublonsPendantImport };
+  return { crees, ignorees: ignorees + doublonsPendantImport, completes };
 }

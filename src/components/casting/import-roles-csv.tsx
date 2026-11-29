@@ -45,6 +45,7 @@ export function ImportRolesCsv({
   const [error, setError] = useState<string | null>(null);
   const [resultat, setResultat] = useState<string | null>(null);
   const [parEpisode, setParEpisode] = useState(false);
+  const [completer, setCompleter] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function reinitialiser() {
@@ -79,7 +80,7 @@ export function ImportRolesCsv({
   function creer() {
     if (!csv) return;
     startTransition(async () => {
-      const res = await importerRoles(projetId, csv, { ongletId, parEpisode });
+      const res = await importerRoles(projetId, csv, { ongletId, parEpisode, completerExistants: completer });
       if (res.error) {
         setError(res.error);
         return;
@@ -87,6 +88,7 @@ export function ImportRolesCsv({
       reinitialiser();
       setResultat(
         `${res.crees ?? 0} rôle${(res.crees ?? 0) > 1 ? "s" : ""} créé${(res.crees ?? 0) > 1 ? "s" : ""}` +
+          ((res.completes ?? 0) > 0 ? `, ${res.completes} rôle${res.completes! > 1 ? "s" : ""} existant${res.completes! > 1 ? "s" : ""} complété${res.completes! > 1 ? "s" : ""}` : "") +
           ((res.ignorees ?? 0) > 0 ? `, ${res.ignorees} ligne${res.ignorees! > 1 ? "s" : ""} écartée${res.ignorees! > 1 ? "s" : ""}.` : ".")
       );
       router.refresh();
@@ -102,8 +104,9 @@ export function ImportRolesCsv({
   }
 
   const aCreer = lignes?.filter((l) => l.etat === "ok").length ?? 0;
+  const dejaLa = lignes?.filter((l) => l.etat === "doublon_projet").length ?? 0;
   const episodes = new Set((lignes ?? []).filter((l) => l.etat === "ok" && l.episode).map((l) => l.episode)).size;
-  const ecartees = (lignes?.length ?? 0) - aCreer;
+  const ecartees = (lignes?.length ?? 0) - aCreer - (completer ? dejaLa : 0);
 
   return (
     <Card className="flex w-full flex-col gap-3">
@@ -149,6 +152,17 @@ export function ImportRolesCsv({
               Créer un onglet par épisode ({episodes} onglet{episodes > 1 ? "s" : ""}) et y ranger les rôles
             </label>
           )}
+          {dejaLa > 0 && (
+            <label className="flex items-start gap-2 text-sm font-medium">
+              <input type="checkbox" checked={completer} onChange={(e) => setCompleter(e.target.checked)} className="mt-0.5 accent-coral" />
+              <span>
+                Compléter aussi les {dejaLa} rôle{dejaLa > 1 ? "s" : ""} qui existent déjà avec les textes du fichier
+                <span className="block text-xs font-normal text-text-muted">
+                  Profil, âge, séquence, répliques d&apos;essai et message d&apos;invitation : seules les cases encore vides sont remplies, ce que tu as saisi n&apos;est jamais écrasé.
+                </span>
+              </span>
+            </label>
+          )}
           {!parEpisode && nomOnglet && (
             <p className="text-sm text-text-muted">Les rôles seront rangés dans l&apos;onglet « {nomOnglet} ».</p>
           )}
@@ -190,8 +204,12 @@ export function ImportRolesCsv({
             </table>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" onClick={creer} disabled={pending || aCreer === 0}>
-              {pending ? "Création…" : `Créer ${aCreer} rôle${aCreer > 1 ? "s" : ""}`}
+            <Button type="button" onClick={creer} disabled={pending || (aCreer === 0 && !(completer && dejaLa > 0))}>
+              {pending
+                ? "En cours…"
+                : aCreer === 0 && completer
+                  ? `Compléter ${dejaLa} rôle${dejaLa > 1 ? "s" : ""}`
+                  : `Créer ${aCreer} rôle${aCreer > 1 ? "s" : ""}${completer && dejaLa > 0 ? ` et compléter ${dejaLa}` : ""}`}
             </Button>
             <Button type="button" variant="ghost" onClick={reinitialiser} disabled={pending}>
               Choisir un autre fichier

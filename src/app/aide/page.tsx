@@ -631,6 +631,13 @@ export default function AidePage() {
                 Remarques, Propositions et Statut n&apos;y sont jamais.
               </>,
               "Avant de créer quoi que ce soit, un aperçu liste tous les rôles. Les doublons (même nom dans le fichier, ou rôle déjà présent sur le projet) et les lignes incomplètes sont signalés et simplement passés. Les autres réglages prennent leurs valeurs par défaut — tu les ajustes ensuite avec Calibrer. Si le fichier a une colonne Épisode, une case te propose de créer un onglet par épisode et d'y ranger les rôles ; sinon les rôles vont dans l'onglet ouvert.",
+              <>
+                <strong className="text-text">Compléter des rôles déjà créés.</strong> Si le fichier contient des rôles qui
+                existent déjà, une case <UI>Compléter aussi les rôles qui existent déjà</UI> remplit leur calibrage avec les
+                textes du fichier (profil, âge, séquence, répliques d&apos;essai et message d&apos;invitation) : en une fois
+                pour tous, au lieu de les calibrer un par un. Seules les cases encore vides sont remplies — ce que tu as
+                saisi à la main n&apos;est jamais écrasé.
+              </>,
             ]}
           />
         </div>
