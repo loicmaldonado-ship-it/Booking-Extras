@@ -47,7 +47,8 @@ export function EnvoiAgents({
   const [sujet, setSujet] = useState(SUJET_AGENT_PAR_DEFAUT);
   const [corps, setCorps] = useState(CORPS_AGENT_PAR_DEFAUT);
   const [repliques, setRepliques] = useState(false);
-  const [joindrePdf, setJoindrePdf] = useState(true);
+  // Décochée par défaut : ces PDF sont des extraits de scénario, ils ne partent chez les agents que si on le décide.
+  const [joindrePdf, setJoindrePdf] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [resultats, setResultats] = useState<ResultatEnvoiAgent[] | null>(null);
 
@@ -182,6 +183,9 @@ export function EnvoiAgents({
             <input type="checkbox" checked={joindrePdf} onChange={(e) => setJoindrePdf(e.target.checked)} className="accent-coral" />
             Joindre les PDF des rôles ouverts aux agents ({pdfRoles.length})
           </label>
+          {!joindrePdf && (
+            <p className="text-xs text-text-muted">Coche la case pour joindre ces extraits de scénario au mail ; sinon seul le lien part.</p>
+          )}
           <ul className={cn("flex flex-col gap-1", !joindrePdf && "opacity-50")}>
             {pdfRoles.map((p) => (
               <li key={p.roleId} className="flex flex-wrap items-center gap-2 text-xs">
