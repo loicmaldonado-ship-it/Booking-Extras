@@ -857,6 +857,13 @@ export default function AidePage() {
               supprimée depuis sa carte, via le <UI>×</UI> qui apparaît en haut à droite.
             </>,
             <>
+              <strong className="text-text">Créer plusieurs journées d&apos;un coup :</strong> sur la page Bookings du
+              projet, <UI>Créer des journées au calendrier</UI> ouvre un calendrier de deux mois. Clique les jours de
+              tournage (<UI>Maj + clic</UI> sélectionne toute une période d&apos;un trait), puis{" "}
+              <UI>Créer N journées</UI>. Les jours déjà créés sont en vert (un clic les ouvre) et ne sont jamais
+              modifiés ; la période du projet est légèrement teintée pour repérer les dates.
+            </>,
+            <>
               Quelqu&apos;un qui n&apos;est pas dans la base ? Dans la journée, <UI>⚡ Ajout rapide</UI> : choisis une
               fois la <strong className="text-text">fonction</strong> et le{" "}
               <strong className="text-text">cachet</strong> (obligatoires, gardés pour toute la série), puis une

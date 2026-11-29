@@ -863,3 +863,35 @@ export async function sendEspacePersoLinkBulk(figurantIds: string[], projetId: s
   revalidatePath("/figurants");
   return { sent, failed, dejaCompte, lastError };
 }
+
+// Création de plusieurs journées d'un coup depuis le calendrier de la page Bookings. Les jours déjà créés sont
+// ignorés (jamais dupliqués, jamais modifiés).
+export async function creerJournees(
+  projetId: string,
+  dates: string[]
+): Promise<{ crees?: number; deja?: number; error?: string }> {
+  if (typeof projetId !== "string") return { error: "Projet invalide." };
+  if (!Array.isArray(dates) || dates.length === 0) return { error: "Choisis au moins un jour dans le calendrier." };
+  const uniques = Array.from(new Set(dates));
+  if (uniques.length > 120 || !uniques.every((d) => isValidBookingDate(d))) return { error: "Sélection de jours invalide (120 jours au maximum)." };
+  const accessError = await checkProjetAccess(projetId);
+  if (accessError) return { error: accessError };
+
+  const supabase = createAdminClient();
+  const { data: existantes, error: lectureError } = await supabase
+    .from("journees")
+    .select("date")
+    .eq("projet_id", projetId)
+    .in("date", uniques);
+  if (lectureError) return { error: "Impossible de vérifier les journées existantes. Réessaie." };
+  const dejaLa = new Set((existantes ?? []).map((j) => j.date));
+  const aCreer = uniques.filter((d) => !dejaLa.has(d));
+  if (aCreer.length > 0) {
+    const { error } = await supabase
+      .from("journees")
+      .upsert(aCreer.map((date) => ({ projet_id: projetId, date })), { onConflict: "projet_id,date" });
+    if (error) return { error: "Impossible de créer les journées. Réessaie." };
+  }
+  revalidatePath("/bookings");
+  return { crees: aCreer.length, deja: dejaLa.size };
+}
