@@ -1,7 +1,7 @@
 "use client";
 
 import { nomComplet } from "@/lib/noms";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "@/components/ui/image";
@@ -18,6 +18,8 @@ import { cn } from "@/lib/cn";
 import { AVIS_LIBELLES, type AvisReel } from "@/lib/casting/avis";
 import {
   deleteCastingEntry,
+  deplacerCastingEntry,
+  listCastingRolesForProjet,
   deleteCastingPhoto,
   addCastingPhoto,
   removeCastingVideo,
@@ -488,6 +490,101 @@ function AddVideoButton({ entryId }: { entryId: string }) {
 // Choix de la photo montrée sur la vignette (Casting, lien réal, trombis et
 // documents du casting) parmi les photos du profil et celles envoyées pour
 // ce rôle.
+// Fenêtre « Déplacer vers un autre rôle » : liste les autres rôles du projet, un clic sur « Déplacer » change le profil de
+// rôle (ses photos, vidéos, statut, notes et avis le suivent).
+function DeplacerProfil({
+  entryId,
+  projetId,
+  roleActuelId,
+  nom,
+  onClose,
+}: {
+  entryId: string;
+  projetId: string;
+  roleActuelId: string;
+  nom: string;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [roles, setRoles] = useState<{ id: string; nom: string }[] | null>(null);
+  const [cible, setCible] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let annule = false;
+    listCastingRolesForProjet(projetId).then((res) => {
+      if (annule) return;
+      if (res.error) setError(res.error);
+      else setRoles((res.roles ?? []).filter((r) => r.id !== roleActuelId));
+    });
+    return () => {
+      annule = true;
+    };
+  }, [projetId, roleActuelId]);
+
+  function deplacer() {
+    if (!cible) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await deplacerCastingEntry(entryId, cible);
+      if (res.error) {
+        setError(res.error);
+        return;
+      }
+      router.refresh();
+      onClose();
+    });
+  }
+
+  return (
+    <Modale
+      titre="↪ Déplacer vers un autre rôle"
+      sousTitre={`${nom} change de rôle : ses photos, vidéos, statut, notes et avis du réal le suivent.`}
+      onClose={onClose}
+      bloquee={pending}
+    >
+      {roles === null && !error ? (
+        <p className="text-sm text-text-muted">Chargement des rôles…</p>
+      ) : roles && roles.length === 0 ? (
+        <p className="text-sm text-text-muted">Il n&apos;y a pas d&apos;autre rôle sur ce projet.</p>
+      ) : (
+        roles && (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">Nouveau rôle</span>
+            <select
+              value={cible}
+              onChange={(e) => setCible(e.target.value)}
+              disabled={pending}
+              className="rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
+            >
+              <option value="">Choisis un rôle…</option>
+              {roles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nom}
+                </option>
+              ))}
+            </select>
+          </label>
+        )
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
+          Annuler
+        </Button>
+        <Button type="button" disabled={pending || !cible} onClick={deplacer}>
+          {pending ? "Déplacement…" : "Déplacer"}
+        </Button>
+      </div>
+    </Modale>
+  );
+}
+
 function ChoixVignette({
   entryId,
   photos,
@@ -725,6 +822,7 @@ export function CastingEntryManageCard({
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [vignetteOpen, setVignetteOpen] = useState(false);
+  const [deplacerOpen, setDeplacerOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [statutPending, startStatutTransition] = useTransition();
   const [modePending, startModeTransition] = useTransition();
@@ -987,9 +1085,23 @@ export function CastingEntryManageCard({
 
       <EntryNotesField initialValue={entry.notes} onSave={(notes) => updateCastingEntryNotes(entry.id, notes)} />
 
-      <Button type="button" variant="ghost" disabled={pending} onClick={removeEntry}>
-        Retirer du rôle
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="ghost" disabled={pending} onClick={() => setDeplacerOpen(true)}>
+          ↪ Déplacer vers un autre rôle
+        </Button>
+        <Button type="button" variant="ghost" disabled={pending} onClick={removeEntry}>
+          Retirer du rôle
+        </Button>
+      </div>
+      {deplacerOpen && (
+        <DeplacerProfil
+          entryId={entry.id}
+          projetId={entry.projet_id}
+          roleActuelId={entry.role_id}
+          nom={entry.figurants ? nomComplet(entry.figurants) : "Ce profil"}
+          onClose={() => setDeplacerOpen(false)}
+        />
+      )}
     </div>
   );
 }

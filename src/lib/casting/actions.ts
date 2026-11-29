@@ -822,6 +822,52 @@ export async function updateCastingEntryStatut(entryId: string, statut: BookingS
   return { success: true };
 }
 
+// Déplace un profil d'un rôle à un autre du MÊME projet (ex. Louis, ajouté à « Chauffeur » alors qu'il joue le
+// « Boulanger »). C'est la même entrée qui change de rôle : statut, notes, photos, vidéos, avis du réal et lien
+// d'envoi suivent. Refusé si le profil est déjà dans le rôle visé (un profil n'y est qu'une fois).
+export async function deplacerCastingEntry(
+  entryId: string,
+  roleCibleId: string
+): Promise<{ error?: string; success?: true; roleNom?: string }> {
+  const supabase = createAdminClient();
+  const { data: entry } = await supabase
+    .from("casting_entries")
+    .select("id, projet_id, role_id, figurant_id")
+    .eq("id", entryId)
+    .maybeSingle();
+  if (!entry) return { error: "Profil introuvable." };
+  const accessError = await checkProjetAccess(entry.projet_id);
+  if (accessError) return { error: accessError };
+  if (entry.role_id === roleCibleId) return { error: "Ce profil est déjà dans ce rôle." };
+
+  const { data: cible } = await supabase.from("casting_roles").select("id, nom, projet_id").eq("id", roleCibleId).maybeSingle();
+  if (!cible || cible.projet_id !== entry.projet_id) return { error: "Rôle introuvable dans ce projet." };
+
+  const { data: dejaLa, error: lectureError } = await supabase
+    .from("casting_entries")
+    .select("id")
+    .eq("role_id", roleCibleId)
+    .eq("figurant_id", entry.figurant_id)
+    .maybeSingle();
+  if (lectureError) return { error: "Vérification impossible, réessaie." };
+  if (dejaLa) return { error: `Ce profil est déjà dans « ${cible.nom} ». Retire-le de l'un des deux rôles plutôt que de le déplacer.` };
+
+  const { data: modifie, error } = await supabase
+    .from("casting_entries")
+    .update({ role_id: roleCibleId })
+    .eq("id", entryId)
+    .eq("role_id", entry.role_id)
+    .select("id");
+  if (error) {
+    if (error.code === "23505") return { error: `Ce profil est déjà dans « ${cible.nom} ».` };
+    return { error: "Le déplacement a échoué ; réessaie." };
+  }
+  if (!modifie || modifie.length === 0) return { error: "Le profil vient de changer de rôle : recharge la page." };
+
+  revalidatePath("/casting");
+  return { success: true, roleNom: cible.nom };
+}
+
 export async function deleteCastingEntry(entryId: string): Promise<{ error?: string }> {
   const supabase = createAdminClient();
   const { data: entry } = await supabase
