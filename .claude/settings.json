@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc --noEmit)",
+      "Bash(npm run lint)",
+      "Bash(npm test)",
+      "Bash(git fetch)",
+      "Bash(git fetch -q)",
+      "Bash(vercel logs *)",
+      "Bash(vercel inspect *)",
+      "Bash(vercel env ls)",
+      "Bash(vercel env ls *)",
+      "Bash(vercel ls)",
+      "Bash(vercel ls *)",
+      "Bash(dig *)",
+      "mcp__Claude_Browser__get_page_text",
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__read_page",
+      "mcp__Claude_Browser__read_console_messages",
+      "mcp__Claude_Browser__read_network_requests",
+      "mcp__Claude_Browser__preview_logs",
+      "mcp__Claude_Browser__preview_list",
+      "mcp__Claude_Browser__tabs_context",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__ccd_pr__get_status",
+      "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__read"
+    ]
+  }
+}
