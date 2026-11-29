@@ -9,7 +9,8 @@ try{
  for(let i=0;i<2;i++){
   const email=`casting-${randomUUID()}@example.test`,password=randomBytes(24).toString('hex');
   const user=check(await admin.auth.admin.createUser({email,password,email_confirm:true})).user;users.push(user.id);
-  check(await admin.from('profiles').update({role:'chef',is_owner:false}).eq('id',user.id));
+  // Depuis le 01/12/2026 un compte créé par l'API n'a plus de profil automatique (migration 20261201000002) : on le crée.
+  check(await admin.from('profiles').upsert({id:user.id,role:'chef',is_owner:false}));
   const row={user:user.id,project:randomUUID(),day:randomUUID(),slot:randomUUID(),person:randomUUID(),entry:randomUUID()};rows.push(row);
   check(await admin.from('projets').insert({id:row.project,owner_id:user.id,nom:'Casting RLS fictif '+i}));
   check(await admin.from('figurants').insert({id:row.person,prenom:'Casting',nom:'Fictif '+i,date_naissance:'1990-01-01',temporaire_projet_id:row.project}));
