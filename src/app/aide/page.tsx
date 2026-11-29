@@ -173,12 +173,13 @@ export default function AidePage() {
                 <strong className="text-text">Notifications</strong> à gauche — les mêmes que la cloche : nouvelles
                 candidatures, réponses, comptes créés, envois de casting. Les non lues sont en gras avec un point ;
                 un clic ouvre la page concernée. <UI>Tout marquer comme lu</UI> les vide d&apos;un coup pour toute
-                l&apos;équipe.
+                l&apos;équipe. Dessous, tes <strong className="text-text">projets en cours</strong> (bouton{" "}
+                <UI>Booking</UI>).
               </>,
               <>
-                <strong className="text-text">À droite</strong> — les prochains tournages (confirmé·es et
-                convocations restant à envoyer), tes projets en cours (bouton <UI>Booking</UI>) et les annonces
-                ouvertes (un clic ouvre leurs candidatures, avec le nombre à trier).
+                <strong className="text-text">À droite</strong> — les annonces ouvertes (un clic ouvre leurs
+                candidatures, avec le nombre à trier), puis les prochains tournages (confirmé·es et convocations
+                restant à envoyer).
               </>,
             ]}
           />
