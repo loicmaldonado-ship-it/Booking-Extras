@@ -100,3 +100,13 @@ test('boîte de nom de domaine (ex. Gandi) : hôte et port transmis à l\'envoi'
   });
   assert.deepEqual(JSON.parse(JSON.stringify(envois[0].credentials)), { user: 'support@bookingextras.fr', pass: 'secret', host: 'mail.gandi.net', port: 465 });
 });
+
+test('mail « espace prêt » (accès activé) : depuis l\'adresse de support, jamais la boîte du projet', async () => {
+  const { lib, envois } = charger(emailCode);
+  await avecEnv({ MAIL_SYSTEME_USER: 'support@example.test', MAIL_SYSTEME_PASSWORD: 'secret' }, async () => {
+    const res = await lib.sendAccesCompteActiveEmail({ id: 'f1', prenom: 'Sabine', email: 'sabine@example.test' }, 'projet-hg');
+    assert.equal(res.success, true);
+  });
+  assert.equal(envois.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(envois[0].credentials)), { user: 'support@example.test', pass: 'secret' });
+});
