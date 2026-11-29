@@ -4,7 +4,7 @@ import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { getJournees } from "@/lib/bookings/journees";
 import { deleteJournee } from "@/lib/bookings/actions";
-import { CreateJourneeForm } from "@/components/bookings/create-journee-form";
+import { CalendrierJournees } from "@/components/bookings/calendrier-journees";
 import { formatDateLong, formatDayMonth } from "@/lib/format-date";
 import { getCurrentProjetId } from "@/lib/projet-context";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
@@ -54,7 +54,7 @@ export default async function BookingsPage({
 
   const { data: projet } = await supabase
     .from("projets")
-    .select("nom, confidentiel, lieu")
+    .select("nom, confidentiel, lieu, date_debut, date_fin")
     .eq("id", currentProjetId)
     .single();
 
@@ -141,8 +141,14 @@ export default async function BookingsPage({
             </div>
           ))}
 
-          <CreateJourneeForm projetId={currentProjetId} />
         </div>
+        <CalendrierJournees
+          projetId={currentProjetId}
+          existantes={Object.fromEntries(journees.map((j) => [j.date, j.numero]))}
+          debutProjet={projet.date_debut}
+          finProjet={projet.date_fin}
+          aujourdhui={new Date().toISOString().slice(0, 10)}
+        />
         {journees.length === 0 && (
           <p className="text-sm text-text-muted">Aucune journée pour l&apos;instant sur ce projet.</p>
         )}
