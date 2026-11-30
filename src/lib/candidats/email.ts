@@ -4,7 +4,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { retourAutorise } from "@/lib/candidats/retour";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { sendEmail } from "@/lib/email/send";
-import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { getEmailTemplate, applyEmailTemplate } from "@/lib/projets/email-templates";
 
 const TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -73,7 +72,7 @@ export async function sendMagicLinkEmail(
 // Envoyé une seule fois, au moment où l'accès à l'espace personnel s'active
 // (candidature passée à "retenu", ou activation manuelle par le staff) —
 // texte différent du simple renvoi de lien : explique le statut "retenu"
-// et à quoi sert l'espace.
+// et à quoi sert l'espace. Envoyé depuis l'adresse de support du site, jamais depuis la boîte d'une cheffe.
 export async function sendAccesCompteActiveEmail(
   figurant: { id: string; prenom: string; email: string },
   projetId?: string | null
@@ -100,9 +99,8 @@ export async function sendAccesCompteActiveEmail(
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
       ].join("\n");
 
-  const { credentials, error: credError } = await getProjetEmailCredentials(createAdminClient(), projetId);
-  if (credError) return { error: credError };
-  const result = await sendEmail(figurant.email, subject, body, credentials);
+  // Comme le lien de connexion : mail du site, envoyé depuis l'adresse de support (voir boiteSysteme).
+  const result = await sendEmail(figurant.email, subject, body, boiteSysteme());
   if (result.error) return { error: result.error };
   return { success: true as const };
 }

@@ -1204,7 +1204,9 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">Mails automatiques.</strong> Toujours dans Équipe, section{" "}
           <UI>Mails automatiques</UI> : calibre le texte d&apos;activation de l&apos;espace perso et de renvoi du
-          lien de connexion, ou laisse vide pour garder le texte par défaut.
+          lien de connexion, ou laisse vide pour garder le texte par défaut. Ces mails (activation de l&apos;espace perso,
+          lien de connexion, lien <UI>Crée ton compte</UI>) partent toujours de l&apos;adresse de support du site, pas de ta
+          boîte Gmail : tes messages aux candidat·es (convocations, casting…) continuent de partir de la tienne.
         </Callout>
       </GuideChapter>
 
