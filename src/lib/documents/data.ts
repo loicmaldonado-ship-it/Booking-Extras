@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import type { Figurant, FigurantPhoto } from "@/lib/figurants/types";
 import type { BookingStatut, CovoiturageRole } from "@/lib/bookings/types";
+import { EMPLACEMENTS_OBLIGATOIRES, emplacementsManquants, photosAComplete } from "@/lib/candidatures/photos-manquantes";
 
 export type FigurantPhotoWithUrl = Omit<FigurantPhoto, "url"> & { url: string | null };
 
@@ -228,6 +229,41 @@ export async function getPhotosParCandidature(candidatureIds: string[]) {
       .order("ordre")
       .returns<typeof lignes>();
     lignes.push(...(data ?? []));
+  }
+
+  // Candidature dont les photos rattachées ne couvrent pas portrait / pied / selfie : on complète avec la photo la
+  // plus récente de la fiche pour chaque emplacement manquant (les candidatures sans aucun lien restent gérées par
+  // l'appelant, qui affiche alors les photos du compte).
+  const liensParCandidature = new Map<string, typeof lignes>();
+  for (const l of lignes) liensParCandidature.set(l.candidature_id, [...(liensParCandidature.get(l.candidature_id) ?? []), l]);
+  const incompletes = Array.from(liensParCandidature.entries()).filter(([, ls]) => emplacementsManquants(ls).length > 0);
+  if (incompletes.length > 0) {
+    const ids = incompletes.map(([id]) => id);
+    const figurantParCandidature = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data } = await supabase.from("candidatures").select("id, figurant_id").in("id", ids.slice(i, i + 150));
+      for (const c of data ?? []) figurantParCandidature.set(c.id, c.figurant_id);
+    }
+    const figurantIds = Array.from(new Set(figurantParCandidature.values()));
+    const photosFiche: FigurantPhoto[] = [];
+    for (let i = 0; i < figurantIds.length; i += 150) {
+      const { data } = await supabase
+        .from("figurant_photos")
+        .select("*")
+        .in("figurant_id", figurantIds.slice(i, i + 150))
+        .in("type", [...EMPLACEMENTS_OBLIGATOIRES])
+        .returns<FigurantPhoto[]>();
+      photosFiche.push(...(data ?? []));
+    }
+    for (const [candidatureId, ls] of incompletes) {
+      const figurantId = figurantParCandidature.get(candidatureId);
+      if (!figurantId) continue;
+      const liees = ls.flatMap((l) => (l.figurant_photos ? [{ id: l.figurant_photos.id, emplacement: l.emplacement }] : []));
+      const ajouts = photosAComplete(liees, photosFiche.filter((p) => p.figurant_id === figurantId));
+      for (const [i, a] of ajouts.entries()) {
+        lignes.push({ candidature_id: candidatureId, emplacement: a.emplacement, ordre: 1000 + i, figurant_photos: a.photo });
+      }
+    }
   }
 
   const paths = lignes.flatMap((l) => (l.figurant_photos ? [l.figurant_photos.storage_path] : [])).sort();

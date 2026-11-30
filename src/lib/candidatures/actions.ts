@@ -531,6 +531,14 @@ async function enregistrerPhotosCandidature(
     }
   }
 
+  // Portrait, pied et selfie doivent tous être rattachés : une même photo du compte choisie pour deux emplacements
+  // ne compte qu'une fois, et une candidature enregistrée à moitié (constaté le 29/11/2026) est pire qu'une erreur.
+  const manquants = (["portrait", "pied", "selfie"] as const).filter((e) => !liens.some((l) => l.emplacement === e));
+  if (manquants.length > 0) {
+    return {
+      error: `Ta candidature n'a pas pu être enregistrée avec toutes ses photos (manque : ${manquants.join(", ")}). Choisis une photo différente pour chaque emplacement, puis réessaie.`,
+    };
+  }
   if (liens.length > 0) {
     const { error } = await supabase.from("candidature_photos").insert(liens);
     if (error) return { error: error.message };
