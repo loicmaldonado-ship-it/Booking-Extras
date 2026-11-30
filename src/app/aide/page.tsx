@@ -842,6 +842,14 @@ export default function AidePage() {
           <strong className="text-text">Notes.</strong> Un petit champ sous chaque profil (rôle ou casting
           présentiel) pour noter une spécificité repérée — se sauvegarde tout seul en quittant le champ.
         </Callout>
+        <Callout>
+          <strong className="text-text">Changer un profil de rôle.</strong> Un profil mis dans le mauvais rôle (ou qui
+          joue finalement un autre rôle) se déplace sans le retirer ni le rajouter : <UI>↪ Déplacer vers un autre rôle</UI>{" "}
+          sous sa carte, puis le rôle du projet voulu. Son statut, ses notes, ses photos, ses vidéos et les avis du réal le
+          suivent. Si le profil est déjà dans le rôle visé, le déplacement est refusé (retire-le de l&apos;un des deux).
+          Pour qu&apos;il soit dans <strong className="text-text">deux rôles à la fois</strong>, ajoute-le au second depuis
+          la Base Profils ou le bouton <UI>＋</UI> du casting, sans le déplacer.
+        </Callout>
         <Callout tone="yellow">
           <strong className="text-text">Signature.</strong> Chaque message envoyé se termine par la signature du
           projet si elle est calibrée (Projets → Signature), sinon par ton nom — jamais une formule générique.
