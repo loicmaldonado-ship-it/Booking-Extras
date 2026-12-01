@@ -13,6 +13,7 @@ import type { CategorieCachet, CastingMode } from "./types";
 import { STATUTS, type BookingStatut } from "@/lib/bookings/types";
 import { castingStaffVideoPathValid } from "./upload-paths";
 import { validateCastingBulkStatusRequest } from "./bulk-status";
+import { libellePourNomDeFichier } from "./photos-profil";
 
 // Questions oui / non posées sur la page d'envoi : une par ligne.
 function parseQuestions(formData: FormData): string[] {
@@ -941,7 +942,7 @@ export async function addCastingPhoto(
   const validated = await validateImageUpload(photo);
   if (validated.error) return { error: validated.error };
   const ext = validated.extension;
-  const path = `${entry.figurant_id}/staff-casting-${encodeURIComponent(label)}-${crypto.randomUUID()}.${ext}`;
+  const path = `${entry.figurant_id}/staff-casting-${libellePourNomDeFichier(label)}-${crypto.randomUUID()}.${ext}`;
   const { error: uploadError } = await supabase.storage
     .from("figurant-photos")
     .upload(path, photo, { contentType: validated.mimeType, upsert: false });

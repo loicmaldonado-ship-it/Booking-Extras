@@ -16,6 +16,7 @@ import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { envoyerVideo, declencherAllegement, formatTaille, formatRestant, type Progression } from "@/lib/media/upload-video";
 import { cn } from "@/lib/cn";
 import { AVIS_LIBELLES, type AvisReel } from "@/lib/casting/avis";
+import { LIBELLE_PHOTO_SUPPLEMENTAIRE, repartirPhotos } from "@/lib/casting/photos-profil";
 import {
   deleteCastingEntry,
   deplacerCastingEntry,
@@ -108,6 +109,87 @@ function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string })
       <span className="text-center text-[11px] text-text-muted">{label}</span>
       <ReprisePhoto entryId={entryId} label={label} titreBouton="📂 Depuis son profil" />
       {error && <span className="text-center text-[10px] text-danger">{error}</span>}
+    </div>
+  );
+}
+
+// Ajout libre : une ou plusieurs photos de l'ordinateur sur ce profil, sans passer par une case du rôle (cases déjà
+// remplies, rôle sans libellé…). Chaque photo est réduite avant l'envoi ; un échec n'arrête pas les suivantes.
+function AjoutPhotoLibre({ entryId }: { entryId: string }) {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [pending, startTransition] = useTransition();
+  const [dragOver, setDragOver] = useState(false);
+  const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
+
+  function ajouter(liste: FileList | File[]) {
+    const fichiers = Array.from(liste);
+    if (fichiers.length === 0) return;
+    setMessage(null);
+    startTransition(async () => {
+      const erreurs: string[] = [];
+      let ok = 0;
+      for (const fichier of fichiers) {
+        const prepare = await prepareImage(fichier);
+        if ("error" in prepare) {
+          erreurs.push(`${fichier.name} : ${prepare.error}`);
+          continue;
+        }
+        const fd = new FormData();
+        fd.set("photo", prepare.file);
+        const res = await addCastingPhoto(entryId, LIBELLE_PHOTO_SUPPLEMENTAIRE, fd);
+        if (res?.error) erreurs.push(`${fichier.name} : ${res.error}`);
+        else ok += 1;
+      }
+      if (ok > 0) router.refresh();
+      setMessage(
+        erreurs.length > 0
+          ? { texte: `${ok} photo${ok > 1 ? "s" : ""} ajoutée${ok > 1 ? "s" : ""}. Échec : ${erreurs.join(" ; ")}`, erreur: true }
+          : { texte: `${ok} photo${ok > 1 ? "s" : ""} ajoutée${ok > 1 ? "s" : ""}.`, erreur: false }
+      );
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          ajouter(e.dataTransfer.files);
+        }}
+        className={cn(
+          "rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors disabled:opacity-60",
+          dragOver ? "border-coral bg-coral/10" : "border-border-strong hover:border-coral"
+        )}
+      >
+        {pending ? "Envoi des photos…" : "＋ Ajouter des photos depuis mon ordinateur"}
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept={ACCEPT_IMAGES}
+        aria-label="Ajouter des photos à ce profil"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files) ajouter(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      {message && (
+        <span role={message.erreur ? "alert" : "status"} className={cn("text-xs", message.erreur ? "text-danger" : "text-text-muted")}>
+          {message.texte}
+        </span>
+      )}
     </div>
   );
 }
@@ -861,8 +943,8 @@ export function CastingEntryManageCard({
   }
 
   const gallery: GalleryPhoto[] = photos.map((p) => ({ src: p.url, alt: p.label }));
-  const photoByLabel = new Map(photos.map((p) => [p.label, p]));
-  const extraPhotos = photos.filter((p) => !photoLabels.includes(p.label));
+  // Une photo principale par libellé du rôle ; toutes les autres (doublons de libellé, photos ajoutées) en supplément.
+  const { principales: photoByLabel, supplementaires: extraPhotos } = repartirPhotos(photos, photoLabels);
 
   return (
     <div className="relative flex w-full max-w-xs flex-col gap-2 rounded-xl border border-border bg-ink-raised p-3">
@@ -1029,7 +1111,7 @@ export function CastingEntryManageCard({
           ))}
           <AddVideoButton entryId={entry.id} />
 
-          {photoLabels.length > 0 && (
+          {(photoLabels.length > 0 || extraPhotos.length > 0) && (
             <div className="grid grid-cols-3 gap-2">
               {photoLabels.map((label) => {
                 const photo = photoByLabel.get(label);
@@ -1054,7 +1136,8 @@ export function CastingEntryManageCard({
               ))}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-start gap-2">
+            <AjoutPhotoLibre entryId={entry.id} />
             <ReprisePhoto entryId={entry.id} label="Photo" titreBouton="📂 Ajouter une photo de son profil ou de sa candidature" />
           </div>
         </div>
