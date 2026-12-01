@@ -753,7 +753,7 @@ export default function AidePage() {
           repasser en <UI>Complet</UI> une fois le contenu relu et validé — jamais automatique. Puis la même
           suite que les bookings jusqu&apos;à <UI>Validé</UI> (affiche un rond ✓ sur la photo). Sélectionne
           plusieurs profils (case en haut de chaque carte), ou <UI>Tout sélectionner</UI> au-dessus de la liste
-          pour tous les prendre d&apos;un coup. Dès qu&apos;au moins un profil est sélectionné, une barre reste affichée en bas de l&apos;écran, où que tu sois dans la liste : <UI>Message</UI>, <UI>Statut</UI>, <UI>→ Booking</UI> et <UI>→ Présentiel</UI> ouvrent chacun une fenêtre. <UI>💬 Écrire à tous</UI> (à côté de Tout sélectionner) ouvre directement le message pour tous les profils du rôle. <UI>Sélectionner les validés</UI> ne prend que les profils au statut <UI>Validé</UI> : la fenêtre <UI>→ Booking</UI> les envoie alors dans les journées de booking (un booking par personne et par jour, du premier au dernier jour du tournage ; dates, fonction et cachet sont préremplis d&apos;après le rôle et modifiables). Les personnes déjà bookées ces jours-là sont comptées à part, sans doublon. Pour un rôle
+          pour tous les prendre d&apos;un coup. Dès qu&apos;au moins un profil est sélectionné, une barre reste affichée en bas de l&apos;écran, où que tu sois dans la liste : <UI>Message</UI>, <UI>Statut</UI>, <UI>→ Booking</UI> et <UI>→ Présentiel</UI> ouvrent chacun une fenêtre, et <UI>📇 vCards</UI> télécharge d&apos;un coup les cartes de contact des profils sélectionnés (un fichier .vcf à ouvrir sur ton téléphone ou ton ordinateur pour les ajouter aux contacts ; le rôle et l&apos;agent éventuel sont en note, et les profils sans téléphone ni email sont signalés et ignorés). <UI>💬 Écrire à tous</UI> (à côté de Tout sélectionner) ouvre directement le message pour tous les profils du rôle. <UI>Sélectionner les validés</UI> ne prend que les profils au statut <UI>Validé</UI> : la fenêtre <UI>→ Booking</UI> les envoie alors dans les journées de booking (un booking par personne et par jour, du premier au dernier jour du tournage ; dates, fonction et cachet sont préremplis d&apos;après le rôle et modifiables). Les personnes déjà bookées ces jours-là sont comptées à part, sans doublon. Pour un rôle
           de catégorie <strong className="text-text">Rôle</strong>,{" "}
           <UI>+ Ajouter un agent</UI> apparaît sous chaque profil pour garder ses coordonnées à portée de main
           (agence comprise). En tapant son nom, les agents déjà rentrés une fois (sur n&apos;importe quelle
@@ -1035,7 +1035,7 @@ export default function AidePage() {
               title: "Trombi covoiturage",
               body: "Un groupe par conducteur·rice avec ses passagers, un groupe PPM, un groupe Transport en commun, puis le reste trié par code postal croissant (masquable). Bascule Trombi/Liste pour une version texte sans photos.",
             },
-            { title: "Liste d'appel, bordereau, vCards", body: "Depuis Bookings → Documents, un onglet par type de document." },
+            { title: "Liste d'appel, bordereau, vCards", body: "Depuis Bookings → Documents, un onglet par type de document. Les vCards existent en deux versions : tout le monde (tous les bookés du jour, sauf les indisponibles et les annulé·es) ou seulement les confirmé·es du jour." },
           ]}
         />
         <p className="text-sm text-text-muted">
