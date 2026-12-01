@@ -16,6 +16,13 @@ CHATDB="${BOOKING_CHAT_DB:-$HOME/Library/Messages/chat.db}"
 ETAT_SMS="$DOSSIER/dernier_sms"
 derniere_releve=0
 acces_signale=""
+# Pause automatique : après SEUIL_PAUSE envois de suite en échec (Messages ne répond plus : iMessage refusé, Transfert de
+# SMS de l'iPhone en panne…), le relais arrête de puiser dans la file, le signale au site, et réessaie avec UN texto
+# toutes les PAUSE_SECONDES. Les textos qui attendent restent intacts au lieu de partir en erreur un par un.
+SEUIL_PAUSE="${BOOKING_SEUIL_PAUSE:-3}"
+PAUSE_SECONDES="${BOOKING_PAUSE_SECONDES:-900}"
+echecs_suite=0
+pause_signalee=""
 
 envoyer_reponses() {
   curl -fsS -m 30 -X POST -H "Authorization: Bearer $CLE" -H "Content-Type: application/json" \
@@ -160,7 +167,33 @@ json_resultat() {
   osascript -l JavaScript -e 'function run(a){return JSON.stringify({id:a[0],ok:a[1]==="1",erreur:a[2]})}' "$1" "$2" "$3"
 }
 
+# Dit au site si le relais est en pause (1) ou reprend (0), pour l'affichage dans Équipe → Textos.
+signaler_etat() {
+  local corps
+  corps=$(osascript -l JavaScript -e 'function run(a){return JSON.stringify({pause:a[0]==="1",raison:a[1]})}' "$1" "$2") || return 0
+  curl -fsS -m 30 -X POST -H "Authorization: Bearer $CLE" -H "Content-Type: application/json" \
+    --data "$corps" "$SITE/api/relais-textos/etat" > /dev/null 2>&1 || true
+}
+
+mettre_en_pause() {
+  local raison="Messages ne répond plus : $echecs_suite envois de suite en échec (dernier : ${1:0:200})"
+  journal "Pause automatique : $raison ; nouvel essai dans $((PAUSE_SECONDES / 60)) min"
+  signaler_etat 1 "$raison"
+  pause_signalee=1
+  local fin=$(( $(date +%s) + PAUSE_SECONDES ))
+  local pas=30
+  (( PAUSE_SECONDES < pas )) && pas=$PAUSE_SECONDES
+  while (( $(date +%s) < fin )); do
+    relever_reponses
+    sleep "$pas"
+  done
+  journal "Fin de la pause : nouvel essai avec le texto suivant"
+  # Un seul échec suffit à repartir en pause tant que Messages ne répond pas.
+  echecs_suite=$(( SEUIL_PAUSE - 1 ))
+}
+
 journal "Relais démarré (site : $SITE, mode : $MODE${TEST:+, TEST sans envoi})"
+signaler_etat 0 ""
 while true; do
   if ! curl -fsS -m 30 -X POST -H "Authorization: Bearer $CLE" "$SITE/api/relais-textos/suivants" -o "$TMP"; then
     journal "Site injoignable ou clé refusée, nouvel essai dans 60 s"
@@ -192,6 +225,20 @@ while true; do
     fi
     curl -fsS -m 30 -X POST -H "Authorization: Bearer $CLE" -H "Content-Type: application/json" \
       --data "$(json_resultat "$id" "$ok" "$erreur")" "$SITE/api/relais-textos/resultat" > /dev/null
+    if [ "$ok" = "1" ]; then
+      echecs_suite=0
+      if [ -n "$pause_signalee" ]; then
+        journal "Messages répond de nouveau : reprise"
+        signaler_etat 0 ""
+        pause_signalee=""
+      fi
+    else
+      echecs_suite=$(( echecs_suite + 1 ))
+      if (( echecs_suite >= SEUIL_PAUSE )); then
+        mettre_en_pause "$erreur"
+        break
+      fi
+    fi
     sleep $(( RANDOM % (DELAI_MAX - DELAI_MIN + 1) + DELAI_MIN ))
   done
 done
