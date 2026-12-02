@@ -51,3 +51,16 @@ test('tous les statuts des bookings ont une place dans l\'ordre d\'avancement', 
   assert.deepEqual(plain(tous).filter((s) => !ORDRE_AVANCEMENT.includes(s)), []);
   assert.equal(new Set(ORDRE_AVANCEMENT).size, ORDRE_AVANCEMENT.length, 'pas de doublon');
 });
+
+test('avec « tous les statuts » : les 13 statuts ont leur groupe, vides compris, dans l\'ordre d\'avancement', () => {
+  const groupes = plain(grouperParStatut([e('a', 'valide'), e('b', 'envoyé')], { tousLesStatuts: true }));
+  assert.deepEqual(groupes.map((g) => g.statut), ORDRE_AVANCEMENT);
+  assert.deepEqual(groupes.filter((g) => g.entries.length).map((g) => g.statut), ['envoyé', 'valide']);
+  assert.equal(groupes.find((g) => g.statut === 'a_relancer').entries.length, 0);
+  assert.equal(groupes.find((g) => g.statut === 'a_relancer').label, 'À relancer');
+  // Sans l'option : seulement les statuts présents (comportement d'avant).
+  assert.equal(grouperParStatut([e('a', 'valide')]).length, 1);
+  // Un rôle vide montre quand même tous les statuts ; aucun profil perdu avec un statut inconnu.
+  assert.equal(grouperParStatut([], { tousLesStatuts: true }).length, ORDRE_AVANCEMENT.length);
+  assert.equal(grouperParStatut([e('x', 'statut_futur')], { tousLesStatuts: true }).at(-1).entries[0].id, 'x');
+});

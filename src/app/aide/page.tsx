@@ -587,7 +587,9 @@ export default function AidePage() {
           a tout envoyé, à relire), les relances et rappels, <UI>Incomplet</UI> (il manque des éléments),{" "}
           <UI>Complet</UI> (relu par l&apos;équipe), <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, puis les indisponibles et annulé·es.{" "}
           <UI>Ranger par</UI> permet de revenir à l&apos;<UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
-          <UI>Voir</UI> ne garde que les profils d&apos;un statut. <UI>Sélectionner le groupe</UI> coche d&apos;un coup tous les
+          <UI>Voir</UI> ne garde que les profils d&apos;un statut. <strong className="text-text">Les 13 statuts sont toujours
+          là</strong>, même quand personne n&apos;y est : un groupe vide indique « Personne pour l&apos;instant », et le statut
+          d&apos;un profil se change depuis sa carte. <UI>Sélectionner le groupe</UI> coche d&apos;un coup tous les
           profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut.
         </Callout>
         <Callout>
