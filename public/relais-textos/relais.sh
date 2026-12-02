@@ -24,6 +24,34 @@ PAUSE_SECONDES="${BOOKING_PAUSE_SECONDES:-900}"
 echecs_suite=0
 pause_signalee=""
 
+# Remise à zéro après un envoi en masse : une grosse vague dégrade la liaison Messages ↔ iPhone (iMessage refusé, SMS
+# « Non distribué » même à la main). Quand la file se vide après au moins SEUIL_MASSE textos, le relais ferme Messages,
+# redémarre le service iMessage du Mac (imagent, relancé tout seul par macOS) et rouvre Messages : la vague suivante part
+# d'un état propre. Réglages à changer dans le fichier « config » du relais (une ligne chacun), sans toucher au script :
+#   SEUIL_MASSE=8        textos envoyés depuis la dernière remise ; 0 = jamais de remise à zéro
+#   REMISE_IMAGENT=1     0 = fermer / rouvrir Messages seulement, sans redémarrer le service iMessage
+#   REMISE_ATTENTE=5     secondes d'attente entre chaque étape
+SEUIL_MASSE="${SEUIL_MASSE:-${BOOKING_SEUIL_MASSE:-8}}"
+REMISE_IMAGENT="${REMISE_IMAGENT:-${BOOKING_REMISE_IMAGENT:-1}}"
+REMISE_ATTENTE="${REMISE_ATTENTE:-${BOOKING_REMISE_ATTENTE:-5}}"
+envois_depuis_remise=0
+
+remise_a_zero() {
+  local raison="$1"
+  [ -n "$BOOKING_SANS_REMISE" ] && return 0
+  journal "Remise à zéro de Messages ($raison)"
+  osascript -e 'tell application "Messages" to quit' > /dev/null 2>&1 || killall Messages > /dev/null 2>&1 || true
+  sleep "$REMISE_ATTENTE"
+  if [ "$REMISE_IMAGENT" = "1" ]; then
+    killall imagent > /dev/null 2>&1 || true
+    sleep $(( REMISE_ATTENTE * 2 ))
+  fi
+  open -g -a Messages > /dev/null 2>&1 || true
+  sleep "$REMISE_ATTENTE"
+  envois_depuis_remise=0
+  journal "Remise à zéro terminée : Messages est rouvert"
+}
+
 envoyer_reponses() {
   curl -fsS -m 30 -X POST -H "Authorization: Bearer $CLE" -H "Content-Type: application/json" \
     --data @"$1" "$SITE/api/relais-textos/reponses" > /dev/null
@@ -186,6 +214,7 @@ mettre_en_pause() {
     relever_reponses
     sleep "$pas"
   done
+  remise_a_zero "fin de la pause"
   journal "Fin de la pause : nouvel essai avec le texto suivant"
   # Un seul échec suffit à repartir en pause tant que Messages ne répond pas.
   echecs_suite=$(( SEUIL_PAUSE - 1 ))
@@ -202,6 +231,9 @@ while true; do
   n=$(plutil -extract textos raw -o - "$TMP" 2>/dev/null || echo 0)
   relever_reponses
   if [ "$n" = "0" ]; then
+    if (( SEUIL_MASSE > 0 && envois_depuis_remise >= SEUIL_MASSE )); then
+      remise_a_zero "fin d'un envoi en masse : $envois_depuis_remise textos"
+    fi
     sleep 20
     continue
   fi
@@ -215,6 +247,7 @@ while true; do
     else
       tel="${tel//[^+0-9]/}"
       erreur=""
+      envois_depuis_remise=$(( envois_depuis_remise + 1 ))
       if envoyer_avec_verification "$tel" "$texte"; then
         ok=1; erreur=""
       else

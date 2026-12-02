@@ -1200,6 +1200,12 @@ export default function AidePage() {
                 enverrait le texto en double. Il est signalé <UI>À vérifier</UI> : ouvre la conversation sur ton iPhone,
                 et renvoie seulement si le message n&apos;y apparaît pas. Un échec, ou un SMS bloqué « en cours » plus de
                 3 min (Transfert de SMS de l&apos;iPhone à vérifier), compte dans les échecs de Mon compte → Textos.
+                <strong className="text-text"> Remise à zéro :</strong> après un envoi en masse (8 textos ou plus), quand la file est
+                vide, le relais ferme Messages, redémarre le service iMessage du Mac et rouvre Messages, pour que la vague suivante
+                parte d&apos;un état propre (une grosse vague peut faire « Non distribué » même à la main). Les réglages se changent en
+                une ligne dans le fichier <UI>config</UI> du relais : <UI>SEUIL_MASSE=8</UI> (0 = jamais),{" "}
+                <UI>REMISE_IMAGENT=0</UI> pour ne fermer / rouvrir que Messages. Pour s&apos;arrêter tout de suite en cas d&apos;erreur
+                dans un message, <UI>Vider la file</UI> annule les textos pas encore partis (un seul texto est en cours à la fois).
                 <strong className="text-text"> Pause automatique :</strong> après 3 envois de suite en échec, le relais
                 comprend que Messages ne répond plus (compte iMessage déconnecté, Transfert de SMS de l&apos;iPhone en
                 panne…). Il arrête de puiser dans la file, l&apos;affiche en rouge dans Équipe → Textos (depuis quand, et
