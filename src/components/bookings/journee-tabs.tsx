@@ -245,7 +245,10 @@ export function JourneeTabs({
             </ButtonLink>
             {/* Téléchargements : lien classique (un lien Next les préchargeait comme des pages → requêtes en échec). */}
             <AnchorButton href={`/bookings/documents/vcards${query}`} variant="secondary">
-              📇 Vcards
+              📇 Vcards (tout le monde)
+            </AnchorButton>
+            <AnchorButton href={`/bookings/documents/vcards${query}&confirmes=1`} variant="secondary">
+              📇 Vcards (confirmé·es du jour)
             </AnchorButton>
             {canExport && (
               <AnchorButton href={`/bookings/export${query}`} variant="secondary">

@@ -45,6 +45,7 @@ import type { CastingEntryPhoto } from "@/lib/casting/data";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
+import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 
 const DEFAULT_BODY = "Bonjour {prenom},\n\n";
@@ -111,6 +112,35 @@ export function CastingRoleSection({
   const [bulkStatutError, setBulkStatutError] = useState<string | null>(null);
   // Fenêtre d'action ouverte depuis la barre flottante (le message a la sienne : messageOuvert).
   const [fenetre, setFenetre] = useState<"statut" | "booking" | "presentiel" | null>(null);
+  // « 📇 vCards » : cartes de contact des profils sélectionnés, téléchargées en un fichier .vcf.
+  const [vcardsPending, startVcardsTransition] = useTransition();
+  const [vcardsMessage, setVcardsMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
+
+  function telechargerVcards() {
+    setVcardsMessage(null);
+    const ids = entries.filter((e) => selected.has(e.id)).map((e) => e.id);
+    startVcardsTransition(async () => {
+      const res = await genererVcardsCasting(ids);
+      if (res.error || !res.contenu || !res.nom) {
+        setVcardsMessage({ texte: res.error ?? "Export impossible, réessaie.", erreur: true });
+        return;
+      }
+      const lien = document.createElement("a");
+      const url = URL.createObjectURL(new Blob([res.contenu], { type: "text/vcard;charset=utf-8" }));
+      lien.href = url;
+      lien.download = res.nom;
+      document.body.appendChild(lien);
+      lien.click();
+      lien.remove();
+      URL.revokeObjectURL(url);
+      const n = res.nbCartes ?? 0;
+      const sans = res.nbSansContact ?? 0;
+      setVcardsMessage({
+        texte: `${n} vCard${n > 1 ? "s" : ""} téléchargée${n > 1 ? "s" : ""}${sans > 0 ? ` · ${sans} sans téléphone ni email, ignoré${sans > 1 ? "s" : ""}` : ""}`,
+        erreur: false,
+      });
+    });
+  }
 
   const submitted = entries.filter((e) => e.submitted_at).length;
 
@@ -505,6 +535,9 @@ export function CastingRoleSection({
               <Button type="button" variant="secondary" onClick={() => setFenetre("statut")}>
                 Statut
               </Button>
+              <Button type="button" variant="secondary" disabled={vcardsPending} onClick={telechargerVcards}>
+                {vcardsPending ? "Préparation…" : "📇 vCards"}
+              </Button>
               {valides.length > 0 && (
                 <Button type="button" variant="secondary" onClick={() => setFenetre("booking")}>
                   → Booking
@@ -521,10 +554,16 @@ export function CastingRoleSection({
                 onClick={() => {
                   setSelected(new Set());
                   setFenetre(null);
+                  setVcardsMessage(null);
                 }}
               >
                 Annuler
               </Button>
+              {vcardsMessage && (
+                <p role={vcardsMessage.erreur ? "alert" : "status"} className={`w-full px-1 text-center text-xs ${vcardsMessage.erreur ? "text-danger" : "text-text-muted"}`}>
+                  {vcardsMessage.texte}
+                </p>
+              )}
             </div>
           </div>
           {fenetre === "statut" && (
