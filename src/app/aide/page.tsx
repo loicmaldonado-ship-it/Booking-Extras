@@ -582,6 +582,15 @@ export default function AidePage() {
           rôle sans effacer la photo de son profil.
         </Callout>
         <Callout>
+          <strong className="text-text">Ranger les profils d&apos;un rôle par statut.</strong> Dans un rôle, les profils sont
+          regroupés sous des titres colorés avec leur nombre, du plus urgent au plus avancé : <UI>À traiter</UI> (la personne
+          a tout envoyé, à relire), les relances et rappels, <UI>Incomplet</UI> (il manque des éléments),{" "}
+          <UI>Complet</UI> (relu par l&apos;équipe), <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, puis les indisponibles et annulé·es.{" "}
+          <UI>Ranger par</UI> permet de revenir à l&apos;<UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
+          <UI>Voir</UI> ne garde que les profils d&apos;un statut. <UI>Sélectionner le groupe</UI> coche d&apos;un coup tous les
+          profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut.
+        </Callout>
+        <Callout>
           <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil
           ouverte, <UI>＋ Ajouter des photos depuis mon ordinateur</UI> te laisse choisir ou glisser plusieurs photos d&apos;un
           coup (elles sont réduites avant l&apos;envoi), même quand toutes les cases du rôle sont déjà remplies ou que le rôle
