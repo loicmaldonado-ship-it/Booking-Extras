@@ -1,0 +1,94 @@
+// Relais de textos du Mac : pause automatique quand Messages ne répond plus. On lance le VRAI script relais.sh avec un
+// faux curl (le site), un faux osascript (Messages qui échoue puis se remet à marcher) et une pause de 1 seconde.
+// macOS seulement : le relais s'appuie sur osascript et plutil.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, chmodSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const sousMac = process.platform === 'darwin';
+
+function monter({ echecsAvantReprise }) {
+  const racine = mkdtempSync(path.join(tmpdir(), 'relais-test-'));
+  const dossier = path.join(racine, 'relais'); const bin = path.join(racine, 'bin');
+  for (const d of [dossier, bin]) mkdirSync(d);
+  writeFileSync(path.join(dossier, 'config'), 'SITE="http://site.test"\nCLE="cle-de-test-0123456789"\nMODE="sms-seul"\nDELAI_MIN=0\nDELAI_MAX=0\nTEST=""\n');
+  writeFileSync(path.join(dossier, 'envoyer.applescript'), '-- faux\n');
+  const journalSite = path.join(racine, 'site.log');
+  const compteurTextos = path.join(racine, 'textos.n'); writeFileSync(compteurTextos, '0');
+  const compteurEnvois = path.join(racine, 'envois.n'); writeFileSync(compteurEnvois, '0');
+  // Faux site : 8 textos, un par appel à « suivants » ; tout le reste est consigné.
+  writeFileSync(path.join(bin, 'curl'), `#!/bin/bash
+url=""; sortie=""; data=""
+while [ $# -gt 0 ]; do case "$1" in -o) sortie="$2"; shift 2;; --data) data="$2"; shift 2;; http*) url="$1"; shift;; *) shift;; esac; done
+case "$url" in
+  */suivants)
+    n=$(( $(cat "${compteurTextos}") + 1 )); echo $n > "${compteurTextos}"
+    if [ $n -le 8 ]; then echo "{\\"textos\\":[{\\"id\\":\\"t$n\\",\\"telephone\\":\\"+3360000000$n\\",\\"message\\":\\"Bonjour $n\\",\\"destinataire\\":\\"X\\"}]}" > "$sortie"; else echo '{"textos":[]}' > "$sortie"; fi
+    echo "suivants t$n" >> "${journalSite}" ;;
+  *) echo "\${url##*/} $data" >> "${journalSite}" ;;
+esac
+exit 0
+`);
+  // Faux Messages : l'envoi échoue pour les N premiers appels, puis réussit. Le reste (fabrication du JSON) est le vrai osascript.
+  writeFileSync(path.join(bin, 'osascript'), `#!/bin/bash
+case "$*" in
+  *envoyer.applescript*)
+    n=$(( $(cat "${compteurEnvois}") + 1 )); echo $n > "${compteurEnvois}"
+    if [ $n -le ${echecsAvantReprise} ]; then echo "Messages ne répond pas" >&2; exit 1; fi
+    echo ok; exit 0 ;;
+  *) exec /usr/bin/osascript "$@" ;;
+esac
+`);
+  chmodSync(path.join(bin, 'curl'), 0o755); chmodSync(path.join(bin, 'osascript'), 0o755);
+  return { racine, dossier, bin, journalSite };
+}
+
+async function lancer({ echecsAvantReprise, delaiMs }) {
+  const m = monter({ echecsAvantReprise });
+  const script = path.resolve('public/relais-textos/relais.sh');
+  const sortie = [];
+  const fils = spawn('/bin/bash', [script], {
+    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: path.join(m.racine, 'absent.db') },
+  });
+  fils.stdout.on('data', (d) => sortie.push(String(d)));
+  fils.stderr.on('data', (d) => sortie.push(String(d)));
+  await new Promise((r) => setTimeout(r, delaiMs));
+  fils.kill('SIGKILL');
+  const site = existsSync(m.journalSite) ? readFileSync(m.journalSite, 'utf8').split('\n').filter(Boolean) : [];
+  return { site, journal: sortie.join('') };
+}
+
+test('3 échecs de suite : pause signalée au site, puis un seul texto d\'essai à chaque reprise ; la file n\'est pas vidée', { skip: !sousMac, timeout: 60000 }, async () => {
+  // Messages échoue pour les 5 premiers envois puis remarche : t1-t3 → pause ; t4 (essai) → pause ; t5 (essai) → pause ; t6 → reprise.
+  const { site, journal } = await lancer({ echecsAvantReprise: 5, delaiMs: 9000 });
+  const resultats = site.filter((l) => l.startsWith('resultat'));
+  const etats = site.filter((l) => l.startsWith('etat'));
+
+  assert.equal(resultats.filter((l) => /"ok":false/.test(l)).length, 5, 'les 5 premiers envois sont en échec :\n' + site.join('\n'));
+  assert.ok(resultats.filter((l) => /"ok":true/.test(l)).length >= 3, 'puis les suivants partent normalement');
+  // État : démarrage (pas en pause), 3 mises en pause, 1 reprise.
+  assert.deepEqual(etats.map((l) => /"pause":true/.test(l)), [false, true, true, true, false]);
+  assert.match(etats[1], /3 envois de suite en échec/);
+  assert.match(journal, /Pause automatique/);
+  assert.match(journal, /Messages répond de nouveau : reprise/);
+
+  // Pendant la pause, le relais ne puise PAS dans la file : entre une mise en pause et la demande suivante, il se passe
+  // l'attente. Surtout, chaque texto est demandé seulement quand on veut vraiment l'envoyer (jamais plus de textos
+  // tirés que d'envois tentés).
+  const demandes = site.filter((l) => l.startsWith('suivants')).length;
+  assert.ok(demandes <= resultats.length + 1, `${demandes} textos demandés pour ${resultats.length} résultats`);
+});
+
+test('quelques échecs isolés (moins de 3 de suite) : aucune pause', { skip: !sousMac, timeout: 30000 }, async () => {
+  // Les 2 premiers envois échouent, le 3e réussit : le compteur repart de zéro, jamais de pause.
+  const { site, journal } = await lancer({ echecsAvantReprise: 2, delaiMs: 5000 });
+  const etats = site.filter((l) => l.startsWith('etat'));
+  assert.deepEqual(etats.map((l) => /"pause":true/.test(l)), [false], 'seul l\'état de démarrage est signalé');
+  assert.doesNotMatch(journal, /Pause automatique/);
+  const resultats = site.filter((l) => l.startsWith('resultat'));
+  assert.equal(resultats.filter((l) => /"ok":false/.test(l)).length, 2);
+  assert.ok(resultats.filter((l) => /"ok":true/.test(l)).length >= 5);
+});

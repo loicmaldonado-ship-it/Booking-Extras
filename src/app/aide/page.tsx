@@ -1186,6 +1186,11 @@ export default function AidePage() {
                 que le SMS). Un SMS{" "}
                 « Non distribué » est renvoyé une fois tout seul. Un échec, ou un SMS bloqué « en cours » plus de 3 min
                 (Transfert de SMS de l&apos;iPhone à vérifier), compte dans les échecs de Mon compte → Textos.
+                <strong className="text-text"> Pause automatique :</strong> après 3 envois de suite en échec, le relais
+                comprend que Messages ne répond plus (compte iMessage déconnecté, Transfert de SMS de l&apos;iPhone en
+                panne…). Il arrête de puiser dans la file, l&apos;affiche en rouge dans Équipe → Textos (depuis quand, et
+                pourquoi), puis réessaie avec un seul texto toutes les 15 minutes et reprend tout seul dès que ça marche.
+                Les textos qui attendent restent en file ; ceux qui avaient échoué avant la pause sont à renvoyer.
                 Chaque texto est personnalisé ; les réponses arrivent dans ta messagerie habituelle. La fenêtre
                 reprend toujours ton <strong className="text-text">dernier message envoyé</strong> (journée, rôle de
                 casting, candidatures), sur tous tes appareils : plus besoin de le retaper.

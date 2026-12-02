@@ -32,6 +32,9 @@ export type StatutRelais = {
   // Remontée des réponses texto (lecture de l'app Messages sur le Mac).
   reponsesLe: string | null;
   reponsesErreur: string | null;
+  // Le relais s'est mis en pause tout seul (Messages ne répond plus) : depuis quand, et pourquoi.
+  pauseDepuis: string | null;
+  pauseRaison: string | null;
 };
 
 export async function statutRelais(): Promise<StatutRelais | null> {
@@ -46,7 +49,7 @@ export async function statutRelais(): Promise<StatutRelais | null> {
     return q;
   };
   const [{ data: relais }, { count: enAttente }, { count: envoi }, { count: erreurs }, { count: envoyes }] = await Promise.all([
-    supabase.from("relais_textos").select("derniere_activite, reponses_le, reponses_erreur").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("relais_textos").select("derniere_activite, reponses_le, reponses_erreur, pause_depuis, pause_raison").eq("profile_id", profile.id).maybeSingle(),
     compter("en_attente"),
     compter("envoi"),
     compter("erreur"),
@@ -62,6 +65,8 @@ export async function statutRelais(): Promise<StatutRelais | null> {
     envoyesAujourdhui: envoyes ?? 0,
     reponsesLe: relais?.reponses_le ?? null,
     reponsesErreur: relais?.reponses_erreur ?? null,
+    pauseDepuis: relais?.pause_depuis ?? null,
+    pauseRaison: relais?.pause_raison ?? null,
   };
 }
 

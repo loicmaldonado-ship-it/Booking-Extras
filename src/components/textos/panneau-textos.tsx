@@ -113,6 +113,17 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
                   : "Clé créée, relais pas encore lancé"}
           </span>
         </div>
+        {statut?.pauseDepuis && (
+          <div role="alert" className="flex flex-col gap-1 rounded-xl border border-danger bg-danger/10 p-3 text-sm">
+            <p className="font-semibold text-danger">⏸ Relais en pause depuis {formatDateTime(statut.pauseDepuis)}</p>
+            <p>
+              {statut.pauseRaison ?? "Messages ne répond plus sur ton Mac."} Les textos en attente restent dans la file :
+              le relais réessaie tout seul toutes les 15 minutes et reprend dès que Messages fonctionne. Vérifie sur le
+              Mac que l&apos;app Messages est connectée à iMessage, et sur l&apos;iPhone Réglages → Messages → Transfert de
+              SMS → ton Mac.
+            </p>
+          </div>
+        )}
         <p className="text-sm text-text-muted">
           Ton Mac envoie les textos avec l&apos;app Messages, un toutes les 8 à 15 secondes (pour ne pas être pris pour du
           spam par Apple). Il doit rester allumé et connecté à ton compte Apple ; pour les numéros sans iMessage, active
