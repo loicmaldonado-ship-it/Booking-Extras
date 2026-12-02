@@ -6,8 +6,8 @@
 # réponses reçues dans Messages, uniquement de la part des numéros à qui le
 # site a écrit (il faut autoriser l'« Accès complet au disque »). Avec cet
 # accès, chaque texto part d'abord en iMessage, puis en SMS par l'iPhone si
-# la personne n'a pas iMessage, et il est vérifié et renvoyé s'il finit
-# « Non distribué ».
+# la personne n'a pas iMessage, et il est vérifié ; s'il finit
+# « Non distribué » (signalé « à vérifier », sans renvoi automatique).
 DOSSIER="${BOOKING_RELAIS_DOSSIER:-$HOME/Library/Application Support/BookingExtrasRelais}"
 source "$DOSSIER/config"   # SITE, CLE, MODE, DELAI_MIN, DELAI_MAX, TEST
 TMP="$DOSSIER/reponse.json"
@@ -126,11 +126,11 @@ service_prefere() {
 }
 
 # iMessage d'abord (part directement du Mac, instantané pour les iPhone),
-# sauf numéro connu sans iMessage ; s'il échoue, SMS par l'iPhone, avec un nouvel
-# essai si « Non distribué ». Sans Accès complet au disque : un seul envoi
-# dans le mode réglé, sans vérification (ancien fonctionnement).
+# sauf numéro connu sans iMessage ; s'il échoue, SMS par l'iPhone, un seul essai :
+# « Non distribué » est signalé « à vérifier », jamais renvoyé tout seul. Sans Accès
+# complet au disque : un seul envoi dans le mode réglé, sans vérification (ancien fonctionnement).
 envoyer_avec_verification() {
-  local tel="$1" texte="$2" etat essai
+  local tel="$1" texte="$2" etat
   if ! sqlite3 "file:$CHATDB?mode=ro" "select 1" > /dev/null 2>&1 || [ "$MODE" = "sms-seul" ]; then
     if sortie=$(osascript "$DOSSIER/envoyer.applescript" "$tel" "$texte" "${MODE/-seul/}" 2>&1); then
       journal "Envoyé à $tel (distribution non vérifiée : pas d'accès à Messages)"
@@ -146,20 +146,19 @@ envoyer_avec_verification() {
     esac
     journal "iMessage impossible pour $tel ($etat), passage en SMS"
   fi
-  for essai in 1 2; do
-    etat=$(essai_envoi "$tel" "$texte" sms-seul 36)
-    case "$etat" in
-      ok*) journal "Envoyé à $tel ($etat, essai SMS $essai)"; return 0 ;;
-      attente*)
-        # Toujours en cours au bout de 3 min : pas de nouvel essai (risque
-        # de doublon), mais signalé sur le site.
-        erreur="SMS bloqué en cours d'envoi au bout de 3 min ($etat) : vérifie le Transfert de SMS de l'iPhone"
-        return 1 ;;
-    esac
-    erreur="Non distribué en SMS ($etat)"
-    journal "Essai SMS $essai pour $tel : $erreur"
-    [ "$essai" -lt 2 ] && sleep 20
-  done
+  # Un seul essai SMS. « Non distribué » vient du Mac, qui attend la réponse de l'iPhone (Transfert de SMS) :
+  # si l'iPhone répond trop tard, le Mac affiche un échec alors que le SMS est parti. Renvoyer enverrait
+  # alors le texto en double : on le signale « à vérifier » et on passe au suivant.
+  etat=$(essai_envoi "$tel" "$texte" sms-seul 36)
+  case "$etat" in
+    ok*) journal "Envoyé à $tel ($etat)"; return 0 ;;
+    attente*)
+      # Toujours en cours au bout de 3 min : pas de nouvel essai (risque de doublon), mais signalé sur le site.
+      erreur="SMS bloqué en cours d'envoi au bout de 3 min ($etat) : vérifie le Transfert de SMS de l'iPhone"
+      return 1 ;;
+  esac
+  erreur="À vérifier : Messages indique « Non distribué » ($etat), mais le SMS est peut-être bien parti. Regarde la conversation sur ton iPhone avant de renvoyer."
+  journal "SMS pour $tel : $erreur"
   return 1
 }
 
