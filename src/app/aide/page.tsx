@@ -1193,8 +1193,11 @@ export default function AidePage() {
                 s&apos;en souvient (historique de Messages) : un numéro sans iMessage reçoit directement un SMS les fois
                 suivantes, une seule bulle « Non distribué » de ton côté la première fois (la personne, elle, ne reçoit
                 que le SMS). Un SMS{" "}
-                « Non distribué » est renvoyé une fois tout seul. Un échec, ou un SMS bloqué « en cours » plus de 3 min
-                (Transfert de SMS de l&apos;iPhone à vérifier), compte dans les échecs de Mon compte → Textos.
+                « Non distribué » n&apos;est <strong className="text-text">jamais renvoyé tout seul</strong> : c&apos;est
+                parfois le Mac qui se trompe (l&apos;iPhone répond trop tard alors que le SMS est parti) et un renvoi
+                enverrait le texto en double. Il est signalé <UI>À vérifier</UI> : ouvre la conversation sur ton iPhone,
+                et renvoie seulement si le message n&apos;y apparaît pas. Un échec, ou un SMS bloqué « en cours » plus de
+                3 min (Transfert de SMS de l&apos;iPhone à vérifier), compte dans les échecs de Mon compte → Textos.
                 <strong className="text-text"> Pause automatique :</strong> après 3 envois de suite en échec, le relais
                 comprend que Messages ne répond plus (compte iMessage déconnecté, Transfert de SMS de l&apos;iPhone en
                 panne…). Il arrête de puiser dans la file, l&apos;affiche en rouge dans Équipe → Textos (depuis quand, et

@@ -3,7 +3,7 @@
 // macOS seulement : le relais s'appuie sur osascript et plutil.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -91,4 +91,44 @@ test('quelques échecs isolés (moins de 3 de suite) : aucune pause', { skip: !s
   const resultats = site.filter((l) => l.startsWith('resultat'));
   assert.equal(resultats.filter((l) => /"ok":false/.test(l)).length, 2);
   assert.ok(resultats.filter((l) => /"ok":true/.test(l)).length >= 5);
+});
+
+// SMS « Non distribué » : le Mac se trompe parfois (l'iPhone répond trop tard alors que le SMS est parti). Un renvoi
+// automatique enverrait le texto en double : un seul essai, signalé « à vérifier ». Faux Messages : chaque envoi
+// ajoute une ligne « erreur 4 » dans une fausse base chat.db.
+test('SMS « Non distribué » : un seul envoi (pas de doublon), signalé « à vérifier », le suivant passe', { skip: !sousMac, timeout: 60000 }, async () => {
+  const m = monter({ echecsAvantReprise: 0 });
+  const base = path.join(m.racine, 'chat.db');
+  const sql = (req) => spawnSync('sqlite3', [base, req]);
+  sql('CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT); CREATE TABLE message (ROWID INTEGER PRIMARY KEY AUTOINCREMENT, handle_id INTEGER, is_from_me INTEGER, service TEXT, error INTEGER DEFAULT 0, is_sent INTEGER DEFAULT 0, date INTEGER DEFAULT 0, text TEXT, guid TEXT);');
+  // Les deux premiers numéros sont connus « sans iMessage » (dernier message reçu en SMS) : le relais passe direct au SMS.
+  for (const n of [1, 2, 3]) sql(`INSERT INTO handle (id) VALUES ('+3360000000${n}'); INSERT INTO message (handle_id, is_from_me, service, date) VALUES (${n}, 0, 'SMS', (strftime('%s','now') - 978307200) * 1000000000);`);
+  writeFileSync(path.join(m.dossier, 'config'), 'SITE="http://site.test"\nCLE="cle-de-test-0123456789"\nMODE="sms"\nDELAI_MIN=0\nDELAI_MAX=0\nTEST=""\n');
+  const envois = path.join(m.racine, 'envois.log');
+  // Faux Messages : le 1er numéro finit « Non distribué » (erreur 4), les autres partent bien.
+  writeFileSync(path.join(m.bin, 'osascript'), `#!/bin/bash
+case "$*" in
+  *envoyer.applescript*)
+    tel="$2"; echo "$tel" >> "${envois}"
+    h=$(sqlite3 "${base}" "SELECT ROWID FROM handle WHERE id='$tel'")
+    if [ "$tel" = "+33600000001" ]; then err=4; sent=0; else err=0; sent=1; fi
+    sqlite3 "${base}" "INSERT INTO message (handle_id, is_from_me, service, error, is_sent, date) VALUES ($h, 1, 'SMS', $err, $sent, 0)"
+    echo ok; exit 0 ;;
+  *) exec /usr/bin/osascript "$@" ;;
+esac
+`);
+  chmodSync(path.join(m.bin, 'osascript'), 0o755);
+  const sortie = [];
+  const fils = spawn('/bin/bash', [path.resolve('public/relais-textos/relais.sh')], {
+    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: base },
+  });
+  fils.stdout.on('data', (d) => sortie.push(String(d))); fils.stderr.on('data', (d) => sortie.push(String(d)));
+  await new Promise((r) => setTimeout(r, 22000));
+  fils.kill('SIGKILL');
+  const site = readFileSync(m.journalSite, 'utf8').split('\n').filter(Boolean);
+  const resultats = site.filter((l) => l.startsWith('resultat'));
+  const parNumero = readFileSync(envois, 'utf8').split('\n').filter(Boolean);
+  assert.equal(parNumero.filter((t) => t === '+33600000001').length, 1, 'le numéro « Non distribué » n\'est envoyé qu\'une fois :\n' + parNumero.join('\n'));
+  assert.match(resultats[0], /"id":"t1".*"ok":false.*À vérifier/, resultats[0]);
+  assert.match(resultats[1], /"id":"t2".*"ok":true/, 'le texto suivant passe : ' + resultats[1]);
 });
