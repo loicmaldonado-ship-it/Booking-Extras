@@ -25,17 +25,22 @@ export const ORDRE_AVANCEMENT: BookingStatut[] = [
 export type GroupeStatut<T> = { statut: BookingStatut; label: string; tone: string; entries: T[] };
 
 // Un groupe par statut présent, dans l'ordre d'avancement ; à l'intérieur d'un groupe, l'ordre reçu est conservé
-// (alphabétique côté serveur). Un statut inconnu irait en fin de liste plutôt que d'être perdu.
-export function grouperParStatut<T extends { statut: BookingStatut }>(entries: T[]): GroupeStatut<T>[] {
+// (alphabétique côté serveur). Un statut inconnu irait en fin de liste plutôt que d'être perdu. Avec
+// `tousLesStatuts`, les statuts sans profil ont aussi leur groupe (vide) : tous les statuts restent visibles et
+// choisissables, même quand personne n'y est encore.
+export function grouperParStatut<T extends { statut: BookingStatut }>(
+  entries: T[],
+  options: { tousLesStatuts?: boolean } = {}
+): GroupeStatut<T>[] {
   const parStatut = new Map<BookingStatut, T[]>();
   for (const e of entries) parStatut.set(e.statut, [...(parStatut.get(e.statut) ?? []), e]);
-  const connus = ORDRE_AVANCEMENT.filter((s) => parStatut.has(s));
+  const connus = ORDRE_AVANCEMENT.filter((s) => options.tousLesStatuts || parStatut.has(s));
   const inconnus = Array.from(parStatut.keys()).filter((s) => !ORDRE_AVANCEMENT.includes(s));
   return [...connus, ...inconnus].map((statut) => ({
     statut,
     label: castingStatutLabel(statut),
     tone: CASTING_STATUTS.find((s) => s.value === statut)?.tone ?? "default",
-    entries: parStatut.get(statut)!,
+    entries: parStatut.get(statut) ?? [],
   }));
 }
 

@@ -184,10 +184,11 @@ export function CastingRoleSection({
 
   // Profils affichés : filtrés sur un statut si demandé, puis rangés par statut ou par nom. L'aperçu (flèches
   // précédent / suivant) suit exactement l'ordre affiché.
-  const groupesTous = grouperParStatut(entries);
+  // Les 13 statuts sont toujours proposés (même sans profil) : on peut ranger ou filtrer sur n'importe lequel.
+  const groupesTous = grouperParStatut(entries, { tousLesStatuts: true });
   const filtreActif = statutFiltre && groupesTous.some((g) => g.statut === statutFiltre) ? statutFiltre : null;
   const visibles = filtreActif ? entries.filter((e) => e.statut === filtreActif) : entries;
-  const groupes = rangement === "statut" ? grouperParStatut(visibles) : null;
+  const groupes = rangement === "statut" ? (filtreActif ? groupesTous.filter((g) => g.statut === filtreActif) : groupesTous) : null;
   const ordreAffiche = groupes ? groupes.flatMap((g) => g.entries) : visibles;
 
   // Aperçu popup (bookings + échanges) — un item par profil affiché.
@@ -596,7 +597,7 @@ export function CastingRoleSection({
               </button>
             ))}
           </div>
-          {groupesTous.length > 1 && (
+          {entries.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-medium text-text-muted">Voir :</span>
               <button
@@ -640,15 +641,21 @@ export function CastingRoleSection({
                 <span aria-hidden className={cn("h-2.5 w-2.5 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
                 <h4 className="text-sm font-semibold">{g.label}</h4>
                 <span className="text-xs text-text-muted">{g.entries.length}</span>
-                <button
-                  type="button"
-                  onClick={() => toggleGroupe(ids)}
-                  className="ml-auto rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text transition-colors hover:border-coral"
-                >
-                  {toutSelectionne ? "Désélectionner le groupe" : `Sélectionner le groupe (${g.entries.length})`}
-                </button>
+                {ids.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroupe(ids)}
+                    className="ml-auto rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text transition-colors hover:border-coral"
+                  >
+                    {toutSelectionne ? "Désélectionner le groupe" : `Sélectionner le groupe (${g.entries.length})`}
+                  </button>
+                )}
               </div>
-              <div className="flex flex-wrap gap-3">{g.entries.map(carte)}</div>
+              {ids.length === 0 ? (
+                <p className="text-xs text-text-muted">Personne pour l&apos;instant : change le statut d&apos;un profil pour le ranger ici.</p>
+              ) : (
+                <div className="flex flex-wrap gap-3">{g.entries.map(carte)}</div>
+              )}
             </section>
           );
         })
