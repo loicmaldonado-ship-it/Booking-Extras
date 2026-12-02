@@ -295,9 +295,10 @@ export function CastingRoleSection({
         rolePdfFilename: role.pdf_filename,
         html,
       });
-      if (result?.error) setSendError(`Échec de l'envoi à ${formatPrenom(entry.figurants!.prenom)} : ${result.error}`);
+      // « Envoyé » seulement quand le serveur confirme : un échec laisse le bouton disponible pour réessayer.
+      if (result?.error) setSendError(`Échec de l'envoi à ${nomComplet(entry.figurants)} : ${result.error}`);
+      else setSentBulk((prev) => new Set([...prev, entry.id]));
     });
-    setSentBulk((prev) => new Set([...prev, entry.id]));
   }
 
   // Reprend le dernier message envoyé pour ce rôle (sur tous les appareils).
@@ -329,17 +330,31 @@ export function CastingRoleSection({
     });
     setSendError(null);
     startTransition(async () => {
-      const { results } = await recordCastingMessagesBulk(payload, projetId, {
-        rolePdfPath: role.pdf_storage_path,
-        rolePdfFilename: role.pdf_filename,
-      });
-      const errors = results.filter((r) => r.error);
-      if (errors.length > 0) {
-        setSendError(`Échec de l'envoi pour ${errors.length} profil${errors.length > 1 ? "s" : ""}.`);
+      let results: Awaited<ReturnType<typeof recordCastingMessagesBulk>>["results"];
+      try {
+        ({ results } = await recordCastingMessagesBulk(payload, projetId, {
+          rolePdfPath: role.pdf_storage_path,
+          rolePdfFilename: role.pdf_filename,
+        }));
+      } catch {
+        // Connexion coupée ou page mise à jour pendant l'envoi : on ne sait pas qui a reçu. Rien n'est marqué « Envoyé »
+        // à la place du serveur ; il faut vérifier avant de relancer pour ne pas écrire deux fois aux mêmes personnes.
+        setSendError("La connexion a été coupée pendant l'envoi : certain·es ont peut-être déjà reçu le message. Recharge la page et regarde les messages de chaque profil avant de renvoyer.");
+        return;
       }
-      if (errors.length < results.length) enregistrerDernierMessage(`casting:${role.id}`, bulkSubject, bulkMessage);
+      // Un profil n'est marqué « Envoyé » que si le serveur a confirmé son envoi. Les échecs sont nommés avec leur
+      // raison et restent disponibles pour un nouvel essai (« Envoyer » à tous ne renvoie qu'à ceux qui restent).
+      const echecs = results.filter((r) => r.error);
+      const reussis = new Set(results.filter((r) => !r.error).map((r) => r.figurantId));
+      setSentBulk((prev) => new Set([...prev, ...targets.filter((e) => reussis.has(e.figurant_id)).map((e) => e.id)]));
+      if (echecs.length > 0) {
+        const detail = echecs
+          .map((r) => `${nomComplet(targets.find((e) => e.figurant_id === r.figurantId)?.figurants)} (${r.error})`)
+          .join(" ; ");
+        setSendError(`${reussis.size} envoyé${reussis.size > 1 ? "s" : ""}, ${echecs.length} en échec : ${detail}`);
+      }
+      if (reussis.size > 0) enregistrerDernierMessage(`casting:${role.id}`, bulkSubject, bulkMessage);
     });
-    setSentBulk((prev) => new Set([...prev, ...targets.map((e) => e.id)]));
   }
 
   const selectedJournee = presentielJournees.find((j) => j.id === presentielJourneeId);
