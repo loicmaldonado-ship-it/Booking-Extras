@@ -24,7 +24,7 @@ import {
 import { cn } from "@/lib/cn";
 import { decisionReouverture } from "@/lib/casting/rouvrir-envoi";
 import { sendFigurantsToPresentiel } from "@/lib/casting-presentiel/actions";
-import { defaultCastingInviteMessage, defaultCastingPresentielMessage } from "@/lib/casting/message-template";
+import { defaultCastingInviteMessage, defaultCastingPresentielMessage, defaultCastingRelanceMessage, MARQUE_A_REMPLIR } from "@/lib/casting/message-template";
 import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
 import type { AvisReel } from "@/lib/casting/avis";
@@ -120,6 +120,10 @@ export function CastingRoleSection({
   const [bulkSubject, setBulkSubject] = useState(`Booking Extras — casting « ${role.nom} »`);
   const [bulkMessage, setBulkMessage] = useState(() => defaultCastingInviteMessage(role));
   const [sentBulk, setSentBulk] = useState<Set<string>>(new Set());
+  // Deux messages distincts : « selftape » (avec le lien de dépôt, redemandable à volonté) et « libre » (proposition,
+  // refus, infos…). Un envoi n'est marqué « Envoyé » que pour le texte exact envoyé : modifier le message réactive les envois.
+  const [modeMessage, setModeMessage] = useState<"selftape" | "libre">("selftape");
+  const [sentAvec, setSentAvec] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [reouvertureMessage, setReouvertureMessage] = useState<string | null>(null);
   const [presentielJourneeId, setPresentielJourneeId] = useState("");
@@ -247,6 +251,15 @@ export function CastingRoleSection({
 
   // Profils sélectionnés dont le lien d'envoi répondrait « Déjà envoyé » (selftape déjà transmis, ou dépôt fermé).
   const dejaEnvoyes = entries.filter((e) => selected.has(e.id) && decisionReouverture(e).action !== "rien");
+  const aRouvrir = dejaEnvoyes.filter((e) => decisionReouverture(e).action === "rouvrir");
+  const nonRouvrables = dejaEnvoyes.filter((e) => decisionReouverture(e).action === "refuser");
+  // Le message contient le lien de dépôt : les profils à rouvrir doivent l'être avant l'envoi (sinon « Déjà envoyé »).
+  const lienDansMessage = modeMessage === "selftape" || bulkMessage.includes("{lien}");
+  const envoiBloque = lienDansMessage && aRouvrir.length > 0;
+  const texteEnvoi = `${bulkSubject}\n${bulkMessage}`;
+  const estEnvoye = (id: string) => sentBulk.has(id) && sentAvec === texteEnvoi;
+  const aCompleter = bulkMessage.includes(MARQUE_A_REMPLIR) || bulkSubject.includes(MARQUE_A_REMPLIR);
+  const memoireMessage = `${modeMessage === "selftape" ? "casting-selftape" : "casting-libre"}:${role.id}`;
   const allSelected = entries.length > 0 && selected.size === entries.length;
   // Profils au statut « Validé » : les seuls qu'on peut envoyer en booking.
   const valides = entries.filter((e) => e.statut === "valide");
@@ -281,13 +294,18 @@ export function CastingRoleSection({
     setBulkMessage(defaultCastingInviteMessage(role));
   }
 
+  function applyRelanceTemplate() {
+    setBulkSubject(`Booking Extras — nouvelles indications pour « ${role.nom} »`);
+    setBulkMessage(defaultCastingRelanceMessage(role));
+  }
+
   function applyPresentielTemplate() {
     setBulkSubject(`Convocation casting — ${role.nom}`);
     setBulkMessage(defaultCastingPresentielMessage());
   }
 
   function rouvrirEnvois() {
-    const ids = dejaEnvoyes.map((e) => e.id);
+    const ids = aRouvrir.map((e) => e.id);
     if (ids.length === 0) return;
     setReouvertureMessage(null);
     startTransition(async () => {
@@ -328,14 +346,25 @@ export function CastingRoleSection({
       });
       // « Envoyé » seulement quand le serveur confirme : un échec laisse le bouton disponible pour réessayer.
       if (result?.error) setSendError(`Échec de l'envoi à ${nomComplet(entry.figurants)} : ${result.error}`);
-      else setSentBulk((prev) => new Set([...prev, entry.id]));
+      else {
+        setSentBulk((prev) => new Set([...(sentAvec === texteEnvoi ? prev : []), entry.id]));
+        setSentAvec(texteEnvoi);
+      }
     });
   }
 
-  // Reprend le dernier message envoyé pour ce rôle (sur tous les appareils).
-  function ouvrirMessage() {
+  // Ouvre la fenêtre : « selftape » (lien de dépôt) ou « libre » (messages communs). Chaque type reprend SON dernier message
+  // (sur tous les appareils) ; sans historique, le selftape part de l'invitation et le libre d'un message vierge.
+  function ouvrirMessage(mode: "selftape" | "libre" = "libre") {
+    setModeMessage(mode);
+    setSentBulk(new Set());
+    setSentAvec("");
+    setReouvertureMessage(null);
+    setSendError(null);
+    if (mode === "selftape") applyInviteTemplate();
+    else applyTemplate();
     setMessageOuvert(true);
-    lireDernierMessage(`casting:${role.id}`).then((dernier) => {
+    lireDernierMessage(`${mode === "selftape" ? "casting-selftape" : "casting-libre"}:${role.id}`).then((dernier) => {
       if (!dernier) return;
       if (dernier.sujet) setBulkSubject(dernier.sujet);
       setBulkMessage(dernier.corps);
@@ -344,7 +373,7 @@ export function CastingRoleSection({
 
   function sendToAll() {
     const targets = entries.filter(
-      (e) => selected.has(e.id) && (e.figurants?.email || e.figurants?.agent_email) && !sentBulk.has(e.id)
+      (e) => selected.has(e.id) && (e.figurants?.email || e.figurants?.agent_email) && !estEnvoye(e.id)
     );
     if (targets.length === 0 || !bulkMessage.trim()) return;
 
@@ -377,14 +406,15 @@ export function CastingRoleSection({
       // raison et restent disponibles pour un nouvel essai (« Envoyer » à tous ne renvoie qu'à ceux qui restent).
       const echecs = results.filter((r) => r.error);
       const reussis = new Set(results.filter((r) => !r.error).map((r) => r.figurantId));
-      setSentBulk((prev) => new Set([...prev, ...targets.filter((e) => reussis.has(e.figurant_id)).map((e) => e.id)]));
+      setSentBulk((prev) => new Set([...(sentAvec === texteEnvoi ? prev : []), ...targets.filter((e) => reussis.has(e.figurant_id)).map((e) => e.id)]));
+      setSentAvec(texteEnvoi);
       if (echecs.length > 0) {
         const detail = echecs
           .map((r) => `${nomComplet(targets.find((e) => e.figurant_id === r.figurantId)?.figurants)} (${r.error})`)
           .join(" ; ");
         setSendError(`${reussis.size} envoyé${reussis.size > 1 ? "s" : ""}, ${echecs.length} en échec : ${detail}`);
       }
-      if (reussis.size > 0) enregistrerDernierMessage(`casting:${role.id}`, bulkSubject, bulkMessage);
+      if (reussis.size > 0) enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
     });
   }
 
@@ -584,7 +614,17 @@ export function CastingRoleSection({
             type="button"
             onClick={() => {
               setSelected(new Set(entries.map((e) => e.id)));
-              ouvrirMessage();
+              ouvrirMessage("selftape");
+            }}
+            className="rounded-full border border-coral/60 bg-coral/10 px-2 py-0.5 text-[11px] font-medium text-coral transition-colors hover:bg-coral/20"
+          >
+            📹 Demander le selftape à tous ({entries.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(new Set(entries.map((e) => e.id)));
+              ouvrirMessage("libre");
             }}
             className="rounded-full border border-coral/60 bg-coral/10 px-2 py-0.5 text-[11px] font-medium text-coral transition-colors hover:bg-coral/20"
           >
@@ -718,7 +758,10 @@ export function CastingRoleSection({
               <span className="px-1 text-sm font-semibold">
                 {selected.size} sélectionné{selected.size > 1 ? "·es" : "·e"}
               </span>
-              <Button type="button" onClick={ouvrirMessage}>
+              <Button type="button" onClick={() => ouvrirMessage("selftape")}>
+                📹 Selftape (lien)
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => ouvrirMessage("libre")}>
                 💬 Message
               </Button>
               <Button type="button" variant="secondary" onClick={() => setFenetre("statut")}>
@@ -834,48 +877,72 @@ export function CastingRoleSection({
           )}
           {messageOuvert && (
             <Modale
-              titre="💬 Message"
+              titre={modeMessage === "selftape" ? "📹 Demander le selftape (avec le lien)" : "💬 Message"}
               sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`}
               onClose={() => setMessageOuvert(false)}
               large
             >
             <div className="flex flex-col gap-3">
-              {dejaEnvoyes.length > 0 && (
+              {lienDansMessage && dejaEnvoyes.length > 0 && (
                 <div className="flex flex-col gap-2 rounded-lg border-2 border-yellow bg-ink px-3 py-2">
-                  <p className="text-sm font-semibold">
-                    {dejaEnvoyes.length} profil{dejaEnvoyes.length > 1 ? "s ont" : " a"} déjà envoyé leur selftape (ou ont un statut qui ferme le dépôt)
-                  </p>
-                  <p className="text-xs text-text-muted">
-                    Leur lien affichera « Déjà envoyé » et ils ne pourront rien renvoyer. Rouvre leur envoi avant d&apos;écrire : le même lien
-                    refonctionne, et leurs fichiers déjà reçus restent visibles jusqu&apos;à ce qu&apos;ils en renvoient. « À traiter » et « Complet »
-                    repassent en « Incomplet ».
-                  </p>
-                  <p className="text-xs text-text-muted">{dejaEnvoyes.map((e) => nomComplet(e.figurants)).join(", ")}</p>
-                  <div>
-                    <Button type="button" variant="secondary" disabled={pending} onClick={rouvrirEnvois}>
-                      Rouvrir l&apos;envoi pour {dejaEnvoyes.length} profil{dejaEnvoyes.length > 1 ? "s" : ""}
-                    </Button>
-                  </div>
+                  {aRouvrir.length > 0 && (
+                    <>
+                      <p className="text-sm font-semibold">
+                        {aRouvrir.length} profil{aRouvrir.length > 1 ? "s ont" : " a"} déjà envoyé leur selftape : à rouvrir avant d&apos;envoyer le lien
+                      </p>
+                      <p className="text-xs text-text-muted">
+                        Sinon leur lien affichera « Déjà envoyé ». Rouvrir fait refonctionner le même lien ; leurs fichiers déjà reçus restent visibles
+                        jusqu&apos;à ce qu&apos;ils en renvoient, et « À traiter » / « Complet » repassent en « Incomplet ». Les envois sont bloqués tant
+                        que ce n&apos;est pas fait.
+                      </p>
+                      <p className="text-xs text-text-muted">{aRouvrir.map((e) => nomComplet(e.figurants)).join(", ")}</p>
+                      <div>
+                        <Button type="button" variant="secondary" disabled={pending} onClick={rouvrirEnvois}>
+                          Rouvrir l&apos;envoi pour {aRouvrir.length} profil{aRouvrir.length > 1 ? "s" : ""}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                  {nonRouvrables.length > 0 && (
+                    <p className="text-xs text-text-muted">
+                      Lien fermé pour {nonRouvrables.map((e) => nomComplet(e.figurants)).join(", ")} (validé, confirmé, indisponible ou annulé) : change d&apos;abord
+                      leur statut si tu veux qu&apos;ils renvoient quelque chose.
+                    </p>
+                  )}
                 </div>
               )}
+              {envoiBloque && <p className="text-sm font-medium text-danger">Rouvre d&apos;abord l&apos;envoi des profils ci-dessus avant d&apos;envoyer le lien.</p>}
+              {aCompleter && <p className="text-sm font-medium text-danger">Remplace le passage « {MARQUE_A_REMPLIR} » par tes indications avant d&apos;envoyer.</p>}
               {reouvertureMessage && <p role="status" className="text-sm text-text">{reouvertureMessage}</p>}
               {sendError && <p className="text-sm text-danger">{sendError}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-text-muted">Modèle :</span>
-                <button
-                  type="button"
-                  onClick={applyInviteTemplate}
-                  className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
-                >
-                  Invitation (avec le lien)
-                </button>
-                <button
-                  type="button"
-                  onClick={applyPresentielTemplate}
-                  className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
-                >
-                  Convocation présentiel
-                </button>
+                {modeMessage === "selftape" ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={applyInviteTemplate}
+                      className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
+                    >
+                      Invitation (avec le lien)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={applyRelanceTemplate}
+                      className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
+                    >
+                      Relance avec nouvelles indications
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={applyPresentielTemplate}
+                    className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
+                  >
+                    Convocation présentiel
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => applyTemplate()}
@@ -942,11 +1009,11 @@ export function CastingRoleSection({
                       </span>
                       <Button
                         type="button"
-                        variant={sentBulk.has(e.id) ? "ghost" : "secondary"}
-                        disabled={(!e.figurants?.email && !e.figurants?.agent_email) || !bulkMessage.trim()}
+                        variant={estEnvoye(e.id) ? "ghost" : "secondary"}
+                        disabled={(!e.figurants?.email && !e.figurants?.agent_email) || !bulkMessage.trim() || envoiBloque || aCompleter}
                         onClick={() => sendTo(e)}
                       >
-                        {sentBulk.has(e.id) ? "Envoyé" : `Envoyer à ${formatPrenom(e.figurants?.prenom)}`}
+                        {estEnvoye(e.id) ? "Envoyé" : `Envoyer à ${formatPrenom(e.figurants?.prenom)}`}
                       </Button>
                     </div>
                   ))}
@@ -957,8 +1024,8 @@ export function CastingRoleSection({
                 </Button>
                 <EnvoyerTextos
                   libelle={`📱 En textos (${selected.size})`}
-                  disabled={!bulkMessage.trim()}
-                  onEnvoye={() => enregistrerDernierMessage(`casting:${role.id}`, bulkSubject, bulkMessage)}
+                  disabled={!bulkMessage.trim() || envoiBloque || aCompleter}
+                  onEnvoye={() => enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage)}
                   destinataires={entries
                     .filter((e) => selected.has(e.id) && e.figurants)
                     .map((e) => ({
@@ -969,7 +1036,7 @@ export function CastingRoleSection({
                       projetId,
                     }))}
                 />
-                <Button type="button" disabled={!bulkMessage.trim()} onClick={sendToAll}>
+                <Button type="button" disabled={!bulkMessage.trim() || envoiBloque || aCompleter} onClick={sendToAll}>
                   Envoyer à tous
                 </Button>
               </div>

@@ -593,9 +593,17 @@ export default function AidePage() {
           profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut.
         </Callout>
         <Callout>
+          <strong className="text-text">Deux fenêtres, deux usages.</strong> <UI>📹 Selftape (lien)</UI> sert à demander (ou redemander) le
+          selftape : modèles <UI>Invitation (avec le lien)</UI> et <UI>Relance avec nouvelles indications</UI> (tu remplaces le passage
+          marqué « À REMPLACER » par tes indications ; l&apos;envoi reste bloqué tant qu&apos;il y est), et chaque type garde SON dernier message.
+          <UI>💬 Message</UI> sert aux messages communs (proposition, refus, infos…), sans lien. Tu peux renvoyer le même message avec le
+          lien autant de fois que tu veux : dès que tu modifies le texte, les boutons « Envoyé » redeviennent disponibles.
+        </Callout>
+        <Callout>
           <strong className="text-text">« Déjà envoyé » sur le lien d&apos;un profil ? Rouvre son envoi.</strong> Quand quelqu&apos;un a
           transmis son selftape, son lien répond <UI>Déjà envoyé</UI> pour toujours, même si tu le lui renvoies (casting repris,
-          nouvelle version demandée). Dans la fenêtre <UI>💬 Message</UI>, un encadré jaune liste les profils sélectionnés dans ce cas :{" "}
+          nouvelle version demandée). Dans la fenêtre <UI>📹 Selftape (lien)</UI>, un encadré jaune liste les profils sélectionnés dans ce cas, et les envois restent bloqués
+          tant qu&apos;ils ne sont pas rouverts :{" "}
           <UI>Rouvrir l&apos;envoi</UI> fait refonctionner le même lien, leurs fichiers déjà reçus restent visibles jusqu&apos;à ce
           qu&apos;ils en renvoient, et <UI>À traiter</UI> / <UI>Complet</UI> repassent en <UI>Incomplet</UI>. Les profils{" "}
           <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, <UI>Indisponible</UI> ou <UI>Annulé</UI> ne sont pas rouverts d&apos;office : change
