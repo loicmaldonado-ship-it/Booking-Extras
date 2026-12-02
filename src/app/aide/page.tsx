@@ -581,6 +581,13 @@ export default function AidePage() {
           <UI>📂 Ajouter une photo de son profil ou de sa candidature</UI> en ajoute une de plus. La croix <UI>×</UI> la retire du
           rôle sans effacer la photo de son profil.
         </Callout>
+        <Callout>
+          <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil
+          ouverte, <UI>＋ Ajouter des photos depuis mon ordinateur</UI> te laisse choisir ou glisser plusieurs photos d&apos;un
+          coup (elles sont réduites avant l&apos;envoi), même quand toutes les cases du rôle sont déjà remplies ou que le rôle
+          n&apos;en demande aucune. Elles apparaissent sous le nom « Photo ajoutée ». Si une personne a envoyé plusieurs photos
+          pour la même case, la première remplit la case et les autres s&apos;affichent à côté : aucune n&apos;est cachée.
+        </Callout>
         <div>
           <p className="mb-2 text-sm font-semibold">Lien spécial agent</p>
           <Steps
