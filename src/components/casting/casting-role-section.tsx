@@ -1,7 +1,7 @@
 "use client";
 
 import { nomComplet, formatPrenom } from "@/lib/noms";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
 import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
@@ -46,9 +46,24 @@ import type { PhotoVignette } from "@/lib/casting/vignette";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
+import { grouperParStatut, type Rangement } from "@/lib/casting/rangement";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 
 const DEFAULT_BODY = "Bonjour {prenom},\n\n";
+
+// Pastille de couleur d'un statut (mêmes tons que les statuts de Bookings).
+const PASTILLE_TON: Record<string, string> = {
+  default: "bg-border-strong",
+  coral: "bg-coral",
+  turquoise: "bg-turquoise",
+  confirme: "bg-turquoise",
+  yellow: "bg-yellow",
+  danger: "bg-danger",
+  indispo: "bg-danger",
+  orange: "bg-[#c2410c]",
+  bleu: "bg-[#1e3a8a]",
+  rougePale: "bg-[#f4a3a3]",
+};
 
 export function CastingRoleSection({
   projetId,
@@ -112,6 +127,29 @@ export function CastingRoleSection({
   const [bulkStatutError, setBulkStatutError] = useState<string | null>(null);
   // Fenêtre d'action ouverte depuis la barre flottante (le message a la sienne : messageOuvert).
   const [fenetre, setFenetre] = useState<"statut" | "booking" | "presentiel" | null>(null);
+  // Rangement des profils : par statut (défaut, du plus urgent au plus avancé) ou par ordre alphabétique, avec un filtre
+  // sur un statut. Le choix de rangement est mémorisé sur cet ordinateur (confort d'affichage, jamais indispensable).
+  const [rangement, setRangement] = useState<Rangement>("statut");
+  const [statutFiltre, setStatutFiltre] = useState<BookingStatut | null>(null);
+  useEffect(() => {
+    try {
+      const memo = window.localStorage.getItem("casting-rangement");
+      // Lecture du stockage après le premier rendu (sinon le serveur et le navigateur afficheraient deux ordres différents).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (memo === "statut" || memo === "nom") setRangement(memo);
+    } catch {
+      /* stockage indisponible : on garde le rangement par défaut */
+    }
+  }, []);
+  function choisirRangement(r: Rangement) {
+    setRangement(r);
+    try {
+      window.localStorage.setItem("casting-rangement", r);
+    } catch {
+      /* ignoré */
+    }
+  }
+
   // « 📇 vCards » : cartes de contact des profils sélectionnés, téléchargées en un fichier .vcf.
   const [vcardsPending, startVcardsTransition] = useTransition();
   const [vcardsMessage, setVcardsMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
@@ -144,8 +182,16 @@ export function CastingRoleSection({
 
   const submitted = entries.filter((e) => e.submitted_at).length;
 
-  // Aperçu popup (bookings + échanges) — un item par entrée de casting.
-  const previewItems: PreviewItem[] = entries.map((e) => ({
+  // Profils affichés : filtrés sur un statut si demandé, puis rangés par statut ou par nom. L'aperçu (flèches
+  // précédent / suivant) suit exactement l'ordre affiché.
+  const groupesTous = grouperParStatut(entries);
+  const filtreActif = statutFiltre && groupesTous.some((g) => g.statut === statutFiltre) ? statutFiltre : null;
+  const visibles = filtreActif ? entries.filter((e) => e.statut === filtreActif) : entries;
+  const groupes = rangement === "statut" ? grouperParStatut(visibles) : null;
+  const ordreAffiche = groupes ? groupes.flatMap((g) => g.entries) : visibles;
+
+  // Aperçu popup (bookings + échanges) — un item par profil affiché.
+  const previewItems: PreviewItem[] = ordreAffiche.map((e) => ({
     id: e.figurant_id,
     prenom: e.figurants?.prenom ?? "",
     nom: e.figurants?.nom ?? "",
@@ -161,6 +207,39 @@ export function CastingRoleSection({
       return next;
     });
   }
+
+  // Coche (ou décoche) d'un coup tous les profils d'un groupe de statut, sans toucher au reste de la sélection.
+  function toggleGroupe(ids: string[]) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      const toutSelectionne = ids.every((id) => next.has(id));
+      for (const id of ids) {
+        if (toutSelectionne) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  const carte = (entry: CastingEntry) => (
+    <CastingEntryManageCard
+      key={entry.id}
+      entry={entry}
+      portraitUrl={vignetteByEntry.get(entry.id) ?? null}
+      photosVignette={photosVignetteByEntry.get(entry.id) ?? []}
+      videoUrls={videoUrlsByEntry.get(entry.id) ?? []}
+      photoLabels={role.photo_labels}
+      photos={entryPhotosByEntry.get(entry.id) ?? []}
+      selected={selected.has(entry.id)}
+      onToggleSelect={() => toggleSelect(entry.id)}
+      previewItems={previewItems}
+      previewIndex={ordreAffiche.indexOf(entry)}
+      showAgent={role.categorie_cachet === "role"}
+      dateLimiteEnvoi={role.date_limite_envoi}
+      avisReel={avisReelByEntry[entry.id] ?? []}
+      commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
+    />
+  );
 
   const allSelected = entries.length > 0 && selected.size === entries.length;
   // Profils au statut « Validé » : les seuls qu'on peut envoyer en booking.
@@ -498,28 +577,85 @@ export function CastingRoleSection({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3">
-        {entries.map((entry, i) => (
-          <CastingEntryManageCard
-            key={entry.id}
-            entry={entry}
-            portraitUrl={vignetteByEntry.get(entry.id) ?? null}
-            photosVignette={photosVignetteByEntry.get(entry.id) ?? []}
-            videoUrls={videoUrlsByEntry.get(entry.id) ?? []}
-            photoLabels={role.photo_labels}
-            photos={entryPhotosByEntry.get(entry.id) ?? []}
-            selected={selected.has(entry.id)}
-            onToggleSelect={() => toggleSelect(entry.id)}
-            previewItems={previewItems}
-            previewIndex={i}
-            showAgent={role.categorie_cachet === "role"}
-            dateLimiteEnvoi={role.date_limite_envoi}
-            avisReel={avisReelByEntry[entry.id] ?? []}
-            commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
-          />
-        ))}
-        {entries.length === 0 && <p className="text-sm text-text-muted">Aucun profil dans ce rôle pour l&apos;instant.</p>}
-      </div>
+      {entries.length > 1 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-text-muted">Ranger par :</span>
+            {([["statut", "Statut"], ["nom", "Ordre alphabétique"]] as const).map(([valeur, libelle]) => (
+              <button
+                key={valeur}
+                type="button"
+                onClick={() => choisirRangement(valeur)}
+                aria-pressed={rangement === valeur}
+                className={cn(
+                  "rounded-full border-2 px-3 py-0.5 text-xs font-semibold transition-colors",
+                  rangement === valeur ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
+                )}
+              >
+                {libelle}
+              </button>
+            ))}
+          </div>
+          {groupesTous.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-medium text-text-muted">Voir :</span>
+              <button
+                type="button"
+                onClick={() => setStatutFiltre(null)}
+                aria-pressed={!filtreActif}
+                className={cn(
+                  "rounded-full border-2 px-3 py-0.5 text-xs font-semibold transition-colors",
+                  !filtreActif ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
+                )}
+              >
+                Tous ({entries.length})
+              </button>
+              {groupesTous.map((g) => (
+                <button
+                  key={g.statut}
+                  type="button"
+                  onClick={() => setStatutFiltre(filtreActif === g.statut ? null : g.statut)}
+                  aria-pressed={filtreActif === g.statut}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full border-2 px-3 py-0.5 text-xs font-semibold transition-colors",
+                    filtreActif === g.statut ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
+                  )}
+                >
+                  <span aria-hidden className={cn("h-2 w-2 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
+                  {g.label} ({g.entries.length})
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {groupes ? (
+        groupes.map((g) => {
+          const ids = g.entries.map((e) => e.id);
+          const toutSelectionne = ids.every((id) => selected.has(id));
+          return (
+            <section key={g.statut} aria-label={g.label} className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2 border-b border-border pb-1">
+                <span aria-hidden className={cn("h-2.5 w-2.5 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
+                <h4 className="text-sm font-semibold">{g.label}</h4>
+                <span className="text-xs text-text-muted">{g.entries.length}</span>
+                <button
+                  type="button"
+                  onClick={() => toggleGroupe(ids)}
+                  className="ml-auto rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text transition-colors hover:border-coral"
+                >
+                  {toutSelectionne ? "Désélectionner le groupe" : `Sélectionner le groupe (${g.entries.length})`}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-3">{g.entries.map(carte)}</div>
+            </section>
+          );
+        })
+      ) : (
+        <div className="flex flex-wrap gap-3">{visibles.map(carte)}</div>
+      )}
+      {entries.length === 0 && <p className="text-sm text-text-muted">Aucun profil dans ce rôle pour l&apos;instant.</p>}
 
       {selected.size > 0 && (
         <>
