@@ -45,6 +45,28 @@ export function defaultCastingInviteMessage(
   );
 }
 
+// Passage à remplacer à la main dans le message de relance : tant qu'il reste, l'envoi est bloqué (jamais de crochets
+// envoyés par erreur aux personnes).
+export const MARQUE_A_REMPLIR = "[À REMPLACER : tes nouvelles indications]";
+
+// Relance d'un casting avec de nouvelles indications, lien de dépôt inclus : même lien que l'invitation (le profil dont
+// l'envoi a été rouvert n'a rien de plus à faire que de le rouvrir).
+export function defaultCastingRelanceMessage(role: Pick<CastingRole, "nom" | "date_limite_envoi">): string {
+  return withSignature(
+    [
+      "Bonjour {prenom},",
+      "",
+      "Nous revenons vers vous pour le rôle « {role} » du projet « {projet} », avec de nouvelles indications :",
+      "",
+      MARQUE_A_REMPLIR,
+      "",
+      "Merci de nous (re)envoyer votre selftape via ce lien :",
+      "{lien}",
+      ...(role.date_limite_envoi ? ["", "Merci de nous répondre avant le {deadline}."] : []),
+    ].join("\n")
+  );
+}
+
 // Convocation présentiel — {lieu} et {horaire} sont remplis automatiquement
 // par profil (lieu + créneau de sa journée de casting présentiel), voir
 // CastingRoleSection.
