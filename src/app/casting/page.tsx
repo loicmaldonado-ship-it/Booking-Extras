@@ -28,6 +28,7 @@ import { getCurrentProjetId, setCurrentProjet } from "@/lib/projet-context";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { completerChoix } from "@/lib/figurants/choix";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { isOwner } from "@/lib/auth/owner";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
@@ -71,7 +72,7 @@ export default async function CastingPage({
   const CATEGORIES = Object.keys(CATEGORIE_CACHET_LABELS) as CategorieCachet[];
 
   // Liste soumise à la RLS (SEC-04/CAN-02) : profils sans compte et comédiens privés des autres équipes exclus.
-  let allFigurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom");
+  let allFigurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom, est_comedien").order("nom").order("prenom").order("id");
   const comedienClause = comedienPoolClause(profile);
   if (comedienClause) allFigurantsQuery = allFigurantsQuery.or(comedienClause);
 
@@ -93,14 +94,14 @@ export default async function CastingPage({
     compterPropositionsEnAttente(currentProjetId),
     getCastingEntries(currentProjetId),
     getSiteOrigin(),
-    allFigurantsQuery,
+    fetchAll((a, b) => allFigurantsQuery.range(a, b)),
     getModelesEquipe().then((data) => ({ data })),
     getProjetSignatureOrOwnerName(supabase, currentProjetId),
     getPresentielJourneesWithCreneaux(currentProjetId),
     getPresentielAssignmentsByRole(currentProjetId),
     getRetourReel(currentProjetId),
   ]);
-  const allFigurants = await completerChoix(allFigurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom }));
+  const allFigurants = await completerChoix(allFigurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom, est_comedien: false }));
 
   const roleIdsParCategorie = new Map<CategorieCachet, Set<string>>(CATEGORIES.map((c) => [c, new Set<string>()]));
   for (const role of roles) roleIdsParCategorie.get(role.categorie_cachet)?.add(role.id);
