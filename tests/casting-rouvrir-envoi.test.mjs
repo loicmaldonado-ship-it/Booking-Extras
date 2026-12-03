@@ -14,7 +14,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const d = (submitted_at, statut) => plain(decisionReouverture({ submitted_at, statut }));
 const ENVOYE = '2026-11-20T10:00:00Z';
 
-test('selftape déjà transmis, statut « À traiter » : rouvert et repasse en Incomplet', () => {
+test('selftape déjà transmise, statut « À traiter » : rouvert et repasse en Incomplet', () => {
   assert.deepEqual(d(ENVOYE, 'envoyé'), { action: 'rouvrir', statut: 'proposé' });
 });
 test('transmis et « Complet » : rouvert, repasse en Incomplet (le dépôt serait fermé sinon)', () => {

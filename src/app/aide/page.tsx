@@ -601,7 +601,7 @@ export default function AidePage() {
         </Callout>
         <Callout>
           <strong className="text-text">« Déjà envoyé » sur le lien d&apos;un profil ? Rouvre son envoi.</strong> Quand quelqu&apos;un a
-          transmis son selftape, son lien répond <UI>Déjà envoyé</UI> pour toujours, même si tu le lui renvoies (casting repris,
+          transmis sa selftape, son lien répond <UI>Déjà envoyé</UI> pour toujours, même si tu le lui renvoies (casting repris,
           nouvelle version demandée). Dans la fenêtre <UI>📹 Selftape (lien)</UI>, un encadré jaune liste les profils sélectionnés dans ce cas, et les envois restent bloqués
           tant qu&apos;ils ne sont pas rouverts :{" "}
           <UI>Rouvrir l&apos;envoi</UI> fait refonctionner le même lien, leurs fichiers déjà reçus restent visibles jusqu&apos;à ce
@@ -692,6 +692,12 @@ export default function AidePage() {
               <>
                 Depuis Base Profils, Bookings ou Candidatures, sélectionne des profils puis{" "}
                 <UI>Ajouter au casting</UI> — choisis le rôle existant dans le menu déroulant.
+              </>,
+              <>
+                Depuis le rôle lui-même : <UI>+ Ajouter un profil depuis la base</UI> (tape un nom ; toute la base est
+                cherchée), ou <UI>📋 Ajouter depuis une annonce</UI> : choisis l&apos;annonce du projet, et tu vois chaque
+                candidat·e avec sa photo, son âge, sa ville, sa taille, son poids et son message ; coche (ou{" "}
+                <UI>Tout cocher</UI>) puis <UI>Ajouter</UI>. Ceux déjà dans le rôle sont grisés.
               </>,
               <>
                 Quelqu&apos;un qui n&apos;est pas dans la base ? Dans le rôle, <UI>⚡ Ajout rapide</UI> : une photo,

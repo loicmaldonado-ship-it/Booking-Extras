@@ -1,4 +1,4 @@
-// MED-02 / MED-03 (30/10/2026) : envoi d'un selftape sur le vrai lien de dépôt casting (/casting/upload/[token]),
+// MED-02 / MED-03 (30/10/2026) : envoi d'une selftape sur le vrai lien de dépôt casting (/casting/upload/[token]),
 // Chromium, réseau ralenti (≈ 4G lente) pour observer la progression. Vidéo réelle (WebM, image + son) générée dans le
 // navigateur. Vérifie : progression croissante jusqu'à « envoyée », fichier stocké identique, annulation en cours
 // d'envoi (interface, rien de rattaché à la fiche, fichier orphelin éventuel signalé). Safari/Firefox : appareils réels.

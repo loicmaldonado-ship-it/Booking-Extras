@@ -32,6 +32,7 @@ import type { PreviewItem } from "@/components/figurants/figurant-preview-modal"
 import { CastingRoleForm } from "@/components/casting/casting-role-form";
 import { QuickAddFigurantCasting } from "@/components/casting/quick-add-figurant-casting";
 import { AjoutRapideCasting } from "@/components/casting/ajout-rapide-casting";
+import { AjoutDepuisAnnonce } from "@/components/casting/ajout-depuis-annonce";
 import { EnvoyerEnBooking } from "@/components/casting/envoyer-en-booking";
 import {
   CATEGORIE_CACHET_LABELS,
@@ -250,7 +251,7 @@ export function CastingRoleSection({
     />
   );
 
-  // Profils sélectionnés dont le lien d'envoi répondrait « Déjà envoyé » (selftape déjà transmis, ou dépôt fermé).
+  // Profils sélectionnés dont le lien d'envoi répondrait « Déjà envoyé » (selftape déjà transmise, ou dépôt fermé).
   const dejaEnvoyes = entries.filter((e) => selected.has(e.id) && decisionReouverture(e).action !== "rien");
   const aRouvrir = dejaEnvoyes.filter((e) => decisionReouverture(e).action === "rouvrir");
   const nonRouvrables = dejaEnvoyes.filter((e) => decisionReouverture(e).action === "refuser");
@@ -355,7 +356,7 @@ export function CastingRoleSection({
   }
 
   // Ouvre la fenêtre : « selftape » (lien de dépôt) ou « libre » (messages communs). Chaque type reprend SON dernier message
-  // (sur tous les appareils) ; sans historique, le selftape part de l'invitation et le libre d'un message vierge.
+  // (sur tous les appareils) ; sans historique, la selftape part de l'invitation et le libre d'un message vierge.
   function ouvrirMessage(mode: "selftape" | "libre" = "libre") {
     setModeMessage(mode);
     setSentBulk(new Set());
@@ -599,6 +600,7 @@ export function CastingRoleSection({
           figurants={allFigurants}
           alreadyAddedIds={entries.map((e) => e.figurant_id)}
         />
+        <AjoutDepuisAnnonce roleId={role.id} roleNom={role.nom} />
         <AjoutRapideCasting roleId={role.id} />
       </div>
 
@@ -619,7 +621,7 @@ export function CastingRoleSection({
             }}
             className="rounded-full border border-coral/60 bg-coral/10 px-2 py-0.5 text-[11px] font-medium text-coral transition-colors hover:bg-coral/20"
           >
-            📹 Demander le selftape à tous ({entries.length})
+            📹 Demander une selftape à tous ({entries.length})
           </button>
           <button
             type="button"
@@ -883,7 +885,7 @@ export function CastingRoleSection({
           )}
           {messageOuvert && (
             <Modale
-              titre={modeMessage === "selftape" ? "📹 Demander le selftape (avec le lien)" : "💬 Message"}
+              titre={modeMessage === "selftape" ? "📹 Demander une selftape (avec le lien)" : "💬 Message"}
               sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`}
               onClose={() => setMessageOuvert(false)}
               large

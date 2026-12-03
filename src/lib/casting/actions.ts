@@ -15,6 +15,10 @@ import { castingStaffVideoPathValid } from "./upload-paths";
 import { validateCastingBulkStatusRequest } from "./bulk-status";
 import { libellePourNomDeFichier } from "./photos-profil";
 import { decisionReouverture } from "./rouvrir-envoi";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { trierParNom } from "@/lib/noms";
+import { ageOnDate } from "@/lib/minors/model";
+import { getPhotosByFigurantId, getPhotosParCandidature, pickPortrait } from "@/lib/documents/data";
 
 // Questions oui / non posées sur la page d'envoi : une par ligne.
 function parseQuestions(formData: FormData): string[] {
@@ -1244,4 +1248,168 @@ export async function recordCastingMessagesBulk(
     results.push({ figurantId: e.figurantId, error: result?.error });
   }
   return { results };
+}
+
+// ----- Ajouter à un rôle les personnes qui ont postulé à une annonce -----
+
+export type CandidatAnnonce = {
+  candidatureId: string;
+  figurantId: string;
+  prenom: string;
+  nom: string;
+  message: string | null;
+  dejaDansRole: boolean;
+  // Résumé du profil, pour reconnaître la personne sans ouvrir sa fiche.
+  age: number | null;
+  tailleCm: number | null;
+  poidsKg: number | null;
+  genre: string | null;
+  ville: string | null;
+  estComedien: boolean;
+};
+export type AnnonceAvecCandidats = { id: string; titre: string; candidats: CandidatAnnonce[] };
+
+// Les annonces du projet du rôle, avec leurs candidat·es (ordre alphabétique) ; ceux qui sont déjà dans le rôle sont
+// signalés. Lecture par paquets : une annonce peut dépasser les 1000 lignes que PostgREST renvoie d'un coup.
+export async function listerCandidatsPourRole(roleId: string): Promise<{ error?: string; annonces?: AnnonceAvecCandidats[] }> {
+  const supabase = createAdminClient();
+  const { data: role } = await supabase.from("casting_roles").select("projet_id").eq("id", roleId).maybeSingle();
+  if (!role) return { error: "Rôle introuvable." };
+  const accessError = await checkProjetAccess(role.projet_id);
+  if (accessError) return { error: accessError };
+
+  const { data: annonces } = await supabase
+    .from("annonces")
+    .select("id, titre")
+    .eq("projet_id", role.projet_id)
+    .order("created_at", { ascending: false })
+    .returns<{ id: string; titre: string }[]>();
+  if (!annonces || annonces.length === 0) return { annonces: [] };
+
+  const { data: entrees } = await supabase.from("casting_entries").select("figurant_id, candidature_id").eq("role_id", roleId);
+  const figurantsDedans = new Set((entrees ?? []).map((e) => e.figurant_id));
+  const candidaturesDedans = new Set((entrees ?? []).map((e) => e.candidature_id).filter(Boolean));
+
+  type LigneCandidat = {
+    id: string;
+    figurant_id: string;
+    annonce_id: string;
+    message: string | null;
+    date_naissance: string | null;
+    figurants: {
+      prenom: string;
+      nom: string;
+      date_naissance: string | null;
+      taille_cm: number | null;
+      poids_kg: number | null;
+      genre: string | null;
+      ville: string | null;
+      est_comedien: boolean;
+    } | null;
+  };
+  const { data: lignes, error } = await fetchAll<LigneCandidat>((a, b) =>
+    supabase
+      .from("candidatures")
+      .select("id, figurant_id, annonce_id, message, date_naissance, figurants(prenom, nom, date_naissance, taille_cm, poids_kg, genre, ville, est_comedien)")
+      .in("annonce_id", annonces.map((x) => x.id))
+      .order("created_at")
+      .order("id")
+      .range(a, b)
+      .returns<LigneCandidat[]>()
+  );
+  if (error) return { error: "Impossible de charger les candidatures." };
+
+  const resultat = annonces.map((a) => ({
+    id: a.id,
+    titre: a.titre,
+    candidats: trierParNom(
+      lignes
+        .filter((l) => l.annonce_id === a.id && l.figurants)
+        .map((l) => ({
+          candidatureId: l.id,
+          figurantId: l.figurant_id,
+          prenom: l.figurants!.prenom,
+          nom: l.figurants!.nom,
+          message: l.message,
+          dejaDansRole: candidaturesDedans.has(l.id) || figurantsDedans.has(l.figurant_id),
+          age: ageOnDate(l.date_naissance ?? l.figurants!.date_naissance),
+          tailleCm: l.figurants!.taille_cm,
+          poidsKg: l.figurants!.poids_kg,
+          genre: l.figurants!.genre,
+          ville: l.figurants!.ville,
+          estComedien: l.figurants!.est_comedien,
+        })),
+      (c) => c
+    ),
+  }));
+  return { annonces: resultat };
+}
+
+// Ajoute au rôle les candidat·es choisi·es : même chemin que « Envoyer au casting » depuis la page Candidatures
+// (la candidature d'origine est gardée sur l'entrée). Chaque candidature doit appartenir à une annonce du même projet.
+export async function ajouterCandidaturesAuRole(
+  roleId: string,
+  candidatureIds: string[]
+): Promise<{ error?: string; ok?: number; deja?: number; echecs?: number }> {
+  const ids = Array.from(new Set(candidatureIds));
+  if (ids.length === 0) return { error: "Aucune personne sélectionnée." };
+  if (ids.length > 300) return { error: "Trop de personnes d'un coup (300 maximum) : fais-le en plusieurs fois." };
+
+  const supabase = createAdminClient();
+  const { data: role } = await supabase.from("casting_roles").select("projet_id, mode").eq("id", roleId).maybeSingle();
+  if (!role) return { error: "Rôle introuvable." };
+  const accessError = await checkProjetAccess(role.projet_id);
+  if (accessError) return { error: accessError };
+
+  const { data: cands } = await supabase
+    .from("candidatures")
+    .select("id, figurant_id, annonces(projet_id)")
+    .in("id", ids)
+    .returns<{ id: string; figurant_id: string; annonces: { projet_id: string } | null }[]>();
+  const valides = (cands ?? []).filter((c) => c.annonces?.projet_id === role.projet_id);
+
+  let ok = 0;
+  let deja = 0;
+  let echecs = ids.length - valides.length;
+  for (const c of valides) {
+    const res = await createCastingEntry(roleId, role.projet_id, c.figurant_id, role.mode as CastingMode, { candidatureId: c.id });
+    if (res.error) echecs += 1;
+    else if (res.created) ok += 1;
+    else deja += 1;
+  }
+  revalidatePath("/casting");
+  return { ok, deja, echecs };
+}
+
+// Photos (portrait) d'un lot de candidat·es, appelé seulement pour ceux qu'on affiche : jamais toute une annonce d'un
+// coup (même principe que la page Candidatures). La photo envoyée pour l'annonce passe avant celle de la fiche.
+export async function portraitsDeCandidatures(
+  roleId: string,
+  candidatureIds: string[]
+): Promise<{ error?: string; portraits?: Record<string, string> }> {
+  const ids = Array.from(new Set(candidatureIds)).slice(0, 60);
+  if (ids.length === 0) return { portraits: {} };
+  const supabase = createAdminClient();
+  const { data: role } = await supabase.from("casting_roles").select("projet_id").eq("id", roleId).maybeSingle();
+  if (!role) return { error: "Rôle introuvable." };
+  const accessError = await checkProjetAccess(role.projet_id);
+  if (accessError) return { error: accessError };
+
+  const { data: cands } = await supabase
+    .from("candidatures")
+    .select("id, figurant_id, annonces(projet_id)")
+    .in("id", ids)
+    .returns<{ id: string; figurant_id: string; annonces: { projet_id: string } | null }[]>();
+  const valides = (cands ?? []).filter((c) => c.annonces?.projet_id === role.projet_id);
+
+  const [parCandidature, parFigurant] = await Promise.all([
+    getPhotosParCandidature(valides.map((c) => c.id)),
+    getPhotosByFigurantId(Array.from(new Set(valides.map((c) => c.figurant_id)))),
+  ]);
+  const portraits: Record<string, string> = {};
+  for (const c of valides) {
+    const url = (pickPortrait(parCandidature.get(c.id)) ?? pickPortrait(parFigurant.get(c.figurant_id)))?.url;
+    if (url) portraits[c.id] = url;
+  }
+  return { portraits };
 }

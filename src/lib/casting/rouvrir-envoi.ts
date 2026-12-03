@@ -1,4 +1,4 @@
-// Rouvrir l'envoi d'un profil : une fois son selftape transmis, le lien du figurant répond « Déjà envoyé » pour toujours
+// Rouvrir l'envoi d'un profil : une fois sa selftape transmise, le lien du figurant répond « Déjà envoyé » pour toujours
 // (et la base refuse tout nouveau dépôt). Pour redemander un envoi (casting repris, nouvelle version demandée), l'équipe
 // rouvre l'envoi : le même lien refonctionne, les fichiers déjà reçus restent visibles jusqu'à ce qu'ils soient remplacés.
 import type { BookingStatut } from "@/lib/bookings/types";
