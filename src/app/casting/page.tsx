@@ -22,6 +22,7 @@ import {
 import { getPresentielJourneesWithCreneaux, getPresentielAssignmentsByRole } from "@/lib/casting-presentiel/journees";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
 import { photosPourVignette, vignetteCasting } from "@/lib/casting/vignette";
+import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { CastingRoleSection } from "@/components/casting/casting-role-section";
 import { CastingRolesListe, type EtatRole } from "@/components/casting/casting-roles-liste";
 import { getCurrentProjetId, setCurrentProjet } from "@/lib/projet-context";
@@ -185,7 +186,7 @@ export default async function CastingPage({
         {/* Le panneau « Partager au réal » s'ancre sur toute la rangée de boutons (relative ici) et non sur son bouton :
             ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
         <div className="relative flex flex-wrap items-start justify-end gap-2">
-          <details>
+          <MenuDeroulant>
             <summary className="inline-flex cursor-pointer list-none items-center justify-center gap-2 rounded-full border-2 border-text bg-ink px-5 py-2.5 text-sm font-semibold text-coral shadow-sm hover:bg-coral/10 [&::-webkit-details-marker]:hidden">Partager au réal</summary>
             <div className="absolute right-0 top-full z-20 mt-2 flex w-[min(44rem,100%)] flex-col gap-4 rounded-2xl border border-border-strong bg-ink p-4 shadow-lg">
               <div className="flex flex-wrap items-center gap-2">
@@ -230,8 +231,8 @@ export default async function CastingPage({
                 </PartageCard>
               ))}
             </div>
-          </details>
-          <details className="relative">
+          </MenuDeroulant>
+          <MenuDeroulant className="relative">
             <summary className="inline-flex cursor-pointer list-none items-center justify-center gap-2 rounded-full border-2 border-text bg-ink px-5 py-2.5 text-sm font-semibold text-coral shadow-sm hover:bg-coral/10 [&::-webkit-details-marker]:hidden">Documents ▾</summary>
             <div className="absolute right-0 top-12 z-20 flex min-w-52 flex-col gap-1 rounded-2xl border border-border-strong bg-ink p-2 shadow-lg">
               <Link href="/casting/trombis" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-ink-raised-2">
@@ -247,7 +248,7 @@ export default async function CastingPage({
                 🎬 Distribution
               </Link>
             </div>
-          </details>
+          </MenuDeroulant>
           <ButtonLink href="/casting/agents" variant="secondary">
             🤝 Agents{nbPropositions > 0 ? ` · ${nbPropositions} à traiter` : ""}
           </ButtonLink>

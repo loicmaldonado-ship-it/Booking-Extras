@@ -1,5 +1,6 @@
 "use client";
 
+import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -436,7 +437,7 @@ export function CastingRolesListe({
           Ce qui demande une action d&apos;abord
         </label>
         <span className="flex-1" />
-        <details className="relative">
+        <MenuDeroulant className="relative">
           <summary className={cn(boutonClair, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
             👁️ Visibilité au réal ▾
           </summary>
@@ -464,7 +465,7 @@ export function CastingRolesListe({
               ✕ Fermer ces rôles aux agents
             </button>
           </div>
-        </details>
+        </MenuDeroulant>
         {ongletCourant && (
           <>
             <button
