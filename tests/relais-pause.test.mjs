@@ -33,8 +33,12 @@ esac
 exit 0
 `);
   // Faux Messages : l'envoi échoue pour les N premiers appels, puis réussit. Le reste (fabrication du JSON) est le vrai osascript.
+  // Fermer Messages, redémarrer imagent et rouvrir Messages sont aussi simulés : consignés, jamais exécutés pour de vrai.
+  const commandes = path.join(racine, 'commandes.log');
+  for (const c of ['killall', 'open']) { writeFileSync(path.join(bin, c), `#!/bin/bash\necho "${c} $*" >> "${commandes}"\n`); chmodSync(path.join(bin, c), 0o755); }
   writeFileSync(path.join(bin, 'osascript'), `#!/bin/bash
 case "$*" in
+  *'to quit'*) echo "quit Messages" >> "${commandes}"; exit 0 ;;
   *envoyer.applescript*)
     n=$(( $(cat "${compteurEnvois}") + 1 )); echo $n > "${compteurEnvois}"
     if [ $n -le ${echecsAvantReprise} ]; then echo "Messages ne répond pas" >&2; exit 1; fi
@@ -43,22 +47,23 @@ case "$*" in
 esac
 `);
   chmodSync(path.join(bin, 'curl'), 0o755); chmodSync(path.join(bin, 'osascript'), 0o755);
-  return { racine, dossier, bin, journalSite };
+  return { racine, dossier, bin, journalSite, commandes };
 }
 
-async function lancer({ echecsAvantReprise, delaiMs }) {
+async function lancer({ echecsAvantReprise, delaiMs, remise = null }) {
   const m = monter({ echecsAvantReprise });
   const script = path.resolve('public/relais-textos/relais.sh');
   const sortie = [];
   const fils = spawn('/bin/bash', [script], {
-    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: path.join(m.racine, 'absent.db') },
+    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: path.join(m.racine, 'absent.db'), ...(remise ?? { BOOKING_SANS_REMISE: '1' }) },
   });
   fils.stdout.on('data', (d) => sortie.push(String(d)));
   fils.stderr.on('data', (d) => sortie.push(String(d)));
   await new Promise((r) => setTimeout(r, delaiMs));
   fils.kill('SIGKILL');
   const site = existsSync(m.journalSite) ? readFileSync(m.journalSite, 'utf8').split('\n').filter(Boolean) : [];
-  return { site, journal: sortie.join('') };
+  const commandes = existsSync(m.commandes) ? readFileSync(m.commandes, 'utf8').split('\n').filter(Boolean) : [];
+  return { site, journal: sortie.join(''), commandes };
 }
 
 test('3 échecs de suite : pause signalée au site, puis un seul texto d\'essai à chaque reprise ; la file n\'est pas vidée', { skip: !sousMac, timeout: 60000 }, async () => {
@@ -120,7 +125,7 @@ esac
   chmodSync(path.join(m.bin, 'osascript'), 0o755);
   const sortie = [];
   const fils = spawn('/bin/bash', [path.resolve('public/relais-textos/relais.sh')], {
-    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: base },
+    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: base, BOOKING_SANS_REMISE: '1' },
   });
   fils.stdout.on('data', (d) => sortie.push(String(d))); fils.stderr.on('data', (d) => sortie.push(String(d)));
   await new Promise((r) => setTimeout(r, 22000));
@@ -131,4 +136,32 @@ esac
   assert.equal(parNumero.filter((t) => t === '+33600000001').length, 1, 'le numéro « Non distribué » n\'est envoyé qu\'une fois :\n' + parNumero.join('\n'));
   assert.match(resultats[0], /"id":"t1".*"ok":false.*À vérifier/, resultats[0]);
   assert.match(resultats[1], /"id":"t2".*"ok":true/, 'le texto suivant passe : ' + resultats[1]);
+});
+
+// Remise à zéro après un envoi en masse. Messages, imagent et open sont de faux programmes qui consignent leur appel.
+const REMISE_RAPIDE = { BOOKING_REMISE_ATTENTE: '1' };
+
+test('envoi en masse (8 textos ≥ seuil) : à la fin, Messages est fermé, imagent redémarré, Messages rouvert — une seule fois', { skip: !sousMac, timeout: 60000 }, async () => {
+  const { commandes, journal } = await lancer({ echecsAvantReprise: 0, delaiMs: 11000, remise: { ...REMISE_RAPIDE, BOOKING_SEUIL_MASSE: '5' } });
+  assert.deepEqual(commandes, ['quit Messages', 'killall imagent', 'open -g -a Messages'], journal);
+  assert.match(journal, /Remise à zéro de Messages \(fin d'un envoi en masse : 8 textos\)/);
+  assert.match(journal, /Remise à zéro terminée/);
+});
+
+test('REMISE_IMAGENT=0 : Messages est fermé et rouvert, imagent n\'est pas touché', { skip: !sousMac, timeout: 60000 }, async () => {
+  const { commandes } = await lancer({ echecsAvantReprise: 0, delaiMs: 9000, remise: { ...REMISE_RAPIDE, BOOKING_SEUIL_MASSE: '5', BOOKING_REMISE_IMAGENT: '0' } });
+  assert.deepEqual(commandes, ['quit Messages', 'open -g -a Messages']);
+});
+
+test('petit envoi (sous le seuil) ou seuil à 0 : aucune remise à zéro', { skip: !sousMac, timeout: 60000 }, async () => {
+  const petit = await lancer({ echecsAvantReprise: 0, delaiMs: 6000, remise: { ...REMISE_RAPIDE, BOOKING_SEUIL_MASSE: '100' } });
+  assert.deepEqual(petit.commandes, []);
+  const desactive = await lancer({ echecsAvantReprise: 0, delaiMs: 6000, remise: { ...REMISE_RAPIDE, BOOKING_SEUIL_MASSE: '0' } });
+  assert.deepEqual(desactive.commandes, []);
+});
+
+test('fin d\'une pause automatique : remise à zéro avant le nouvel essai', { skip: !sousMac, timeout: 60000 }, async () => {
+  const { commandes, journal } = await lancer({ echecsAvantReprise: 3, delaiMs: 9000, remise: { ...REMISE_RAPIDE, BOOKING_SEUIL_MASSE: '1000' } });
+  assert.ok(commandes.includes('quit Messages'), 'Messages refermé à la fin de la pause :\n' + journal);
+  assert.match(journal, /Remise à zéro de Messages \(fin de la pause\)/);
 });
