@@ -590,7 +590,7 @@ export default function AidePage() {
           <UI>Voir</UI> est un menu déroulant : il ne garde que les profils du statut choisi (<UI>Tout afficher</UI> pour revenir). <strong className="text-text">Les 13 statuts sont toujours
           là</strong>, même quand personne n&apos;y est : un statut vide tient sur une seule ligne, et le statut
           d&apos;un profil se change depuis sa carte. <UI>Sélectionner le groupe</UI> coche d&apos;un coup tous les
-          profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut.
+          profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut. <UI>Retirer du rôle</UI> demande confirmation : il efface définitivement les photos, vidéos et notes de la personne pour ce rôle (sa fiche reste dans la base). Pour la garder sans l&apos;afficher, change plutôt son statut.
         </Callout>
         <Callout>
           <strong className="text-text">Deux fenêtres, deux usages.</strong> <UI>📹 Selftape (lien)</UI> sert à demander (ou redemander) le
