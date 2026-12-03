@@ -133,7 +133,7 @@ export default async function AgentPage({ params }: { params: Promise<{ token: s
                 {r.agents_description && <p className="whitespace-pre-wrap text-sm">{r.agents_description}</p>}
                 {agent.afficher_repliques && r.agents_repliques && (
                   <details className="rounded-lg border border-border bg-ink px-3 py-2">
-                    <summary className="cursor-pointer text-sm font-medium">Répliques d&apos;essai</summary>
+                    <summary className="cursor-pointer text-sm font-medium">Aperçu du rôle</summary>
                     <p className="mt-2 whitespace-pre-wrap text-sm text-text-muted">{r.agents_repliques}</p>
                   </details>
                 )}
