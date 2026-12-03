@@ -912,6 +912,19 @@ export function CastingEntryManageCard({
   const todayIso = new Date().toISOString().slice(0, 10);
 
   function removeEntry() {
+    // Retirer efface aussi ce que la personne a envoyé pour ce rôle : on demande avant, en disant quoi.
+    const nb = [
+      photos.length > 0 ? `${photos.length} photo${photos.length > 1 ? "s" : ""}` : null,
+      videoUrls.length > 0 ? `${videoUrls.length} vidéo${videoUrls.length > 1 ? "s" : ""}` : null,
+    ].filter(Boolean);
+    const perdu = nb.length > 0 ? ` (${nb.join(" et ")})` : "";
+    const nom = entry.figurants ? nomComplet(entry.figurants) : "ce profil";
+    if (
+      !window.confirm(
+        `Retirer ${nom} de ce rôle ?\n\nSes photos, vidéos et notes pour ce rôle${perdu} seront supprimées définitivement, et ça ne se rattrape pas. Sa fiche dans la base reste.\n\nPour la garder sans l'afficher, change plutôt son statut (Annulé, Indisponible…).`
+      )
+    )
+      return;
     startTransition(async () => {
       const res = await deleteCastingEntry(entry.id);
       if (res?.error) alert(res.error);
