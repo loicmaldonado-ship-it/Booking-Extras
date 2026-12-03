@@ -16,11 +16,13 @@ import {
   setCastingRolePosition,
   recordCastingMessage,
   recordCastingMessagesBulk,
+  rouvrirEnvoiCasting,
   updateAllCastingEntriesVisiblePartage,
   updateCastingEntriesStatutBulk,
   updateCastingRoleVisiblePartage,
 } from "@/lib/casting/actions";
 import { cn } from "@/lib/cn";
+import { decisionReouverture } from "@/lib/casting/rouvrir-envoi";
 import { sendFigurantsToPresentiel } from "@/lib/casting-presentiel/actions";
 import { defaultCastingInviteMessage, defaultCastingPresentielMessage } from "@/lib/casting/message-template";
 import { formatDateLong, formatDateShort } from "@/lib/format-date";
@@ -119,6 +121,7 @@ export function CastingRoleSection({
   const [bulkMessage, setBulkMessage] = useState(() => defaultCastingInviteMessage(role));
   const [sentBulk, setSentBulk] = useState<Set<string>>(new Set());
   const [sendError, setSendError] = useState<string | null>(null);
+  const [reouvertureMessage, setReouvertureMessage] = useState<string | null>(null);
   const [presentielJourneeId, setPresentielJourneeId] = useState("");
   const [presentielCreneauId, setPresentielCreneauId] = useState("");
   const [presentielResult, setPresentielResult] = useState<string | null>(null);
@@ -242,6 +245,8 @@ export function CastingRoleSection({
     />
   );
 
+  // Profils sélectionnés dont le lien d'envoi répondrait « Déjà envoyé » (selftape déjà transmis, ou dépôt fermé).
+  const dejaEnvoyes = entries.filter((e) => selected.has(e.id) && decisionReouverture(e).action !== "rien");
   const allSelected = entries.length > 0 && selected.size === entries.length;
   // Profils au statut « Validé » : les seuls qu'on peut envoyer en booking.
   const valides = entries.filter((e) => e.statut === "valide");
@@ -279,6 +284,32 @@ export function CastingRoleSection({
   function applyPresentielTemplate() {
     setBulkSubject(`Convocation casting — ${role.nom}`);
     setBulkMessage(defaultCastingPresentielMessage());
+  }
+
+  function rouvrirEnvois() {
+    const ids = dejaEnvoyes.map((e) => e.id);
+    if (ids.length === 0) return;
+    setReouvertureMessage(null);
+    startTransition(async () => {
+      let res: Awaited<ReturnType<typeof rouvrirEnvoiCasting>>;
+      try {
+        res = await rouvrirEnvoiCasting(ids);
+      } catch {
+        setReouvertureMessage("La connexion a été coupée : recharge la page pour voir qui a été rouvert.");
+        return;
+      }
+      if (res.error) {
+        setReouvertureMessage(res.error);
+        return;
+      }
+      const nomDe = (id: string) => nomComplet(entries.find((e) => e.id === id)?.figurants);
+      const refus = (res.refuses ?? []).map((r) => `${nomDe(r.id)} (${r.raison})`);
+      setReouvertureMessage(
+        `${res.rouverts ?? 0} envoi${(res.rouverts ?? 0) > 1 ? "s" : ""} rouvert${(res.rouverts ?? 0) > 1 ? "s" : ""} : le lien déjà envoyé refonctionne.` +
+          (refus.length > 0 ? ` Non rouvert${refus.length > 1 ? "s" : ""} : ${refus.join(" ; ")}.` : "")
+      );
+      router.refresh();
+    });
   }
 
   function sendTo(entry: CastingEntry) {
@@ -809,6 +840,25 @@ export function CastingRoleSection({
               large
             >
             <div className="flex flex-col gap-3">
+              {dejaEnvoyes.length > 0 && (
+                <div className="flex flex-col gap-2 rounded-lg border-2 border-yellow bg-ink px-3 py-2">
+                  <p className="text-sm font-semibold">
+                    {dejaEnvoyes.length} profil{dejaEnvoyes.length > 1 ? "s ont" : " a"} déjà envoyé leur selftape (ou ont un statut qui ferme le dépôt)
+                  </p>
+                  <p className="text-xs text-text-muted">
+                    Leur lien affichera « Déjà envoyé » et ils ne pourront rien renvoyer. Rouvre leur envoi avant d&apos;écrire : le même lien
+                    refonctionne, et leurs fichiers déjà reçus restent visibles jusqu&apos;à ce qu&apos;ils en renvoient. « À traiter » et « Complet »
+                    repassent en « Incomplet ».
+                  </p>
+                  <p className="text-xs text-text-muted">{dejaEnvoyes.map((e) => nomComplet(e.figurants)).join(", ")}</p>
+                  <div>
+                    <Button type="button" variant="secondary" disabled={pending} onClick={rouvrirEnvois}>
+                      Rouvrir l&apos;envoi pour {dejaEnvoyes.length} profil{dejaEnvoyes.length > 1 ? "s" : ""}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {reouvertureMessage && <p role="status" className="text-sm text-text">{reouvertureMessage}</p>}
               {sendError && <p className="text-sm text-danger">{sendError}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-text-muted">Modèle :</span>

@@ -14,6 +14,7 @@ import { STATUTS, type BookingStatut } from "@/lib/bookings/types";
 import { castingStaffVideoPathValid } from "./upload-paths";
 import { validateCastingBulkStatusRequest } from "./bulk-status";
 import { libellePourNomDeFichier } from "./photos-profil";
+import { decisionReouverture } from "./rouvrir-envoi";
 
 // Questions oui / non posées sur la page d'envoi : une par ligne.
 function parseQuestions(formData: FormData): string[] {
@@ -821,6 +822,50 @@ export async function updateCastingEntryStatut(entryId: string, statut: BookingS
 
   revalidatePath("/casting");
   return { success: true };
+}
+
+// Rouvre l'envoi de profils qui ont déjà transmis leur selftape (ou dont le dépôt est fermé) : leur lien, déjà envoyé,
+// refonctionne. Les fichiers déjà reçus restent en place jusqu'à ce que la personne les remplace. Les profils validés,
+// confirmés, indisponibles ou annulés ne sont pas rouverts d'office : ils sont rendus dans `refuses` avec la raison.
+export async function rouvrirEnvoiCasting(
+  entryIds: string[]
+): Promise<{ error?: string; rouverts?: number; refuses?: { id: string; raison: string }[] }> {
+  const ids = Array.isArray(entryIds) ? Array.from(new Set(entryIds.filter((id) => typeof id === "string"))) : [];
+  if (ids.length === 0 || ids.length > 500) return { error: "Sélection invalide." };
+
+  const supabase = createAdminClient();
+  const { data: entries, error: readError } = await supabase
+    .from("casting_entries")
+    .select("id, projet_id, submitted_at, statut")
+    .in("id", ids)
+    .returns<{ id: string; projet_id: string; submitted_at: string | null; statut: BookingStatut }[]>();
+  if (readError || !entries || entries.length !== ids.length) {
+    return { error: "Sélection impossible à vérifier. Actualise la page et réessaie." };
+  }
+  for (const projetId of new Set(entries.map((e) => e.projet_id))) {
+    const accessError = await checkProjetAccess(projetId);
+    if (accessError) return { error: accessError };
+  }
+
+  const refuses: { id: string; raison: string }[] = [];
+  const memeStatut: string[] = [];
+  const repasseIncomplet: string[] = [];
+  for (const e of entries) {
+    const d = decisionReouverture(e);
+    if (d.action === "refuser") refuses.push({ id: e.id, raison: d.raison });
+    else if (d.action === "rouvrir") (d.statut ? repasseIncomplet : memeStatut).push(e.id);
+  }
+  if (memeStatut.length > 0) {
+    const { error } = await supabase.from("casting_entries").update({ submitted_at: null }).in("id", memeStatut);
+    if (error) return { error: "Réouverture impossible : " + error.message };
+  }
+  if (repasseIncomplet.length > 0) {
+    const { error } = await supabase.from("casting_entries").update({ submitted_at: null, statut: "proposé" }).in("id", repasseIncomplet);
+    if (error) return { error: "Réouverture impossible : " + error.message };
+  }
+
+  revalidatePath("/casting");
+  return { rouverts: memeStatut.length + repasseIncomplet.length, refuses };
 }
 
 // Déplace un profil d'un rôle à un autre du MÊME projet (ex. Louis, ajouté à « Chauffeur » alors qu'il joue le

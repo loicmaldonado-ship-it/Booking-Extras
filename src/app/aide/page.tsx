@@ -593,6 +593,15 @@ export default function AidePage() {
           profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut.
         </Callout>
         <Callout>
+          <strong className="text-text">« Déjà envoyé » sur le lien d&apos;un profil ? Rouvre son envoi.</strong> Quand quelqu&apos;un a
+          transmis son selftape, son lien répond <UI>Déjà envoyé</UI> pour toujours, même si tu le lui renvoies (casting repris,
+          nouvelle version demandée). Dans la fenêtre <UI>💬 Message</UI>, un encadré jaune liste les profils sélectionnés dans ce cas :{" "}
+          <UI>Rouvrir l&apos;envoi</UI> fait refonctionner le même lien, leurs fichiers déjà reçus restent visibles jusqu&apos;à ce
+          qu&apos;ils en renvoient, et <UI>À traiter</UI> / <UI>Complet</UI> repassent en <UI>Incomplet</UI>. Les profils{" "}
+          <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, <UI>Indisponible</UI> ou <UI>Annulé</UI> ne sont pas rouverts d&apos;office : change
+          d&apos;abord leur statut. La date limite d&apos;envoi du rôle, si elle est passée, ferme toujours le lien.
+        </Callout>
+        <Callout>
           <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil
           ouverte, <UI>＋ Ajouter des photos depuis mon ordinateur</UI> te laisse choisir ou glisser plusieurs photos d&apos;un
           coup (elles sont réduites avant l&apos;envoi), même quand toutes les cases du rôle sont déjà remplies ou que le rôle
