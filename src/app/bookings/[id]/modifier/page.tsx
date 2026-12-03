@@ -9,6 +9,7 @@ import { baremePourEquipes, clesEquipeProjets } from "@/lib/bareme/equipe";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone, requireProjetAccess } from "@/lib/auth/session";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { completerChoix } from "@/lib/figurants/choix";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export default async function ModifierBookingPage({
   params,
@@ -24,14 +25,14 @@ export default async function ModifierBookingPage({
   if (accessibleIds !== null) projetsQuery = projetsQuery.in("id", idsOrNone(accessibleIds));
 
   // Liste soumise à la RLS (SEC-04/CAN-02) : profils sans compte et comédiens privés des autres équipes exclus.
-  let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom");
+  let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom").order("id");
   const comedienClause = comedienPoolClause(profile);
   if (comedienClause) figurantsQuery = figurantsQuery.or(comedienClause);
 
   const [{ data: booking }, { data: figurantsRls }, { data: projets }] =
     await Promise.all([
       supabase.from("bookings").select("*").eq("id", id).single<Booking>(),
-      figurantsQuery,
+      fetchAll((a, b) => figurantsQuery.range(a, b)),
       projetsQuery,
     ]);
   const figurants = await completerChoix(figurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom }));

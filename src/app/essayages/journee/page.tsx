@@ -18,6 +18,7 @@ import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { completerChoix } from "@/lib/figurants/choix";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,7 @@ export default async function EssayageJourneePage({
 
   const profile = await getCurrentProfile();
   // Liste soumise à la RLS (SEC-04/CAN-02) : profils sans compte et comédiens privés des autres équipes exclus.
-  let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom");
+  let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom").order("id");
   const comedienClause = comedienPoolClause(profile);
   if (comedienClause) figurantsQuery = figurantsQuery.or(comedienClause);
 
@@ -60,7 +61,7 @@ export default async function EssayageJourneePage({
       )
       .eq("essayage_journee_id", journee.id)
       .returns<Omit<EssayageRow, "portraitUrl">[]>(),
-    figurantsQuery,
+    fetchAll((a, b) => figurantsQuery.range(a, b)),
     supabase
       .from("essayage_creneaux")
       .select("id, heure_debut, heure_fin, capacite")

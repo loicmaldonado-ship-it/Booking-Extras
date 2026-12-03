@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { hasSectionAccess } from "@/lib/auth/sections";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { CurrentProfile } from "@/lib/auth/session";
 
 // Sans la section « Base Profils », la RLS ne montre plus les fiches de la base partagée (audit du 31/10/2026) :
@@ -13,9 +14,11 @@ export type ChoixFigurant = { id: string; prenom: string; nom: string; date_nais
 
 export async function figurantsChoix(ids?: string[]): Promise<ChoixFigurant[]> {
   const client = await createServerSupabaseClient();
-  const { data, error } = await client.rpc("figurants_choix", ids ? { p_ids: ids } : {});
+  // Paquets de 1000 : au-delà, PostgREST coupe sans erreur et les noms de fin d'alphabet disparaissaient des listes.
+  const { data, error } = await fetchAll<ChoixFigurant>((a, b) => client.rpc("figurants_choix", ids ? { p_ids: ids } : {}).range(a, b));
   if (error) return [];
-  return (data ?? []) as ChoixFigurant[];
+  const vus = new Set<string>();
+  return data.filter((c) => !vus.has(c.id) && !!vus.add(c.id));
 }
 
 // Complète une liste lue sous RLS avec les noms de la base partagée, sans doublon, triée par nom puis prénom.

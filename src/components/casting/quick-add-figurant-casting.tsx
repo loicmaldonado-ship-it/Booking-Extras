@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { addFigurantToCastingRole } from "@/lib/casting/actions";
 
-type FigurantOption = { id: string; prenom: string; nom: string };
+type FigurantOption = { id: string; prenom: string; nom: string; est_comedien?: boolean };
+
+// Sans accents ni majuscules : « Zoé » et « zoe » se retrouvent.
+const simple = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function QuickAddFigurantCasting({
   roleId,
@@ -27,11 +30,11 @@ export function QuickAddFigurantCasting({
 
   const results = useMemo(() => {
     if (query.trim().length < 1) return [];
-    const q = query.trim().toLowerCase();
+    const q = simple(query.trim());
     return figurants
       .filter((f) => !addedSet.has(f.id))
-      .filter((f) => `${f.prenom} ${f.nom}`.toLowerCase().includes(q))
-      .slice(0, 8);
+      .filter((f) => simple(`${f.prenom} ${f.nom}`).includes(q) || simple(`${f.nom} ${f.prenom}`).includes(q))
+      .slice(0, 12);
   }, [query, figurants, addedSet]);
 
   function add(figurantId: string) {
@@ -95,6 +98,7 @@ export function QuickAddFigurantCasting({
                 className="block w-full px-4 py-2 text-left text-sm hover:bg-ink-raised disabled:opacity-60"
               >
                 {nomComplet(f)}
+                {f.est_comedien && <span className="ml-2 text-xs text-text-muted">comédien·ne</span>}
               </button>
             ))
           )}

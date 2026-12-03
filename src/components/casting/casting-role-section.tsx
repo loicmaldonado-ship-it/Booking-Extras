@@ -97,7 +97,7 @@ export function CastingRoleSection({
   photosVignetteByEntry: Map<string, PhotoVignette[]>;
   videoUrlsByEntry: Map<string, { path: string; url: string; label: string }[]>;
   entryPhotosByEntry: Map<string, CastingEntryPhoto[]>;
-  allFigurants: { id: string; prenom: string; nom: string }[];
+  allFigurants: { id: string; prenom: string; nom: string; est_comedien?: boolean }[];
   templates: MessageTemplate[];
   presentielJournees: PresentielJourneeAvecCreneaux[];
   presentielAssignments: Map<string, PresentielAssignment>;
@@ -686,32 +686,31 @@ export function CastingRoleSection({
           {entries.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-medium text-text-muted">Voir :</span>
-              <button
-                type="button"
-                onClick={() => setStatutFiltre(null)}
-                aria-pressed={!filtreActif}
+              <select
+                value={filtreActif ?? ""}
+                onChange={(e) => setStatutFiltre((e.target.value || null) as BookingStatut | null)}
+                aria-label="Voir un statut"
                 className={cn(
-                  "rounded-full border-2 px-3 py-0.5 text-xs font-semibold transition-colors",
-                  !filtreActif ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
+                  "rounded-full border-2 bg-ink px-3 py-0.5 text-xs font-semibold outline-none transition-colors focus:border-coral",
+                  filtreActif ? "border-coral" : "border-border-strong"
                 )}
               >
-                Tous ({entries.length})
-              </button>
-              {groupesTous.map((g) => (
+                <option value="">Tous les statuts ({entries.length})</option>
+                {groupesTous.map((g) => (
+                  <option key={g.statut} value={g.statut}>
+                    {g.label} ({g.entries.length})
+                  </option>
+                ))}
+              </select>
+              {filtreActif && (
                 <button
-                  key={g.statut}
                   type="button"
-                  onClick={() => setStatutFiltre(filtreActif === g.statut ? null : g.statut)}
-                  aria-pressed={filtreActif === g.statut}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full border-2 px-3 py-0.5 text-xs font-semibold transition-colors",
-                    filtreActif === g.statut ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
-                  )}
+                  onClick={() => setStatutFiltre(null)}
+                  className="rounded-full border-2 border-border-strong px-3 py-0.5 text-xs font-semibold text-text hover:border-coral"
                 >
-                  <span aria-hidden className={cn("h-2 w-2 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
-                  {g.label} ({g.entries.length})
+                  Tout afficher
                 </button>
-              ))}
+              )}
             </div>
           )}
         </div>
@@ -721,6 +720,16 @@ export function CastingRoleSection({
         groupes.map((g) => {
           const ids = g.entries.map((e) => e.id);
           const toutSelectionne = ids.every((id) => selected.has(id));
+          if (ids.length === 0) {
+            // Statut vide : une seule ligne, pour ne pas allonger la page de 13 blocs.
+            return (
+              <section key={g.statut} aria-label={g.label} className="flex items-center gap-2 border-b border-border pb-1">
+                <span aria-hidden className={cn("h-2 w-2 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
+                <h4 className="text-xs font-semibold text-text-muted">{g.label}</h4>
+                <span className="text-xs text-text-muted">0 · personne pour l&apos;instant</span>
+              </section>
+            );
+          }
           return (
             <section key={g.statut} aria-label={g.label} className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2 border-b border-border pb-1">
@@ -737,11 +746,7 @@ export function CastingRoleSection({
                   </button>
                 )}
               </div>
-              {ids.length === 0 ? (
-                <p className="text-xs text-text-muted">Personne pour l&apos;instant : change le statut d&apos;un profil pour le ranger ici.</p>
-              ) : (
-                <div className="flex flex-wrap gap-3">{g.entries.map(carte)}</div>
-              )}
+              <div className="flex flex-wrap gap-3">{g.entries.map(carte)}</div>
             </section>
           );
         })
