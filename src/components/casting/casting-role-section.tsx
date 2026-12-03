@@ -195,7 +195,8 @@ export function CastingRoleSection({
   const groupesTous = grouperParStatut(entries, { tousLesStatuts: true });
   const filtreActif = statutFiltre && groupesTous.some((g) => g.statut === statutFiltre) ? statutFiltre : null;
   const visibles = filtreActif ? entries.filter((e) => e.statut === filtreActif) : entries;
-  const groupes = rangement === "statut" ? (filtreActif ? groupesTous.filter((g) => g.statut === filtreActif) : groupesTous) : null;
+  // Un statut sans personne n'est pas affiché (sauf si on l'a choisi dans « Voir », pour dire qu'il est vide).
+  const groupes = rangement === "statut" ? (filtreActif ? groupesTous.filter((g) => g.statut === filtreActif) : groupesTous.filter((g) => g.entries.length > 0)) : null;
   const ordreAffiche = groupes ? groupes.flatMap((g) => g.entries) : visibles;
 
   // Aperçu popup (bookings + échanges) — un item par profil affiché.
