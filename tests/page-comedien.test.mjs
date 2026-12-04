@@ -70,6 +70,38 @@ test('analyse de page : titre, description, site et photos probables, sans logos
 
 test('analyse de page : sans balises de partage, le titre de la page sert, rien ne plante', () => {
   const p = lib.analyserPage('<html><head><title>Juste un titre</title></head><body>rien</body></html>', 'https://exemple.fr/');
-  assert.deepEqual(p, { titre: 'Juste un titre', description: null, site: null, images: [] });
-  assert.deepEqual(lib.analyserPage('', 'https://exemple.fr/'), { titre: null, description: null, site: null, images: [] });
+  assert.deepEqual(p, { titre: 'Juste un titre', description: null, site: null, images: [], entetes: [], texte: 'Juste un titre rien' });
+  assert.deepEqual(lib.analyserPage('', 'https://exemple.fr/'), { titre: null, description: null, site: null, images: [], entetes: [], texte: '' });
+});
+
+const page = (extra = {}) => ({ titre: null, description: null, entetes: [], texte: '', ...extra });
+
+test('vérification du nom : prénom et nom dans le titre, un titre de page, la description ou l\'adresse', () => {
+  const u = 'https://exemple.fr/comedien/lea-martin';
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ titre: 'Léa Martin, comédienne' }), 'https://exemple.fr/'), true);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ entetes: ['MARTIN Léa'] }), 'https://exemple.fr/'), true);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ description: 'Portrait de Lea Martin' }), 'https://exemple.fr/'), true);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page(), u), true);
+});
+
+test('vérification du nom : accents, majuscules, tirets et particules ne comptent pas', () => {
+  assert.equal(lib.nomSurLaPage('Jean-Michel', 'de La Fontaine', page({ titre: 'JEAN MICHEL FONTAINE — agence' }), 'https://x.fr/'), true);
+  assert.equal(lib.nomSurLaPage('Zoé', 'Lefèvre', page({ titre: 'zoe lefevre' }), 'https://x.fr/'), true);
+  assert.equal(lib.nomSurLaPage('Omar', 'Sy', page({ titre: 'Omar Sy — Wikipédia' }), 'https://fr.wikipedia.org/wiki/Omar_Sy'), true);
+});
+
+test('vérification du nom : une autre personne, ou seulement le prénom ou le nom, est refusée', () => {
+  const u = 'https://exemple.fr/comedien/paul-durand';
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ titre: 'Paul Durand, comédien', entetes: ['Paul Durand'] }), u), false);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ titre: 'Léa Dupont' }), u), false);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ titre: 'Paul Martin' }), u), false);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page(), 'https://exemple.fr/'), false);
+  // « Léa » et « Martin » éparpillés dans une longue page ne suffisent pas.
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ texte: 'Léa est une ville. Plus loin, Martin Scorsese tourne.' }), 'https://exemple.fr/'), false);
+});
+
+test('vérification du nom : à défaut, « Prénom Nom » cité dans le texte de la page', () => {
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ titre: 'Fiche', texte: 'Nos artistes : Léa Martin, 28 ans, 1m68.' }), 'https://exemple.fr/'), true);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ texte: 'MARTIN Léa — dispo' }), 'https://exemple.fr/'), true);
+  assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ texte: 'Léa Marie Martin' }), 'https://exemple.fr/'), true);
 });

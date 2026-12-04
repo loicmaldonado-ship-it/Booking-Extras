@@ -152,7 +152,16 @@ async function telecharger(url: string, maxOctets: number, accept: string): Prom
 
 // ----- Analyse de la page (fonctions pures) -----
 
-export type PageComedien = { titre: string | null; description: string | null; site: string | null; images: string[] };
+export type PageComedien = {
+  titre: string | null;
+  description: string | null;
+  site: string | null;
+  images: string[];
+  /** Titres de la page (h1, h2), où figure presque toujours le nom de la personne. */
+  entetes: string[];
+  /** Texte visible de la page (début), pour retrouver un nom cité plus bas. */
+  texte: string;
+};
 
 const ENTITES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 function decoder(t: string): string {
@@ -216,19 +225,69 @@ export function analyserPage(html: string, base: string, maxImages = 12): PageCo
       .sort((x, y) => (parseInt(y[1] ?? "0", 10) || 0) - (parseInt(x[1] ?? "0", 10) || 0))[0]?.[0];
     ajouter(a["data-src"] ?? a["data-original"] ?? plusGrande ?? a.src);
   }
+  const entetes: string[] = [];
+  for (const m of premierBloc.matchAll(/<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/gi)) {
+    const t = decoder(m[1].replace(/<[^>]*>/g, " "));
+    if (t && entetes.length < 10) entetes.push(t.slice(0, 200));
+  }
+  const texte = decoder(
+    premierBloc
+      .replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<[^>]*>/g, " ")
+  ).slice(0, 50_000);
   const titrePage = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(premierBloc)?.[1];
   const titre = decoder(metas["og:title"] ?? metas["twitter:title"] ?? titrePage ?? "") || null;
   const description = decoder(metas["og:description"] ?? metas["description"] ?? metas["twitter:description"] ?? "") || null;
   const site = decoder(metas["og:site_name"] ?? "") || null;
-  return { titre, description: description ? description.slice(0, 400) : null, site, images: candidates.slice(0, maxImages) };
+  return { titre, description: description ? description.slice(0, 400) : null, site, images: candidates.slice(0, maxImages), entetes, texte };
+}
+
+const PARTICULES = new Set(["de", "du", "des", "la", "le", "les", "d", "l", "van", "von", "der", "den", "da", "di", "del", "y"]);
+const normaliser = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+const motsSignificatifs = (t: string) => {
+  const mots = normaliser(t).split(" ").filter(Boolean);
+  const utiles = mots.filter((m) => !PARTICULES.has(m));
+  return utiles.length > 0 ? utiles : mots;
+};
+
+/**
+ * Vérifie que la page parle bien de cette personne : prénom et nom dans le titre, la description, un titre de page
+ * ou l'adresse ; à défaut, « Prénom Nom » (ou « Nom Prénom ») cité dans le texte. Accents, majuscules, tirets et
+ * particules (de, du, la…) ne comptent pas.
+ */
+export function nomSurLaPage(prenom: string, nom: string, page: Pick<PageComedien, "titre" | "description" | "entetes" | "texte">, url: string): boolean {
+  const mp = motsSignificatifs(prenom);
+  const mn = motsSignificatifs(nom);
+  if (mp.length === 0 || mn.length === 0) return false;
+  let chemin = "";
+  try {
+    const u = new URL(url);
+    chemin = decodeURIComponent(u.hostname + " " + u.pathname);
+  } catch {
+    chemin = url;
+  }
+  const zones = ` ${normaliser([page.titre, page.description, ...page.entetes, chemin].filter(Boolean).join(" "))} `;
+  const dans = (haystack: string, mots: string[]) => mots.every((m) => haystack.includes(` ${m} `));
+  if (dans(zones, mp) && dans(zones, mn)) return true;
+  const corps = ` ${normaliser(page.texte)} `;
+  const p = mp.join(" ");
+  const n = mn.join(" ");
+  return corps.includes(` ${p} ${n} `) || corps.includes(` ${n} ${p} `) || new RegExp(` ${p} (?:[a-z0-9]+ )?${n} `).test(corps) || new RegExp(` ${n} (?:[a-z0-9]+ )?${p} `).test(corps);
 }
 
 /** Lit la page et en tire le titre, la description et les adresses des photos. */
-export async function lirePage(url: string): Promise<{ page?: PageComedien; error?: string }> {
+export async function lirePage(url: string): Promise<{ page?: PageComedien; urlFinale?: string; error?: string }> {
   const rep = await telecharger(url, MAX_OCTETS_PAGE, "text/html,application/xhtml+xml");
   if ("error" in rep) return { error: rep.error };
   if (rep.type && !rep.type.includes("html")) return { error: "Ce lien ne mène pas à une page web." };
-  return { page: analyserPage(rep.octets.toString("utf8"), rep.urlFinale) };
+  return { page: analyserPage(rep.octets.toString("utf8"), rep.urlFinale), urlFinale: rep.urlFinale };
 }
 
 /** Télécharge une photo trouvée sur la page ; renvoie un JPEG (1800 px au plus), ou null si ce n'est pas une vraie photo. */

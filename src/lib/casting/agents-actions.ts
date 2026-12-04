@@ -15,7 +15,7 @@ import { equipesModeles } from "@/lib/templates/equipe";
 import { composerMailAgent, composerRetourAgent } from "./agents-mail";
 import { enregistrerModeleAgent } from "./agents-modeles";
 import { chargerPdfPourMail, pdfDesRolesOuverts } from "./agents-pdf";
-import { lirePage, telechargerPhoto } from "./page-comedien";
+import { lirePage, nomSurLaPage, telechargerPhoto } from "./page-comedien";
 
 // Lien spécial agent — côté équipe : créer les liens (un par agent), ouvrir des
 // rôles aux agents, traiter les propositions reçues. Chaque action revérifie
@@ -552,32 +552,34 @@ const MAX_PHOTOS_PROPOSITION = 8;
 const MAX_PHOTOS_IMPORTEES = 6;
 const BUDGET_MS = 25_000;
 
-export type ApercuPage = { titre: string | null; description: string | null; site: string | null; ajoutees: number };
+export type ApercuPage = {
+  titre: string | null;
+  description: string | null;
+  site: string | null;
+  ajoutees: number;
+  /** Faux : le nom de la proposition ne figure pas sur la page (rien n'est importé sans ta confirmation). */
+  nomVerifie: boolean;
+};
 
-// Lit la page de comédien·ne de la proposition (le lien donné par l'agent) : on en garde un aperçu (titre, description)
-// et on en importe les photos, qui s'ajoutent à celles de la proposition. Elles suivent le même chemin que les photos
-// de l'agent : reprises sur le profil à l'acceptation, effacées au refus. Relancer ne crée pas de doublons.
-export async function importerPhotosDePage(propositionId: string): Promise<{ error?: string; apercu?: ApercuPage }> {
-  const supabase = createAdminClient();
-  const { data: p } = await supabase
-    .from("casting_propositions_agents")
-    .select("id, projet_id, lien_page, photos, statut")
-    .eq("id", propositionId)
-    .maybeSingle<{ id: string; projet_id: string; lien_page: string | null; photos: string[]; statut: string }>();
-  if (!p) return { error: "Proposition introuvable." };
-  const accessError = await checkProjetAccess(p.projet_id);
-  if (accessError) return { error: accessError };
+type LignePropositionPage = { id: string; projet_id: string; prenom: string; nom: string; lien_page: string | null; photos: string[]; statut: string };
+
+// Lit la page de comédien·ne de la proposition et en importe les photos, qui s'ajoutent à celles de la proposition.
+// On vérifie d'abord que le nom de la personne figure sur la page : sinon rien n'est importé (sauf `forcer`), pour ne
+// pas mettre la photo d'une autre personne. Les photos suivent le chemin de celles de l'agent : reprises sur le profil
+// à l'acceptation, effacées au refus. Relancer ne crée pas de doublons.
+async function importerPourProposition(p: LignePropositionPage, forcer: boolean, delaiFinMs: number): Promise<{ error?: string; apercu?: ApercuPage }> {
   if (p.statut !== "en_attente") return { error: "Cette proposition a déjà été traitée." };
   if (!p.lien_page) return { error: "L'agent n'a pas donné de lien vers une page." };
 
-  const { page, error } = await lirePage(p.lien_page);
+  const { page, urlFinale, error } = await lirePage(p.lien_page);
   if (error || !page) return { error: error ?? "Page illisible." };
+  const apercu: ApercuPage = { titre: page.titre, description: page.description, site: page.site, ajoutees: 0, nomVerifie: nomSurLaPage(p.prenom, p.nom, page, urlFinale ?? p.lien_page) };
+  if (!apercu.nomVerifie && !forcer) return { apercu };
 
+  const supabase = createAdminClient();
   const photos = [...p.photos];
-  let ajoutees = 0;
-  const debut = Date.now();
   for (const source of page.images) {
-    if (photos.length >= MAX_PHOTOS_PROPOSITION || ajoutees >= MAX_PHOTOS_IMPORTEES || Date.now() - debut > BUDGET_MS) break;
+    if (photos.length >= MAX_PHOTOS_PROPOSITION || apercu.ajoutees >= MAX_PHOTOS_IMPORTEES || Date.now() > delaiFinMs) break;
     const chemin = `${p.projet_id}/${p.id}/page-${createHash("sha1").update(source).digest("hex").slice(0, 10)}.jpg`;
     if (photos.includes(chemin)) continue; // déjà importée
     const jpeg = await telechargerPhoto(source);
@@ -585,17 +587,74 @@ export async function importerPhotosDePage(propositionId: string): Promise<{ err
     const { error: uploadError } = await supabase.storage.from(BUCKET).upload(chemin, jpeg, { contentType: "image/jpeg", upsert: false });
     if (uploadError) continue;
     photos.push(chemin);
-    ajoutees++;
+    apercu.ajoutees++;
   }
-  if (ajoutees > 0) {
+  if (apercu.ajoutees > 0) {
     const { error: majError } = await supabase.from("casting_propositions_agents").update({ photos }).eq("id", p.id).eq("statut", "en_attente");
     if (majError) {
       await supabase.storage.from(BUCKET).remove(photos.slice(p.photos.length));
       return { error: "Photos non enregistrées, réessaie." };
     }
   }
+  return { apercu };
+}
+
+const COLONNES_PAGE = "id, projet_id, prenom, nom, lien_page, photos, statut";
+
+// Une proposition. `forcer` : importer même si le nom ne figure pas sur la page (après ta confirmation).
+export async function importerPhotosDePage(propositionId: string, forcer = false): Promise<{ error?: string; apercu?: ApercuPage }> {
+  const supabase = createAdminClient();
+  const { data: p } = await supabase.from("casting_propositions_agents").select(COLONNES_PAGE).eq("id", propositionId).maybeSingle<LignePropositionPage>();
+  if (!p) return { error: "Proposition introuvable." };
+  const accessError = await checkProjetAccess(p.projet_id);
+  if (accessError) return { error: accessError };
+  const res = await importerPourProposition(p, forcer, Date.now() + BUDGET_MS);
   revalidatePath("/casting/agents");
-  return { apercu: { titre: page.titre, description: page.description, site: page.site, ajoutees } };
+  return res;
+}
+
+export type ResultatPhotosAgent = { propositionId: string; nom: string; etat: "ok" | "vide" | "nom" | "erreur" | "non_traitee"; ajoutees: number; message: string };
+
+const SIMULTANES = 3;
+const BUDGET_LOT_MS = 50_000;
+
+// Toutes les propositions en attente d'un agent qui ont un lien de page. Le nom est vérifié pour chacune : celles dont
+// le nom ne figure pas sur la page sont laissées de côté (tu peux les forcer une par une). Quelques pages à la fois,
+// dans une limite de temps : ce qui n'a pas pu être lu est signalé, il suffit de relancer.
+export async function importerPhotosDeLAgent(lienId: string): Promise<{ error?: string; resultats?: ResultatPhotosAgent[] }> {
+  const supabase = createAdminClient();
+  const { data: lien } = await supabase.from("casting_agents").select("id, projet_id").eq("id", lienId).maybeSingle<{ id: string; projet_id: string }>();
+  if (!lien) return { error: "Agent introuvable." };
+  const accessError = await checkProjetAccess(lien.projet_id);
+  if (accessError) return { error: accessError };
+  const { data } = await supabase
+    .from("casting_propositions_agents")
+    .select(COLONNES_PAGE)
+    .eq("agent_id", lien.id)
+    .eq("statut", "en_attente")
+    .not("lien_page", "is", null)
+    .order("created_at")
+    .returns<LignePropositionPage[]>();
+  const lignes = data ?? [];
+  if (lignes.length === 0) return { error: "Aucune proposition en attente de cet agent n'a de lien vers une page." };
+
+  const fin = Date.now() + BUDGET_LOT_MS;
+  const resultats: ResultatPhotosAgent[] = lignes.map((p) => ({ propositionId: p.id, nom: `${p.prenom} ${p.nom.toUpperCase()}`, etat: "non_traitee", ajoutees: 0, message: "Pas eu le temps : relance." }));
+  let suivant = 0;
+  async function ouvrier() {
+    while (suivant < lignes.length && Date.now() < fin) {
+      const i = suivant++;
+      const res = await importerPourProposition(lignes[i], false, fin);
+      const r = resultats[i];
+      if (res.error) Object.assign(r, { etat: "erreur", message: res.error });
+      else if (res.apercu && !res.apercu.nomVerifie) Object.assign(r, { etat: "nom", message: `Son nom ne figure pas sur la page${res.apercu.titre ? ` (« ${res.apercu.titre} »)` : ""} : rien importé.` });
+      else if (res.apercu && res.apercu.ajoutees > 0) Object.assign(r, { etat: "ok", ajoutees: res.apercu.ajoutees, message: `${res.apercu.ajoutees} photo${res.apercu.ajoutees > 1 ? "s" : ""} importée${res.apercu.ajoutees > 1 ? "s" : ""}.` });
+      else Object.assign(r, { etat: "vide", message: "Nom vérifié, mais aucune nouvelle photo trouvée sur la page." });
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(SIMULTANES, lignes.length) }, ouvrier));
+  revalidatePath("/casting/agents");
+  return { resultats };
 }
 
 // Retire une photo d'une proposition en attente (par exemple une image sans rapport, importée depuis la page).
