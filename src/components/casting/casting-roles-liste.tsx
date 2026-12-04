@@ -11,6 +11,7 @@ import { setCastingRolePosition, updateCastingRoleVisiblePartage, updateCastingR
 import { ouvrirRolesAuxAgents } from "@/lib/casting/agents-actions";
 import { CASTING_MODE_LABELS, type CastingMode, type CategorieCachet } from "@/lib/casting/types";
 import { cn } from "@/lib/cn";
+import { MEMOIRE_DUREE_MS } from "@/lib/memoire-sections";
 
 // Où en est un rôle : de ce qui demande de l'action à ce qui est fini.
 export type EtatRole = "a_traiter" | "sans_profil" | "en_attente" | "valide";
@@ -46,6 +47,17 @@ export type ItemRole = {
 type Onglet = { id: string; nom: string };
 // « all » = tous les rôles, « none » = rôles sans onglet, sinon l'id d'un onglet.
 type Vue = "all" | "none" | string;
+
+type EtatEcran = {
+  t: number;
+  vue: Vue;
+  filtre: EtatRole | null;
+  recherche: string;
+  parAction: boolean;
+  modeFiltre: CastingMode | null;
+  visFiltre: boolean | null;
+  ouverts: string[];
+};
 
 const boutonClair =
   "rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold hover:border-text disabled:opacity-40";
@@ -83,6 +95,44 @@ export function CastingRolesListe({
   const [erreur, setErreur] = useState<string | null>(null);
   // Rangements faits à l'écran, affichés tout de suite avant le retour du serveur.
   const [rangements, setRangements] = useState<Record<string, string | null>>({});
+
+  // Mémoire de l'écran : en quittant Casting pour une autre section puis en y revenant, on retrouve l'onglet,
+  // les rôles ouverts et les filtres, par projet et par catégorie. Lue après l'affichage (jamais au rendu serveur).
+  const cleEtat = `casting-etat:${projetId}:${categorie}`;
+  const etatRestaure = useRef<string | null>(null);
+  const idsRoles = items.map((it) => it.id).join(",");
+  useEffect(() => {
+    // Une seule lecture par projet et catégorie : un rôle ajouté plus tard ne refait pas revenir l'écran en arrière.
+    if (etatRestaure.current === cleEtat) return;
+    etatRestaure.current = cleEtat;
+    try {
+      const brut = window.localStorage.getItem(cleEtat);
+      const s = brut ? (JSON.parse(brut) as EtatEcran) : null;
+      if (s && Date.now() - s.t < MEMOIRE_DUREE_MS) {
+        const ids = new Set(idsRoles.split(","));
+        queueMicrotask(() => {
+          if (typeof s.vue === "string") setVue(s.vue);
+          setFiltre(ETATS.some((e) => e.value === s.filtre) ? s.filtre : null);
+          setRecherche(typeof s.recherche === "string" ? s.recherche : "");
+          setParAction(s.parAction === true);
+          setModeFiltre(s.modeFiltre === "selftape" || s.modeFiltre === "presentiel" ? s.modeFiltre : null);
+          setVisFiltre(typeof s.visFiltre === "boolean" ? s.visFiltre : null);
+          if (Array.isArray(s.ouverts)) setOuverts(new Set(s.ouverts.filter((id) => ids.has(id))));
+        });
+      }
+    } catch {
+      // mémoire illisible : on repart de l'écran par défaut
+    }
+  }, [cleEtat, idsRoles]);
+  useEffect(() => {
+    if (etatRestaure.current !== cleEtat) return;
+    try {
+      const etat: EtatEcran = { t: Date.now(), vue, filtre, recherche, parAction, modeFiltre, visFiltre, ouverts: [...ouverts] };
+      window.localStorage.setItem(cleEtat, JSON.stringify(etat));
+    } catch {
+      // stockage indisponible : pas de mémoire, l'écran marche comme avant
+    }
+  }, [cleEtat, vue, filtre, recherche, parAction, modeFiltre, visFiltre, ouverts]);
 
   const vueEffective: Vue = vue === "all" || vue === "none" || onglets.some((o) => o.id === vue) ? vue : "all";
   const ongletCourant = onglets.find((o) => o.id === vueEffective) ?? null;
