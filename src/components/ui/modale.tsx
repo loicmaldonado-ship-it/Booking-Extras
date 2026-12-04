@@ -11,6 +11,7 @@ export function Modale({
   sousTitre,
   onClose,
   bloquee = false,
+  masquee = false,
   large = false,
   children,
 }: {
@@ -18,11 +19,14 @@ export function Modale({
   sousTitre?: ReactNode;
   onClose: () => void;
   bloquee?: boolean;
+  // Fenêtre fermée mais gardée en mémoire : ce qui a été saisi à l'intérieur est retrouvé à la réouverture.
+  masquee?: boolean;
   large?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (masquee) return;
     function surTouche(e: KeyboardEvent) {
       if (e.key !== "Escape" || bloquee) return;
       // Fenêtres empilées : seule celle du dessus se ferme.
@@ -37,7 +41,7 @@ export function Modale({
       document.removeEventListener("keydown", surTouche);
       document.body.style.overflow = overflow;
     };
-  }, [onClose, bloquee]);
+  }, [onClose, bloquee, masquee]);
 
   if (typeof document === "undefined") return null;
 
@@ -46,7 +50,8 @@ export function Modale({
       ref={ref}
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center"
+      hidden={masquee}
+      className={cn("fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center", masquee && "hidden")}
       onClick={() => !bloquee && onClose()}
     >
       <div

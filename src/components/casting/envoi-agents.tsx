@@ -38,6 +38,7 @@ export function EnvoiAgents({
   corpsParDefaut = CORPS_AGENT_PAR_DEFAUT,
   dernierMessage = null,
   modeles = [],
+  dansFenetre = false,
 }: {
   projetId: string;
   // Texte de départ du projet, déjà complété avec ce que l'on sait du projet (type, diffuseur, dates…).
@@ -51,7 +52,10 @@ export function EnvoiAgents({
   // Rôles ouverts aux agents qui ont un PDF dans leur calibrage, et nombre total de rôles ouverts.
   pdfRoles?: PdfRoleAgent[];
   nbRolesOuverts?: number;
+  // Affiché dans une fenêtre : pas de cadre ni de titre en double.
+  dansFenetre?: boolean;
 }) {
+  const Wrapper = dansFenetre ? "div" : Card;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [coches, setCoches] = useState<Set<string>>(new Set());
@@ -120,9 +124,9 @@ export function EnvoiAgents({
   }
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Wrapper className={dansFenetre ? "flex flex-col gap-3" : "flex flex-col gap-3 p-4"}>
       <div>
-        <h3 className="text-base font-semibold">✉️ Envoyer les liens par email</h3>
+        {!dansFenetre && <h3 className="text-base font-semibold">✉️ Envoyer les liens par email</h3>}
         <p className="text-xs text-text-muted">
           Coche les agents de ce projet, ajoute-en d&apos;autres depuis ta base, et chacun reçoit son lien personnel.
         </p>
@@ -306,6 +310,6 @@ export function EnvoiAgents({
           ))}
         </ul>
       )}
-    </Card>
+    </Wrapper>
   );
 }

@@ -12,6 +12,7 @@ import {
   envoyerRetourAgent,
   importerPhotosDePage,
   importerPhotosDeLAgent,
+  majAgent,
   retirerPhotoProposition,
   type ApercuPage,
   type ResultatPhotosAgent,
@@ -39,9 +40,18 @@ export type PropositionRecue = {
 };
 
 export type RoleChoix = { id: string; nom: string };
-export type AgentRetour = { id: string; nom: string; agence: string | null; email: string | null; actif: boolean };
+export type AgentRetour = {
+  id: string;
+  nom: string;
+  agence: string | null;
+  email: string | null;
+  actif: boolean;
+  token: string;
+  afficherRepliques: boolean;
+};
 
 const TOUS = "tous";
+const TRAITEES = "traitees";
 const nomProfil = (p: { prenom: string; nom: string }) => `${p.prenom} ${p.nom.toUpperCase()}`;
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
 
@@ -51,16 +61,20 @@ export function BoiteReceptionAgents({
   propositions,
   roles,
   agents,
+  origin,
 }: {
   propositions: PropositionRecue[];
   roles: RoleChoix[];
   agents: AgentRetour[];
+  origin: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [onglet, setOnglet] = useState<string>(TOUS);
+  // Sous-onglets : tous les rôles, un rôle précis, ou les propositions déjà traitées.
+  const [sousOnglet, setSousOnglet] = useState<string>(TOUS);
   // Rôle choisi par proposition (par défaut : celui que l'agent visait).
   const [rolesChoisis, setRolesChoisis] = useState<Record<string, string>>({});
   // Aperçu de la page de comédien·ne, par proposition (rempli quand on importe les photos de la page).
@@ -69,6 +83,7 @@ export function BoiteReceptionAgents({
   // Import pour toutes les propositions d'un agent : résultat par personne.
   const [lotEnCours, setLotEnCours] = useState(false);
   const [lot, setLot] = useState<ResultatPhotosAgent[] | null>(null);
+  const [lienCopie, setLienCopie] = useState<string | null>(null);
 
   const aTraiter = propositions.filter((p) => p.statut === "en_attente");
   // Un onglet par agent qui a au moins une proposition, du plus de propositions en attente au moins.
@@ -84,9 +99,16 @@ export function BoiteReceptionAgents({
   const traitees = visibles.filter((p) => p.statut !== "en_attente");
   const agentCourant = agents.find((a) => a.id === ongletEffectif) ?? null;
 
-  // Les propositions en attente sont rangées par rôle visé.
+  // Sous-onglets par rôle : ceux qui ont des propositions, dans l'ordre des rôles du projet.
+  const rolesDuPerimetre = roles
+    .filter((r) => visibles.some((p) => p.roleId === r.id))
+    .map((r) => ({ ...r, enAttente: enAttente.filter((p) => p.roleId === r.id).length }));
+  const sousOngletEffectif = sousOnglet === TOUS || sousOnglet === TRAITEES || rolesDuPerimetre.some((r) => r.id === sousOnglet) ? sousOnglet : TOUS;
+  const roleChoisiOnglet = sousOngletEffectif === TOUS || sousOngletEffectif === TRAITEES ? null : sousOngletEffectif;
+  const enAttenteVue = sousOngletEffectif === TRAITEES ? [] : roleChoisiOnglet ? enAttente.filter((p) => p.roleId === roleChoisiOnglet) : enAttente;
+  // Les propositions affichées sont rangées par rôle visé.
   const parRole = new Map<string, PropositionRecue[]>();
-  for (const p of enAttente) parRole.set(p.roleId, [...(parRole.get(p.roleId) ?? []), p]);
+  for (const p of enAttenteVue) parRole.set(p.roleId, [...(parRole.get(p.roleId) ?? []), p]);
 
   function traiter(p: PropositionRecue, accepter: boolean) {
     setErreur(null);
@@ -110,6 +132,26 @@ export function BoiteReceptionAgents({
       setImportEnCours(null);
       if (res.error) setErreur(res.error);
       else if (res.apercu) setApercus((prev) => ({ ...prev, [p.id]: res.apercu as ApercuPage }));
+      router.refresh();
+    });
+  }
+
+  async function copierLien(a: AgentRetour) {
+    const lien = `${origin}/agent/${a.token}`;
+    try {
+      await navigator.clipboard.writeText(lien);
+      setLienCopie(a.id);
+      setTimeout(() => setLienCopie((c) => (c === a.id ? null : c)), 2000);
+    } catch {
+      window.prompt("Copie le lien :", lien);
+    }
+  }
+
+  function majLien(a: AgentRetour, patch: { actif?: boolean; afficherRepliques?: boolean }) {
+    setErreur(null);
+    startTransition(async () => {
+      const res = await majAgent(a.id, patch);
+      if (res.error) setErreur(res.error);
       router.refresh();
     });
   }
@@ -174,6 +216,39 @@ export function BoiteReceptionAgents({
             {agentsAvecPropositions.map((a) => boutonOnglet(a.id, a.nom, a.enAttente))}
           </div>
 
+          {agentCourant && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold">
+                {agentCourant.nom}
+                {agentCourant.agence ? <span className="font-normal text-text-muted"> · {agentCourant.agence}</span> : null}
+              </span>
+              {!agentCourant.actif && <span className="rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-medium text-danger">Lien coupé</span>}
+              {[
+                { cle: "copier", libelle: lienCopie === agentCourant.id ? "✓ Lien copié" : "🔗 Copier son lien", action: () => copierLien(agentCourant) },
+                {
+                  cle: "repliques",
+                  libelle: agentCourant.afficherRepliques ? "Répliques d'essai : visibles" : "Répliques d'essai : cachées",
+                  action: () => majLien(agentCourant, { afficherRepliques: !agentCourant.afficherRepliques }),
+                },
+                {
+                  cle: "actif",
+                  libelle: agentCourant.actif ? "Couper le lien" : "Réactiver le lien",
+                  action: () => majLien(agentCourant, { actif: !agentCourant.actif }),
+                },
+              ].map((b) => (
+                <button
+                  key={b.cle}
+                  type="button"
+                  disabled={pending}
+                  onClick={b.action}
+                  className="rounded-full border-2 border-border-strong px-3 py-1 text-xs font-semibold hover:border-coral disabled:opacity-40"
+                >
+                  {b.libelle}
+                </button>
+              ))}
+            </div>
+          )}
+
           {agentCourant && enAttente.some((p) => p.lienPage) && (
             <div className="flex flex-col gap-2 rounded-lg border border-border-strong px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -201,13 +276,48 @@ export function BoiteReceptionAgents({
             </div>
           )}
 
-          {enAttente.length === 0 && <p className="text-sm text-text-muted">Rien à traiter{agentCourant ? ` pour ${agentCourant.nom}` : ""}.</p>}
+          {(rolesDuPerimetre.length > 1 || traitees.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Rôles">
+              {(() => {
+                const puce = (id: string, libelle: string, n: number, pastilleCorail: boolean) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={sousOngletEffectif === id}
+                    onClick={() => setSousOnglet(id)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-sm font-semibold transition-colors",
+                      sousOngletEffectif === id ? "border-coral bg-coral text-white" : "border-border-strong hover:border-coral"
+                    )}
+                  >
+                    {libelle}
+                    <span className={cn("rounded-full px-1.5 text-xs font-bold", sousOngletEffectif === id ? "bg-white/25" : pastilleCorail && n > 0 ? "bg-coral text-white" : "bg-ink-raised-2 text-text-muted")}>{n}</span>
+                  </button>
+                );
+                return (
+                  <>
+                    {puce(TOUS, "Tous les rôles", enAttente.length, true)}
+                    {rolesDuPerimetre.map((r) => puce(r.id, r.nom, r.enAttente, true))}
+                    {traitees.length > 0 && puce(TRAITEES, "Déjà traitées", traitees.length, false)}
+                  </>
+                );
+              })()}
+            </div>
+          )}
+
+          {sousOngletEffectif !== TRAITEES && enAttenteVue.length === 0 && (
+            <p className="text-sm text-text-muted">
+              Rien à traiter{roleChoisiOnglet ? ` pour « ${roles.find((r) => r.id === roleChoisiOnglet)?.nom ?? "ce rôle"} »` : agentCourant ? ` pour ${agentCourant.nom}` : ""}.
+            </p>
+          )}
 
           {Array.from(parRole.entries()).map(([roleId, liste]) => (
             <div key={roleId} className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-text-muted">
-                {liste[0].roleNom} <span className="font-normal normal-case">· {liste.length} proposition{liste.length > 1 ? "s" : ""}</span>
-              </h3>
+              {!roleChoisiOnglet && (
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-text-muted">
+                  {liste[0].roleNom} <span className="font-normal normal-case">· {liste.length} proposition{liste.length > 1 ? "s" : ""}</span>
+                </h3>
+              )}
               {liste.map((p) => {
                 const roleChoisi = rolesChoisis[p.id] ?? p.roleId;
                 const autreRole = roleChoisi !== p.roleId;
@@ -338,10 +448,9 @@ export function BoiteReceptionAgents({
             </div>
           ))}
 
-          {traitees.length > 0 && (
-            <details className="rounded-lg border border-border-strong px-3 py-2">
-              <summary className="cursor-pointer text-sm font-semibold">Déjà traitées ({traitees.length})</summary>
-              <ul className="mt-2 flex flex-col gap-1 text-sm">
+          {sousOngletEffectif === TRAITEES && traitees.length > 0 && (
+            <div className="rounded-lg border border-border-strong px-3 py-2">
+              <ul className="flex flex-col gap-1 text-sm">
                 {traitees.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline gap-x-2">
                     <span className={p.statut === "acceptee" ? "font-semibold text-turquoise" : "font-semibold text-text-muted"}>
@@ -356,7 +465,7 @@ export function BoiteReceptionAgents({
                   </li>
                 ))}
               </ul>
-            </details>
+            </div>
           )}
 
           {agentCourant && (
