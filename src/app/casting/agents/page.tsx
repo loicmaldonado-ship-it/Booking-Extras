@@ -10,7 +10,9 @@ import { getCastingRoles } from "@/lib/casting/data";
 import { getAgents, getPropositionsEnAttente } from "@/lib/casting/agents-data";
 import { GestionAgents } from "@/components/casting/gestion-agents";
 import { EnvoiAgents } from "@/components/casting/envoi-agents";
-import { corpsAgentParDefaut } from "@/lib/casting/agents-mail";
+import { corpsAgentParDefaut, SUJET_AGENT_PAR_DEFAUT } from "@/lib/casting/agents-mail";
+import { dernierMessageAgents, modelesAgentsEquipe } from "@/lib/casting/agents-modeles";
+import { equipesModeles } from "@/lib/templates/equipe";
 import { BoiteReceptionAgents } from "@/components/casting/boite-reception-agents";
 import { Handshake } from "lucide-react";
 
@@ -39,11 +41,13 @@ export default async function AgentsPage() {
     .single();
   if (!projet) return <ProjetPicker projets={await projets()} redirectTo="/casting/agents" sectionLabel="Casting" />;
 
-  const [agents, propositions, roles, origin] = await Promise.all([
+  const [agents, propositions, roles, origin, dernierMessage, modeles] = await Promise.all([
     getAgents(projetId),
     getPropositionsEnAttente(projetId),
     getCastingRoles(projetId),
     getSiteOrigin(),
+    dernierMessageAgents(projetId),
+    equipesModeles(profile).then((e) => modelesAgentsEquipe(e.lecture)),
   ]);
   const ouverts = roles.filter((r) => r.ouvert_agents);
 
@@ -98,7 +102,10 @@ export default async function AgentsPage() {
 
       <EnvoiAgents
         projetId={projetId}
-        corpsInitial={corpsAgentParDefaut(projet)}
+        sujetParDefaut={SUJET_AGENT_PAR_DEFAUT}
+        corpsParDefaut={corpsAgentParDefaut(projet)}
+        dernierMessage={dernierMessage ? { sujet: dernierMessage.sujet, corps: dernierMessage.corps, envoyeLe: dernierMessage.updated_at } : null}
+        modeles={modeles.map((m) => ({ id: m.id, nom: m.nom, sujet: m.sujet, corps: m.corps }))}
         nbRolesOuverts={ouverts.length}
         pdfRoles={ouverts
           .filter((r) => r.pdf_storage_path)
