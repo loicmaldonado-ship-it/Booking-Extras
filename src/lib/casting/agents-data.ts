@@ -26,26 +26,27 @@ export type PropositionAvecDetails = PropositionAgent & {
   roleNom: string;
 };
 
-// Boîte de réception : propositions en attente, du plus ancien au plus récent.
-export async function getPropositionsEnAttente(projetId: string): Promise<PropositionAvecDetails[]> {
+// Boîte de réception : toutes les propositions du projet (à traiter d'abord, du plus ancien au plus récent,
+// puis les déjà traitées, de la plus récente à la plus ancienne).
+export async function getPropositions(projetId: string): Promise<PropositionAvecDetails[]> {
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("casting_propositions_agents")
     .select("*, casting_agents(nom, agence), casting_roles(nom)")
     .eq("projet_id", projetId)
-    .eq("statut", "en_attente")
     .order("created_at")
     .returns<(PropositionAgent & { casting_agents: { nom: string; agence: string | null } | null; casting_roles: { nom: string } | null })[]>();
   const lignes = data ?? [];
   const chemins = Array.from(new Set(lignes.flatMap((p) => p.photos))).sort();
   const urls = new Map((await getCachedSignedUrls("agent-propositions", chemins)).map((s) => [s.path, s.signedUrl ?? null]));
-  return lignes.map((p) => ({
+  const toutes = lignes.map((p) => ({
     ...p,
     photoUrls: p.photos.map((c) => urls.get(c)).filter((u): u is string => !!u),
     agentNom: p.casting_agents?.nom ?? "Agent",
     agentAgence: p.casting_agents?.agence ?? null,
     roleNom: p.casting_roles?.nom ?? "Rôle supprimé",
   }));
+  return [...toutes.filter((p) => p.statut === "en_attente"), ...toutes.filter((p) => p.statut !== "en_attente").reverse()];
 }
 
 // Nombre de propositions à traiter (pastille du bouton « Agents »).

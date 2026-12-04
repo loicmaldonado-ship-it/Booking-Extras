@@ -54,3 +54,20 @@ test('le mail composé remplit {agent}, {projet}, {lien} et {signature}', () => 
   assert.ok(texte.endsWith('Loïc & Mathieu'));
   assert.ok(!/[{}]/.test(texte));
 });
+
+test('retour agent : profils retenus et refusés listés, une partie vide disparaît', () => {
+  const corps = mail.corpsRetourAgentParDefaut([{ nom: 'Léa MARTIN', role: 'La Mère' }], [{ nom: 'Hugo ROUX', role: 'Le Père' }]);
+  assert.match(corps, /^Bonjour \{agent\},/);
+  assert.match(corps, /Profils retenus :\n- Léa MARTIN — La Mère\n\nProfils que nous ne gardons pas pour cette fois :\n- Hugo ROUX — Le Père\n/);
+  assert.match(corps, /\{signature\}$/);
+  const seulementRetenus = mail.corpsRetourAgentParDefaut([{ nom: 'Léa MARTIN', role: 'La Mère' }], []);
+  assert.doesNotMatch(seulementRetenus, /ne gardons pas/);
+  const rien = mail.corpsRetourAgentParDefaut([], []);
+  assert.doesNotMatch(rien, /Profils/);
+  assert.match(rien, /Merci pour vos propositions/);
+});
+
+test('retour agent : remplit {agent}, {projet}, {signature} sans rien ajouter (pas de lien)', () => {
+  const txt = mail.composerRetourAgent('Bonjour {agent}, « {projet} »\n{signature}', { agent: 'Maëlle', projet: 'Film', signature: 'Loïc' });
+  assert.equal(txt, 'Bonjour Maëlle, « Film »\nLoïc');
+});

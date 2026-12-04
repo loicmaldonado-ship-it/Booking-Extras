@@ -684,6 +684,11 @@ export default function AidePage() {
                 Les propositions arrivent d&apos;abord dans <UI>Propositions à traiter</UI> : <UI>Ajouter au rôle</UI> crée (ou reprend)
                 la fiche dans ta base privée, avec les photos, les liens, l&apos;agent et ses notes, et met le profil dans le rôle
                 (invisible du réal tant que tu ne le rends pas visible). <UI>Refuser</UI> efface les photos reçues.
+                Les propositions sont rangées par <strong className="text-text">onglets, un par agent</strong> (avec le nombre à traiter),
+                puis par rôle visé. Le menu <UI>Rôle</UI> de chaque proposition permet de la mettre dans{" "}
+                <strong className="text-text">un autre rôle</strong> que celui visé par l&apos;agent. <UI>Déjà traitées</UI> garde la
+                liste de ce que tu as accepté ou refusé. Dans l&apos;onglet d&apos;un agent, <UI>✉️ Faire un retour par email</UI> écrit
+                à l&apos;agent : le message est pré-rempli avec ses profils retenus et refusés, tu le relis, le modifies, et l&apos;envoies.
               </>,
             ]}
           />

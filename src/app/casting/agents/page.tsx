@@ -7,7 +7,7 @@ import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth
 import { isOwner } from "@/lib/auth/owner";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { getCastingRoles } from "@/lib/casting/data";
-import { getAgents, getPropositionsEnAttente } from "@/lib/casting/agents-data";
+import { getAgents, getPropositions } from "@/lib/casting/agents-data";
 import { GestionAgents } from "@/components/casting/gestion-agents";
 import { EnvoiAgents } from "@/components/casting/envoi-agents";
 import { corpsAgentParDefaut, SUJET_AGENT_PAR_DEFAUT } from "@/lib/casting/agents-mail";
@@ -43,7 +43,7 @@ export default async function AgentsPage() {
 
   const [agents, propositions, roles, origin, dernierMessage, modeles] = await Promise.all([
     getAgents(projetId),
-    getPropositionsEnAttente(projetId),
+    getPropositions(projetId),
     getCastingRoles(projetId),
     getSiteOrigin(),
     dernierMessageAgents(projetId),
@@ -83,11 +83,16 @@ export default async function AgentsPage() {
       </Card>
 
       <BoiteReceptionAgents
+        roles={roles.map((r) => ({ id: r.id, nom: r.nom }))}
+        agents={agents.map((a) => ({ id: a.id, nom: a.nom, agence: a.agence, email: a.email, actif: a.actif }))}
         propositions={propositions.map((p) => ({
           id: p.id,
+          agentId: p.agent_id,
           agentNom: p.agentNom,
           agentAgence: p.agentAgence,
+          roleId: p.role_id,
           roleNom: p.roleNom,
+          statut: p.statut,
           prenom: p.prenom,
           nom: p.nom,
           age: p.age,
@@ -97,6 +102,7 @@ export default async function AgentsPage() {
           note: p.note,
           photoUrls: p.photoUrls,
           creeLe: p.created_at,
+          traiteLe: p.traite_le,
         }))}
       />
 

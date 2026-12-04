@@ -95,3 +95,33 @@ export function composerMailAgent(
   const avecLien = modele.includes("{lien}") ? rempli : `${rempli.trimEnd()}\n\n${valeurs.lien}`;
   return avecLien.trim();
 }
+
+export type ProfilTraite = { nom: string; role: string };
+
+export const SUJET_RETOUR_AGENT_PAR_DEFAUT = "Vos propositions — {projet}";
+
+/**
+ * Retour fait à un agent sur ses propositions déjà traitées. {agent}, {projet} et {signature}
+ * restent à remplir (à l'envoi). Une partie vide disparaît ; sans aucun profil traité, un simple remerciement.
+ */
+export function corpsRetourAgentParDefaut(retenus: ProfilTraite[], refuses: ProfilTraite[]): string {
+  const liste = (l: ProfilTraite[]) => l.map((p) => `- ${p.nom} — ${p.role}`).join("\n");
+  const blocs = [
+    "Bonjour {agent},",
+    "Merci pour vos propositions pour « {projet} ».",
+    retenus.length ? `Profils retenus :\n${liste(retenus)}` : null,
+    refuses.length ? `Profils que nous ne gardons pas pour cette fois :\n${liste(refuses)}` : null,
+    "N'hésitez pas à nous proposer d'autres profils depuis votre lien.",
+    "{signature}",
+  ];
+  return blocs.filter((b): b is string => !!b).join("\n\n");
+}
+
+/** Remplit {agent}, {projet} et {signature} d'un message de retour (pas de lien ajouté, contrairement au mail d'invitation). */
+export function composerRetourAgent(modele: string, valeurs: { agent: string; projet: string; signature: string }): string {
+  return modele
+    .replaceAll("{agent}", valeurs.agent)
+    .replaceAll("{projet}", valeurs.projet)
+    .replaceAll("{signature}", valeurs.signature)
+    .trim();
+}
