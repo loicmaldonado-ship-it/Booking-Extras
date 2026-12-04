@@ -31,12 +31,9 @@ import { isOwner } from "@/lib/auth/owner";
 import { hasSectionAccess, type SectionKey } from "@/lib/auth/sections";
 import type { CurrentProfile } from "@/lib/auth/session";
 import { Logo } from "@/components/ui/logo";
-<<<<<<< HEAD
 import { MemoireSections } from "@/components/memoire-sections";
 import { derniereUrl, sectionDe } from "@/lib/memoire-sections";
-=======
 import { ReconnexionSession } from "@/components/auth/reconnexion-session";
->>>>>>> origin/main
 
 const NAV_ITEMS: { label: string; href: string; enabled: boolean; icon: LucideIcon }[] = [
   { label: "Tableau de bord", href: "/", enabled: true, icon: LayoutDashboard },
@@ -274,15 +271,12 @@ export function AppShell({
           </div>
         </div>
       )}
-<<<<<<< HEAD
       {profile && (
         <Suspense fallback={null}>
           <MemoireSections utilisateur={profile.id} sections={hrefsMenu} />
         </Suspense>
       )}
-=======
       {profile && <ReconnexionSession email={profile.email} debut={debutSession} />}
->>>>>>> origin/main
       <main className="flex-1 px-6 py-8 md:px-10 md:py-10 print:p-0">{children}</main>
     </div>
   );
