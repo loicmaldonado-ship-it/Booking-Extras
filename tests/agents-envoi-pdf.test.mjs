@@ -11,16 +11,17 @@ const transpile = (path) => ts.transpileModule(readFileSync(new URL(path, import
 const code = transpile('../src/lib/casting/agents-actions.ts');
 const mailCode = transpile('../src/lib/casting/agents-mail.ts');
 
-function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {} } = {}) {
-  const envois = [], appelsPdf = [];
+function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, modele = null, equipe = 'eq1' } = {}) {
+  const envois = [], appelsPdf = [], modelesEnregistres = [], suppressions = [];
   const lignes = {
     projets: { nom: 'Film', confidentiel: false, nom_code: null },
     casting_agents: { id: 'lien1', nom: 'Maëlle', email: 'maelle@example.test', token: 'tok', actif: true, ...agents },
+    casting_agents_modeles: modele,
   };
   const db = {
     from(table) {
       const q = {
-        select: () => q, eq: () => q, update: () => q, insert: () => q,
+        select: () => q, eq: () => q, update: () => q, insert: () => q, delete: () => (suppressions.push(table), q),
         maybeSingle: async () => ({ data: lignes[table] ?? null, error: null }),
         single: async () => ({ data: lignes[table] ?? null, error: null }),
         then: (res, rej) => Promise.resolve({ data: null, error: null }).then(res, rej),
@@ -42,6 +43,8 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {} } = 
     '@/lib/projets/signature': { getProjetSignatureOrOwnerName: async () => 'Signature' },
     '@/lib/partage/data': { getSiteOrigin: async () => 'https://exemple.test' },
     '@/lib/projets/types': { projetNomPublic: (p) => p.nom },
+    '@/lib/templates/equipe': { equipesModeles: async () => ({ lecture: equipe ? [equipe] : [], ecriture: equipe }) },
+    './agents-modeles': { enregistrerModeleAgent: async (o) => { modelesEnregistres.push(o); } },
     './agents-mail': mailExports,
     './agents-pdf': {
       pdfDesRolesOuverts: async (id) => { appelsPdf.push(id); return pdfsOuverts; },
@@ -50,7 +53,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {} } = 
   };
   const actions = {};
   new Function('require', 'exports', code)((n) => { assert.ok(n in mocks, n); return mocks[n]; }, actions);
-  return { actions, envois, appelsPdf };
+  return { actions, envois, appelsPdf, modelesEnregistres, suppressions };
 }
 const cible = [{ lienId: 'lien1' }];
 const contenu = Buffer.from('%PDF-1.4');
@@ -92,4 +95,37 @@ test('option cochée mais aucun rôle ouvert avec PDF : le mail part sans pièce
   assert.equal(h.envois.length, 1);
   assert.equal(h.envois[0].options, undefined);
   assert.doesNotMatch(res.resultats[0].message, /PDF/);
+});
+
+test('chaque envoi est gardé comme modèle de l\'équipe, avec le texte à trous (pas le texte rempli)', async () => {
+  const h = harness();
+  await h.actions.envoyerLiensAgents('proj', cible, 'Sujet {projet}', 'Bonjour {agent} {lien}', false);
+  assert.equal(h.modelesEnregistres.length, 1);
+  assert.deepEqual(h.modelesEnregistres[0], { equipeId: 'eq1', projetId: 'proj', nomProjet: 'Film', sujet: 'Sujet {projet}', corps: 'Bonjour {agent} {lien}' });
+});
+
+test('aucun mail parti : rien n\'est enregistré comme modèle', async () => {
+  const h = harness({ pdf: { error: 'trop lourd' } });
+  await h.actions.envoyerLiensAgents('proj', cible, 'Sujet', 'Bonjour {lien}', false, true);
+  assert.equal(h.modelesEnregistres.length, 0);
+});
+
+test('compte sans équipe : l\'envoi part quand même, sans modèle enregistré', async () => {
+  const h = harness({ equipe: null });
+  const res = await h.actions.envoyerLiensAgents('proj', cible, 'Sujet', 'Bonjour {lien}', false);
+  assert.equal(h.envois.length, 1);
+  assert.equal(res.resultats[0].ok, true);
+  assert.equal(h.modelesEnregistres.length, 0);
+});
+
+test('retirer un modèle : seulement ceux de son équipe', async () => {
+  const autre = harness({ modele: { equipe_id: 'autre' } });
+  assert.match((await autre.actions.supprimerModeleAgent('m1')).error, /pas à ton équipe/);
+  assert.deepEqual(autre.suppressions, []);
+  const sien = harness({ modele: { equipe_id: 'eq1' } });
+  assert.deepEqual(await sien.actions.supprimerModeleAgent('m1'), {});
+  assert.deepEqual(sien.suppressions, ['casting_agents_modeles']);
+  const absent = harness({ modele: null });
+  assert.deepEqual(await absent.actions.supprimerModeleAgent('m1'), {});
+  assert.deepEqual(absent.suppressions, []);
 });

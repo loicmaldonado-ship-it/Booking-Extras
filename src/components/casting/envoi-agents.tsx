@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
-import { envoyerLiensAgents, type ResultatEnvoiAgent } from "@/lib/casting/agents-actions";
+import { envoyerLiensAgents, supprimerModeleAgent, type ResultatEnvoiAgent } from "@/lib/casting/agents-actions";
 import { CORPS_AGENT_PAR_DEFAUT, SUJET_AGENT_PAR_DEFAUT } from "@/lib/casting/agents-mail";
 import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { cn } from "@/lib/cn";
@@ -21,6 +21,8 @@ export type LienAgentEnvoi = {
   dernierEnvoi: string | null;
 };
 
+export type ModeleEnvoiAgent = { id: string; nom: string; sujet: string; corps: string };
+
 export type PdfRoleAgent = { roleId: string; nom: string; fichier: string };
 
 type Ajoute = { baseId: string; nom: string; agence: string | null; email: string | null };
@@ -32,11 +34,19 @@ export function EnvoiAgents({
   liens,
   pdfRoles = [],
   nbRolesOuverts = 0,
-  corpsInitial = CORPS_AGENT_PAR_DEFAUT,
+  sujetParDefaut = SUJET_AGENT_PAR_DEFAUT,
+  corpsParDefaut = CORPS_AGENT_PAR_DEFAUT,
+  dernierMessage = null,
+  modeles = [],
 }: {
   projetId: string;
-  // Message de départ, déjà complété avec ce que l'on sait du projet (type, diffuseur, dates…).
-  corpsInitial?: string;
+  // Texte de départ du projet, déjà complété avec ce que l'on sait du projet (type, diffuseur, dates…).
+  sujetParDefaut?: string;
+  corpsParDefaut?: string;
+  // Dernier message envoyé pour ce projet : c'est lui qui s'ouvre (le texte du projet n'est qu'un repli).
+  dernierMessage?: { sujet: string; corps: string; envoyeLe: string } | null;
+  // Messages déjà envoyés par l'équipe, réutilisables.
+  modeles?: ModeleEnvoiAgent[];
   liens: LienAgentEnvoi[];
   // Rôles ouverts aux agents qui ont un PDF dans leur calibrage, et nombre total de rôles ouverts.
   pdfRoles?: PdfRoleAgent[];
@@ -47,8 +57,9 @@ export function EnvoiAgents({
   const [coches, setCoches] = useState<Set<string>>(new Set());
   const [ajoutes, setAjoutes] = useState<Ajoute[]>([]);
   const [recherche, setRecherche] = useState("");
-  const [sujet, setSujet] = useState(SUJET_AGENT_PAR_DEFAUT);
-  const [corps, setCorps] = useState(corpsInitial);
+  const [sujet, setSujet] = useState(dernierMessage?.sujet ?? sujetParDefaut);
+  const [corps, setCorps] = useState(dernierMessage?.corps ?? corpsParDefaut);
+  const [modeleId, setModeleId] = useState("");
   const [repliques, setRepliques] = useState(false);
   // Décochée par défaut : ces PDF sont des extraits de scénario, ils ne partent chez les agents que si on le décide.
   const [joindrePdf, setJoindrePdf] = useState(false);
@@ -175,6 +186,71 @@ export function EnvoiAgents({
         ))}
       </div>
 
+      <div className="flex flex-col gap-2 rounded-lg border border-border-strong px-3 py-2">
+        <p className="text-xs text-text-muted">
+          {dernierMessage
+            ? `Ce message est le dernier envoyé pour ce projet (${new Date(dernierMessage.envoyeLe).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}). Chaque envoi est gardé comme modèle.`
+            : "Chaque envoi est gardé comme modèle : le prochain message repartira du dernier envoyé."}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {modeles.length > 0 && (
+            <>
+              <select
+                aria-label="Réutiliser un message déjà envoyé"
+                value={modeleId}
+                onChange={(e) => {
+                  const m = modeles.find((x) => x.id === e.target.value);
+                  setModeleId(e.target.value);
+                  if (m) {
+                    setSujet(m.sujet);
+                    setCorps(m.corps);
+                  }
+                }}
+                className="max-w-full rounded-xl border-2 border-border-strong bg-ink px-3 py-1.5 text-sm font-semibold"
+              >
+                <option value="">Réutiliser un message déjà envoyé…</option>
+                {modeles.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nom}
+                  </option>
+                ))}
+              </select>
+              {modeleId && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => {
+                    const m = modeles.find((x) => x.id === modeleId);
+                    if (!m || !window.confirm(`Retirer « ${m.nom} » de la liste des messages réutilisables ? Les mails déjà envoyés ne changent pas.`)) return;
+                    startTransition(async () => {
+                      const res = await supprimerModeleAgent(m.id);
+                      if (res.error) setErreur(res.error);
+                      else {
+                        setModeleId("");
+                        router.refresh();
+                      }
+                    });
+                  }}
+                >
+                  Retirer ce modèle
+                </Button>
+              )}
+            </>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setModeleId("");
+              setSujet(sujetParDefaut);
+              setCorps(corpsParDefaut);
+            }}
+          >
+            ↺ Texte du projet
+          </Button>
+        </div>
+      </div>
       <Input value={sujet} onChange={(e) => setSujet(e.target.value)} aria-label="Objet du mail" />
       <Textarea value={corps} onChange={(e) => setCorps(e.target.value)} rows={16} aria-label="Message" />
       <p className="-mt-1 text-xs text-text-muted">

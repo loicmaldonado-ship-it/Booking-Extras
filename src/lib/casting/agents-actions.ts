@@ -10,7 +10,9 @@ import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { projetNomPublic } from "@/lib/projets/types";
+import { equipesModeles } from "@/lib/templates/equipe";
 import { composerMailAgent } from "./agents-mail";
+import { enregistrerModeleAgent } from "./agents-modeles";
 import { chargerPdfPourMail, pdfDesRolesOuverts } from "./agents-pdf";
 
 // Lien spécial agent — côté équipe : créer les liens (un par agent), ouvrir des
@@ -472,6 +474,30 @@ export async function envoyerLiensAgents(
     });
   }
 
+  // Chaque envoi est gardé comme modèle de l'équipe : le prochain message repart de celui-ci, et les précédents
+  // restent réutilisables. Seulement si au moins un mail est vraiment parti.
+  if (resultats.some((r) => r.ok)) {
+    const { ecriture } = await equipesModeles(await getCurrentProfile());
+    if (ecriture) await enregistrerModeleAgent({ equipeId: ecriture, projetId, nomProjet, sujet: sujetModele, corps: corpsModele });
+  }
+
   revalidatePath("/casting/agents");
   return { resultats };
+}
+
+// Retire un message de la liste des modèles réutilisables (réservé à l'équipe qui l'a enregistré).
+export async function supprimerModeleAgent(modeleId: string): Promise<{ error?: string }> {
+  const supabase = createAdminClient();
+  const { data: modele } = await supabase
+    .from("casting_agents_modeles")
+    .select("equipe_id")
+    .eq("id", modeleId)
+    .maybeSingle<{ equipe_id: string }>();
+  if (!modele) return {};
+  const { lecture } = await equipesModeles(await getCurrentProfile());
+  if (!lecture.includes(modele.equipe_id)) return { error: "Ce modèle n'est pas à ton équipe." };
+  const { error } = await supabase.from("casting_agents_modeles").delete().eq("id", modeleId);
+  if (error) return { error: "Suppression impossible. Réessaie." };
+  revalidatePath("/casting/agents");
+  return {};
 }

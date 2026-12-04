@@ -664,6 +664,11 @@ export default function AidePage() {
                 lieu de tournage, remplis dans <UI>Projets</UI>) : une ligne dont l&apos;information manque disparaît, et un projet
                 confidentiel n&apos;en révèle ni le diffuseur, ni la production, ni le lieu. C&apos;est une base : modifie le texte
                 comme tu veux avant d&apos;envoyer (par exemple pour préciser le nombre de rôles ou de dates de tournage).
+                Le message que tu as modifié est <strong className="text-text">retenu</strong> : la fois suivante, le formulaire se rouvre
+                avec le dernier message envoyé pour ce projet, il ne revient pas au texte de départ (bouton <UI>↺ Texte du projet</UI>{" "}
+                pour le retrouver). Chaque envoi est aussi <strong className="text-text">enregistré comme modèle</strong> : le menu{" "}
+                <UI>Réutiliser un message déjà envoyé</UI> te permet de le recharger, y compris pour un autre projet de ton équipe, et{" "}
+                <UI>Retirer ce modèle</UI> le supprime de la liste.
                 Une confirmation liste les destinataires, et le résultat s&apos;affiche agent par agent (30 au maximum par envoi).
                 Par défaut seul le lien part. Pour y joindre aussi les{" "}
                 <strong className="text-text">PDF des rôles ouverts aux agents</strong> (extraits de scénario), coche{" "}
