@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import ts from 'typescript';
+
+const realRequire = createRequire(import.meta.url);
 
 const transpile = (path) => ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -11,17 +14,18 @@ const transpile = (path) => ts.transpileModule(readFileSync(new URL(path, import
 const code = transpile('../src/lib/casting/agents-actions.ts');
 const mailCode = transpile('../src/lib/casting/agents-mail.ts');
 
-function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, modele = null, equipe = 'eq1' } = {}) {
-  const envois = [], appelsPdf = [], modelesEnregistres = [], suppressions = [];
+function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, modele = null, equipe = 'eq1', proposition = null, page = { page: { titre: 'T', description: 'D', site: 'S', images: [] } }, photosTelechargeables = [] } = {}) {
+  const envois = [], appelsPdf = [], modelesEnregistres = [], suppressions = [], majPropositions = [], televerses = [];
   const lignes = {
     projets: { nom: 'Film', confidentiel: false, nom_code: null },
     casting_agents: { id: 'lien1', projet_id: 'proj', nom: 'Maëlle', email: 'maelle@example.test', token: 'tok', actif: true, ...agents },
     casting_agents_modeles: modele,
+    casting_propositions_agents: proposition,
   };
   const db = {
     from(table) {
       const q = {
-        select: () => q, eq: () => q, update: () => q, insert: () => q, delete: () => (suppressions.push(table), q),
+        select: () => q, eq: () => q, update: (v) => (majPropositions.push([table, v]), q), insert: () => q, delete: () => (suppressions.push(table), q),
         maybeSingle: async () => ({ data: lignes[table] ?? null, error: null }),
         single: async () => ({ data: lignes[table] ?? null, error: null }),
         then: (res, rej) => Promise.resolve({ data: null, error: null }).then(res, rej),
@@ -34,7 +38,8 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
   new Function('require', 'exports', mailCode)(mailReq, mailExports);
   const mocks = {
     'next/cache': { revalidatePath() {} },
-    '@/lib/supabase/admin': { createAdminClient: () => db },
+    '@/lib/supabase/admin': { createAdminClient: () => ({ ...db, storage: { from: () => ({ upload: async (chemin) => { televerses.push(chemin); return {}; }, remove: async () => ({}) }) } }) },
+    'node:crypto': realRequire('node:crypto'),
     '@/lib/auth/session': { checkProjetAccess: async () => null, getCurrentProfile: async () => ({ id: 'p' }) },
     '@/lib/figurants/comedien-privacy': { comedienPoolIdFor: async () => null },
     '@/lib/figurants/photos': { insertFigurantPhoto: async () => ({}) },
@@ -45,6 +50,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
     '@/lib/projets/types': { projetNomPublic: (p) => p.nom },
     '@/lib/templates/equipe': { equipesModeles: async () => ({ lecture: equipe ? [equipe] : [], ecriture: equipe }) },
     './agents-modeles': { enregistrerModeleAgent: async (o) => { modelesEnregistres.push(o); } },
+    './page-comedien': { lirePage: async () => page, telechargerPhoto: async (u) => (photosTelechargeables.includes(u) ? Buffer.from('jpeg') : null) },
     './agents-mail': mailExports,
     './agents-pdf': {
       pdfDesRolesOuverts: async (id) => { appelsPdf.push(id); return pdfsOuverts; },
@@ -53,7 +59,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
   };
   const actions = {};
   new Function('require', 'exports', code)((n) => { assert.ok(n in mocks, n); return mocks[n]; }, actions);
-  return { actions, envois, appelsPdf, modelesEnregistres, suppressions };
+  return { actions, envois, appelsPdf, modelesEnregistres, suppressions, majPropositions, televerses };
 }
 const cible = [{ lienId: 'lien1' }];
 const contenu = Buffer.from('%PDF-1.4');
@@ -148,4 +154,40 @@ test('retour à un agent : refusé sans adresse email ou avec un message vide, r
   const vide = harness();
   assert.match((await vide.actions.envoyerRetourAgent('lien1', 'Sujet', '   ')).error, /vide/);
   assert.equal(vide.envois.length, 0);
+});
+
+const PROP = { id: 'prop1', projet_id: 'proj', lien_page: 'https://exemple.fr/lea', photos: [], statut: 'en_attente' };
+
+test('import depuis la page : seules les vraies photos sont ajoutées, l\'aperçu est rendu', async () => {
+  const h = harness({
+    proposition: PROP,
+    page: { page: { titre: 'Léa MARTIN', description: 'Comédienne', site: 'Cinéartistes', images: ['https://exemple.fr/a.jpg', 'https://exemple.fr/petite.jpg', 'https://exemple.fr/b.jpg'] } },
+    photosTelechargeables: ['https://exemple.fr/a.jpg', 'https://exemple.fr/b.jpg'],
+  });
+  const res = await h.actions.importerPhotosDePage('prop1');
+  assert.deepEqual(res.apercu, { titre: 'Léa MARTIN', description: 'Comédienne', site: 'Cinéartistes', ajoutees: 2 });
+  assert.equal(h.televerses.length, 2);
+  assert.ok(h.televerses.every((c) => /^proj\/prop1\/page-[0-9a-f]{10}\.jpg$/.test(c)));
+  assert.deepEqual(h.majPropositions.at(-1)[1].photos, h.televerses);
+});
+
+test('import depuis la page : une photo déjà importée n\'est pas refaite', async () => {
+  const premier = harness({ proposition: PROP, page: { page: { titre: null, description: null, site: null, images: ['https://exemple.fr/a.jpg'] } }, photosTelechargeables: ['https://exemple.fr/a.jpg'] });
+  await premier.actions.importerPhotosDePage('prop1');
+  const deja = harness({
+    proposition: { ...PROP, photos: premier.televerses },
+    page: { page: { titre: null, description: null, site: null, images: ['https://exemple.fr/a.jpg'] } },
+    photosTelechargeables: ['https://exemple.fr/a.jpg'],
+  });
+  const res = await deja.actions.importerPhotosDePage('prop1');
+  assert.equal(res.apercu.ajoutees, 0);
+  assert.equal(deja.televerses.length, 0);
+});
+
+test('import depuis la page : refusé sans lien, après traitement, ou si la page est illisible', async () => {
+  assert.match((await harness({ proposition: { ...PROP, lien_page: null } }).actions.importerPhotosDePage('prop1')).error, /pas donné de lien/);
+  assert.match((await harness({ proposition: { ...PROP, statut: 'acceptee' } }).actions.importerPhotosDePage('prop1')).error, /déjà été traitée/);
+  const illisible = harness({ proposition: PROP, page: { error: 'Le site refuse l\'accès aux robots.' } });
+  assert.match((await illisible.actions.importerPhotosDePage('prop1')).error, /refuse l'accès/);
+  assert.equal(illisible.televerses.length, 0);
 });
