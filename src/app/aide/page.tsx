@@ -644,7 +644,10 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                <UI>🤝 Agents</UI> (en haut de Casting) : <UI>Créer son lien</UI> pour chaque agent — tape son nom pour le retrouver dans
+                <UI>🤝 Agents</UI> (en haut de Casting) : tout est en haut de la page, sous forme de boutons qui ouvrent une fenêtre —{" "}
+                <UI>✉️ Envoyer les liens par email</UI>, <UI>➕ Nouvel agent</UI> et <UI>🔗 Liens des agents</UI> (la liste, avec copier le
+                lien, répliques d&apos;essai, couper et supprimer). Dans l&apos;onglet d&apos;un agent, tu retrouves aussi son lien à copier,
+                ses répliques d&apos;essai et <UI>Couper le lien</UI>. <UI>Créer son lien</UI> pour chaque agent — tape son nom pour le retrouver dans
                 ta base d&apos;agents (agence et email repris) ; un agent nouveau y est ajouté. Chaque agent a{" "}
                 <strong className="text-text">son propre lien</strong> et ne voit jamais les propositions des autres. Coupe le lien
                 quand tu veux ; le supprimer efface ses propositions en attente.
@@ -657,7 +660,8 @@ export default function AidePage() {
                 ou pour tous d&apos;un coup avec <UI>Répliques visibles pour tous</UI> / <UI>cachées pour tous</UI>.
               </>,
               <>
-                <UI>✉️ Envoyer les liens par email</UI> : coche plusieurs agents du projet (ou ajoute-en depuis ta base en tapant leur
+                <UI>✉️ Envoyer les liens par email</UI> (bouton en haut de la page, il ouvre une fenêtre ; si tu la fermes sans envoyer,
+                ton message et tes agents cochés sont gardés tant que tu restes sur la page) : coche plusieurs agents du projet (ou ajoute-en depuis ta base en tapant leur
                 nom), relis le message — <UI>{"{agent}"}</UI>, <UI>{"{projet}"}</UI>, <UI>{"{lien}"}</UI> et <UI>{"{signature}"}</UI> sont
                 remplacés pour chacun — et envoie : chaque agent reçoit son lien personnel, créé au passage s&apos;il n&apos;existait pas.
                 Le message est déjà écrit, avec ce que Booking Extras sait du projet (série ou film, diffuseur, production, dates et
@@ -685,8 +689,8 @@ export default function AidePage() {
                 la fiche dans ta base privée, avec les photos, les liens, l&apos;agent et ses notes, et met le profil dans le rôle
                 (invisible du réal tant que tu ne le rends pas visible). <UI>Refuser</UI> efface les photos reçues.
                 Les propositions sont rangées par <strong className="text-text">onglets, un par agent</strong> (avec le nombre à traiter),
-                puis par rôle visé. Le menu <UI>Rôle</UI> de chaque proposition permet de la mettre dans{" "}
-                <strong className="text-text">un autre rôle</strong> que celui visé par l&apos;agent. <UI>Déjà traitées</UI> garde la
+                puis par <strong className="text-text">sous-onglets de rôle</strong> (un par rôle visé, plus <UI>Déjà traitées</UI>). Le menu <UI>Rôle</UI> de chaque proposition permet de la mettre dans{" "}
+                <strong className="text-text">un autre rôle</strong> que celui visé par l&apos;agent. Le sous-onglet <UI>Déjà traitées</UI> garde la
                 liste de ce que tu as accepté ou refusé. Dans l&apos;onglet d&apos;un agent, <UI>✉️ Faire un retour par email</UI> écrit
                 à l&apos;agent : le message est pré-rempli avec ses profils retenus et refusés, tu le relis, le modifies, et l&apos;envoies.
                 Quand l&apos;agent n&apos;a donné que le lien de sa page de comédien·ne, <UI>📥 Importer les photos de sa page</UI> lit cette

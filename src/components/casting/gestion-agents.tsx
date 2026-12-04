@@ -26,7 +26,18 @@ type AgentLigne = {
 const bouton = "rounded-full border-2 border-border-strong px-3 py-1 text-xs font-semibold hover:border-coral disabled:opacity-40";
 
 // Les agents du projet : un lien chacun, à copier et à envoyer.
-export function GestionAgents({ projetId, origin, agents }: { projetId: string; origin: string; agents: AgentLigne[] }) {
+// `partie` : « nouveau » = le formulaire de création, « liens » = répliques d'essai et liste des liens (chacune dans sa fenêtre).
+export function GestionAgents({
+  projetId,
+  origin,
+  agents,
+  partie,
+}: {
+  projetId: string;
+  origin: string;
+  agents: AgentLigne[];
+  partie: "nouveau" | "liens";
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [nom, setNom] = useState("");
@@ -37,6 +48,7 @@ export function GestionAgents({ projetId, origin, agents }: { projetId: string; 
   const [agentId, setAgentId] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [copie, setCopie] = useState<string | null>(null);
+  const [cree, setCree] = useState<string | null>(null);
 
   const lien = (a: AgentLigne) => `${origin}/agent/${a.token}`;
 
@@ -45,6 +57,7 @@ export function GestionAgents({ projetId, origin, agents }: { projetId: string; 
     startTransition(async () => {
       const res = await creerAgent(projetId, { nom, agence, email, afficherRepliques: repliques, agentId: agentId ?? undefined });
       if (res.error) return setErreur(res.error);
+      setCree(nom.trim());
       setNom("");
       setAgence("");
       setEmail("");
@@ -103,11 +116,9 @@ export function GestionAgents({ projetId, origin, agents }: { projetId: string; 
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Liens des agents</h2>
       {erreur && <p className="text-sm text-danger">{erreur}</p>}
-
-      <Card className="flex flex-col gap-3 p-4">
-        <p className="text-sm font-semibold">Nouvel agent</p>
+      {partie === "nouveau" ? (
+      <div className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
           <AgentNomInput
             value={nom}
@@ -141,8 +152,14 @@ export function GestionAgents({ projetId, origin, agents }: { projetId: string; 
             Créer son lien
           </Button>
         </div>
-      </Card>
-
+        {cree && (
+          <p className="text-sm font-medium text-turquoise">
+            ✓ « {cree} » est ajouté·e. Son lien est prêt : copie-le dans « 🔗 Liens des agents », ou envoie-le par email avec « ✉️ Envoyer les liens par email ».
+          </p>
+        )}
+      </div>
+      ) : (
+        <>
       {agents.length > 0 && (
         <Card className="flex flex-wrap items-center gap-2 p-3">
           <span className="text-sm">
@@ -160,7 +177,7 @@ export function GestionAgents({ projetId, origin, agents }: { projetId: string; 
       )}
 
       {agents.length === 0 ? (
-        <p className="text-sm text-text-muted">Aucun agent pour l&apos;instant. Crée le premier ci-dessus : tu obtiens un lien à lui envoyer.</p>
+        <p className="text-sm text-text-muted">Aucun agent pour l&apos;instant. Crée le premier avec « ➕ Nouvel agent » : tu obtiens un lien à lui envoyer.</p>
       ) : (
         agents.map((a) => (
           <Card key={a.id} className={cn("flex flex-col gap-2 p-4", !a.actif && "opacity-60")}>
@@ -199,6 +216,8 @@ export function GestionAgents({ projetId, origin, agents }: { projetId: string; 
             </div>
           </Card>
         ))
+      )}
+        </>
       )}
     </section>
   );

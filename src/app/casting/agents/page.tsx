@@ -10,6 +10,7 @@ import { getCastingRoles } from "@/lib/casting/data";
 import { getAgents, getPropositions } from "@/lib/casting/agents-data";
 import { GestionAgents } from "@/components/casting/gestion-agents";
 import { EnvoiAgents } from "@/components/casting/envoi-agents";
+import { FenetreBouton } from "@/components/casting/fenetre-bouton";
 import { corpsAgentParDefaut, SUJET_AGENT_PAR_DEFAUT } from "@/lib/casting/agents-mail";
 import { dernierMessageAgents, modelesAgentsEquipe } from "@/lib/casting/agents-modeles";
 import { equipesModeles } from "@/lib/templates/equipe";
@@ -52,6 +53,18 @@ export default async function AgentsPage() {
     equipesModeles(profile).then((e) => modelesAgentsEquipe(e.lecture)),
   ]);
   const ouverts = roles.filter((r) => r.ouvert_agents);
+  const lignesGestion = agents.map((a) => ({
+    id: a.id,
+    nom: a.nom,
+    agence: a.agence,
+    email: a.email,
+    token: a.token,
+    actif: a.actif,
+    afficherRepliques: a.afficher_repliques,
+    dansLaBase: !!a.agent_id,
+    nbPropositions: a.nbPropositions,
+    nbEnAttente: a.nbEnAttente,
+  }));
 
   return (
     <div className="flex flex-col gap-5">
@@ -72,21 +85,55 @@ export default async function AgentsPage() {
         </p>
       </div>
 
-      <Card className="flex flex-wrap items-center gap-3 p-4">
-        <span className="text-sm">
-          <strong>{ouverts.length}</strong> rôle{ouverts.length > 1 ? "s" : ""} ouvert{ouverts.length > 1 ? "s" : ""} aux agents sur {roles.length}.
-        </span>
-        <span className="text-xs text-text-muted">
-          Tu les choisis dans Casting : bouton « 🤝 Agents » sur chaque carte, ou « 👁️ Visibilité au réal » pour tous les rôles affichés d&apos;un coup.
-        </span>
-        <Link href="/casting" className="ml-auto rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold hover:border-coral">
-          Choisir les rôles
-        </Link>
+      <Card className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-sm">
+            <strong>{ouverts.length}</strong> rôle{ouverts.length > 1 ? "s" : ""} ouvert{ouverts.length > 1 ? "s" : ""} aux agents sur {roles.length}.
+          </span>
+          <span className="text-xs text-text-muted">
+            Tu les choisis dans Casting : bouton « 🤝 Agents » sur chaque carte, ou « 👁️ Visibilité au réal » pour tous les rôles affichés d&apos;un coup.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <FenetreBouton principal libelle="✉️ Envoyer les liens par email" titre="✉️ Envoyer les liens par email">
+            <EnvoiAgents
+              dansFenetre
+              projetId={projetId}
+              sujetParDefaut={SUJET_AGENT_PAR_DEFAUT}
+              corpsParDefaut={corpsAgentParDefaut(projet)}
+              dernierMessage={dernierMessage ? { sujet: dernierMessage.sujet, corps: dernierMessage.corps, envoyeLe: dernierMessage.updated_at } : null}
+              modeles={modeles.map((m) => ({ id: m.id, nom: m.nom, sujet: m.sujet, corps: m.corps }))}
+              nbRolesOuverts={ouverts.length}
+              pdfRoles={ouverts
+                .filter((r) => r.pdf_storage_path)
+                .map((r) => ({ roleId: r.id, nom: r.nom, fichier: r.pdf_filename ?? `${r.nom}.pdf` }))}
+              liens={agents.map((a) => ({
+                id: a.id,
+                baseId: a.agent_id,
+                nom: a.nom,
+                agence: a.agence,
+                email: a.email,
+                actif: a.actif,
+                dernierEnvoi: a.dernier_envoi_le,
+              }))}
+            />
+          </FenetreBouton>
+          <FenetreBouton libelle="➕ Nouvel agent" titre="➕ Nouvel agent" large={false}>
+            <GestionAgents partie="nouveau" projetId={projetId} origin={origin} agents={lignesGestion} />
+          </FenetreBouton>
+          <FenetreBouton libelle={`🔗 Liens des agents (${agents.length})`} titre="🔗 Liens des agents">
+            <GestionAgents partie="liens" projetId={projetId} origin={origin} agents={lignesGestion} />
+          </FenetreBouton>
+          <Link href="/casting" className="rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold hover:border-coral">
+            Choisir les rôles
+          </Link>
+        </div>
       </Card>
 
       <BoiteReceptionAgents
         roles={roles.map((r) => ({ id: r.id, nom: r.nom }))}
-        agents={agents.map((a) => ({ id: a.id, nom: a.nom, agence: a.agence, email: a.email, actif: a.actif }))}
+        agents={agents.map((a) => ({ id: a.id, nom: a.nom, agence: a.agence, email: a.email, actif: a.actif, token: a.token, afficherRepliques: a.afficher_repliques }))}
+        origin={origin}
         propositions={propositions.map((p) => ({
           id: p.id,
           agentId: p.agent_id,
@@ -105,44 +152,6 @@ export default async function AgentsPage() {
           photos: p.photosAvecChemin,
           creeLe: p.created_at,
           traiteLe: p.traite_le,
-        }))}
-      />
-
-      <EnvoiAgents
-        projetId={projetId}
-        sujetParDefaut={SUJET_AGENT_PAR_DEFAUT}
-        corpsParDefaut={corpsAgentParDefaut(projet)}
-        dernierMessage={dernierMessage ? { sujet: dernierMessage.sujet, corps: dernierMessage.corps, envoyeLe: dernierMessage.updated_at } : null}
-        modeles={modeles.map((m) => ({ id: m.id, nom: m.nom, sujet: m.sujet, corps: m.corps }))}
-        nbRolesOuverts={ouverts.length}
-        pdfRoles={ouverts
-          .filter((r) => r.pdf_storage_path)
-          .map((r) => ({ roleId: r.id, nom: r.nom, fichier: r.pdf_filename ?? `${r.nom}.pdf` }))}
-        liens={agents.map((a) => ({
-          id: a.id,
-          baseId: a.agent_id,
-          nom: a.nom,
-          agence: a.agence,
-          email: a.email,
-          actif: a.actif,
-          dernierEnvoi: a.dernier_envoi_le,
-        }))}
-      />
-
-      <GestionAgents
-        projetId={projetId}
-        origin={origin}
-        agents={agents.map((a) => ({
-          id: a.id,
-          nom: a.nom,
-          agence: a.agence,
-          email: a.email,
-          token: a.token,
-          actif: a.actif,
-          afficherRepliques: a.afficher_repliques,
-          dansLaBase: !!a.agent_id,
-          nbPropositions: a.nbPropositions,
-          nbEnAttente: a.nbEnAttente,
         }))}
       />
     </div>
