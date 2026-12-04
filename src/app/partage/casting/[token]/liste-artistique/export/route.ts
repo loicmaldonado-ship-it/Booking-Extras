@@ -2,6 +2,7 @@ import { nomComplet } from "@/lib/noms";
 import { NextResponse } from "next/server";
 import { buildXlsxResponse, sanitizeFilenamePart, type ExportColumn } from "@/lib/export/xlsx";
 import { getListeArtistiqueItems } from "@/lib/casting/liste-artistique";
+import { ongletDemande } from "@/lib/casting/data";
 import { resolvePartageToken, getCastingDocsVisibilityByToken, getCategorieLienCasting } from "@/lib/partage/data";
 import { projetNomPublic } from "@/lib/projets/types";
 
@@ -17,7 +18,7 @@ const COLUMNS: ExportColumn[] = [
   { header: "Email agent", key: "email_agent", width: 28 },
 ];
 
-export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const [projet, visibility] = await Promise.all([
     resolvePartageToken(token, "casting"),
@@ -27,7 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     return NextResponse.json({ error: "Document indisponible." }, { status: 404 });
   }
 
-  const items = await getListeArtistiqueItems(projet.id, await getCategorieLienCasting(token));
+  const items = await getListeArtistiqueItems(projet.id, await getCategorieLienCasting(token), ongletDemande(new URL(request.url).searchParams.get("onglet")));
   const rows = items.map(({ numero, role, entry }) => {
     const f = entry.figurants;
     return {

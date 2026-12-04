@@ -3,6 +3,9 @@ import { PresencePartage } from "@/components/partage/presence-partage";
 import { resolvePartageToken, getPartageTitreByToken, getCastingDocsVisibilityByToken, getCategorieLienCasting, getReelOptions } from "@/lib/partage/data";
 import {
   getCastingRoles,
+  getCastingOnglets,
+  ongletDemande,
+  SANS_ONGLET,
   getCastingEntries,
   getCastingVideoUrlPairsByEntries,
   getCastingEntryPhotos,
@@ -53,10 +56,11 @@ export default async function PartageCastingPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ lang?: string }>;
+  searchParams: Promise<{ lang?: string; onglet?: string }>;
 }) {
   const { token } = await params;
-  const lang = parseLang((await searchParams).lang);
+  const requete = await searchParams;
+  const lang = parseLang(requete.lang);
   const projet = await resolvePartageToken(token, "casting");
 
   if (!projet) {
@@ -71,8 +75,9 @@ export default async function PartageCastingPage({
   // Lien limité à une catégorie (rôles, silhouettes ou doublures), ou null
   // pour tout le casting : dans ce cas les profils sont rangés par catégorie.
   const categorieLien = await getCategorieLienCasting(token);
-  const [roles, entries, titre, docsVisibility, documentTemplate, options] = await Promise.all([
+  const [roles, onglets, entries, titre, docsVisibility, documentTemplate, options] = await Promise.all([
     getCastingRoles(projet.id, categorieLien),
+    getCastingOnglets(projet.id),
     getCastingEntries(projet.id),
     getPartageTitreByToken(token, "casting"),
     getCastingDocsVisibilityByToken(token),
@@ -83,18 +88,45 @@ export default async function PartageCastingPage({
   // coché visible, il apparaît, même sans vidéo envoyée ou sans aucun
   // profil dedans pour l'instant (pas de condition automatique en plus du
   // choix du staff).
-  const visibleEntries = entries.filter((e) => e.visible_partage);
+  const CATEGORIES: CategorieCachet[] = ["role", "silhouette", "doublure"];
+  // Rangés par catégorie (rôles, puis silhouettes, puis doublures), dans
+  // l'ordre voulu par l'équipe à l'intérieur de chacune.
+  const tousRolesVisibles = CATEGORIES.flatMap((c) => roles.filter((r) => r.visible_partage && r.categorie_cachet === c));
 
+  // Onglets de l'équipe (épisodes, sessions…) : s'il y en a, le lien les propose en haut pour ne voir qu'un épisode
+  // à la fois — validés et profils à valider de cet épisode seulement. Sans onglet créé, la page reste inchangée.
+  const idsOnglets = new Set(onglets.map((o) => o.id));
+  const ongletDuRole = (r: (typeof roles)[number]) => (r.onglet_id && idsOnglets.has(r.onglet_id) ? r.onglet_id : null);
+  const ongletsUtiles = onglets.filter((o) => tousRolesVisibles.some((r) => ongletDuRole(r) === o.id));
+  const aDesRolesSansOnglet = tousRolesVisibles.some((r) => !ongletDuRole(r));
+  const avecOnglets = ongletsUtiles.length > 0;
+  const demande = ongletDemande(requete.onglet);
+  const ongletChoisi =
+    avecOnglets && demande && (demande === SANS_ONGLET ? aDesRolesSansOnglet : ongletsUtiles.some((o) => o.id === demande)) ? demande : null;
+  const rolesAvecProfils = tousRolesVisibles.filter(
+    (r) => !ongletChoisi || (ongletChoisi === SANS_ONGLET ? !ongletDuRole(r) : ongletDuRole(r) === ongletChoisi)
+  );
+  const idsRolesAffiches = new Set(rolesAvecProfils.map((r) => r.id));
+  // Seuls les profils de l'épisode affiché sont chargés (photos, vidéos) : la page reste légère même avec beaucoup de monde.
+  const visibleEntries = entries.filter((e) => e.visible_partage && idsRolesAffiches.has(e.role_id));
   const entriesByRole = new Map<string, typeof visibleEntries>();
   for (const e of visibleEntries) {
     const list = entriesByRole.get(e.role_id) ?? [];
     list.push(e);
     entriesByRole.set(e.role_id, list);
   }
-  const CATEGORIES: CategorieCachet[] = ["role", "silhouette", "doublure"];
-  // Rangés par catégorie (rôles, puis silhouettes, puis doublures), dans
-  // l'ordre voulu par l'équipe à l'intérieur de chacune.
-  const rolesAvecProfils = CATEGORIES.flatMap((c) => roles.filter((r) => r.visible_partage && r.categorie_cachet === c));
+  const nbProfilsVisibles = (ids: Set<string>) => entries.filter((e) => e.visible_partage && ids.has(e.role_id)).length;
+  const lienOnglet = (id: string | null) => {
+    const p = new URLSearchParams();
+    if (id) p.set("onglet", id);
+    if (lang === "en") p.set("lang", "en");
+    const s = p.toString();
+    return `/partage/casting/${token}${s ? `?${s}` : ""}`;
+  };
+  const nomOngletChoisi =
+    ongletChoisi === SANS_ONGLET ? t(lang, "onglet_aucun") : (ongletsUtiles.find((o) => o.id === ongletChoisi)?.nom ?? null);
+  // Les documents (liste artistique, distribution, fiches rôles) suivent l'onglet affiché.
+  const suiteOnglet = ongletChoisi ? `?onglet=${ongletChoisi}` : "";
 
   const entryIds = visibleEntries.map((e) => e.id);
   const figurantIds = visibleEntries.map((e) => e.figurant_id);
@@ -251,13 +283,44 @@ export default async function PartageCastingPage({
             )}
           </div>
         )}
-        <h1 className="mt-4 text-2xl font-semibold">{titre || (categorieLien ? `${CATEGORIE_CACHET_LABELS[categorieLien]}s — ${projetNomPublic(projet)}` : `Casting — ${projetNomPublic(projet)}`)}</h1>
+        <h1 className="mt-4 text-2xl font-semibold">{titre || (categorieLien ? `${CATEGORIE_CACHET_LABELS[categorieLien]}s — ${projetNomPublic(projet)}` : `Casting — ${projetNomPublic(projet)}`)}{nomOngletChoisi && <span className="text-text-muted"> · {nomOngletChoisi}</span>}</h1>
         <p className="mt-1 text-sm text-text-muted">{t(lang, "clique_profil")}</p>
+        {avecOnglets && (
+          <nav aria-label="Onglets" className="mt-4 flex flex-wrap gap-2">
+            {[
+              { id: null as string | null, nom: t(lang, "onglet_tous"), n: nbProfilsVisibles(new Set(tousRolesVisibles.map((r) => r.id))) },
+              ...ongletsUtiles.map((o) => ({
+                id: o.id as string | null,
+                nom: o.nom,
+                n: nbProfilsVisibles(new Set(tousRolesVisibles.filter((r) => ongletDuRole(r) === o.id).map((r) => r.id))),
+              })),
+              ...(aDesRolesSansOnglet
+                ? [{ id: SANS_ONGLET as string | null, nom: t(lang, "onglet_aucun"), n: nbProfilsVisibles(new Set(tousRolesVisibles.filter((r) => !ongletDuRole(r)).map((r) => r.id))) }]
+                : []),
+            ].map((o) => {
+              const actif = (o.id ?? null) === ongletChoisi;
+              return (
+                <a
+                  key={o.id ?? "tous"}
+                  href={lienOnglet(o.id)}
+                  aria-current={actif ? "page" : undefined}
+                  className={
+                    actif
+                      ? "rounded-full border-2 border-coral bg-coral px-4 py-1.5 text-sm font-semibold text-ink"
+                      : "rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold text-text hover:border-text"
+                  }
+                >
+                  {o.nom} <span className={actif ? "font-normal" : "font-normal text-text-muted"}>({o.n})</span>
+                </a>
+              );
+            })}
+          </nav>
+        )}
         {(docsVisibility.listeArtistique || docsVisibility.fichesRoles || docsVisibility.distribution) && (
           <div className="mt-3 flex flex-wrap gap-2">
             {docsVisibility.listeArtistique && (
               <a
-                href={`/partage/casting/${token}/liste-artistique`}
+                href={`/partage/casting/${token}/liste-artistique${suiteOnglet}`}
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-full border border-coral/60 bg-coral/10 px-3.5 py-2 text-sm font-medium text-coral hover:bg-coral/20 sm:py-1.5 sm:text-xs"
@@ -267,7 +330,7 @@ export default async function PartageCastingPage({
             )}
             {docsVisibility.fichesRoles && (
               <a
-                href={`/partage/casting/${token}/fiches-roles`}
+                href={`/partage/casting/${token}/fiches-roles${suiteOnglet}`}
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-full border border-coral/60 bg-coral/10 px-3.5 py-2 text-sm font-medium text-coral hover:bg-coral/20 sm:py-1.5 sm:text-xs"
@@ -277,7 +340,7 @@ export default async function PartageCastingPage({
             )}
             {docsVisibility.distribution && (
               <a
-                href={`/partage/casting/${token}/distribution`}
+                href={`/partage/casting/${token}/distribution${suiteOnglet}`}
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-full border border-coral/60 bg-coral/10 px-3.5 py-2 text-sm font-medium text-coral hover:bg-coral/20 sm:py-1.5 sm:text-xs"

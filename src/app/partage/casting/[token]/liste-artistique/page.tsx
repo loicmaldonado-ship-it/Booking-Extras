@@ -4,6 +4,7 @@ import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { AnchorButton } from "@/components/ui/button";
 import { ListeArtistiqueSheet } from "@/components/casting/liste-artistique-sheet";
 import { getListeArtistiqueItems } from "@/lib/casting/liste-artistique";
+import { nomDeLOnglet, ongletDemande } from "@/lib/casting/data";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
 import { photoDocument } from "@/lib/casting/reel-affichage";
 import { resolvePartageToken, getCastingDocsVisibilityByToken, getCategorieLienCasting } from "@/lib/partage/data";
@@ -19,8 +20,15 @@ function chunk<T>(items: T[], size: number): T[][] {
   return pages.length > 0 ? pages : [[]];
 }
 
-export default async function PartageListeArtistiquePage({ params }: { params: Promise<{ token: string }> }) {
+export default async function PartageListeArtistiquePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ onglet?: string }>;
+}) {
   const { token } = await params;
+  const onglet = ongletDemande((await searchParams).onglet);
   const [projet, visibility] = await Promise.all([
     resolvePartageToken(token, "casting"),
     getCastingDocsVisibilityByToken(token),
@@ -35,20 +43,20 @@ export default async function PartageListeArtistiquePage({ params }: { params: P
     );
   }
 
-  const items = await getListeArtistiqueItems(projet.id, await getCategorieLienCasting(token));
+  const items = await getListeArtistiqueItems(projet.id, await getCategorieLienCasting(token), onglet);
   const portraitByFigurant = await getPhotosByFigurantId(items.map((i) => i.entry.figurant_id));
   const portraitUrlByEntry = new Map(
     items.map((i) => [i.entry.id, photoDocument(i.entry, portraitByFigurant.get(i.entry.figurant_id), projet.id, true)?.url ?? null])
   );
   const pages = chunk(items, ROLES_PAR_PAGE);
-  const nom = projetNomPublic(projet);
+  const nom = [projetNomPublic(projet), await nomDeLOnglet(projet.id, onglet)].filter(Boolean).join(" · ");
 
   return (
     <div className="flex flex-col gap-6">
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Liste artistique — {nom}</h1>
         <div className="flex flex-wrap gap-3">
-          <AnchorButton href={`/partage/casting/${token}/liste-artistique/export`} variant="secondary">
+          <AnchorButton href={`/partage/casting/${token}/liste-artistique/export${onglet ? `?onglet=${onglet}` : ""}`} variant="secondary">
             Télécharger Excel
           </AnchorButton>
           <DownloadPdfButton filename={`liste-artistique-${nom}.pdf`} orientation="landscape" />
