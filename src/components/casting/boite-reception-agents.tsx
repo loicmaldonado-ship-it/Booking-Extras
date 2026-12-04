@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { accepterProposition, refuserProposition, envoyerRetourAgent } from "@/lib/casting/agents-actions";
+import {
+  accepterProposition,
+  refuserProposition,
+  envoyerRetourAgent,
+  importerPhotosDePage,
+  retirerPhotoProposition,
+  type ApercuPage,
+} from "@/lib/casting/agents-actions";
 import { SUJET_RETOUR_AGENT_PAR_DEFAUT, corpsRetourAgentParDefaut } from "@/lib/casting/agents-mail";
 
 export type PropositionRecue = {
@@ -23,7 +30,7 @@ export type PropositionRecue = {
   lienPage: string | null;
   lienBandeDemo: string | null;
   note: string | null;
-  photoUrls: string[];
+  photos: { chemin: string; url: string }[];
   creeLe: string;
   traiteLe: string | null;
 };
@@ -53,6 +60,9 @@ export function BoiteReceptionAgents({
   const [onglet, setOnglet] = useState<string>(TOUS);
   // Rôle choisi par proposition (par défaut : celui que l'agent visait).
   const [rolesChoisis, setRolesChoisis] = useState<Record<string, string>>({});
+  // Aperçu de la page de comédien·ne, par proposition (rempli quand on importe les photos de la page).
+  const [apercus, setApercus] = useState<Record<string, ApercuPage>>({});
+  const [importEnCours, setImportEnCours] = useState<string | null>(null);
 
   const aTraiter = propositions.filter((p) => p.statut === "en_attente");
   // Un onglet par agent qui a au moins une proposition, du plus de propositions en attente au moins.
@@ -81,6 +91,28 @@ export function BoiteReceptionAgents({
       const res = accepter ? await accepterProposition(p.id, roleId) : await refuserProposition(p.id);
       if (res.error) setErreur(res.error);
       else if (accepter) setMessage(`${nomProfil(p)} est dans « ${roleNom} ».`);
+      router.refresh();
+    });
+  }
+
+  function importerPage(p: PropositionRecue) {
+    setErreur(null);
+    setMessage(null);
+    setImportEnCours(p.id);
+    startTransition(async () => {
+      const res = await importerPhotosDePage(p.id);
+      setImportEnCours(null);
+      if (res.error) setErreur(res.error);
+      else if (res.apercu) setApercus((prev) => ({ ...prev, [p.id]: res.apercu as ApercuPage }));
+      router.refresh();
+    });
+  }
+
+  function retirerPhoto(p: PropositionRecue, chemin: string) {
+    setErreur(null);
+    startTransition(async () => {
+      const res = await retirerPhotoProposition(p.id, chemin);
+      if (res.error) setErreur(res.error);
       router.refresh();
     });
   }
@@ -142,11 +174,23 @@ export function BoiteReceptionAgents({
                         {p.agentAgence ? ` (${p.agentAgence})` : ""} · {jour(p.creeLe)}
                       </span>
                     </div>
-                    {p.photoUrls.length > 0 ? (
+                    {p.photos.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
-                        {p.photoUrls.map((u) => (
-                          // eslint-disable-next-line @next/next/no-img-element -- URL signée du stockage
-                          <img key={u} src={u} alt="" className="h-40 w-32 rounded-lg object-cover" />
+                        {p.photos.map((ph) => (
+                          <div key={ph.chemin} className="relative">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- URL signée du stockage */}
+                            <img src={ph.url} alt="" className="h-40 w-32 rounded-lg object-cover" />
+                            <button
+                              type="button"
+                              disabled={pending}
+                              onClick={() => retirerPhoto(p, ph.chemin)}
+                              aria-label="Retirer cette photo"
+                              title="Retirer cette photo"
+                              className="absolute right-1 top-1 rounded-full border-2 border-border-strong bg-ink px-2 text-xs font-bold hover:border-danger hover:text-danger"
+                            >
+                              ✕
+                            </button>
+                          </div>
                         ))}
                       </div>
                     ) : (
@@ -155,11 +199,21 @@ export function BoiteReceptionAgents({
                     <p className="text-sm text-text-muted">
                       {[p.age ? `Âge : ${p.age}` : null, p.taille ? `Taille : ${p.taille}` : null].filter(Boolean).join(" · ")}
                     </p>
-                    <div className="flex flex-wrap gap-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
                       {p.lienPage && (
-                        <a href={p.lienPage} target="_blank" rel="noreferrer noopener" className="font-medium text-coral hover:underline">
-                          🔗 Sa page de comédien·ne
-                        </a>
+                        <>
+                          <a href={p.lienPage} target="_blank" rel="noreferrer noopener" className="font-medium text-coral hover:underline">
+                            🔗 Sa page de comédien·ne
+                          </a>
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() => importerPage(p)}
+                            className="rounded-full border-2 border-border-strong px-3 py-1 text-xs font-semibold hover:border-coral disabled:opacity-50"
+                          >
+                            {importEnCours === p.id ? "Lecture de la page…" : "📥 Importer les photos de sa page"}
+                          </button>
+                        </>
                       )}
                       {p.lienBandeDemo && (
                         <a href={p.lienBandeDemo} target="_blank" rel="noreferrer noopener" className="font-medium text-coral hover:underline">
@@ -167,6 +221,22 @@ export function BoiteReceptionAgents({
                         </a>
                       )}
                     </div>
+                    {apercus[p.id] && (
+                      <div className="flex flex-col gap-1 rounded-lg border border-border-strong px-3 py-2 text-sm">
+                        {(apercus[p.id].titre || apercus[p.id].site) && (
+                          <p className="font-semibold">
+                            {apercus[p.id].titre}
+                            {apercus[p.id].site ? <span className="font-normal text-text-muted"> · {apercus[p.id].site}</span> : null}
+                          </p>
+                        )}
+                        {apercus[p.id].description && <p className="text-text-muted">{apercus[p.id].description}</p>}
+                        <p className={apercus[p.id].ajoutees > 0 ? "font-medium text-turquoise" : "text-text-muted"}>
+                          {apercus[p.id].ajoutees > 0
+                            ? `${apercus[p.id].ajoutees} photo${apercus[p.id].ajoutees > 1 ? "s" : ""} importée${apercus[p.id].ajoutees > 1 ? "s" : ""} : retire celles qui ne vont pas avec ✕.`
+                            : "Aucune nouvelle photo trouvée sur cette page (certains sites les chargent après coup ou bloquent les robots) : ouvre-la avec le lien."}
+                        </p>
+                      </div>
+                    )}
                     {p.note && <p className="whitespace-pre-wrap rounded-lg bg-ink px-3 py-2 text-sm">{p.note}</p>}
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="flex items-center gap-2 text-sm">

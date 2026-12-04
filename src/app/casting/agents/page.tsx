@@ -100,7 +100,7 @@ export default async function AgentsPage() {
           lienPage: p.lien_page,
           lienBandeDemo: p.lien_bande_demo,
           note: p.note,
-          photoUrls: p.photoUrls,
+          photos: p.photosAvecChemin,
           creeLe: p.created_at,
           traiteLe: p.traite_le,
         }))}

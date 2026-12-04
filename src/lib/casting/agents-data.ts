@@ -20,7 +20,7 @@ export async function getAgents(projetId: string) {
 }
 
 export type PropositionAvecDetails = PropositionAgent & {
-  photoUrls: string[];
+  photosAvecChemin: { chemin: string; url: string }[];
   agentNom: string;
   agentAgence: string | null;
   roleNom: string;
@@ -41,7 +41,10 @@ export async function getPropositions(projetId: string): Promise<PropositionAvec
   const urls = new Map((await getCachedSignedUrls("agent-propositions", chemins)).map((s) => [s.path, s.signedUrl ?? null]));
   const toutes = lignes.map((p) => ({
     ...p,
-    photoUrls: p.photos.map((c) => urls.get(c)).filter((u): u is string => !!u),
+    photosAvecChemin: p.photos.flatMap((c) => {
+      const url = urls.get(c);
+      return url ? [{ chemin: c, url }] : [];
+    }),
     agentNom: p.casting_agents?.nom ?? "Agent",
     agentAgence: p.casting_agents?.agence ?? null,
     roleNom: p.casting_roles?.nom ?? "Rôle supprimé",
