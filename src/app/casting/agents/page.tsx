@@ -10,6 +10,7 @@ import { getCastingRoles } from "@/lib/casting/data";
 import { getAgents, getPropositionsEnAttente } from "@/lib/casting/agents-data";
 import { GestionAgents } from "@/components/casting/gestion-agents";
 import { EnvoiAgents } from "@/components/casting/envoi-agents";
+import { corpsAgentParDefaut } from "@/lib/casting/agents-mail";
 import { BoiteReceptionAgents } from "@/components/casting/boite-reception-agents";
 import { Handshake } from "lucide-react";
 
@@ -31,7 +32,11 @@ export default async function AgentsPage() {
   if (!projetId || (!isOwner(profile) && accessibleIds !== null && !accessibleIds.includes(projetId))) {
     return <ProjetPicker projets={await projets()} redirectTo="/casting/agents" sectionLabel="Casting" />;
   }
-  const { data: projet } = await supabase.from("projets").select("nom").eq("id", projetId).single();
+  const { data: projet } = await supabase
+    .from("projets")
+    .select("nom, type, diffuseur, societe_production, date_debut, date_fin, lieu, confidentiel")
+    .eq("id", projetId)
+    .single();
   if (!projet) return <ProjetPicker projets={await projets()} redirectTo="/casting/agents" sectionLabel="Casting" />;
 
   const [agents, propositions, roles, origin] = await Promise.all([
@@ -93,6 +98,7 @@ export default async function AgentsPage() {
 
       <EnvoiAgents
         projetId={projetId}
+        corpsInitial={corpsAgentParDefaut(projet)}
         nbRolesOuverts={ouverts.length}
         pdfRoles={ouverts
           .filter((r) => r.pdf_storage_path)
