@@ -7,6 +7,7 @@ import { nouveauNonce, politiqueContenu } from "@/lib/securite/csp";
 const PUBLIC_PREFIXES = [
   "/login",
   "/auth/invite",
+  "/auth/reconnecter",
   "/auth/confirm",
   "/auth/forgot-password",
   "/auth/reset-password",
