@@ -32,8 +32,11 @@ export function EnvoiAgents({
   liens,
   pdfRoles = [],
   nbRolesOuverts = 0,
+  corpsInitial = CORPS_AGENT_PAR_DEFAUT,
 }: {
   projetId: string;
+  // Message de départ, déjà complété avec ce que l'on sait du projet (type, diffuseur, dates…).
+  corpsInitial?: string;
   liens: LienAgentEnvoi[];
   // Rôles ouverts aux agents qui ont un PDF dans leur calibrage, et nombre total de rôles ouverts.
   pdfRoles?: PdfRoleAgent[];
@@ -45,7 +48,7 @@ export function EnvoiAgents({
   const [ajoutes, setAjoutes] = useState<Ajoute[]>([]);
   const [recherche, setRecherche] = useState("");
   const [sujet, setSujet] = useState(SUJET_AGENT_PAR_DEFAUT);
-  const [corps, setCorps] = useState(CORPS_AGENT_PAR_DEFAUT);
+  const [corps, setCorps] = useState(corpsInitial);
   const [repliques, setRepliques] = useState(false);
   // Décochée par défaut : ces PDF sont des extraits de scénario, ils ne partent chez les agents que si on le décide.
   const [joindrePdf, setJoindrePdf] = useState(false);
@@ -173,7 +176,7 @@ export function EnvoiAgents({
       </div>
 
       <Input value={sujet} onChange={(e) => setSujet(e.target.value)} aria-label="Objet du mail" />
-      <Textarea value={corps} onChange={(e) => setCorps(e.target.value)} rows={9} aria-label="Message" />
+      <Textarea value={corps} onChange={(e) => setCorps(e.target.value)} rows={16} aria-label="Message" />
       <p className="-mt-1 text-xs text-text-muted">
         {"{agent}"}, {"{projet}"}, {"{lien}"} et {"{signature}"} sont remplacés pour chaque agent.
       </p>

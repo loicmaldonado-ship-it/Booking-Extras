@@ -660,6 +660,10 @@ export default function AidePage() {
                 <UI>✉️ Envoyer les liens par email</UI> : coche plusieurs agents du projet (ou ajoute-en depuis ta base en tapant leur
                 nom), relis le message — <UI>{"{agent}"}</UI>, <UI>{"{projet}"}</UI>, <UI>{"{lien}"}</UI> et <UI>{"{signature}"}</UI> sont
                 remplacés pour chacun — et envoie : chaque agent reçoit son lien personnel, créé au passage s&apos;il n&apos;existait pas.
+                Le message est déjà écrit, avec ce que Booking Extras sait du projet (série ou film, diffuseur, production, dates et
+                lieu de tournage, remplis dans <UI>Projets</UI>) : une ligne dont l&apos;information manque disparaît, et un projet
+                confidentiel n&apos;en révèle ni le diffuseur, ni la production, ni le lieu. C&apos;est une base : modifie le texte
+                comme tu veux avant d&apos;envoyer (par exemple pour préciser le nombre de rôles ou de dates de tournage).
                 Une confirmation liste les destinataires, et le résultat s&apos;affiche agent par agent (30 au maximum par envoi).
                 Par défaut seul le lien part. Pour y joindre aussi les{" "}
                 <strong className="text-text">PDF des rôles ouverts aux agents</strong> (extraits de scénario), coche{" "}
