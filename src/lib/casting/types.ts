@@ -126,6 +126,7 @@ export type PropositionAgent = {
   statut: "en_attente" | "acceptee" | "refusee";
   entry_id: string | null;
   created_at: string;
+  traite_le: string | null;
 };
 
 export type CastingOnglet = { id: string; projet_id: string; nom: string; ordre: number };

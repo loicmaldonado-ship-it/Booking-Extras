@@ -15,7 +15,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
   const envois = [], appelsPdf = [], modelesEnregistres = [], suppressions = [];
   const lignes = {
     projets: { nom: 'Film', confidentiel: false, nom_code: null },
-    casting_agents: { id: 'lien1', nom: 'Maëlle', email: 'maelle@example.test', token: 'tok', actif: true, ...agents },
+    casting_agents: { id: 'lien1', projet_id: 'proj', nom: 'Maëlle', email: 'maelle@example.test', token: 'tok', actif: true, ...agents },
     casting_agents_modeles: modele,
   };
   const db = {
@@ -38,7 +38,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
     '@/lib/auth/session': { checkProjetAccess: async () => null, getCurrentProfile: async () => ({ id: 'p' }) },
     '@/lib/figurants/comedien-privacy': { comedienPoolIdFor: async () => null },
     '@/lib/figurants/photos': { insertFigurantPhoto: async () => ({}) },
-    '@/lib/email/send': { sendEmail: async (to, sujet, corps, cred, options) => { envois.push({ to, sujet, options }); return {}; } },
+    '@/lib/email/send': { sendEmail: async (to, sujet, corps, cred, options) => { envois.push({ to, sujet, corps, options }); return {}; } },
     '@/lib/projets/email': { getProjetEmailCredentials: async () => ({ credentials: { user: 'u', pass: 'p' } }) },
     '@/lib/projets/signature': { getProjetSignatureOrOwnerName: async () => 'Signature' },
     '@/lib/partage/data': { getSiteOrigin: async () => 'https://exemple.test' },
@@ -128,4 +128,24 @@ test('retirer un modèle : seulement ceux de son équipe', async () => {
   const absent = harness({ modele: null });
   assert.deepEqual(await absent.actions.supprimerModeleAgent('m1'), {});
   assert.deepEqual(absent.suppressions, []);
+});
+
+test('retour à un agent : un seul mail, {agent} {projet} {signature} remplis, aucun modèle enregistré ni lien ajouté', async () => {
+  const h = harness();
+  const res = await h.actions.envoyerRetourAgent('lien1', 'Vos propositions — {projet}', 'Bonjour {agent},\n\nMerci pour « {projet} ».\n\n{signature}');
+  assert.deepEqual(res, { message: 'Retour envoyé à maelle@example.test.' });
+  assert.equal(h.envois.length, 1);
+  assert.equal(h.envois[0].to, 'maelle@example.test');
+  assert.equal(h.envois[0].sujet, 'Vos propositions — Film');
+  assert.equal(h.envois[0].corps, 'Bonjour Maëlle,\n\nMerci pour « Film ».\n\nSignature');
+  assert.equal(h.modelesEnregistres.length, 0);
+});
+
+test('retour à un agent : refusé sans adresse email ou avec un message vide, rien ne part', async () => {
+  const sansMail = harness({ agents: { email: null } });
+  assert.match((await sansMail.actions.envoyerRetourAgent('lien1', 'Sujet', 'Corps')).error, /Pas d'adresse email/);
+  assert.equal(sansMail.envois.length, 0);
+  const vide = harness();
+  assert.match((await vide.actions.envoyerRetourAgent('lien1', 'Sujet', '   ')).error, /vide/);
+  assert.equal(vide.envois.length, 0);
 });

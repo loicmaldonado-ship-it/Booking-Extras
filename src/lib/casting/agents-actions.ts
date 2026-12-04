@@ -11,7 +11,7 @@ import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { projetNomPublic } from "@/lib/projets/types";
 import { equipesModeles } from "@/lib/templates/equipe";
-import { composerMailAgent } from "./agents-mail";
+import { composerMailAgent, composerRetourAgent } from "./agents-mail";
 import { enregistrerModeleAgent } from "./agents-modeles";
 import { chargerPdfPourMail, pdfDesRolesOuverts } from "./agents-pdf";
 
@@ -194,7 +194,8 @@ const normaliser = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").rep
 // Accepte une proposition : la personne rejoint ta base privée de comédien·nes
 // (ou sa fiche existante est reprise), entre dans le rôle comme profil « proposé »,
 // avec les photos, les liens et les coordonnées de l'agent.
-export async function accepterProposition(propositionId: string): Promise<{ error?: string; entryId?: string }> {
+// `roleId` : rôle où mettre le profil si ce n'est pas celui que l'agent visait (un autre rôle du même projet).
+export async function accepterProposition(propositionId: string, roleId?: string): Promise<{ error?: string; entryId?: string }> {
   const supabase = createAdminClient();
   const { data: p } = await supabase
     .from("casting_propositions_agents")
@@ -207,7 +208,21 @@ export async function accepterProposition(propositionId: string): Promise<{ erro
   const accessError = await checkProjetAccess(p.projet_id);
   if (accessError) return { error: accessError };
   if (p.statut !== "en_attente") return { error: "Cette proposition a déjà été traitée." };
-  if (!p.casting_roles) return { error: "Le rôle n'existe plus." };
+  if (!p.casting_roles && !roleId) return { error: "Le rôle n'existe plus : choisis un autre rôle." };
+
+  // Rôle de destination : celui visé par l'agent, ou celui que tu choisis dans ce projet.
+  let roleCible = p.casting_roles ? { id: p.role_id, ...p.casting_roles } : null;
+  if (roleId && roleId !== p.role_id) {
+    const { data: autre } = await supabase
+      .from("casting_roles")
+      .select("id, nom, mode, photo_labels")
+      .eq("id", roleId)
+      .eq("projet_id", p.projet_id)
+      .maybeSingle<{ id: string; nom: string; mode: "selftape" | "presentiel"; photo_labels: string[] }>();
+    if (!autre) return { error: "Ce rôle n'existe pas dans ce projet." };
+    roleCible = autre;
+  }
+  if (!roleCible) return { error: "Le rôle n'existe plus : choisis un autre rôle." };
 
   // Base privée de la cheffe du projet (comme les autres entrées sans compte).
   const { data: projet } = await supabase.from("projets").select("owner_id").eq("id", p.projet_id).maybeSingle();
@@ -276,7 +291,7 @@ export async function accepterProposition(propositionId: string): Promise<{ erro
   const { data: dejaLa } = await supabase
     .from("casting_entries")
     .select("id, notes")
-    .eq("role_id", p.role_id)
+    .eq("role_id", roleCible.id)
     .eq("figurant_id", figurantId)
     .maybeSingle();
   if (dejaLa) {
@@ -285,7 +300,7 @@ export async function accepterProposition(propositionId: string): Promise<{ erro
   } else {
     const { data: entree, error } = await supabase
       .from("casting_entries")
-      .insert({ projet_id: p.projet_id, role_id: p.role_id, figurant_id: figurantId, mode: p.casting_roles.mode, notes })
+      .insert({ projet_id: p.projet_id, role_id: roleCible.id, figurant_id: figurantId, mode: roleCible.mode, notes })
       .select("id")
       .single();
     if (error || !entree) return { error: error?.message ?? "Entrée dans le rôle impossible." };
@@ -293,7 +308,7 @@ export async function accepterProposition(propositionId: string): Promise<{ erro
   }
 
   // Photos : du stockage des agents vers celles du profil, attachées à ce rôle.
-  const etiquettes = p.casting_roles.photo_labels ?? [];
+  const etiquettes = roleCible.photo_labels ?? [];
   let erreurPhoto = false;
   for (let i = 0; i < p.photos.length; i++) {
     const { data: blob } = await supabase.storage.from(BUCKET).download(p.photos[i]);
@@ -325,6 +340,8 @@ export async function accepterProposition(propositionId: string): Promise<{ erro
     .from("casting_propositions_agents")
     .update({
       statut: "acceptee",
+      // Le rôle où le profil est vraiment entré (peut différer de celui visé par l'agent).
+      role_id: roleCible.id,
       entry_id: entryId,
       traite_le: new Date().toISOString(),
       // Photos reprises sur le profil : on ne garde plus de trace des fichiers temporaires.
@@ -500,4 +517,29 @@ export async function supprimerModeleAgent(modeleId: string): Promise<{ error?: 
   if (error) return { error: "Suppression impossible. Réessaie." };
   revalidatePath("/casting/agents");
   return {};
+}
+
+// Retour par mail à un agent sur ses propositions (retenues ou non). Un seul destinataire, le message est celui
+// que tu as relu : {agent}, {projet} et {signature} sont remplis ici. N'enregistre rien et n'ajoute aucun lien.
+export async function envoyerRetourAgent(lienId: string, sujetModele: string, corpsModele: string): Promise<{ error?: string; message?: string }> {
+  if (!sujetModele.trim() || !corpsModele.trim()) return { error: "Le message ne peut pas être vide." };
+  const supabase = createAdminClient();
+  const { data: lien } = await supabase.from("casting_agents").select("id, projet_id, nom, email, actif").eq("id", lienId).maybeSingle();
+  if (!lien) return { error: "Agent introuvable." };
+  const accessError = await checkProjetAccess(lien.projet_id);
+  if (accessError) return { error: accessError };
+  if (!lien.email) return { error: "Pas d'adresse email pour cet agent." };
+
+  const { credentials, error: erreurBoite } = await getProjetEmailCredentials(supabase, lien.projet_id);
+  if (erreurBoite) return { error: erreurBoite };
+  const [{ data: projet }, signature] = await Promise.all([
+    supabase.from("projets").select("nom, confidentiel, nom_code").eq("id", lien.projet_id).maybeSingle(),
+    getProjetSignatureOrOwnerName(supabase, lien.projet_id),
+  ]);
+  const nomProjet = projetNomPublic(projet);
+  const sujet = sujetModele.replaceAll("{projet}", nomProjet).replaceAll("{agent}", lien.nom).slice(0, 200);
+  const corps = composerRetourAgent(corpsModele, { agent: lien.nom, projet: nomProjet, signature });
+  const res = await sendEmail(lien.email, sujet, corps, credentials);
+  if (res.error) return { error: res.error };
+  return { message: `Retour envoyé à ${lien.email}.` };
 }
