@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { ZoomButton } from "@/components/ui/zoomable-image";
 import {
   accepterProposition,
   refuserProposition,
   envoyerRetourAgent,
   importerPhotosDePage,
+  importerPhotosDeLAgent,
   retirerPhotoProposition,
   type ApercuPage,
+  type ResultatPhotosAgent,
 } from "@/lib/casting/agents-actions";
 import { SUJET_RETOUR_AGENT_PAR_DEFAUT, corpsRetourAgentParDefaut } from "@/lib/casting/agents-mail";
 
@@ -63,6 +66,9 @@ export function BoiteReceptionAgents({
   // Aperçu de la page de comédien·ne, par proposition (rempli quand on importe les photos de la page).
   const [apercus, setApercus] = useState<Record<string, ApercuPage>>({});
   const [importEnCours, setImportEnCours] = useState<string | null>(null);
+  // Import pour toutes les propositions d'un agent : résultat par personne.
+  const [lotEnCours, setLotEnCours] = useState(false);
+  const [lot, setLot] = useState<ResultatPhotosAgent[] | null>(null);
 
   const aTraiter = propositions.filter((p) => p.statut === "en_attente");
   // Un onglet par agent qui a au moins une proposition, du plus de propositions en attente au moins.
@@ -95,15 +101,29 @@ export function BoiteReceptionAgents({
     });
   }
 
-  function importerPage(p: PropositionRecue) {
+  function importerPage(p: PropositionRecue, forcer = false) {
     setErreur(null);
     setMessage(null);
     setImportEnCours(p.id);
     startTransition(async () => {
-      const res = await importerPhotosDePage(p.id);
+      const res = await importerPhotosDePage(p.id, forcer);
       setImportEnCours(null);
       if (res.error) setErreur(res.error);
       else if (res.apercu) setApercus((prev) => ({ ...prev, [p.id]: res.apercu as ApercuPage }));
+      router.refresh();
+    });
+  }
+
+  function importerPourTous(lienId: string) {
+    setErreur(null);
+    setMessage(null);
+    setLot(null);
+    setLotEnCours(true);
+    startTransition(async () => {
+      const res = await importerPhotosDeLAgent(lienId);
+      setLotEnCours(false);
+      if (res.error) setErreur(res.error);
+      else setLot(res.resultats ?? null);
       router.refresh();
     });
   }
@@ -154,6 +174,33 @@ export function BoiteReceptionAgents({
             {agentsAvecPropositions.map((a) => boutonOnglet(a.id, a.nom, a.enAttente))}
           </div>
 
+          {agentCourant && enAttente.some((p) => p.lienPage) && (
+            <div className="flex flex-col gap-2 rounded-lg border border-border-strong px-3 py-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" disabled={pending} onClick={() => importerPourTous(agentCourant.id)}>
+                  {lotEnCours ? "Lecture des pages…" : "📥 Photos pour toustes"}
+                </Button>
+                <span className="text-xs text-text-muted">
+                  Importe les photos de la page de chacun·e ({enAttente.filter((p) => p.lienPage).length} avec un lien). Le nom est vérifié sur chaque page :
+                  si ce n&apos;est pas le bon, rien n&apos;est importé.
+                </span>
+              </div>
+              {lot && (
+                <ul className="flex flex-col gap-1 text-sm">
+                  {lot.map((r) => (
+                    <li key={r.propositionId} className="flex flex-wrap items-baseline gap-x-2">
+                      <span className={r.etat === "ok" ? "font-semibold text-turquoise" : r.etat === "vide" ? "font-semibold text-text-muted" : "font-semibold text-danger"}>
+                        {r.etat === "ok" ? "✓" : r.etat === "vide" ? "–" : "⚠️"}
+                      </span>
+                      <span className="font-medium">{r.nom}</span>
+                      <span className="text-text-muted">{r.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           {enAttente.length === 0 && <p className="text-sm text-text-muted">Rien à traiter{agentCourant ? ` pour ${agentCourant.nom}` : ""}.</p>}
 
           {Array.from(parRole.entries()).map(([roleId, liste]) => (
@@ -176,10 +223,11 @@ export function BoiteReceptionAgents({
                     </div>
                     {p.photos.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
-                        {p.photos.map((ph) => (
+                        {p.photos.map((ph, i) => (
                           <div key={ph.chemin} className="relative">
                             {/* eslint-disable-next-line @next/next/no-img-element -- URL signée du stockage */}
                             <img src={ph.url} alt="" className="h-40 w-32 rounded-lg object-cover" />
+                            <ZoomButton src={ph.url} gallery={p.photos.map((x) => ({ src: x.url }))} index={i} />
                             <button
                               type="button"
                               disabled={pending}
@@ -230,11 +278,32 @@ export function BoiteReceptionAgents({
                           </p>
                         )}
                         {apercus[p.id].description && <p className="text-text-muted">{apercus[p.id].description}</p>}
-                        <p className={apercus[p.id].ajoutees > 0 ? "font-medium text-turquoise" : "text-text-muted"}>
-                          {apercus[p.id].ajoutees > 0
-                            ? `${apercus[p.id].ajoutees} photo${apercus[p.id].ajoutees > 1 ? "s" : ""} importée${apercus[p.id].ajoutees > 1 ? "s" : ""} : retire celles qui ne vont pas avec ✕.`
-                            : "Aucune nouvelle photo trouvée sur cette page (certains sites les chargent après coup ou bloquent les robots) : ouvre-la avec le lien."}
-                        </p>
+                        {apercus[p.id].nomVerifie ? (
+                          <p className="font-medium text-turquoise">✓ Le nom {nomProfil(p)} figure bien sur la page.</p>
+                        ) : (
+                          <>
+                            <p className="font-semibold text-danger">
+                              ⚠️ Le nom {nomProfil(p)} ne figure pas sur cette page : rien n&apos;a été importé. Ouvre la page pour vérifier que c&apos;est la bonne personne.
+                            </p>
+                            <div>
+                              <button
+                                type="button"
+                                disabled={pending}
+                                onClick={() => importerPage(p, true)}
+                                className="rounded-full border-2 border-danger px-3 py-1 text-xs font-semibold text-danger hover:bg-danger hover:text-white disabled:opacity-50"
+                              >
+                                Importer quand même
+                              </button>
+                            </div>
+                          </>
+                        )}
+                        {apercus[p.id].nomVerifie || apercus[p.id].ajoutees > 0 ? (
+                          <p className={apercus[p.id].ajoutees > 0 ? "font-medium text-turquoise" : "text-text-muted"}>
+                            {apercus[p.id].ajoutees > 0
+                              ? `${apercus[p.id].ajoutees} photo${apercus[p.id].ajoutees > 1 ? "s" : ""} importée${apercus[p.id].ajoutees > 1 ? "s" : ""} : retire celles qui ne vont pas avec ✕.`
+                              : "Aucune nouvelle photo trouvée sur cette page (certains sites les chargent après coup ou bloquent les robots) : ouvre-la avec le lien."}
+                          </p>
+                        ) : null}
                       </div>
                     )}
                     {p.note && <p className="whitespace-pre-wrap rounded-lg bg-ink px-3 py-2 text-sm">{p.note}</p>}

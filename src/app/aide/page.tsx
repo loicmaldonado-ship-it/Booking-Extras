@@ -691,8 +691,11 @@ export default function AidePage() {
                 à l&apos;agent : le message est pré-rempli avec ses profils retenus et refusés, tu le relis, le modifies, et l&apos;envoies.
                 Quand l&apos;agent n&apos;a donné que le lien de sa page de comédien·ne, <UI>📥 Importer les photos de sa page</UI> lit cette
                 page sans que tu quittes le site : les photos s&apos;ajoutent à la proposition (6 au maximum), avec le titre et la
-                description de la page ; retire celles qui ne vont pas avec <UI>✕</UI>. Certains sites bloquent les robots ou chargent leurs
-                photos après coup : dans ce cas, ouvre la page avec le lien.
+                description de la page ; retire celles qui ne vont pas avec <UI>✕</UI>, et agrandis-les avec la loupe <UI>🔍</UI>. Le nom est
+                <strong className="text-text">vérifié</strong> : si le prénom et le nom de la proposition ne figurent pas sur la page, rien n&apos;est
+                importé, avec un avertissement et un bouton <UI>Importer quand même</UI> si tu as vérifié toi-même. Dans l&apos;onglet d&apos;un agent,{" "}
+                <UI>📥 Photos pour toustes</UI> fait la même chose pour toutes ses propositions qui ont un lien de page, et dit pour chacune ce
+                qui s&apos;est passé. Certains sites bloquent les robots ou chargent leurs photos après coup : dans ce cas, ouvre la page avec le lien.
               </>,
             ]}
           />

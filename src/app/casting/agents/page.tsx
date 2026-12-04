@@ -17,6 +17,8 @@ import { BoiteReceptionAgents } from "@/components/casting/boite-reception-agent
 import { Handshake } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+// Importer les photos de toutes les pages d'un agent peut prendre une minute.
+export const maxDuration = 60;
 
 // Lien spécial agent : un lien par agent, qui montre les rôles ouverts aux agents
 // et reçoit leurs propositions de profils (photos, infos, lien vers leur page).
