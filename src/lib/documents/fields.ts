@@ -28,15 +28,23 @@ export function formatHeureConvocation(heure: string) {
   return `${h}H${m}`;
 }
 
-export function computeAge(dateNaissance: string | null): number | null {
+// Jour, mois et année « d'aujourd'hui » à Paris, quelle que soit l'heure du serveur : un serveur en UTC retarderait
+// d'un jour entre minuit et 1 h–2 h à Paris, et une personne qui a 16 ans aujourd'hui serait comptée encore 15.
+function aujourdhuiAParis(maintenant: Date): { annee: number; mois: number; jour: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(maintenant);
+  const lire = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return { annee: lire("year"), mois: lire("month"), jour: lire("day") };
+}
+
+// Âge en années pleines à la date du jour (heure de Paris). `maintenant` sert aux tests.
+export function computeAge(dateNaissance: string | null, maintenant: Date = new Date()): number | null {
   if (!dateNaissance) return null;
-  const birth = new Date(dateNaissance + "T00:00:00");
-  if (Number.isNaN(birth.getTime())) return null;
-  const now = new Date();
-  let age = now.getFullYear() - birth.getFullYear();
-  const monthDiff = now.getMonth() - birth.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) {
-    age--;
-  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateNaissance);
+  if (!m) return null;
+  const [annee, mois, jour] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (!(mois >= 1 && mois <= 12 && jour >= 1 && jour <= 31)) return null;
+  const auj = aujourdhuiAParis(maintenant);
+  let age = auj.annee - annee;
+  if (auj.mois < mois || (auj.mois === mois && auj.jour < jour)) age--;
   return age;
 }
