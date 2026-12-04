@@ -2,7 +2,7 @@ import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { FicheRoleValideSheet } from "@/components/casting/fiche-role-valide-sheet";
-import { getCastingRoles, getCastingEntries } from "@/lib/casting/data";
+import { getCastingRoles, getCastingEntries, nomDeLOnglet, ongletDemande } from "@/lib/casting/data";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
 import { photoDocument } from "@/lib/casting/reel-affichage";
 import { resolvePartageToken, getCastingDocsVisibilityByToken, getCategorieLienCasting } from "@/lib/partage/data";
@@ -10,8 +10,15 @@ import { projetNomPublic } from "@/lib/projets/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function PartageFichesRolesPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function PartageFichesRolesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ onglet?: string }>;
+}) {
   const { token } = await params;
+  const onglet = ongletDemande((await searchParams).onglet);
   const [projet, visibility] = await Promise.all([
     resolvePartageToken(token, "casting"),
     getCastingDocsVisibilityByToken(token),
@@ -26,7 +33,7 @@ export default async function PartageFichesRolesPage({ params }: { params: Promi
     );
   }
 
-  const [roles, entries] = await Promise.all([getCastingRoles(projet.id, await getCategorieLienCasting(token)), getCastingEntries(projet.id)]);
+  const [roles, entries] = await Promise.all([getCastingRoles(projet.id, await getCategorieLienCasting(token), onglet), getCastingEntries(projet.id)]);
   const entriesByRole = new Map<string, typeof entries>();
   for (const e of entries) {
     const list = entriesByRole.get(e.role_id) ?? [];
@@ -39,7 +46,7 @@ export default async function PartageFichesRolesPage({ params }: { params: Promi
     .filter((f): f is { role: (typeof roles)[number]; entry: NonNullable<typeof f.entry> } => !!f.entry);
 
   const portraitByFigurant = await getPhotosByFigurantId(fiches.map((f) => f.entry.figurant_id));
-  const nom = projetNomPublic(projet);
+  const nom = [projetNomPublic(projet), await nomDeLOnglet(projet.id, onglet)].filter(Boolean).join(" · ");
 
   return (
     <div className="flex flex-col gap-6">

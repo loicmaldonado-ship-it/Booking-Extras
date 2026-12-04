@@ -3,8 +3,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import type { CastingRole, CastingEntry, CastingOnglet } from "./types";
 
-// `categorie` restreint aux rôles / silhouettes / doublures (lien réal séparé).
-export async function getCastingRoles(projetId: string, categorie: string | null = null): Promise<CastingRole[]> {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Onglet demandé dans l'adresse d'un lien réal : un onglet existant, « aucun » (rôles sans onglet) ou rien (tout). */
+export const SANS_ONGLET = "aucun";
+export function ongletDemande(valeur: string | null | undefined): string | null {
+  if (valeur === SANS_ONGLET) return SANS_ONGLET;
+  return valeur && UUID.test(valeur) ? valeur : null;
+}
+
+// `categorie` restreint aux rôles / silhouettes / doublures (lien réal séparé) ;
+// `ongletId` à un onglet (épisode, session…) ou, avec SANS_ONGLET, aux rôles rangés nulle part.
+export async function getCastingRoles(projetId: string, categorie: string | null = null, ongletId: string | null = null): Promise<CastingRole[]> {
   const supabase = createAdminClient();
   let query = supabase
     .from("casting_roles")
@@ -13,6 +22,8 @@ export async function getCastingRoles(projetId: string, categorie: string | null
     )
     .eq("projet_id", projetId);
   if (categorie) query = query.eq("categorie_cachet", categorie);
+  if (ongletId === SANS_ONGLET) query = query.is("onglet_id", null);
+  else if (ongletId) query = query.eq("onglet_id", ongletId);
   const { data } = await query
     .order("ordre", { ascending: true })
     .order("created_at", { ascending: true })
@@ -20,6 +31,13 @@ export async function getCastingRoles(projetId: string, categorie: string | null
     .returns<CastingRole[]>();
 
   return data ?? [];
+}
+
+/** Nom à afficher pour l'onglet demandé (titre des documents), ou null si tout le casting. */
+export async function nomDeLOnglet(projetId: string, ongletId: string | null): Promise<string | null> {
+  if (!ongletId) return null;
+  if (ongletId === SANS_ONGLET) return "Sans onglet";
+  return (await getCastingOnglets(projetId)).find((o) => o.id === ongletId)?.nom ?? null;
 }
 
 export async function getCastingOnglets(projetId: string): Promise<CastingOnglet[]> {

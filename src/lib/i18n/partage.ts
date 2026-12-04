@@ -93,6 +93,8 @@ const DICT = {
   photo: { fr: "photo", en: "photo" },
   photos: { fr: "photos", en: "photos" },
   valide: { fr: "Validé·e", en: "Approved" },
+  onglet_tous: { fr: "Tous", en: "All" },
+  onglet_aucun: { fr: "Sans onglet", en: "Unsorted" },
   profils_a_valider: { fr: "Profils à valider", en: "Profiles pending approval" },
   roles_a_venir: { fr: "Rôles en cours de casting :", en: "Roles still being cast:" },
   profils_valides: { fr: "Profils validés", en: "Approved profiles" },

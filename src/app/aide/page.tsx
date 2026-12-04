@@ -572,6 +572,13 @@ export default function AidePage() {
                 ouvert.
               </>,
               <>
+                <strong className="text-text">Sur le lien du·de la réal</strong>, ces onglets apparaissent en haut
+                (<UI>Tous</UI>, <UI>Épisode 1</UI>, <UI>Épisode 2</UI>…, avec le nombre de profils). En choisir un
+                n&apos;affiche que cet épisode : ses profils validés, puis ceux à valider. La <UI>Liste artistique</UI>,
+                les <UI>Fiches rôles validés</UI> et la <UI>Distribution</UI> du lien suivent l&apos;onglet choisi —
+                c&apos;est le cast complet de l&apos;épisode. Sans onglet créé, le lien ne change pas.
+              </>,
+              <>
                 Le <strong className="text-text">numéro</strong> en haut à gauche de chaque carte est l&apos;ordre du rôle :
                 change-le (par exemple le Préfet en 3), il se place là et les autres se décalent. Les quatre boutons à
                 côté de la recherche (<UI>À traiter</UI>, <UI>Sans profil</UI>, <UI>En attente de retour</UI>,{" "}
