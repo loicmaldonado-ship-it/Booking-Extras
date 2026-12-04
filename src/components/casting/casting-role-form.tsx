@@ -4,6 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState, useTransition, type
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { Field, Input, Textarea, Select } from "@/components/ui/field";
+import { BandeauBrouillon, useBrouillon } from "@/components/ui/brouillon";
 import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { createCastingRole, updateCastingRoleCalibration } from "@/lib/casting/actions";
 import { CATEGORIE_CACHET_LABELS, CASTING_MODE_LABELS, type CastingRole, type CategorieCachet } from "@/lib/casting/types";
@@ -38,6 +39,20 @@ export function CastingRoleForm({
   const [pdfChoisi, setPdfChoisi] = useState<File | null>(null);
   const completedRoleRef = useRef<string | null>(null);
   const [, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  // Brouillon automatique : si la session saute ou que la page se ferme avant « Enregistrer », rien n'est perdu.
+  const brouillon = useBrouillon<string[]>({
+    cle: role ? `role-${role.id}` : `role-nouveau-${projetId}-${ongletId ?? ""}`,
+    formRef,
+    extra: labels,
+    surReprise: (v) => {
+      if (Array.isArray(v) && v.every((x) => typeof x === "string")) setLabels(v);
+    },
+  });
+  const { marquerEnregistre } = brouillon;
+  useEffect(() => {
+    if (state?.success) marquerEnregistre();
+  }, [state, marquerEnregistre]);
 
   useEffect(() => {
     if (state?.error && !role) {
@@ -106,7 +121,8 @@ export function CastingRoleForm({
   }
 
   return (
-    <form action={formAction} onSubmit={handleCreateSubmit} className="flex flex-col gap-3">
+    <form ref={formRef} action={formAction} onSubmit={handleCreateSubmit} className="flex flex-col gap-3">
+      <BandeauBrouillon propose={brouillon.propose} onReprendre={brouillon.reprendre} onEffacer={brouillon.effacer} />
       {ongletId && <input type="hidden" name="onglet_id" value={ongletId} />}
       {state?.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}
       {pdfError && <p role="alert" className="text-sm text-danger">{pdfError}</p>}
