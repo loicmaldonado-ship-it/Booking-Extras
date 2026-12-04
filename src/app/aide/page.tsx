@@ -689,6 +689,10 @@ export default function AidePage() {
                 <strong className="text-text">un autre rôle</strong> que celui visé par l&apos;agent. <UI>Déjà traitées</UI> garde la
                 liste de ce que tu as accepté ou refusé. Dans l&apos;onglet d&apos;un agent, <UI>✉️ Faire un retour par email</UI> écrit
                 à l&apos;agent : le message est pré-rempli avec ses profils retenus et refusés, tu le relis, le modifies, et l&apos;envoies.
+                Quand l&apos;agent n&apos;a donné que le lien de sa page de comédien·ne, <UI>📥 Importer les photos de sa page</UI> lit cette
+                page sans que tu quittes le site : les photos s&apos;ajoutent à la proposition (6 au maximum), avec le titre et la
+                description de la page ; retire celles qui ne vont pas avec <UI>✕</UI>. Certains sites bloquent les robots ou chargent leurs
+                photos après coup : dans ce cas, ouvre la page avec le lien.
               </>,
             ]}
           />
