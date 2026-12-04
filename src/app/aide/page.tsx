@@ -190,7 +190,11 @@ export default function AidePage() {
             items={[
               <>
                 <strong className="text-text">Menu de section</strong> (à côté du logo) — bascule entre Base
-                Profils, Projets, Bookings, etc.
+                Profils, Projets, Bookings, etc. Il te ramène à la{" "}
+                <strong className="text-text">dernière page ouverte dans la section</strong> (ex. Casting ›
+                Silhouettes, avec l&apos;onglet, les rôles ouverts, la recherche et les filtres), même après un détour
+                par une autre section. Un clic sur le nom de la section où tu es déjà te ramène à son accueil, pour
+                repartir de zéro. La mémoire dure 12 heures.
               </>,
               <>
                 <strong className="text-text">Loupe</strong> — recherche rapide un profil, un projet ou une

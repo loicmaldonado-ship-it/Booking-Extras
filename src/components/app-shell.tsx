@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -31,6 +31,8 @@ import { isOwner } from "@/lib/auth/owner";
 import { hasSectionAccess, type SectionKey } from "@/lib/auth/sections";
 import type { CurrentProfile } from "@/lib/auth/session";
 import { Logo } from "@/components/ui/logo";
+import { MemoireSections } from "@/components/memoire-sections";
+import { derniereUrl, sectionDe } from "@/lib/memoire-sections";
 import { ReconnexionSession } from "@/components/auth/reconnexion-session";
 
 const NAV_ITEMS: { label: string; href: string; enabled: boolean; icon: LucideIcon }[] = [
@@ -155,6 +157,14 @@ export function AppShell({
     ...(isOwner(profile) ? [{ label: "Admin", href: "/admin", enabled: true, icon: Crown }] : []),
   ];
 
+  // Le menu ramène à la dernière page vue de la section (ex. Casting › silhouettes › boulangers). Depuis la section
+  // elle-même, il ramène à son accueil : c'est le moyen de repartir de zéro. Lu seulement menu ouvert (jamais au rendu serveur).
+  const hrefsMenu = navItems.map((i) => i.href);
+  const lienSection = (href: string) => {
+    if (!profile || href === "/" || sectionDe(pathname ?? "", hrefsMenu) === href) return href;
+    return derniereUrl(profile.id, href) ?? href;
+  };
+
   const current = navItems.find((item) => (item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href)));
   const CurrentIcon = current?.icon;
 
@@ -198,7 +208,7 @@ export function AppShell({
                     item.enabled ? (
                       <Link
                         key={item.href}
-                        href={item.href}
+                        href={lienSection(item.href)}
                         onClick={() => setMenuOpen(false)}
                         className={cn(
                           "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-ink-raised hover:text-text",
@@ -260,6 +270,11 @@ export function AppShell({
             </form>
           </div>
         </div>
+      )}
+      {profile && (
+        <Suspense fallback={null}>
+          <MemoireSections utilisateur={profile.id} sections={hrefsMenu} />
+        </Suspense>
       )}
       {profile && <ReconnexionSession email={profile.email} debut={debutSession} />}
       <main className="flex-1 px-6 py-8 md:px-10 md:py-10 print:p-0">{children}</main>
