@@ -210,6 +210,12 @@ export default function AidePage() {
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et
                 (sur mobile) te déconnecter. <UI>Mon profil</UI> dans ce menu ouvre ta fiche membre.
               </>,
+              <>
+                <strong className="text-text">Session d&apos;1 heure.</strong> Par sécurité, tu es déconnecté·e une
+                heure après ta connexion. 5 minutes avant, un bandeau te prévient ; à l&apos;expiration, une fenêtre
+                te demande seulement ton mot de passe : tu restes sur la page et rien de ce que tu as écrit n&apos;est
+                perdu. <UI>Me reconnecter</UI> dès l&apos;avertissement te redonne une heure complète.
+              </>,
             ]}
           />
         </div>
@@ -532,6 +538,12 @@ export default function AidePage() {
                 l&apos;envoi côté candidat une fois passée.
               </>,
               "Personnalise, si besoin, le corps du mail d'invitation — sinon un message par défaut est généré avec le lien.",
+              <>
+                <strong className="text-text">Brouillon automatique.</strong> Ce que tu écris dans ce formulaire est
+                gardé dans ton navigateur au fil de la saisie. Si la page se ferme ou plante avant{" "}
+                <UI>Enregistrer</UI>, le formulaire te propose <UI>Reprendre mon brouillon</UI> à la réouverture. Il
+                disparaît dès que tu enregistres.
+              </>,
               <>
                 Ajoute des <strong className="text-text">questions</strong> (une par ligne, ex. « Parlez-vous anglais
                 ? ») : la personne répond oui / non (avec une précision si elle veut) en envoyant ses photos et

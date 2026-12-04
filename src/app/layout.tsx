@@ -5,7 +5,9 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 import { RegisterServiceWorker } from "@/components/register-service-worker";
+import { cookies } from "next/headers";
 import { getCurrentProfile, getSupportChef } from "@/lib/auth/session";
+import { SESSION_STARTED_AT_COOKIE } from "@/lib/auth/session-timeout";
 
 // Self-hosted (not fetched from Google Fonts at build time): avoids a build
 // depending on an external CDN being reachable, which matters both for
@@ -58,6 +60,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [profile, supportChef] = await Promise.all([getCurrentProfile(), getSupportChef()]);
+  // Début de la session d'équipe (cookie indicatif) : sert au compte à rebours avant la déconnexion d'1 h.
+  const debutSession = Number((await cookies()).get(SESSION_STARTED_AT_COOKIE)?.value) || null;
 
   return (
     <html
@@ -66,7 +70,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <body className="min-h-full flex flex-col text-text">
         <RegisterServiceWorker />
-        <AppShell profile={profile} supportChef={supportChef}>
+        <AppShell profile={profile} supportChef={supportChef} debutSession={debutSession}>
           {children}
         </AppShell>
       </body>
