@@ -416,39 +416,36 @@ export default async function JourneeDashboardPage({
           </>
         }
         dessous={
-          <nav aria-label="Journées du projet" className="flex items-center gap-2">
+          <nav aria-label="Journées du projet" className="flex items-end gap-2">
             {prevJournee ? (
-              <ButtonLink variant="secondary" taille="petit" className="shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
+              <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
                 ← Précédente
               </ButtonLink>
-            ) : (
-              <span className="w-24 shrink-0" />
-            )}
-            <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+            ) : null}
+            {/* Une journée = un onglet (intercalaire) ; la journée ouverte est pleine, posée sur le trait. */}
+            <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto border-b-4 border-coral px-1">
               {journees.map((j) => (
                 <Link
                   key={j.id}
                   href={`/bookings/documents?projet_id=${projet_id}&date=${j.date}`}
                   aria-current={j.date === date ? "page" : undefined}
                   className={cn(
-                    "flex shrink-0 flex-col items-center rounded-xl border-2 px-3 py-1.5 text-center transition-colors",
+                    "flex shrink-0 flex-col items-center rounded-t-xl border-2 border-b-0 px-4 text-center transition-colors",
                     j.date === date
-                      ? "border-coral bg-coral text-ink shadow-md"
-                      : "border-border-strong bg-ink text-text hover:border-coral hover:text-coral"
+                      ? "border-coral bg-coral py-2.5 text-ink"
+                      : "border-border bg-ink-raised-2 py-1.5 text-text-muted hover:border-coral hover:text-coral"
                   )}
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-wide">J{j.numero}</span>
-                  <span className="text-xs font-semibold">{formatDateShort(j.date)}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wide">J{j.numero}</span>
+                  <span className="text-sm font-semibold">{formatDateShort(j.date)}</span>
                 </Link>
               ))}
             </div>
             {nextJournee ? (
-              <ButtonLink variant="secondary" taille="petit" className="shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`} aria-label={`Journée suivante : J${nextJournee.numero}`}>
+              <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`} aria-label={`Journée suivante : J${nextJournee.numero}`}>
                 Suivante →
               </ButtonLink>
-            ) : (
-              <span className="w-24 shrink-0" />
-            )}
+            ) : null}
           </nav>
         }
       />
