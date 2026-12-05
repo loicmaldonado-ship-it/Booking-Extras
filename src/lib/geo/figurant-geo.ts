@@ -1,6 +1,6 @@
 import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { cleAdresse, geocoderAdresse } from "./geocode";
+import { adresseRenseignee, cleAdresse, geoAJour, geocoderAdresse } from "./geocode";
 import { pointValide, type Point } from "./distance";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -24,7 +24,7 @@ export function pointDuProfil(p: Pick<ProfilGeo, "lat" | "lng">): Point | null {
 }
 
 export function aLocaliser(p: ProfilGeo): boolean {
-  return p.geo_cle !== cleAdresse(p);
+  return !geoAJour(p);
 }
 
 // Calcule et enregistre la position des profils dont l'adresse a changé (ou jamais calculée), `max` au plus par appel,
@@ -44,14 +44,14 @@ export async function localiserProfils(
       lot.slice(i, i + parallele).map(async (p) => {
         try {
           const cle = cleAdresse(p);
-          const point = cle.replace(/\|/g, "") ? await geocoderAdresse(p) : null;
+          const point = adresseRenseignee(p) ? await geocoderAdresse(p) : null;
           const { error } = await supabase
             .from("figurants")
             .update({ lat: point?.lat ?? null, lng: point?.lng ?? null, geo_cle: cle })
             .eq("id", p.id);
           if (!error) resultats.set(p.id, { ...p, lat: point?.lat ?? null, lng: point?.lng ?? null, geo_cle: cle });
         } catch {
-          /* position facultative */
+          // Service de localisation en panne : on n'enregistre rien (réessai à la prochaine ouverture), ni « introuvable ».
         }
       })
     );

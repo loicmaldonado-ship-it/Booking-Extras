@@ -12,7 +12,7 @@ import { getPhotosByFigurantId, getPortraitsByFigurantId, pickPortrait } from "@
 import { computeAge } from "@/lib/documents/fields";
 import { FigurantsTrombiGrid } from "@/components/figurants/figurants-trombi-grid";
 import { FigurantsCarte } from "@/components/figurants/figurants-carte";
-import { cleAdresse } from "@/lib/geo/geocode";
+import { geoAJour } from "@/lib/geo/geocode";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { maySearchProfiles, RECHERCHE_MIN } from "@/lib/figurants/search-required";
 import { hasActiveMensurationFilters, MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS } from "@/lib/figurants/mensuration-filters";
@@ -320,7 +320,7 @@ export default async function FigurantsPage({
             portraitUrl: portraitsCarte.get(f.id) ?? null,
             lat: f.lat ?? null,
             lng: f.lng ?? null,
-            aLocaliser: (f.geo_cle ?? null) !== cleAdresse(f),
+            aLocaliser: !geoAJour(f),
           }))}
           projets={projets ?? []}
           criteresActifs={criteresActifs}
