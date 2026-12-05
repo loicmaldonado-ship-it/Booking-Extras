@@ -7,19 +7,19 @@ const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const source = readFileSync(new URL('../src/lib/candidatures/jours.ts', import.meta.url),'utf8');
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-function fixture(failure, candidates) {
-  const writes=[], refresh=[];
+function fixture(failure, candidates, partenaires = new Map()) {
+  const writes=[], refresh=[], inserts=[];
   const db={from(table){let op='select', columns=''; const q={
     select(c){columns=c;return this}, eq(){return this},in(){return this},
-    upsert(){op='upsert';writes.push(table);return this},insert(){op='insert';writes.push(table);return this},update(){op='update';writes.push(table);return this},
+    upsert(){op='upsert';writes.push(table);return this},insert(rows){op='insert';writes.push(table);inserts.push({table,rows});return this},update(){op='update';writes.push(table);return this},
     maybeSingle(){return Promise.resolve({data:{annonce_id:'annonce',date:'2026-11-01',annonces:{projet_id:'projet'}},error:null})},
     then(ok,bad){let key=table==='bookings' && op==='select' ? columns : table+':'+op;
       const error=key===failure?{message:'database unavailable'}:null;
       let data=table==='candidatures'?(candidates ?? [{id:'candidate',figurant_id:'person',annonce_id:'annonce'}]):[];
       return Promise.resolve({data:error?null:data,error}).then(ok,bad)
     }};return q}};
-  const exports={};runInNewContext(compiled,{exports,require(name){if(name==='@/lib/supabase/admin')return{createAdminClient:()=>db};if(name==='@/lib/auth/session')return{checkProjetAccess:async()=>null};if(name==='next/cache')return{revalidatePath:p=>refresh.push(p)};return {}}});
-  return {action:exports.envoyerCandidaturesDansJour,writes,refresh};
+  const exports={};runInNewContext(compiled,{exports,require(name){if(name==='@/lib/supabase/admin')return{createAdminClient:()=>db};if(name==='@/lib/auth/session')return{checkProjetAccess:async()=>null};if(name==='next/cache')return{revalidatePath:p=>refresh.push(p)};if(name==='./partenaires-booking')return{partenairesDesCandidatures:async()=>{if(failure==='partenaires')throw new Error('offline');return partenaires}};return {}}});
+  return {action:exports.envoyerCandidaturesDansJour,writes,refresh,inserts};
 }
 for (const failure of ['figurant_id','candidature_id','journees:upsert']) {
   test(`booking aborts on ${failure} failure`,async()=>{
@@ -52,4 +52,16 @@ test('a selection containing a missing or foreign candidate is never partially b
 test('oversized selections are rejected instead of silently truncated',async()=>{
   const f=fixture(null);const result=await f.action('date',Array.from({length:301},(_,i)=>String(i)),'','cachet');
   assert.ok(result.error);assert.equal(f.writes.length,0);
+});
+
+test('couple : le ou la partenaire est booké·e avec la candidature, sans candidature rattachée',async()=>{
+  const f=fixture(null,undefined,new Map([['candidate','partner']]));const result=await f.action('date',['candidate'],'','cachet');
+  assert.equal(result.ok,2);assert.equal(result.error,undefined);
+  const rows=f.inserts.find((i)=>i.table==='bookings').rows;
+  assert.deepEqual(rows.map((r)=>[r.figurant_id,r.candidature_id]),[['person','candidate'],['partner',null]]);
+});
+
+test('couple : partenaires illisibles = aucun booking',async()=>{
+  const f=fixture('partenaires');const result=await f.action('date',['candidate'],'','cachet');
+  assert.match(result.error,/partenaires/i);assert.equal(f.writes.includes('bookings'),false);
 });

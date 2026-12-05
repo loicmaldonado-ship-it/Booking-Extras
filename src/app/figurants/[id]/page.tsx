@@ -30,6 +30,9 @@ import { DeleteFigurantConfirm } from "@/components/figurants/delete-figurant-co
 import { formatDateShort, formatDateTime } from "@/lib/format-date";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { aAccesComplet } from "@/lib/auth/owner";
+import { voisinsDeFiche } from "@/lib/figurants/voisins";
+import { lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants/contexte-liste";
+import { FicheNavigation } from "@/components/figurants/fiche-navigation";
 
 type FigurantBookingRow = {
   id: string;
@@ -44,10 +47,13 @@ type FigurantBookingRow = {
 
 export default async function FigurantDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<ParamsListe>;
 }) {
   const { id } = await params;
+  const paramsListe = await searchParams;
   const profile = await getCurrentProfile();
   if (!profile) notFound();
   const accessibleIds = await getAccessibleProjetIds(profile);
@@ -156,9 +162,41 @@ export default async function FigurantDetailPage({
     confirmedByProjet.set(b.projet_id, entry);
   }
 
+  // Fiche ouverte depuis la liste (liste=1) : fiches voisines dans la même liste filtrée, et retour à la bonne page.
+  const depuisListe = paramsListe.liste === "1";
+  const voisins = depuisListe ? await voisinsDeFiche(supabase, profile, paramsListe, id) : null;
+  const contexteListe = lireContexteListe(paramsListe);
+  const filtresListe = queryListe(contexteListe.filters, contexteListe.typeRecherche);
+  const vueListe = ["liste", "carte"].includes(contexteListe.vue ?? "") ? contexteListe.vue! : null;
+  const ficheHref = (autreId: string | null) => {
+    if (!autreId) return null;
+    const sp = new URLSearchParams(filtresListe);
+    if (vueListe) sp.set("vue", vueListe);
+    sp.set("liste", "1");
+    return `/figurants/${autreId}?${sp.toString()}`;
+  };
+  const retourHref = (() => {
+    if (!depuisListe) return "/figurants";
+    const sp = new URLSearchParams(filtresListe);
+    if (vueListe) sp.set("vue", vueListe);
+    if (voisins && voisins.page > 1 && vueListe !== "carte") sp.set("page", String(voisins.page));
+    const qs = sp.toString();
+    return `/figurants${qs ? `?${qs}` : ""}`;
+  })();
+
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <BackLink href="/figurants" label="Base Profils" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackLink href={retourHref} label={depuisListe && filtresListe ? "Retour à la liste filtrée" : "Base Profils"} />
+        {voisins && voisins.total > 1 && (
+          <FicheNavigation
+            precedentHref={ficheHref(voisins.precedent)}
+            suivantHref={ficheHref(voisins.suivant)}
+            position={voisins.position}
+            total={voisins.total}
+          />
+        )}
+      </div>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-3">

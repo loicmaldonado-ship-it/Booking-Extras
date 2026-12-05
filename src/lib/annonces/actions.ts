@@ -76,7 +76,8 @@ export async function createAnnonce(_prevState: unknown, formData: FormData) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("annonces")
-    .insert({ ...payload, ...decor })
+    // Née masquée : l'équipe la prépare, puis « Mettre en ligne » depuis la page de l'annonce.
+    .insert({ ...payload, ...decor, en_ligne: false })
     .select("id")
     .single();
 
@@ -128,6 +129,22 @@ export async function deleteAnnonce(id: string) {
   if (error) throw new Error("Impossible de supprimer cette annonce.");
   revalidatePath("/annonces");
   redirect("/annonces");
+}
+
+// Mettre en ligne / masquer : une annonce masquée n'apparaît nulle part côté public et son lien n'accepte pas de
+// candidature (le statut ouverte / fermée reste indépendant).
+export async function setAnnonceEnLigne(id: string, enLigne: boolean): Promise<{ error?: string }> {
+  const supabase = createAdminClient();
+  const { data: existing, error: lookupError } = await supabase.from("annonces").select("projet_id").eq("id", id).maybeSingle();
+  if (lookupError || !existing) return { error: "Impossible de vérifier cette annonce." };
+  const accessError = await checkProjetAccess(existing.projet_id);
+  if (accessError) return { error: accessError };
+  const { error } = await supabase.from("annonces").update({ en_ligne: !!enLigne }).eq("id", id);
+  if (error) return { error: "Impossible de modifier la visibilité de cette annonce." };
+  revalidatePath("/annonces");
+  revalidatePath(`/annonces/${id}`);
+  revalidatePath("/");
+  return {};
 }
 
 export async function toggleAnnonceStatut(id: string, statut: AnnonceStatut) {

@@ -54,6 +54,7 @@ type DashboardAnnonce = {
   lieu: string | null;
   date_recherchee: string | null;
   projet_id: string;
+  en_ligne: boolean;
   projets: { nom: string; confidentiel: boolean; nom_code: string | null; archive: boolean } | null;
 };
 
@@ -116,7 +117,7 @@ export default async function Home() {
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, lieu, date_recherchee, projet_id, projets(nom, confidentiel, nom_code, archive)")
+    .select("id, titre, lieu, date_recherchee, projet_id, en_ligne, projets(nom, confidentiel, nom_code, archive)")
     .eq("statut", "ouverte")
     .order("date_recherchee", { ascending: true, nullsFirst: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
@@ -274,6 +275,7 @@ export default async function Home() {
                           {total} candidature{total > 1 ? "s" : ""}
                         </Badge>
                         {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
+                        {a.en_ligne === false && <span className="text-xs font-medium text-yellow">🙈 Masquée</span>}
                       </div>
                     </Link>
                   );

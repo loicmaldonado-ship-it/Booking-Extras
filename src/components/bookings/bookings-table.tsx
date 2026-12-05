@@ -669,6 +669,25 @@ export function BookingsTable({
       nom: r.figurants?.nom ?? "",
       ville: r.figurants?.ville ?? null,
       portraitUrl: r.portraitUrl,
+      // Détail du booking de cette ligne, affiché en tête de l'aperçu.
+      booking: {
+        id: r.id,
+        date: r.date,
+        heureConvocation: r.heure_convocation,
+        fonction: r.fonction,
+        cachet: r.cachet,
+        statut: r.statut,
+        convocationEnvoyee: r.convocation_envoyee,
+        convocationEnvoyeeLe: r.convocation_envoyee_le ?? null,
+        reponseRecue: r.reponse_recue,
+        reponseRecueLe: r.reponse_recue_le ?? null,
+        reponseBooking: !!r.reponse_booking,
+        notes: r.notes,
+        numeroCostume: r.numeroCostume ?? null,
+        essaiOk: !!r.essaiOk,
+        indispoMotif: r.indispoMotif ?? null,
+        autresDates: r.autresDates ?? [],
+      },
     }));
   const previewIndexByBookingId = new Map(filteredRows.filter((r) => r.figurant_id).map((r, i) => [r.id, i]));
 
