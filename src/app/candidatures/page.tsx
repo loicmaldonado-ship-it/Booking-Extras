@@ -1,6 +1,6 @@
 import { alerteDistance, pointValide, type AlerteDistance } from "@/lib/geo/distance";
 import { COLONNES_GEO, localiserProfils, pointDuProfil, type ProfilGeo } from "@/lib/geo/figurant-geo";
-import { cleAdresse } from "@/lib/geo/geocode";
+import { geoAJour } from "@/lib/geo/geocode";
 import { ReprendreJours } from "@/components/candidatures/reprendre-jours";
 import { construireJoursReprise } from "@/lib/candidatures/jours-panel-snapshot";
 import { comparerNoms, nomComplet } from "@/lib/noms";
@@ -569,7 +569,7 @@ export default async function CandidaturesPage({
         }
         if (vue === "carte") {
           // Fiche non lue : à localiser par la carte (jamais « sans adresse » par défaut).
-          const aLocaliser = !g || g.geo_cle !== cleAdresse(g);
+          const aLocaliser = !g || !geoAJour(g);
           geoCandidatures[c.id] = { lat: aLocaliser || !g ? null : g.lat, lng: aLocaliser || !g ? null : g.lng, aLocaliser };
         }
       }

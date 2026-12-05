@@ -78,3 +78,20 @@ test('clé d\'adresse : insensible à la casse et aux espaces, change si l\'adre
   assert.equal(a, geocode.cleAdresse({ adresse: '1 rue de nice', code_postal: '75011', ville: 'Paris' }));
   assert.notEqual(a, geocode.cleAdresse({ adresse: '2 rue de nice', code_postal: '75011', ville: 'Paris' }));
 });
+
+test('service en panne : lève une panne (jamais « introuvable »), adresse vide : rien à localiser', async () => {
+  faux(['panne']);
+  await assert.rejects(() => geocode.geocoderAdresse({ adresse: '1 rue de Nice', code_postal: '75011', ville: 'Paris' }), geocode.PanneGeocodage);
+  assert.equal(geocode.adresseRenseignee({ adresse: ' ', code_postal: null, ville: '' }), false);
+  assert.equal(geocode.adresseRenseignee({ adresse: null, code_postal: null, ville: 'Lyon' }), true);
+});
+
+test('position à jour : ancienne position trouvée conservée, ancien « introuvable » réessayé', () => {
+  const adr = { adresse: '1 rue de Nice', code_postal: '75011', ville: 'Paris' };
+  const cle = geocode.cleAdresse(adr);
+  const ancienne = cle.slice(3);
+  assert.equal(geocode.geoAJour({ ...adr, lat: 48.8, lng: 2.3, geo_cle: ancienne }), true);
+  assert.equal(geocode.geoAJour({ ...adr, lat: null, lng: null, geo_cle: ancienne }), false);
+  assert.equal(geocode.geoAJour({ ...adr, lat: null, lng: null, geo_cle: cle }), true);
+  assert.equal(geocode.geoAJour({ ...adr, lat: 48.8, lng: 2.3, geo_cle: 'autre' }), false);
+});

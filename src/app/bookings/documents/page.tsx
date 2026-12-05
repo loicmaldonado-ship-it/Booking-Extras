@@ -35,7 +35,7 @@ import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { completerChoix } from "@/lib/figurants/choix";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { COLONNES_GEO, type ProfilGeo } from "@/lib/geo/figurant-geo";
-import { cleAdresse } from "@/lib/geo/geocode";
+import { geoAJour } from "@/lib/geo/geocode";
 import { isOwner } from "@/lib/auth/owner";
 import { getIndisponibilitesForFigurants } from "@/lib/figurants/disponibilites";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
@@ -291,7 +291,7 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
   const visagesDeSecours = await getPortraitsByFigurantId(sansPortrait);
   const covoiturageRows: CovoiturageRow[] = rawBookings.map((b) => {
     const g = geoParFigurant.get(b.figurant_id);
-    const aLocaliser = !!g && g.geo_cle !== cleAdresse(g);
+    const aLocaliser = !!g && !geoAJour(g);
     return {
       ...b,
       portraitUrl:

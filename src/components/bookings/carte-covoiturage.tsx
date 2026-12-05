@@ -79,8 +79,9 @@ export function CarteCovoiturage({
           for (const p of res.points) suivant.set(p.id, { lat: p.lat, lng: p.lng });
           return suivant;
         });
-        const faits = new Set(res.points.map((p) => p.id));
-        const reste = restant.filter((id) => !faits.has(id));
+        // Les profils essayés à ce tour ne sont pas redemandés (un service en panne ne bloque pas les suivants).
+        const essayes = new Set(res.essayes);
+        const reste = restant.filter((id) => !essayes.has(id));
         if (reste.length === restant.length) break;
         restant = reste;
         setProgression({ fait: aFaire.length - restant.length, total: aFaire.length });
