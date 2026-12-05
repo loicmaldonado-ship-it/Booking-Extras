@@ -113,17 +113,19 @@ export function JourneeTabs({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2 border-b border-border">
+      <div role="tablist" aria-label="Sections de la journée" className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.value}
             type="button"
+            role="tab"
+            aria-selected={tab === t.value}
             onClick={() => setTab(t.value)}
             className={cn(
-              "border-b-2 px-4 py-2 text-sm font-medium transition-colors",
+              "rounded-xl border-2 px-4 py-2 text-sm font-semibold transition-colors",
               tab === t.value
-                ? "border-coral text-text"
-                : "border-transparent text-text hover:text-text"
+                ? "border-coral bg-coral text-ink shadow-md"
+                : "border-border-strong bg-ink text-text hover:border-coral hover:text-coral"
             )}
           >
             {t.label}
