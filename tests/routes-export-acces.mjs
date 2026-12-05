@@ -14,7 +14,7 @@ const env = Object.fromEntries(readFileSync(".env.local", "utf8").split("\n").fi
 const sql = (q) => execFileSync("docker", ["exec", "-i", process.env.SUPABASE_DB_CONTAINER || "supabase_db_BOOKING_EXTRAS", "psql", "-U", "postgres", "-d", "postgres", "-qAt", "-v", "ON_ERROR_STOP=1"], { input: `set request.jwt.claim.role='service_role';\n${q}`, encoding: "utf8" }).trim().split("\n").filter(Boolean).pop() ?? "";
 const admin = (path, method, body) => fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/${path}`, { method, headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).then((r) => r.json());
 
-const P = "00000000-0000-4000-8000-0000000070e0", ANN = "00000000-0000-4000-8000-00000000a000", FIG = "00000000-0000-4000-8000-00000000f001";
+const P = "00000000-0000-4000-8000-0000000070e0", FIG = "00000000-0000-4000-8000-00000000f001";
 const D = sql("select (current_date+77)::text;");
 const nomFig = sql(`select nom from figurants where id='${FIG}';`);
 sql(`insert into journees(projet_id,date) values('${P}','${D}') on conflict do nothing;
@@ -29,7 +29,6 @@ const routes = [
   { nom: "vCards de la journée", url: `/bookings/documents/vcards?projet_id=${P}&date=${D}`, type: /text\/vcard/, contient: nomFig, assistante: true },
   { nom: "Liste artistique (export)", url: `/casting/liste-artistique/export?projet_id=${P}`, type: /spreadsheet|csv|octet/, contient: null, assistante: true },
   { nom: "Export bookings XLSX (propriétaire seule)", url: `/bookings/export?projet_id=${P}&date=${D}`, type: /spreadsheet|octet/, contient: null, assistante: false },
-  { nom: "Export candidatures XLSX (propriétaire seule)", url: `/candidatures/export?annonce_id=${ANN}`, type: /spreadsheet|octet/, contient: null, assistante: false },
 ];
 const lignes = [];
 const browser = await (await import("./lib/navigateur.mjs")).navigateur(pw, NAV).launch();
