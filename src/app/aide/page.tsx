@@ -335,6 +335,10 @@ export default function AidePage() {
               body: "Pour filtrer par ville, véhicule, genre, âge ou compte Myrole — et, dans « Code postal & mensurations », par code postal ou n'importe quelle mensuration de la fiche (taille, poids, tours, veste/pantalon...).",
             },
             { title: "Vue Trombinoscope", body: "Pour parcourir les photos rapidement, comme un book." },
+            {
+              title: "📍 Vue Carte",
+              body: "Les profils placés sur une carte d'après leur adresse (les adresses sont localisées au premier affichage, quelques secondes). Les repères proches se regroupent : zoome pour les séparer. Clique un repère pour ouvrir la fiche ou le sélectionner, ou bouge la carte puis « Sélectionner la zone visible » pour choisir d'un coup tous les profils d'un quartier, puis envoie-les en booking ou au casting. Les filtres (âge, taille, ville…) s'appliquent aussi à la carte.",
+            },
           ]}
         />
       </GuideChapter>
@@ -369,6 +373,14 @@ export default function AidePage() {
               n&apos;ai pas d&apos;adresse dans Myrole ».
               Tu le retrouves dans la carte <strong className="text-text">Contact</strong> de sa fiche, en Base
               Profils.
+            </>,
+            <>
+              Pour une annonce Figurant ou Silhouette, tu peux <strong className="text-text">cibler par lieu</strong> :
+              indique l&apos;adresse du décor (ou un code postal, par exemple 75001) et un rayon en km. Dans les
+              candidatures, une alerte rouge « <strong className="text-text">⚠ à 130 km du décor</strong> » apparaît
+              sur les profils qui habitent au-delà du rayon (liste, trombi et tri rapide). Rien n&apos;est refusé et
+              les candidat·es ne voient pas ce réglage. Les adresses sont converties en position par la Base Adresse
+              Nationale (service public) : elles ne sont envoyées à aucun service privé.
             </>,
             <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel
@@ -1078,6 +1090,14 @@ export default function AidePage() {
           joindre directement qui que ce soit. <UI>Appliquer à un autre jour</UI> recopie toute
           l&apos;organisation vers une autre journée du même projet, pour les profils raccord (booké·es les
           deux jours).
+        </Callout>
+        <Callout>
+          <strong className="text-text">Covoiturage sur la carte.</strong> Dans l&apos;onglet Covoiturage, la vue{" "}
+          <UI>🗺️ Carte</UI> place les personnes de la journée d&apos;après leur adresse (repère jaune 🚗 = conducteur·rice,
+          losange noir = le lieu de la journée s&apos;il est reconnu comme une adresse). Coche les voisin·es sur la carte
+          ou dans la liste — ou zoome sur un secteur puis <UI>Sélectionner la zone visible</UI> — choisis le·la
+          conducteur·rice puis <UI>Affecter à cette voiture</UI> : c&apos;est la même organisation que le glisser-déposer.
+          Les adresses sont localisées au premier affichage ; une adresse introuvable n&apos;apparaît pas sur la carte.
         </Callout>
         <Callout>
           <strong className="text-text">Onglet Messages.</strong> À gauche, tous les profils de la journée en{" "}

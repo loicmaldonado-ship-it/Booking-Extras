@@ -1,0 +1,248 @@
+"use client";
+
+import { nomComplet } from "@/lib/noms";
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import { localiserLieu, localiserLot } from "@/lib/geo/actions";
+import { distanceKm, formatKm } from "@/lib/geo/distance";
+import type { PointCarte, PointFixe } from "@/components/carte/carte-profils";
+import type { CovoiturageRow } from "@/components/bookings/covoiturage-board";
+
+const CarteProfils = dynamic(() => import("@/components/carte/carte-profils").then((m) => m.CarteProfils), {
+  ssr: false,
+  loading: () => <div className="flex h-full items-center justify-center text-sm text-text-muted">Chargement de la carte…</div>,
+});
+
+const ROLES: Record<string, string> = {
+  conducteur: "Conducteur·rice",
+  passager: "Passager·ère",
+  ppm: "PPM",
+  transport_commun: "Transport en commun",
+};
+
+// Carte des personnes d'une journée de tournage, pour organiser le covoiturage au voisinage : on voit qui habite près de
+// qui, on coche (repère, liste ou « Sélectionner la zone visible ») puis « Affecter à… » met la sélection dans la voiture
+// d'un·e conducteur·rice. La sélection est celle du trombinoscope (même case à cocher).
+export function CarteCovoiturage({
+  rows,
+  lieu,
+  selectedIds,
+  onToggle,
+  onSelectMany,
+  conducteurs,
+  pending,
+  onAssign,
+}: {
+  rows: CovoiturageRow[];
+  lieu: string | null;
+  selectedIds: Set<string>;
+  onToggle: (figurantId: string) => void;
+  onSelectMany: (figurantIds: string[]) => void;
+  conducteurs: CovoiturageRow[];
+  pending: boolean;
+  onAssign: (figurantIds: string[], conducteurFigurantId: string) => void;
+}) {
+  const [positions, setPositions] = useState<Map<string, { lat: number | null; lng: number | null }>>(new Map());
+  const [progression, setProgression] = useState<{ fait: number; total: number } | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [zone, setZone] = useState<string[]>([]);
+  const [centrer, setCentrer] = useState<{ id: string; n: number } | null>(null);
+  const [lieuPoint, setLieuPoint] = useState<PointFixe | null>(null);
+  const [conducteurChoisi, setConducteurChoisi] = useState("");
+
+  const aFaire = useMemo(() => rows.filter((r) => r.aLocaliser).map((r) => r.figurant_id), [rows]);
+
+  useEffect(() => {
+    if (aFaire.length === 0) return;
+    let annule = false;
+    (async () => {
+      let restant = aFaire;
+      setProgression({ fait: 0, total: aFaire.length });
+      while (restant.length > 0 && !annule) {
+        const res = await localiserLot(restant);
+        if (annule) return;
+        if (res.error) {
+          setErreur(res.error);
+          break;
+        }
+        setPositions((prev) => {
+          const suivant = new Map(prev);
+          for (const p of res.points) suivant.set(p.id, { lat: p.lat, lng: p.lng });
+          return suivant;
+        });
+        const faits = new Set(res.points.map((p) => p.id));
+        const reste = restant.filter((id) => !faits.has(id));
+        if (reste.length === restant.length) break;
+        restant = reste;
+        setProgression({ fait: aFaire.length - restant.length, total: aFaire.length });
+      }
+      if (!annule) setProgression(null);
+    })();
+    return () => {
+      annule = true;
+    };
+  }, [aFaire]);
+
+  // Repère fixe : le lieu de la journée, s'il est reconnu comme une adresse.
+  useEffect(() => {
+    if (!lieu) return;
+    let annule = false;
+    localiserLieu(lieu).then((p) => {
+      if (!annule && p) setLieuPoint({ lat: p.lat, lng: p.lng, titre: `Lieu de la journée : ${lieu}` });
+    });
+    return () => {
+      annule = true;
+    };
+  }, [lieu]);
+
+  const lignes = useMemo(
+    () =>
+      rows
+        .filter((r) => r.figurants)
+        .map((r) => {
+          const maj = positions.get(r.figurant_id);
+          const lat = maj ? maj.lat : r.aLocaliser ? null : (r.lat ?? null);
+          const lng = maj ? maj.lng : r.aLocaliser ? null : (r.lng ?? null);
+          return { r, lat, lng };
+        }),
+    [rows, positions]
+  );
+
+  const points: PointCarte[] = useMemo(
+    () =>
+      lignes
+        .filter((l) => l.lat != null && l.lng != null)
+        .map((l) => ({
+          id: l.r.figurant_id,
+          lat: l.lat as number,
+          lng: l.lng as number,
+          titre: nomComplet(l.r.figurants!),
+          detail: [l.r.covoiturage_role ? ROLES[l.r.covoiturage_role] : "Sans covoiturage", l.r.figurants!.ville].filter(Boolean).join(" · "),
+          conducteur: l.r.covoiturage_role === "conducteur",
+        })),
+    [lignes]
+  );
+  const positionnes = useMemo(() => new Set(points.map((p) => p.id)), [points]);
+  const sansPosition = lignes.length - points.length;
+  const ids = Array.from(selectedIds);
+  const lieuVers = lieuPoint;
+
+  function distanceAuLieu(l: { lat: number | null; lng: number | null }): string | null {
+    if (!lieuVers || l.lat == null || l.lng == null) return null;
+    return formatKm(distanceKm(lieuVers, { lat: l.lat, lng: l.lng }));
+  }
+
+  const nomConducteur = (c: CovoiturageRow) => (c.figurants ? nomComplet(c.figurants) : "—");
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-text-muted">
+        Repère jaune 🚗 = conducteur·rice ; repère rond = les autres ; losange noir = le lieu de la journée. Coche des personnes proches
+        (ou « Sélectionner la zone visible » après avoir zoomé sur un secteur), puis choisis la voiture où les mettre.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="secondary" onClick={() => onSelectMany(zone)} disabled={zone.length === 0}>
+          Sélectionner la zone visible ({zone.length})
+        </Button>
+        {selectedIds.size > 0 && (
+          <>
+            <select
+              aria-label="Conducteur·rice"
+              value={conducteurChoisi}
+              onChange={(e) => setConducteurChoisi(e.target.value)}
+              className="rounded-lg border border-border-strong bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
+            >
+              <option value="">Choisir un·e conducteur·rice…</option>
+              {conducteurs.map((c) => (
+                <option key={c.figurant_id} value={c.figurant_id}>
+                  {nomConducteur(c)}
+                  {c.covoiturage_lieu_depart ? ` · ${c.covoiturage_lieu_depart}` : ""}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              disabled={!conducteurChoisi || pending}
+              onClick={() => {
+                onAssign(ids, conducteurChoisi);
+                setConducteurChoisi("");
+              }}
+            >
+              Affecter à cette voiture ({selectedIds.size})
+            </Button>
+          </>
+        )}
+      </div>
+      {conducteurs.length === 0 && selectedIds.size > 0 && (
+        <p className="text-xs text-text-muted">Aucun·e conducteur·rice pour l&apos;instant : utilise « Assigner à… › Chauffeur·se » ci-dessus pour en désigner.</p>
+      )}
+      {progression && (
+        <p className="text-sm text-text-muted" role="status">
+          Localisation des adresses… {progression.fait} / {progression.total}
+        </p>
+      )}
+      {erreur && <p className="text-sm text-danger">{erreur}</p>}
+      <p className="text-sm text-text-muted">
+        {points.length} personne{points.length > 1 ? "s" : ""} sur la carte
+        {sansPosition > 0 && !progression && ` · ${sansPosition} sans adresse reconnue (non affiché${sansPosition > 1 ? "es" : "e"})`}.
+      </p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <ul className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto pr-1" aria-label="Personnes de la journée">
+          {lignes.map((l) => {
+            const f = l.r.figurants!;
+            const dist = distanceAuLieu(l);
+            return (
+              <li
+                key={l.r.id}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl border p-3 text-sm",
+                  selectedIds.has(l.r.figurant_id) ? "border-coral bg-coral/10" : "border-border bg-ink-raised"
+                )}
+              >
+                <input
+                  type="checkbox"
+                  aria-label={`Sélectionner ${nomComplet(f)}`}
+                  checked={selectedIds.has(l.r.figurant_id)}
+                  onChange={() => onToggle(l.r.figurant_id)}
+                  className="h-4 w-4 shrink-0 rounded border-border accent-coral"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{nomComplet(f)}</div>
+                  <div className="truncate text-xs text-text-muted">
+                    {[l.r.covoiturage_role ? ROLES[l.r.covoiturage_role] : "Sans covoiturage", f.ville, dist ? `${dist} du lieu` : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                </div>
+                {positionnes.has(l.r.figurant_id) ? (
+                  <button
+                    type="button"
+                    onClick={() => setCentrer({ id: l.r.figurant_id, n: (centrer?.n ?? 0) + 1 })}
+                    className="shrink-0 rounded-full border border-border-strong px-3 py-1 text-xs font-medium hover:border-coral hover:text-coral"
+                  >
+                    📍 Voir
+                  </button>
+                ) : (
+                  <span className="shrink-0 text-xs text-text-muted">Adresse inconnue</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="h-[70vh] overflow-hidden rounded-xl border border-border-strong">
+          <CarteProfils
+            className="h-full w-full"
+            points={points}
+            selection={selectedIds}
+            onToggle={onToggle}
+            onZoneChange={setZone}
+            centrer={centrer}
+            pointFixe={lieuPoint}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

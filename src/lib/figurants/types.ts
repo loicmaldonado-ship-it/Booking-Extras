@@ -44,6 +44,10 @@ export type Figurant = {
   compte_myrole: boolean;
   // Mail utilisé sur Myrole (peut différer du mail Booking Extras). Renseigné = a un compte Myrole (compte_myrole suit).
   email_myrole: string | null;
+  // Position de l'adresse (calculée à la demande pour la carte et le ciblage par lieu).
+  lat?: number | null;
+  lng?: number | null;
+  geo_cle?: string | null;
   acces_compte: boolean;
   confirme: boolean;
   temporaire: boolean;

@@ -1,3 +1,5 @@
+import { alerteDistance, pointValide, type AlerteDistance } from "@/lib/geo/distance";
+import { COLONNES_GEO, localiserProfils, pointDuProfil, type ProfilGeo } from "@/lib/geo/figurant-geo";
 import { ReprendreJours } from "@/components/candidatures/reprendre-jours";
 import { construireJoursReprise } from "@/lib/candidatures/jours-panel-snapshot";
 import { comparerNoms, nomComplet } from "@/lib/noms";
@@ -140,7 +142,7 @@ export default async function CandidaturesPage({
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, statut, date_recherchee, lieu, projet_id, projets(nom, confidentiel, nom_code)")
+    .select("id, titre, statut, date_recherchee, lieu, projet_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, projets(nom, confidentiel, nom_code)")
     .order("created_at", { ascending: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
@@ -152,6 +154,11 @@ export default async function CandidaturesPage({
       date_recherchee: string | null;
       lieu: string | null;
       projet_id: string;
+      ciblage_lieu: boolean;
+      lieu_decor: string | null;
+      lieu_decor_lat: number | null;
+      lieu_decor_lng: number | null;
+      lieu_decor_rayon_km: number;
       projets: { nom: string; confidentiel: boolean; nom_code: string | null } | null;
     }[]
   >();
@@ -525,9 +532,28 @@ export default async function CandidaturesPage({
       getTournagesConfirmesCount(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)),
   ]);
 
+  // Ciblage par lieu (option de l'annonce) : alerte pour les personnes au-delà du rayon autour du décor. Les adresses
+  // pas encore localisées le sont ici, une fois pour toutes (puis relues en base).
+  const alertesDistance = new Map<string, AlerteDistance>();
+  const decor = pointValide(annonce?.lieu_decor_lat, annonce?.lieu_decor_lng);
+  if (annonce?.ciblage_lieu && decor) {
+    const figurantIds = Array.from(new Set(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)));
+    if (figurantIds.length > 0) {
+      const { data: geoRows } = await supabase.from("figurants").select(COLONNES_GEO).in("id", figurantIds).returns<ProfilGeo[]>();
+      const { profils } = await localiserProfils(supabase, geoRows ?? []);
+      const geoParId = new Map(profils.map((p) => [p.id, p]));
+      for (const c of pageCandidatures) {
+        const g = c.figurants ? geoParId.get(c.figurants.id) : undefined;
+        const alerte = g ? alerteDistance(decor, annonce.lieu_decor_rayon_km, pointDuProfil(g)) : null;
+        if (alerte) alertesDistance.set(c.id, alerte);
+      }
+    }
+  }
+
   const summaries: Record<string, CandidatureSummary> = {};
   for (const c of pageCandidatures) {
     summaries[c.id] = {
+      alerteDistance: alertesDistance.get(c.id) ?? null,
       questions: [],
       message: c.message,
       age: ageOf(c),

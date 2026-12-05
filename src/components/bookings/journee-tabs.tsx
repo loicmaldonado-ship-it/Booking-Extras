@@ -208,6 +208,7 @@ export function JourneeTabs({
             tarifBase={covoiturageTarifBase}
             tarifPassager={covoiturageTarifPassager}
             autresDates={autresDates}
+            lieu={journeeLieu}
           />
         </div>
       )}

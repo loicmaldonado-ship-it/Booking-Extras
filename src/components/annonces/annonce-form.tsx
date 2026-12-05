@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -26,6 +26,10 @@ export function AnnonceForm({
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
+  // Types cochés : le ciblage par lieu ne concerne que les annonces figurant·es / silhouettes.
+  const [types, setTypes] = useState<string[]>(annonce?.types_cachet ?? []);
+  const [cibler, setCibler] = useState(annonce?.ciblage_lieu ?? false);
+  const ciblable = types.some((t) => ["Figurant", "Silhouette", "Silhouette parlante"].includes(t));
   const styleAffiche = {
     couleur: annonce?.affiche_couleur ?? null,
     police: annonce?.affiche_police ?? null,
@@ -104,12 +108,41 @@ export function AnnonceForm({
                     name="types_cachet"
                     value={c}
                     defaultChecked={annonce?.types_cachet?.includes(c) ?? false}
+                    onChange={(e) => setTypes((t) => (e.target.checked ? [...t, c] : t.filter((x) => x !== c)))}
                     className="h-4 w-4 rounded border-border accent-coral"
                   />
                   {c}
                 </label>
               ))}
             </div>
+            {ciblable && (
+              <div className="mt-3 flex flex-col gap-3 rounded-xl border border-border bg-ink px-4 py-3">
+                <label className="flex w-fit items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    name="ciblage_lieu"
+                    checked={cibler}
+                    onChange={(e) => setCibler(e.target.checked)}
+                    className="h-4 w-4 rounded border-border accent-coral"
+                  />
+                  Cibler par lieu : alerter si un·e candidat·e habite loin du décor
+                </label>
+                {cibler && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_9rem]">
+                    <Field label="Lieu du décor (adresse ou code postal)" required>
+                      <Input name="lieu_decor" required defaultValue={annonce?.lieu_decor ?? ""} placeholder="Ex. 75001" />
+                    </Field>
+                    <Field label="Rayon (km)" required>
+                      <Input type="number" name="lieu_decor_rayon_km" min={1} max={1000} required defaultValue={annonce?.lieu_decor_rayon_km ?? 100} />
+                    </Field>
+                  </div>
+                )}
+                <p className="text-xs text-text-muted">
+                  Option : dans les candidatures, une alerte « à 130 km du décor » apparaît pour les personnes hors du rayon.
+                  Rien n&apos;est refusé : les candidat·es ne voient pas ce réglage.
+                </p>
+              </div>
+            )}
           </div>
           <Field label="Description">
             <Textarea name="description" defaultValue={annonce?.description ?? ""} />

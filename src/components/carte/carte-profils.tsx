@@ -1,0 +1,211 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import "leaflet/dist/leaflet.css";
+import "leaflet.markercluster/dist/MarkerCluster.css";
+
+export type PointCarte = {
+  id: string;
+  lat: number;
+  lng: number;
+  // Texte du repère (nom) et ligne en dessous (ville…).
+  titre: string;
+  detail?: string;
+  // Lien vers la fiche, affiché dans la bulle.
+  href?: string;
+  // Repère particulier (covoiturage) : les conducteur·rices ressortent en jaune avec une voiture.
+  conducteur?: boolean;
+};
+
+export type PointFixe = { lat: number; lng: number; titre: string };
+
+// Carte OpenStreetMap (fond libre, sans clé) avec regroupement des repères proches, façon Airbnb : cliquer un repère
+// ouvre une bulle avec un bouton Sélectionner ; les groupes se dépliquent en zoomant. Les repères cochés sont en
+// couleur pleine. Le fond de carte ne reçoit que la zone affichée, jamais les données des profils.
+export function CarteProfils({
+  points,
+  selection,
+  onToggle,
+  onZoneChange,
+  centrer,
+  pointFixe,
+  className,
+}: {
+  points: PointCarte[];
+  selection: Set<string>;
+  onToggle: (id: string) => void;
+  // Appelé quand la zone visible change : ids des repères dans la zone (pour « Sélectionner la zone »).
+  onZoneChange?: (idsVisibles: string[]) => void;
+  // Profil à montrer sur la carte (clic sur « Voir sur la carte » dans la liste).
+  centrer?: { id: string; n: number } | null;
+  // Repère fixe (le décor, le lieu de tournage…).
+  pointFixe?: PointFixe | null;
+  className?: string;
+}) {
+  const conteneur = useRef<HTMLDivElement>(null);
+  // Passe à 1 quand la carte est créée : relance le dessin des repères.
+  const [prete, setPrete] = useState(0);
+  // Tout ce qui vit dans Leaflet (importé à la demande : il touche à window).
+  const etat = useRef<{
+    L: typeof import("leaflet");
+    carte: import("leaflet").Map;
+    groupe: import("leaflet").MarkerClusterGroup;
+    fixe: import("leaflet").Marker | null;
+    cadre: string;
+  } | null>(null);
+  // Les rappels les plus récents, lus par les écouteurs Leaflet sans recréer la carte.
+  const rappels = useRef({ onToggle, onZoneChange, points });
+  useEffect(() => {
+    rappels.current = { onToggle, onZoneChange, points };
+  });
+
+  // Création de la carte, une seule fois.
+  useEffect(() => {
+    let annule = false;
+    let nettoyer = () => {};
+    (async () => {
+      const mod = await import("leaflet");
+      const L = (mod.default ?? mod) as typeof import("leaflet");
+      // Le plugin de regroupement s'accroche à window.L.
+      (window as unknown as { L: unknown }).L = L;
+      await import("leaflet.markercluster");
+      if (annule || !conteneur.current) return;
+      const carte = L.map(conteneur.current, { zoomControl: true, scrollWheelZoom: true }).setView([46.6, 2.5], 5);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+      }).addTo(carte);
+      const groupe = L.markerClusterGroup({
+        showCoverageOnHover: false,
+        maxClusterRadius: 45,
+        iconCreateFunction: (c) => {
+          const n = c.getChildCount();
+          return L.divIcon({
+            html: `<div style="display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9999px;background:#1a1a1a;color:#fff;border:3px solid #ff6b57;font-weight:700;font-size:13px">${n}</div>`,
+            className: "",
+            iconSize: [38, 38],
+          });
+        },
+      });
+      carte.addLayer(groupe);
+      etat.current = { L, carte, groupe, fixe: null, cadre: "" };
+      const signalerZone = () => {
+        const { onZoneChange: cb, points: pts } = rappels.current;
+        if (!cb) return;
+        const b = carte.getBounds();
+        cb(pts.filter((p) => b.contains([p.lat, p.lng])).map((p) => p.id));
+      };
+      carte.on("moveend zoomend", signalerZone);
+      // Les bulles ont un bouton « Sélectionner » : délégation d'événement sur le conteneur de la carte.
+      const surClic = (e: Event) => {
+        const cible = (e.target as HTMLElement).closest<HTMLElement>("[data-carte-toggle]");
+        if (cible?.dataset.carteToggle) {
+          rappels.current.onToggle(cible.dataset.carteToggle);
+          carte.closePopup();
+        }
+      };
+      conteneur.current.addEventListener("click", surClic);
+      const el = conteneur.current;
+      // Mise en page encore en cours à l'ouverture : recalculer la taille une fois posée.
+      const t = setTimeout(() => carte.invalidateSize(), 100);
+      setPrete(1);
+      nettoyer = () => {
+        clearTimeout(t);
+        el.removeEventListener("click", surClic);
+        carte.remove();
+        etat.current = null;
+      };
+    })();
+    return () => {
+      annule = true;
+      nettoyer();
+    };
+  }, []);
+
+  // Dessin des repères : à chaque changement de liste ou de sélection.
+  useEffect(() => {
+    const e = etat.current;
+    if (!e) return;
+    const { L, carte, groupe } = e;
+    groupe.clearLayers();
+    for (const p of points) {
+      const coche = selection.has(p.id);
+      const icone = p.conducteur
+        ? L.divIcon({
+            html: `<div style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;background:${coche ? "#ff6b57" : "#ffd23f"};border:3px solid #1a1a1a;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:13px">🚗</div>`,
+            className: "",
+            iconSize: [26, 26],
+          })
+        : L.divIcon({
+            html: `<div style="width:18px;height:18px;border-radius:9999px;background:${coche ? "#ff6b57" : "#fff"};border:3px solid ${coche ? "#1a1a1a" : "#ff6b57"};box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
+            className: "",
+            iconSize: [18, 18],
+          });
+      const m = L.marker([p.lat, p.lng], { icon: icone, title: p.titre });
+      const bulle = document.createElement("div");
+      bulle.style.cssText = "display:flex;flex-direction:column;gap:6px;min-width:150px;color:#111";
+      const nom = document.createElement(p.href ? "a" : "strong");
+      nom.textContent = p.titre;
+      if (p.href) {
+        (nom as HTMLAnchorElement).href = p.href;
+        (nom as HTMLAnchorElement).target = "_blank";
+        (nom as HTMLAnchorElement).rel = "noreferrer";
+      }
+      nom.style.cssText = "font-weight:600;text-decoration:underline";
+      bulle.appendChild(nom);
+      if (p.detail) {
+        const d = document.createElement("span");
+        d.textContent = p.detail;
+        d.style.cssText = "font-size:12px;color:#555";
+        bulle.appendChild(d);
+      }
+      const bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.dataset.carteToggle = p.id;
+      bouton.textContent = coche ? "Retirer de la sélection" : "Sélectionner";
+      bouton.style.cssText = `border-radius:9999px;padding:6px 12px;font-weight:600;font-size:13px;cursor:pointer;border:2px solid #111;background:${coche ? "#fff" : "#ff6b57"};color:#111`;
+      bulle.appendChild(bouton);
+      m.bindPopup(bulle);
+      groupe.addLayer(m);
+    }
+    // Cadrage sur l'ensemble des repères quand la liste change (pas à chaque case cochée).
+    const cadre = points.map((p) => p.id).join(",");
+    if (cadre !== e.cadre) {
+      e.cadre = cadre;
+      if (points.length > 0) carte.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [30, 30], maxZoom: 13 });
+    }
+    // Liste des repères visibles dans la zone après le cadrage.
+    const cb = rappels.current.onZoneChange;
+    if (cb) {
+      const b = carte.getBounds();
+      cb(points.filter((p) => b.contains([p.lat, p.lng])).map((p) => p.id));
+    }
+  }, [points, selection, prete]);
+
+  // Repère fixe (décor).
+  useEffect(() => {
+    const e = etat.current;
+    if (!e) return;
+    e.fixe?.remove();
+    e.fixe = null;
+    if (!pointFixe) return;
+    const icone = e.L.divIcon({
+      html: `<div style="width:22px;height:22px;border-radius:4px;transform:rotate(45deg);background:#1a1a1a;border:3px solid #ffd23f;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>`,
+      className: "",
+      iconSize: [22, 22],
+    });
+    e.fixe = e.L.marker([pointFixe.lat, pointFixe.lng], { icon: icone, title: pointFixe.titre, zIndexOffset: 1000 })
+      .bindTooltip(pointFixe.titre)
+      .addTo(e.carte);
+  }, [pointFixe, prete]);
+
+  // « Voir sur la carte » dans la liste : zoomer sur le repère.
+  useEffect(() => {
+    const e = etat.current;
+    if (!e || !centrer) return;
+    const p = rappels.current.points.find((x) => x.id === centrer.id);
+    if (p) e.carte.setView([p.lat, p.lng], Math.max(e.carte.getZoom(), 14));
+  }, [centrer]);
+
+  return <div ref={conteneur} className={className} role="region" aria-label="Carte des profils" />;
+}

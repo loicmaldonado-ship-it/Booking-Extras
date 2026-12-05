@@ -17,6 +17,7 @@ import {
 } from "@/lib/bookings/covoiturage-messages";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { cn } from "@/lib/cn";
+import { CarteCovoiturage } from "@/components/bookings/carte-covoiturage";
 import { COVOITURAGE_ROLES, type CovoiturageRole } from "@/lib/bookings/types";
 
 export type CovoiturageRow = {
@@ -35,6 +36,10 @@ export type CovoiturageRow = {
     code_postal: string | null;
   } | null;
   portraitUrl: string | null;
+  // Position de l'adresse (carte) ; aLocaliser = à calculer à l'ouverture de la carte.
+  lat?: number | null;
+  lng?: number | null;
+  aLocaliser?: boolean;
 };
 
 const fieldClass =
@@ -79,6 +84,7 @@ export function CovoiturageBoard({
   tarifBase = 15,
   tarifPassager = 5,
   autresDates = [],
+  lieu = null,
 }: {
   rows: CovoiturageRow[];
   date: string;
@@ -86,10 +92,12 @@ export function CovoiturageBoard({
   tarifBase?: number;
   tarifPassager?: number;
   autresDates?: string[];
+  // Lieu de la journée de tournage (repère fixe sur la carte).
+  lieu?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [viewMode, setViewMode] = useState<"trombi" | "liste">("trombi");
+  const [viewMode, setViewMode] = useState<"trombi" | "liste" | "carte">("trombi");
   const [dragOverZone, setDragOverZone] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
@@ -479,6 +487,7 @@ export function CovoiturageBoard({
         {[
           { value: "trombi" as const, label: "Trombinoscope" },
           { value: "liste" as const, label: "Liste" },
+          { value: "carte" as const, label: "🗺️ Carte" },
         ].map((v) => (
           <button
             key={v.value}
@@ -611,6 +620,19 @@ export function CovoiturageBoard({
             ))}
           </div>
         </Modale>
+      )}
+
+      {viewMode === "carte" && (
+        <CarteCovoiturage
+          rows={rows}
+          lieu={lieu}
+          selectedIds={selectedIds}
+          onToggle={toggleSelected}
+          onSelectMany={(ids) => setSelectedIds((prev) => new Set([...prev, ...ids]))}
+          conducteurs={conducteurs}
+          pending={pending}
+          onAssign={assignToConducteur}
+        />
       )}
 
       {viewMode === "trombi" && (

@@ -68,6 +68,8 @@ export type TriCandidature = {
   jours: { id: string; date: string; disponible: boolean; prevu: boolean; dansLaJournee: boolean }[];
   lienBandeDemo: string | null;
   tournagesConfirmes: number;
+  // Hors du rayon du décor (annonce avec ciblage par lieu).
+  alerteDistance: { km: number; rayonKm: number } | null;
 };
 
 export type Candidature = {
