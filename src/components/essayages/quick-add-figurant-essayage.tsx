@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { addFigurantToEssayageJournee } from "@/lib/essayages/actions";
+import { sansAccent } from "@/lib/candidatures/onglets-affichage";
 
 type FigurantOption = { id: string; prenom: string; nom: string };
 
@@ -12,16 +13,12 @@ export function QuickAddFigurantEssayage({
   essayageJourneeId,
   projetId,
   date,
-  lieu,
-  adresse,
   figurants,
   alreadyAddedIds,
 }: {
   essayageJourneeId: string;
   projetId: string;
   date: string;
-  lieu: string | null;
-  adresse?: string | null;
   figurants: FigurantOption[];
   alreadyAddedIds: string[];
 }) {
@@ -35,17 +32,21 @@ export function QuickAddFigurantEssayage({
 
   const results = useMemo(() => {
     if (query.trim().length < 1) return [];
-    const q = query.trim().toLowerCase();
+    // Sans accent ni majuscule, dans les deux ordres : « andre », « André », « dupont martin ».
+    const mots = sansAccent(query.trim()).split(/\s+/).filter(Boolean);
     return figurants
       .filter((f) => !addedSet.has(f.id))
-      .filter((f) => `${f.prenom} ${f.nom}`.toLowerCase().includes(q))
+      .filter((f) => {
+        const nom = sansAccent(`${f.prenom} ${f.nom}`);
+        return mots.every((m) => nom.includes(m));
+      })
       .slice(0, 8);
   }, [query, figurants, addedSet]);
 
   function add(figurantId: string) {
     setError(null);
     startTransition(async () => {
-      const result = await addFigurantToEssayageJournee(essayageJourneeId, figurantId, projetId, date, lieu, adresse);
+      const result = await addFigurantToEssayageJournee(essayageJourneeId, figurantId, projetId, date);
       if (result?.error) {
         setError(result.error);
         return;

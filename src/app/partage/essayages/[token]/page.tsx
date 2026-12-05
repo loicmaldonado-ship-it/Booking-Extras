@@ -15,6 +15,7 @@ import {
 } from "@/lib/documents/data";
 import { buildSlotItems, type PartageEssayageRow } from "@/lib/essayages/partage-planning";
 import { formatDateShort } from "@/lib/format-date";
+import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
 import { projetNomPublic } from "@/lib/projets/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, tStatut, parseLang } from "@/lib/i18n/partage";
@@ -46,7 +47,7 @@ export default async function PartageEssayagesPage({
   const supabase = createAdminClient();
   const { data: essayagesRaw } = await supabase
     .from("essayages")
-    .select("id, numero, date, heure, lieu, statut, notes, numero_costume, creneau_id, figurants(id, prenom, nom)")
+    .select("id, date, heure, lieu, statut, notes, numero_costume, creneau_id, figurants(id, prenom, nom)")
     .eq("projet_id", projet.id)
     // Le lien de partage ne montre que ce qui est acté — les propositions pas
     // encore confirmées restent internes.
@@ -58,13 +59,14 @@ export default async function PartageEssayagesPage({
 
   const creneauIds = essayages.map((e) => e.creneau_id).filter((id): id is string => !!id);
   const figurantIds = essayages.map((e) => e.figurants?.id).filter((id): id is string => !!id);
-  const [{ data: creneauxRaw }, photosByFigurant, cachetFonctionByFigurant, bookingDatesByFigurant] = await Promise.all([
+  const [{ data: creneauxRaw }, photosByFigurant, cachetFonctionByFigurant, bookingDatesByFigurant, lieuProjet] = await Promise.all([
     creneauIds.length > 0
       ? supabase.from("essayage_creneaux").select("id, heure_debut, heure_fin").in("id", creneauIds)
       : Promise.resolve({ data: [] as { id: string; heure_debut: string; heure_fin: string }[] }),
     getPhotosByFigurantId(figurantIds),
     getCachetFonctionByFigurant(projet.id, figurantIds),
     getProjetBookingDatesByFigurant(projet.id, figurantIds),
+    getEssayageLieuProjet(projet.id),
   ]);
   const creneauById = new Map((creneauxRaw ?? []).map((c) => [c.id, c]));
 
@@ -113,7 +115,7 @@ export default async function PartageEssayagesPage({
             </div>
             {/* Une fiche par essayage sur téléphone ; les mêmes données restent dans le tableau desktop. */}
             <div className="grid gap-3 md:hidden" aria-label={t(lang, "planning_essayages_jour")}>
-              {items.map(({ row: e, slotLabel: label, showSlotHeader, slotNumber }) => {
+              {items.map(({ row: e, slotLabel: label, showSlotHeader, slotNumber, sansHeure }) => {
                 const portrait = e.figurants ? pickPortrait(photosByFigurant.get(e.figurants.id), projet.id) : null;
                 const cf = e.figurants ? cachetFonctionByFigurant.get(e.figurants.id) : null;
                 const tournageDates = e.figurants ? bookingDatesByFigurant.get(e.figurants.id) ?? [] : [];
@@ -121,7 +123,7 @@ export default async function PartageEssayagesPage({
                   <Fragment key={e.id}>
                     {showSlotHeader && (
                       <h3 className="pt-2 text-xs font-semibold uppercase tracking-wide text-coral">
-                        {t(lang, "creneau")} {slotNumber} : {label}
+                        {sansHeure ? t(lang, "heure_non_renseignee") : `${t(lang, "creneau")} ${slotNumber} : ${label}`}
                       </h3>
                     )}
                     <article className="min-w-0 rounded-xl border border-border bg-ink-raised-2 p-3">
@@ -131,7 +133,7 @@ export default async function PartageEssayagesPage({
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="break-words font-semibold">
-                            #{e.numero} {e.figurants ? `${e.figurants.prenom} ${e.figurants.nom}` : "—"}
+                            {e.figurants ? nomComplet(e.figurants) : "—"}
                           </p>
                           <div className="mt-1 flex flex-wrap gap-2">
                             <Badge tone={e.statut === "fait" ? "turquoise" : "coral"}>
@@ -151,7 +153,7 @@ export default async function PartageEssayagesPage({
                           {tournageDates.length > 0 ? tournageDates.map((b) => formatDateShort(b.date)).join(", ") : "—"}
                         </dd>
                         <dt className="text-text-muted">{t(lang, "col_lieu")}</dt>
-                        <dd className="min-w-0 break-words">{e.lieu ?? "—"}</dd>
+                        <dd className="min-w-0 break-words">{e.lieu ?? lieuProjet.nom ?? "—"}</dd>
                         <dt className="text-text-muted">{t(lang, "col_notes")}</dt>
                         <dd className="min-w-0 break-words whitespace-pre-wrap">{e.notes ?? "—"}</dd>
                       </dl>
@@ -176,7 +178,7 @@ export default async function PartageEssayagesPage({
                 </tr>
               </thead>
               <tbody>
-                {items.map(({ row: e, slotLabel: label, showSlotHeader, slotNumber }) => {
+                {items.map(({ row: e, slotLabel: label, showSlotHeader, slotNumber, sansHeure }) => {
                   const portrait = e.figurants ? pickPortrait(photosByFigurant.get(e.figurants.id), projet.id) : null;
                   const cf = e.figurants ? cachetFonctionByFigurant.get(e.figurants.id) : null;
                   const fonction = cf?.fonction;
@@ -187,7 +189,7 @@ export default async function PartageEssayagesPage({
                       {showSlotHeader && (
                         <tr>
                           <td colSpan={COLUMN_COUNT} className="pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-coral first:pt-0">
-                            {t(lang, "creneau")} {slotNumber} : {label}
+                            {sansHeure ? t(lang, "heure_non_renseignee") : `${t(lang, "creneau")} ${slotNumber} : ${label}`}
                           </td>
                         </tr>
                       )}
@@ -200,7 +202,7 @@ export default async function PartageEssayagesPage({
                           </div>
                         </td>
                         <td className="py-2 pr-4 font-medium">
-                          #{e.numero} {e.figurants ? nomComplet(e.figurants) : "—"}
+                          {e.figurants ? nomComplet(e.figurants) : "—"}
                         </td>
                         <td className="py-2 pr-4 text-text-muted">{fonction ?? "—"}</td>
                         <td className="py-2 pr-4 text-text-muted">{tCachet(lang, cachet ?? null) ?? "—"}</td>
@@ -212,7 +214,7 @@ export default async function PartageEssayagesPage({
                             ? tournageDates.map((b) => formatDateShort(b.date)).join(", ")
                             : "—"}
                         </td>
-                        <td className="py-2 pr-4 text-text-muted">{e.lieu ?? "—"}</td>
+                        <td className="py-2 pr-4 text-text-muted">{e.lieu ?? lieuProjet.nom ?? "—"}</td>
                         <td className="py-2 pr-4">
                           <Badge tone={e.statut === "fait" ? "turquoise" : e.statut === "confirmé" ? "coral" : "yellow"}>
                             {tStatut(lang, e.statut)}

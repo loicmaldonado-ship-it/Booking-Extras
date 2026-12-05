@@ -123,7 +123,7 @@ export default async function PartageEssayagesFichesPage({
         <div className="flex flex-wrap items-center gap-3">
           <LangToggle lang={lang} basePath={`/partage/essayages/${token}/fiches`} otherParams={{ date }} />
           <DownloadPdfButton
-            filename={`fiches-mensuration-${projet.nom}${date ? `-${date}` : ""}.pdf`}
+            filename={`fiches-mensuration-${projetNomPublic(projet)}${date ? `-${date}` : ""}.pdf`}
             orientation="landscape"
             lang={lang}
           />

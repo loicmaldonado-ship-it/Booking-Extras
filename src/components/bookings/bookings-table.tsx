@@ -1787,7 +1787,7 @@ export function BookingsTable({
             <input
               value={essayageLieu}
               onChange={(e) => setEssayageLieu(e.target.value)}
-              placeholder="Lieu (optionnel)"
+              placeholder="Autre lieu (sinon celui du projet)"
               disabled={pending}
               className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
             />

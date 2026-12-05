@@ -2,6 +2,7 @@ import { nomComplet } from "@/lib/noms";
 import Link from "next/link";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
+import { formatDateShort } from "@/lib/format-date";
 
 export type EssayageRow = {
   id: string;
@@ -68,8 +69,8 @@ export function EssayagesPanel({
                     className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-ink-raised-2"
                   >
                     <span>
-                      {e.date ?? "Date à définir"}
-                      {e.heure ? ` · ${e.heure}` : ""}
+                      {e.date ? formatDateShort(e.date) : "Date à définir"}
+                      {e.heure ? ` · ${e.heure.slice(0, 5)}` : ""}
                       {e.lieu ? ` · ${e.lieu}` : ""}
                     </span>
                     <Badge tone={statutTone(e.statut)}>{e.statut}</Badge>
