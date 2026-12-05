@@ -50,7 +50,7 @@ export function ArchiverProjetButton({
         ) : (
           "Aucun profil temporaire à supprimer sur ce projet."
         )}{" "}
-        Cette action est irréversible.
+        Les photos de tenues et le moodboard du projet seront aussi effacés. Cette action est irréversible.
       </p>
       <div className="flex gap-2">
         <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>

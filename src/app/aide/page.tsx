@@ -120,6 +120,7 @@ const NAV = [
   { id: "bookings", label: "Bookings" },
   { id: "essayages", label: "Essayages" },
   { id: "documents", label: "Documents" },
+  { id: "tenues", label: "Tenues" },
   { id: "partage", label: "Partage" },
   { id: "messagerie", label: "Messagerie" },
   { id: "equipe", label: "Équipe & boîte mail" },
@@ -1189,6 +1190,42 @@ export default function AidePage() {
           <UI>Confirmé·es</UI> ; aussi <UI>Proposé·es</UI>, <UI>PER</UI> ou <UI>Tout le monde</UI> (sauf annulé·es
           et indisponibles).
         </p>
+      </GuideChapter>
+
+      <GuideChapter
+        id="tenues"
+        icon={Shirt}
+        title="Propositions de tenues"
+        audiences={["chef", "assistant"]}
+        intro="Demander aux figurant·es des photos de leurs tenues pour une journée, avec un moodboard, et les faire valider par l'équipe costume sans compte."
+      >
+        <Steps
+          items={[
+            <>
+              Dans une journée de Bookings, onglet <UI>🧥 Tenues</UI> : ajoute les images du <strong className="text-text">moodboard</strong>{" "}
+              (<UI>Ce jour</UI> ou <UI>Tout le projet</UI>).
+            </>,
+            <>
+              Coche les personnes (<UI>Choisir les personnes sans demande</UI> pour aller vite), règle le nombre de photos minimum et le
+              message, puis <UI>Envoyer la demande</UI> : une fenêtre récapitule avant l&apos;envoi. Chacun·e reçoit un mail et un
+              message dans son espace perso avec <strong className="text-text">son lien personnel</strong> (sans compte).
+            </>,
+            <>
+              Sur ce lien, la personne voit le moodboard, dépose ses photos (15 au plus), lit les retours et peut vous écrire. Tu reçois
+              une notification quand son minimum est atteint et quand elle écrit.
+            </>,
+            <>
+              Crée le <UI>Lien de l&apos;équipe costume</UI> et envoie-le : l&apos;équipe costume voit toutes les journées, <UI>Valider</UI>{" "}
+              une photo ou la mettre <UI>À revoir</UI> avec un commentaire que la personne lit, et lui écrire.
+            </>,
+          ]}
+        />
+        <Callout>
+          Chaque fiche indique où en est la personne : <UI>En attente de photos</UI>, <UI>Incomplet</UI>, <UI>À regarder</UI>,{" "}
+          <UI>⚠️ À revoir</UI> ou <UI>✅ Validé</UI> (minimum de photos validées atteint) ; les boutons du haut filtrent.{" "}
+          <UI>Clore les dépôts</UI> bloque l&apos;ajout et le retrait de photos (tout reste visible). Renvoyer la demande à une personne
+          déjà sollicitée garde son lien et ses photos. Une photo validée ne peut plus être retirée par la personne. À l&apos;archivage du projet, les photos de tenues et le moodboard sont effacés définitivement et les liens ne s&apos;ouvrent plus.
+        </Callout>
       </GuideChapter>
 
       <GuideChapter

@@ -11,7 +11,7 @@ import { formatDateShort } from "@/lib/format-date";
 // commentaires avec l'équipe. Les liens de validation MES ont leurs propres
 // actions (lib/validation/actions.ts) sur les mêmes tables.
 
-export type TypeLienSuivi = "casting" | "documents" | "essayages" | "journee";
+export type TypeLienSuivi = "casting" | "documents" | "essayages" | "journee" | "tenues";
 
 const VISITEUR_RE = /^[A-Za-z0-9-]{8,64}$/;
 const EN_LIGNE_MS = 70_000;
@@ -20,6 +20,7 @@ const LIBELLES: Record<TypeLienSuivi, string> = {
   casting: "le lien réal du casting",
   documents: "le lien documents",
   essayages: "le lien essayages",
+  tenues: "le lien costume (tenues)",
   journee: "le lien de la journée",
 };
 
@@ -29,14 +30,14 @@ async function lienParToken(token: string): Promise<LienResolu | null> {
   if (!/^[A-Za-z0-9-]{16,64}$/.test(token)) return null;
   const supabase = createAdminClient();
   const { data: lien } = await supabase.from("partage_liens").select("id, projet_id, type").eq("token", token).maybeSingle();
-  if (lien && ["casting", "documents", "essayages"].includes(lien.type)) {
+  if (lien && ["casting", "documents", "essayages", "tenues"].includes(lien.type)) {
     const type = lien.type as TypeLienSuivi;
     return {
       type,
       id: lien.id,
       projetId: lien.projet_id,
       libelle: LIBELLES[type],
-      retour: type === "casting" ? "/casting" : type === "essayages" ? "/essayages" : "/partage",
+      retour: type === "casting" ? "/casting" : type === "essayages" ? "/essayages" : type === "tenues" ? "/bookings" : "/partage",
     };
   }
   const { data: journee } = await supabase.from("partage_journee_liens").select("id, projet_id, date").eq("token", token).maybeSingle();

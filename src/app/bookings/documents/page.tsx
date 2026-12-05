@@ -325,11 +325,12 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
     }
   }
 
-  const [journeePartage, publicOrigin, initialReplies] = await Promise.all([
+  const [journeePartage, publicOrigin, initialReplies, { data: lienTenues }] = await Promise.all([
     getJourneePartageLien(projet_id, date),
     getSiteOrigin(),
     // Réponses des seules personnes bookées dans cette journée.
     getUnreviewedReplies(projet_id, figurantIds),
+    supabase.from("partage_liens").select("token").eq("projet_id", projet_id).eq("type", "tenues").maybeSingle(),
   ]);
 
   return (
@@ -436,7 +437,8 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
       </div>
 
       <JourneeTabs
-        ongletInitial={onglet === "messages" ? "messages" : undefined}
+        ongletInitial={onglet === "messages" || onglet === "tenues" ? onglet : undefined}
+        lienTenues={lienTenues?.token ?? null}
         bookings={bookings}
         canExport={isOwner(profile)}
         templates={templates ?? []}

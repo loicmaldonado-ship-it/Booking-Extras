@@ -7,7 +7,7 @@ import { checkProjetAccess } from "@/lib/auth/session";
 import { COLONNES_OPTIONS_REEL, type OptionsReel } from "@/lib/partage/data";
 import type { CategorieCachet } from "@/lib/casting/types";
 
-export type PartageType = "documents" | "essayages" | "casting";
+export type PartageType = "documents" | "essayages" | "casting" | "tenues";
 
 // Un lien casting couvre tout le casting (categorie null) ou une seule
 // catégorie (rôles, silhouettes, doublures) ; les autres types n'en ont pas.
@@ -84,6 +84,7 @@ export async function createPartageLien(projetId: string, type: PartageType, cat
   revalidatePath("/partage");
   revalidatePath("/essayages");
   revalidatePath("/casting");
+  revalidatePath("/bookings/documents");
   return token;
 }
 
@@ -143,6 +144,7 @@ export async function revokePartageLien(projetId: string, type: PartageType, cat
   if (error) throw new Error("Impossible de révoquer le lien de partage.");
   revalidatePath("/partage");
   revalidatePath("/essayages");
+  revalidatePath("/bookings/documents");
 }
 
 export async function getJourneePartageLien(projetId: string, date: string) {
