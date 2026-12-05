@@ -10,8 +10,10 @@ export async function checkVisibleFigurants(ids: string[]): Promise<string | nul
   if (unique.length === 0) return null;
   const client = await createServerSupabaseClient();
   // Booking drops can contain 1,500 people; never rely on the API's row cap.
-  for (let offset = 0; offset < unique.length; offset += 400) {
-    const batch = unique.slice(offset, offset + 400);
+  // Lots de 150 : à 400 identifiants la requête dépassait la taille admise et la vérification échouait (« Un profil
+  // est introuvable ») pour toute sélection de plus de ~200 personnes.
+  for (let offset = 0; offset < unique.length; offset += 150) {
+    const batch = unique.slice(offset, offset + 150);
     const { data, error } = await client.from("figurants").select("id").in("id", batch);
     if (error || !data) return "Un profil est introuvable ou inaccessible.";
     if (data.length === batch.length) continue;

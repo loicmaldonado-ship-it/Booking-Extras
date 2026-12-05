@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { paquets } from "@/lib/paquets";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,21 @@ export function ChangeDateBar({
   function deplacer() {
     const target = date;
     startTransition(async () => {
-      const res = await moveBookingsToDate(bookingIds, target, repasserEnPer);
+      // Par paquets de 150 (limite d'une action groupée), résultats additionnés. En cas d'erreur, on s'arrête : les
+      // paquets non tentés restent sélectionnés.
+      const res: Awaited<ReturnType<typeof moveBookingsToDate>> = { moved: 0, conflits: [], restantIds: [] };
+      const lots = paquets(bookingIds);
+      for (let i = 0; i < lots.length; i++) {
+        const r = await moveBookingsToDate(lots[i], target, repasserEnPer);
+        res.moved += r.moved;
+        res.conflits.push(...r.conflits);
+        res.restantIds.push(...r.restantIds);
+        if (r.error) {
+          res.error = r.error;
+          res.restantIds.push(...lots.slice(i + 1).flat());
+          break;
+        }
+      }
       setResult({ ...res, date: target });
       setConfirming(false);
       if (res.moved > 0) {

@@ -126,6 +126,9 @@ test("never delete a journée if booking count is unavailable or positive", asyn
 
 test("booking bulk UI preserves selection and displays server errors", () => {
   const view = readFileSync(new URL("../src/components/bookings/bookings-table.tsx", import.meta.url), "utf8");
-  assert.match(view, /if \(result\.error\)\s*\{\s*setBulkError\(result\.error\);\s*return;/);
+  // Envoi par paquets de 150 : l'erreur du serveur est affichée (avec le nombre de lignes déjà modifiées) et la
+  // sélection est gardée (retour avant setSelected).
+  assert.match(view, /if \(result\.error\)\s*\{\s*setBulkError\([^;]*result\.error[^;]*\);[\s\S]{0,80}?return;/);
+  assert.match(view, /for \(const lot of paquets\(ids\)\)\s*\{\s*const result = await bulkUpdateBookings\(lot, changes\)/);
   assert.match(view, /bulkError && <p role="alert"/);
 });

@@ -34,6 +34,7 @@ import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { completerChoix } from "@/lib/figurants/choix";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { lireParLots } from "@/lib/supabase/par-lots";
 import { COLONNES_GEO, type ProfilGeo } from "@/lib/geo/figurant-geo";
 import { geoAJour } from "@/lib/geo/geocode";
 import { isOwner } from "@/lib/auth/owner";
@@ -81,23 +82,43 @@ export default async function JourneeDashboardPage({
   let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom").order("id");
   const comedienClause = comedienPoolClause(profile);
   if (comedienClause) figurantsQuery = figurantsQuery.or(comedienClause);
-  const [{ data: projet }, { data: bookingsRaw }, { data: templates }, { data: allFigurantsRls }, { data: projetIndemnites }, resolvedSignature] =
-    await Promise.all([
+
+  // Audit du 05/12/2026 : la page enchaînait une vingtaine de lectures l'une après l'autre. Elles partent maintenant
+  // en trois vagues — 1) tout ce qui ne dépend que du projet et de la date, 2) tout ce qui dépend des personnes
+  // bookées, 3) les visages de secours — et toute liste de personnes est lue par lots (voir par-lots.ts).
+  const [
+    { data: projet },
+    { data: bookingsRaw },
+    templates,
+    { data: allFigurantsRls },
+    { data: projetIndemnites },
+    resolvedSignature,
+    journees,
+    fonctionsProjet,
+    envois,
+    liensMes,
+    journeePartage,
+    publicOrigin,
+  ] = await Promise.all([
     supabase
       .from("projets")
       .select("nom, confidentiel, lieu, convention, covoiturage_tarif_base, covoiturage_tarif_passager, modele_message_pdt")
       .eq("id", projet_id)
       .single(),
-    supabase
-      .from("bookings")
-      .select(
-        "id, date, heure_convocation, fonction, cachet, statut, convocation_envoyee, convocation_envoyee_le, reponse_recue, reponse_recue_le, reponse_booking, notes, figurant_id, covoiturage_role, covoiturage_lieu_depart, covoiturage_places_disponibles, covoiturage_conducteur_id, figurants!bookings_figurant_id_fkey(prenom, nom, ville, code_postal, email, telephone, genre, date_naissance, compte_myrole, a_vehicule, vehicule_voiture, vehicule_velo, vehicule_moto, vehicule_scooter), projets(nom, confidentiel, nom_code, lieu, signature)"
-      )
-      .eq("projet_id", projet_id)
-      .eq("date", date)
-      .order("heure_convocation")
-      .returns<BookingRow[]>(),
-    getModelesEquipe().then((data) => ({ data })),
+    fetchAll<BookingRow>((from, to) =>
+      supabase
+        .from("bookings")
+        .select(
+          "id, date, heure_convocation, fonction, cachet, statut, convocation_envoyee, convocation_envoyee_le, reponse_recue, reponse_recue_le, reponse_booking, notes, figurant_id, covoiturage_role, covoiturage_lieu_depart, covoiturage_places_disponibles, covoiturage_conducteur_id, figurants!bookings_figurant_id_fkey(prenom, nom, ville, code_postal, email, telephone, genre, date_naissance, compte_myrole, a_vehicule, vehicule_voiture, vehicule_velo, vehicule_moto, vehicule_scooter), projets(nom, confidentiel, nom_code, lieu, signature)"
+        )
+        .eq("projet_id", projet_id)
+        .eq("date", date)
+        .order("heure_convocation")
+        .order("id")
+        .range(from, to)
+        .returns<BookingRow[]>()
+    ),
+    getModelesEquipe(),
     fetchAll((a, b) => figurantsQuery.range(a, b)),
     supabase
       .from("projet_indemnites")
@@ -106,104 +127,164 @@ export default async function JourneeDashboardPage({
       .order("created_at")
       .returns<ProjetIndemnite[]>(),
     getProjetSignatureOrOwnerName(supabase, projet_id),
-  ]);
-  const allFigurants = await completerChoix(allFigurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom }));
-
-  const ageAlerts = await Promise.all((bookingsRaw ?? []).filter(b => b.statut !== "annulé").map(async b => {
-    const age = ageOnDate(b.figurants?.date_naissance, b.date);
-    if (age === null) return `${nomComplet(b.figurants ?? { prenom: "Profil", nom: "" })} : date de naissance à compléter`;
-    if (age >= 18) return null;
-    const { data: complete, error } = await supabase.rpc("minor_dossier_complete", { p_project: projet_id, p_child: b.figurant_id, p_date: b.date });
-    return error || complete !== true ? `${nomComplet(b.figurants ?? { prenom: "Profil", nom: "" })} : dossier mineur incomplet ou non vérifié` : null;
-  }));
-  const unresolvedAgeAlerts = ageAlerts.filter((message): message is string => message !== null);
-
-  const [journees, fonctionsProjet, envois, liensMes, candidatureParFigurant] = await Promise.all([
     getJournees(projet_id),
     listerFonctionsProjet(projet_id),
     getEnvoisJournee(projet_id, date),
     getLiens({ projetId: projet_id }),
-    getCandidatureParFigurant(projet_id, (bookingsRaw ?? []).map((b) => b.figurant_id)),
+    getJourneePartageLien(projet_id, date),
+    getSiteOrigin(),
   ]);
-  // Dernier avis de la MES (lien de validation Bookings) par figurant·e.
-  const avisMes = dernierVoteParProfil(liensMes.votes);
+
+  // Règle du site : ordre alphabétique (nom, puis prénom).
+  const rawBookings = trierParNom(bookingsRaw, (b) => b.figurants);
+  const figurantIds = rawBookings.map((b) => b.figurant_id);
+  const bookingIds = rawBookings.map((b) => b.id);
   const currentIndex = journees.findIndex((j) => j.date === date);
   const currentJournee = currentIndex >= 0 ? journees[currentIndex] : null;
-  // Fichiers joints : à la convocation de cette journée, et à chaque modèle de message de l'équipe.
-  const piecesConvocation = currentJournee ? ((await piecesDesJournees([currentJournee.id]))[currentJournee.id] ?? []) : [];
-  const piecesModeles = await piecesDesModeles((templates ?? []).map((t) => t.id));
   const prevJournee = currentIndex > 0 ? journees[currentIndex - 1] : null;
   const nextJournee =
     currentIndex >= 0 && currentIndex < journees.length - 1 ? journees[currentIndex + 1] : null;
-  const besoins = currentJournee ? await getBesoinsByJournee(currentJournee.id) : [];
+  // Dernier avis de la MES (lien de validation Bookings) par figurant·e.
+  const avisMes = dernierVoteParProfil(liensMes.votes);
 
-  // Règle du site : ordre alphabétique (nom, puis prénom).
-  const rawBookings = trierParNom(bookingsRaw ?? [], (b) => b.figurants);
-  const figurantIds = rawBookings.map((b) => b.figurant_id);
-  // Photothèque complète (galerie) + photo principale choisie pour les
-  // trombis de ce projet (Booking → 📷 Photos).
-  const [photosByFigurant, photosTrombi] = await Promise.all([
+  type MessageBrut = Omit<MessageRow, "auteur"> & { figurant_id: string; auteur: { prenom: string | null; nom: string | null } | null };
+  type IndemniteLiee = { booking_id: string; projet_indemnites: { id: string; label: string; montant: number } | null };
+  type MajorationLiee = { booking_id: string; bareme_majorations: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null } | null };
+
+  const [
+    allFigurants,
+    ageAlerts,
+    candidatureParFigurant,
+    piecesConvocation,
+    piecesModeles,
+    besoins,
+    photosByFigurant,
+    photosTrombi,
+    { data: messagesRaw },
+    { data: essayagesRaw },
+    indispoMap,
+    { data: allProjetBookingsRaw },
+    { data: bookingIndemnitesRaw },
+    baremeMajorations,
+    { data: bookingMajorationsRaw },
+    { data: geoRows },
+    { data: rebookRaw },
+    initialReplies,
+  ] = await Promise.all([
+    completerChoix(allFigurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom })),
+    Promise.all(bookingsRaw.filter(b => b.statut !== "annulé").map(async b => {
+      const age = ageOnDate(b.figurants?.date_naissance, b.date);
+      if (age === null) return `${nomComplet(b.figurants ?? { prenom: "Profil", nom: "" })} : date de naissance à compléter`;
+      if (age >= 18) return null;
+      const { data: complete, error } = await supabase.rpc("minor_dossier_complete", { p_project: projet_id, p_child: b.figurant_id, p_date: b.date });
+      return error || complete !== true ? `${nomComplet(b.figurants ?? { prenom: "Profil", nom: "" })} : dossier mineur incomplet ou non vérifié` : null;
+    })),
+    getCandidatureParFigurant(projet_id, figurantIds),
+    // Fichiers joints : à la convocation de cette journée, et à chaque modèle de message de l'équipe.
+    currentJournee ? piecesDesJournees([currentJournee.id]).then((p) => p[currentJournee.id] ?? []) : Promise.resolve([]),
+    piecesDesModeles((templates ?? []).map((t) => t.id)),
+    currentJournee ? getBesoinsByJournee(currentJournee.id) : Promise.resolve([]),
+    // Photothèque complète (galerie) + photo principale choisie pour les
+    // trombis de ce projet (Booking → 📷 Photos).
     getPhotosByFigurantId(figurantIds),
     getPhotosDocumentsProjet(projet_id, figurantIds),
+    lireParLots<MessageBrut>(figurantIds, (lot, from, to) =>
+      supabase
+        .from("figurant_messages")
+        .select("id, figurant_id, sender, categorie, sujet, corps, created_at, repondu, mail_message_id, lu_gmail_le, auteur:profiles!figurant_messages_envoye_par_fkey(prenom, nom)")
+        .in("figurant_id", lot)
+        .neq("categorie", "espace_perso")
+        .or(`projet_id.is.null,projet_id.eq.${projet_id}`)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+        .returns<MessageBrut[]>()
+    ),
+    // Essayages des personnes de la journée (avec leur numéro de costume : une seule lecture au lieu de deux).
+    lireParLots<EssayageRow & { numero_costume: string | null }>(figurantIds, (lot, from, to) =>
+      supabase
+        .from("essayages")
+        .select("id, numero, date, heure, lieu, statut, figurant_id, numero_costume")
+        .eq("projet_id", projet_id)
+        .in("figurant_id", lot)
+        .order("id")
+        .range(from, to)
+        .returns<(EssayageRow & { numero_costume: string | null })[]>()
+    ),
+    getIndisponibilitesForFigurants(projet_id, figurantIds),
+    // Raccord = personne CONFIRMÉE ce jour-là et confirmée sur au moins une
+    // autre journée du même projet (badge R, dates déroulables), même si elle
+    // est indispo ou annulée sur d'autres jours. Sur une journée où elle
+    // n'est pas confirmée, pas de R.
+    lireParLots<{ figurant_id: string; date: string; statut: string }>(figurantIds, (lot, from, to) =>
+      supabase
+        .from("bookings")
+        .select("figurant_id, date, statut")
+        .eq("projet_id", projet_id)
+        .in("figurant_id", lot)
+        .order("date", { ascending: true })
+        .order("id")
+        .range(from, to)
+    ),
+    lireParLots<IndemniteLiee>(bookingIds, (lot, from, to) =>
+      supabase
+        .from("booking_indemnites")
+        .select("booking_id, projet_indemnites(id, label, montant)")
+        .in("booking_id", lot)
+        .order("booking_id")
+        .order("id")
+        .range(from, to)
+        .returns<IndemniteLiee[]>()
+    ),
+    // Barème de l'équipe du projet (barème par équipe).
+    projet?.convention
+      ? (async () => {
+          const cle = await cleEquipeProjet(supabase, projet_id);
+          const { majorations } = cle ? await baremePourEquipes(supabase, [cle], projet.convention) : { majorations: [] };
+          return majorations as BaremeMajoration[];
+        })()
+      : Promise.resolve([] as BaremeMajoration[]),
+    lireParLots<MajorationLiee>(bookingIds, (lot, from, to) =>
+      supabase
+        .from("booking_majorations")
+        .select("booking_id, bareme_majorations(id, label, valeur_type, valeur)")
+        .in("booking_id", lot)
+        .order("booking_id")
+        .order("id")
+        .range(from, to)
+        .returns<MajorationLiee[]>()
+    ),
+    // Position des adresses pour la carte du covoiturage (calculée à l'ouverture de la carte pour celles qui
+    // manquent) : l'adresse elle-même ne part pas au navigateur, seulement la position.
+    lireParLots<ProfilGeo>(figurantIds, (lot, from, to) =>
+      supabase.from("figurants").select(COLONNES_GEO).in("id", lot).order("id").range(from, to).returns<ProfilGeo[]>()
+    ),
+    // Ancienne journée d'une modification du PDT : combien attendent encore
+    // d'être traité·es sur la nouvelle date.
+    currentJournee?.pdt_vers
+      ? lireParLots<{ id: string }>(bookingIds, (lot, from, to) =>
+          supabase.from("bookings").select("id").in("rebook_depuis_booking_id", lot).order("id").range(from, to)
+        )
+      : Promise.resolve({ data: [] as { id: string }[] }),
+    // Réponses des seules personnes bookées dans cette journée.
+    getUnreviewedReplies(projet_id, figurantIds),
   ]);
+  const unresolvedAgeAlerts = ageAlerts.filter((message): message is string => message !== null);
+  const rebookEnAttente = rebookRaw.length;
 
-  const { data: messagesRaw } =
-    figurantIds.length > 0
-      ? await supabase
-          .from("figurant_messages")
-          .select("id, figurant_id, sender, categorie, sujet, corps, created_at, repondu, mail_message_id, lu_gmail_le, auteur:profiles!figurant_messages_envoye_par_fkey(prenom, nom)")
-          .in("figurant_id", figurantIds)
-          .neq("categorie", "espace_perso")
-          .or(`projet_id.is.null,projet_id.eq.${projet_id}`)
-          .order("created_at", { ascending: false })
-          .returns<(Omit<MessageRow, "auteur"> & { figurant_id: string; auteur: { prenom: string | null; nom: string | null } | null })[]>()
-      : { data: [] as (Omit<MessageRow, "auteur"> & { figurant_id: string; auteur: { prenom: string | null; nom: string | null } | null })[] };
   const messagesByFigurant: Record<string, MessageRow[]> = {};
-  for (const m of messagesRaw ?? []) {
+  for (const m of messagesRaw.sort((x, y) => y.created_at.localeCompare(x.created_at))) {
     (messagesByFigurant[m.figurant_id] ??= []).push({ ...m, auteur: m.auteur ? nomComplet(m.auteur) : null });
   }
 
-  const { data: essayagesRaw } =
-    figurantIds.length > 0
-      ? await supabase
-          .from("essayages")
-          .select("id, numero, date, heure, lieu, statut, figurant_id")
-          .eq("projet_id", projet_id)
-          .in("figurant_id", figurantIds)
-          .returns<EssayageRow[]>()
-      : { data: [] as EssayageRow[] };
-  const essaiOkFigurantIds = new Set(
-    (essayagesRaw ?? []).filter((e) => e.statut === "fait").map((e) => e.figurant_id)
+  const essaiOkFigurantIds = new Set(essayagesRaw.filter((e) => e.statut === "fait").map((e) => e.figurant_id));
+  const numeroCostumeByFigurant = new Map(
+    essayagesRaw.filter((e) => e.numero_costume).map((e) => [e.figurant_id, e.numero_costume as string])
   );
 
-  const { data: costumesRaw } =
-    figurantIds.length > 0
-      ? await supabase
-          .from("essayages")
-          .select("figurant_id, numero_costume")
-          .eq("projet_id", projet_id)
-          .not("numero_costume", "is", null)
-          .in("figurant_id", figurantIds)
-      : { data: [] as { figurant_id: string; numero_costume: string }[] };
-  const numeroCostumeByFigurant = new Map((costumesRaw ?? []).map((c) => [c.figurant_id, c.numero_costume]));
-const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds);
-
-  // Raccord = personne CONFIRMÉE ce jour-là et confirmée sur au moins une
-  // autre journée du même projet (badge R, dates déroulables), même si elle
-  // est indispo ou annulée sur d'autres jours. Sur une journée où elle
-  // n'est pas confirmée, pas de R.
-  const { data: allProjetBookingsRaw } =
-    figurantIds.length > 0
-      ? await supabase
-          .from("bookings")
-          .select("figurant_id, date, statut")
-          .eq("projet_id", projet_id)
-          .in("figurant_id", figurantIds)
-          .order("date", { ascending: true })
-      : { data: [] as { figurant_id: string; date: string; statut: string }[] };
   const otherDatesByFigurant = new Map<string, { date: string; statut: string }[]>();
   const raccordFigurantIds = new Set<string>();
-  for (const b of allProjetBookingsRaw ?? []) {
+  for (const b of allProjetBookingsRaw.sort((x, y) => x.date.localeCompare(y.date))) {
     if (b.date === date) continue;
     const list = otherDatesByFigurant.get(b.figurant_id) ?? [];
     list.push({ date: b.date, statut: b.statut });
@@ -211,44 +292,16 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
     if (b.statut === "confirmé") raccordFigurantIds.add(b.figurant_id);
   }
 
-  const bookingIds = rawBookings.map((b) => b.id);
-  const { data: bookingIndemnitesRaw } =
-    bookingIds.length > 0
-      ? await supabase
-          .from("booking_indemnites")
-          .select("booking_id, projet_indemnites(id, label, montant)")
-          .in("booking_id", bookingIds)
-          .returns<{ booking_id: string; projet_indemnites: { id: string; label: string; montant: number } | null }[]>()
-      : { data: [] as { booking_id: string; projet_indemnites: { id: string; label: string; montant: number } | null }[] };
   const indemnitesByBooking = new Map<string, { id: string; label: string; montant: number }[]>();
-  for (const bi of bookingIndemnitesRaw ?? []) {
+  for (const bi of bookingIndemnitesRaw) {
     if (!bi.projet_indemnites) continue;
     const list = indemnitesByBooking.get(bi.booking_id) ?? [];
     list.push(bi.projet_indemnites);
     indemnitesByBooking.set(bi.booking_id, list);
   }
 
-  const [{ data: baremeMajorations }, { data: bookingMajorationsRaw }] = await Promise.all([
-    // Barème de l'équipe du projet (barème par équipe).
-    projet?.convention && projet_id
-      ? (async () => {
-          const cle = await cleEquipeProjet(supabase, projet_id);
-          const { majorations } = cle ? await baremePourEquipes(supabase, [cle], projet.convention) : { majorations: [] };
-          return { data: majorations as BaremeMajoration[] };
-        })()
-      : Promise.resolve({ data: [] as BaremeMajoration[] }),
-    bookingIds.length > 0
-      ? supabase
-          .from("booking_majorations")
-          .select("booking_id, bareme_majorations(id, label, valeur_type, valeur)")
-          .in("booking_id", bookingIds)
-          .returns<
-            { booking_id: string; bareme_majorations: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null } | null }[]
-          >()
-      : Promise.resolve({ data: [] as { booking_id: string; bareme_majorations: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null } | null }[] }),
-  ]);
   const majorationsByBooking = new Map<string, { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null }[]>();
-  for (const bm of bookingMajorationsRaw ?? []) {
+  for (const bm of bookingMajorationsRaw) {
     if (!bm.bareme_majorations) continue;
     const list = majorationsByBooking.get(bm.booking_id) ?? [];
     list.push(bm.bareme_majorations);
@@ -277,13 +330,7 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
       return a ? { vote: a.vote, qui: a.visiteur_role ? `${a.visiteur_nom} (${a.visiteur_role})` : a.visiteur_nom, note: a.note } : null;
     })(),
   }));
-  // Position des adresses pour la carte du covoiturage (calculée à l'ouverture de la carte pour celles qui manquent) :
-  // l'adresse elle-même ne part pas au navigateur, seulement la position.
-  const geoIds = Array.from(new Set(rawBookings.map((b) => b.figurant_id)));
-  const { data: geoRows } = geoIds.length > 0
-    ? await supabase.from("figurants").select(COLONNES_GEO).in("id", geoIds).returns<ProfilGeo[]>()
-    : { data: [] as ProfilGeo[] };
-  const geoParFigurant = new Map((geoRows ?? []).map((g) => [g.id, g]));
+  const geoParFigurant = new Map(geoRows.map((g) => [g.id, g]));
   // Visage de la carte : à défaut de portrait ci-dessus, une autre photo de la fiche (tenue, autre).
   const sansPortrait = rawBookings
     .filter((b) => !(photosTrombi.get(b.figurant_id)?.[0]?.url ?? pickPortrait(photosByFigurant.get(b.figurant_id), projet_id)?.url))
@@ -311,26 +358,6 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
   const enAttente = bookings.filter((b) =>
     ["proposé", "envoyé", "attente_reponse_booking", "a_relancer", "doit_rappeler", "a_rappeler", "attente_validation", "valide"].includes(b.statut)
   ).length;
-
-  // Ancienne journée d'une modification du PDT : combien attendent encore
-  // d'être traité·es sur la nouvelle date.
-  let rebookEnAttente = 0;
-  if (currentJournee?.pdt_vers) {
-    for (let i = 0; i < bookingIds.length; i += 150) {
-      const { count } = await supabase
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .in("rebook_depuis_booking_id", bookingIds.slice(i, i + 150));
-      rebookEnAttente += count ?? 0;
-    }
-  }
-
-  const [journeePartage, publicOrigin, initialReplies] = await Promise.all([
-    getJourneePartageLien(projet_id, date),
-    getSiteOrigin(),
-    // Réponses des seules personnes bookées dans cette journée.
-    getUnreviewedReplies(projet_id, figurantIds),
-  ]);
 
   return (
     <div className="flex flex-col gap-6">
