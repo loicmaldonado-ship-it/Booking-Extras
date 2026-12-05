@@ -9,6 +9,7 @@ import { MensurationSheet } from "@/components/documents/mensuration-sheet";
 import { formatDateShort } from "@/lib/format-date";
 import type { Figurant } from "@/lib/figurants/types";
 import { requireProjetAccess } from "@/lib/auth/session";
+import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
 
 type Row = {
   id: string;
@@ -37,7 +38,7 @@ export default async function SuiviEssayagesPage({
   await requireProjetAccess(projet_id);
 
   const supabase = createAdminClient();
-  const [{ data: projet }, { data: essayagesRaw }] = await Promise.all([
+  const [{ data: projet }, { data: essayagesRaw }, lieuProjet] = await Promise.all([
     supabase.from("projets").select("nom, realisateur, societe_production").eq("id", projet_id).single(),
     supabase
       .from("essayages")
@@ -45,6 +46,7 @@ export default async function SuiviEssayagesPage({
       .eq("projet_id", projet_id)
       .eq("statut", "fait")
       .returns<Row[]>(),
+    getEssayageLieuProjet(projet_id),
   ]);
 
   const essayages = essayagesRaw ?? [];
@@ -80,7 +82,7 @@ export default async function SuiviEssayagesPage({
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Suivi des essayages — fiches mensuration</h1>
         <div className="flex flex-wrap gap-3">
-          <DownloadPdfButton filename={`suivi-essayages-${projet_id}.pdf`} orientation="landscape" />
+          <DownloadPdfButton filename={`suivi-essayages-${projet?.nom ?? "projet"}.pdf`} orientation="landscape" />
           <PrintButton />
         </div>
       </div>
@@ -119,7 +121,7 @@ export default async function SuiviEssayagesPage({
                 header={
                   <p className="mt-0.5 text-sm text-gray-600">
                     {heure ? `Essayage à ${heureLabel(heure)}` : "Heure non renseignée"}
-                    {e.lieu ? ` · ${e.lieu}` : ""}
+                    {e.lieu ?? lieuProjet.nom ? ` · ${e.lieu ?? lieuProjet.nom}` : ""}
                   </p>
                 }
               />

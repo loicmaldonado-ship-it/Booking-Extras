@@ -10,7 +10,8 @@ import { computeAge } from "@/lib/documents/fields";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
 import { createFigurantSession, getCurrentFigurant } from "@/lib/candidats/session";
 import { definirMotDePasse } from "@/lib/candidats/mot-de-passe";
-import { invitationPourFicheSansCompte } from "@/lib/candidats/invitation";
+import { envoyerInvitationCompte, invitationPourFicheSansCompte } from "@/lib/candidats/invitation";
+import { ficheDuPartenaire, lirePartenaire, photosDuPartenaire, type PartenaireSaisi } from "./partenaire";
 import { emailMasque, MOT_DE_PASSE_MIN } from "@/lib/candidats/profil";
 import { LIEN_BANDE_DEMO } from "@/lib/figurants/types";
 import { upsertFigurantLienByLabel } from "@/lib/figurants/liens";
@@ -21,7 +22,11 @@ import { checkProjetAccess } from "@/lib/auth/session";
 import { getPhotosByFigurantId, getPhotosParCandidature } from "@/lib/documents/data";
 import { validateCandidatureChoices } from "./validation";
 import { validateCandidatureBulkIds } from "./bulk-guard";
-import { getTournagesConfirmesCount } from "./onglets";
+import { getOngletsForAnnonce, getTournagesConfirmesCount } from "./onglets";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { getAnnonceDates } from "@/lib/annonces/data";
+import type { JourCandidature } from "@/components/candidatures/jour-chips";
+import type { BookingStatut } from "@/lib/bookings/types";
 import { appliquerMessagesOut, lireOngletsAvant } from "./out";
 import type { Cachet, TriCandidature } from "./types";
 // Échappement local (même règle que @/lib/texte/motif) : les tests de ce module chargent ses imports un par un.
@@ -229,7 +234,7 @@ export async function postulerAnnonce(
 
   const { data: annonce, error: annonceError } = await supabase
     .from("annonces")
-    .select("id, titre, projet_id, statut, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, myrole_obligatoire, types_cachet, dispos_par_calendrier")
+    .select("id, titre, projet_id, statut, en_ligne, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, myrole_obligatoire, types_cachet, dispos_par_calendrier")
     .eq("public_token", publicToken)
     .single();
 
@@ -238,6 +243,10 @@ export async function postulerAnnonce(
   }
   if (annonce.statut !== "ouverte") {
     return { error: "Cette annonce n'accepte plus de candidatures." };
+  }
+  // Masquée : l'équipe la prépare encore (le lien ne montre qu'un aperçu, sans candidature possible).
+  if (annonce.en_ligne === false) {
+    return { error: "Cette annonce n'est pas encore en ligne." };
   }
   if (age < 16 && !annonce.ouverte_mineurs) {
     return { error: "Cette annonce n'est pas ouverte aux candidats de moins de 16 ans." };
@@ -272,13 +281,32 @@ export async function postulerAnnonce(
     }
   }
 
-  const [questionsResult, datesResult] = await Promise.all([
+  const [questionsResult, datesResult, profilsResult] = await Promise.all([
     supabase.from("annonce_questions").select("id").eq("annonce_id", annonce.id),
     supabase.from("annonce_dates").select("id").eq("annonce_id", annonce.id),
+    supabase.from("annonce_profils").select("id, a_deux").eq("annonce_id", annonce.id),
   ]);
   // Une lecture incomplète rendrait les questions/dates obligatoires invisibles.
-  if (questionsResult.error || datesResult.error || !questionsResult.data || !datesResult.data) {
+  if (questionsResult.error || datesResult.error || !questionsResult.data || !datesResult.data || profilsResult.error) {
     return { error: "Formulaire momentanément indisponible. Réessaie plus tard." };
+  }
+  // Profils recherchés (« Couple », « Agent de sécurité »…) : au moins un, s'il y en a. Un profil à deux fait saisir le
+  // ou la partenaire (sa propre fiche, voir ./partenaire).
+  const profilsAnnonce = (profilsResult.data ?? []) as { id: string; a_deux: boolean }[];
+  const profilsChoisis = Array.from(
+    new Set(formData.getAll("profil").filter((v): v is string => typeof v === "string" && v.length > 0))
+  );
+  if (profilsAnnonce.length > 0 && profilsChoisis.length === 0) {
+    return { error: "Coche le ou les profils pour lesquels tu postules." };
+  }
+  if (profilsChoisis.some((id) => !profilsAnnonce.some((p) => p.id === id))) {
+    return { error: "Ce profil n'est plus proposé dans l'annonce. Actualise la page." };
+  }
+  let partenaire: PartenaireSaisi | null = null;
+  if (profilsAnnonce.some((p) => p.a_deux && profilsChoisis.includes(p.id))) {
+    const lu = await lirePartenaire(formData, session?.email ?? email);
+    if ("error" in lu) return { error: lu.error };
+    partenaire = lu.partenaire;
   }
   const questions = questionsResult.data;
   const annonceDates = datesResult.data;
@@ -476,7 +504,42 @@ export async function postulerAnnonce(
       : photosResultat.error };
   }
 
-  await createNotification("candidature", `${prenom} ${nom} a postulé à ${annonce.titre}`, {
+  // Profils cochés, puis partenaire : un échec annule la candidature (un nouvel essai repart de zéro).
+  const annulerCandidature = async (message: string, ficheCreee?: string) => {
+    const { error: rollbackError } = await supabase.from("candidatures").delete().eq("id", candidature.id);
+    if (ficheCreee) await supabase.from("figurants").delete().eq("id", ficheCreee);
+    return { error: rollbackError ? "Enregistrement incomplet : contacte l'équipe de casting avant de réessayer." : message };
+  };
+  if (profilsChoisis.length > 0) {
+    const { error: profilsError } = await supabase
+      .from("candidature_profils")
+      .insert(profilsChoisis.map((profil_id) => ({ candidature_id: candidature.id, profil_id })));
+    if (profilsError) return annulerCandidature("Profils non enregistrés. Réessaie ta candidature.");
+  }
+  let partenaireId: string | null = null;
+  if (partenaire) {
+    const fiche = await ficheDuPartenaire(partenaire, figurantId);
+    if ("error" in fiche) return annulerCandidature(fiche.error);
+    if (fiche.creee) {
+      const photos = await photosDuPartenaire(fiche.id, formData);
+      if (photos.error) return annulerCandidature(photos.error, fiche.id);
+    }
+    const { error: lienError } = await supabase
+      .from("candidature_partenaires")
+      .insert({ candidature_id: candidature.id, figurant_id: fiche.id });
+    if (lienError) {
+      return annulerCandidature("Ton ou ta partenaire n'a pas pu être ajouté·e. Réessaie ta candidature.", fiche.creee ? fiche.id : undefined);
+    }
+    partenaireId = fiche.id;
+    // Lien « Crée ton compte » au ou à la partenaire (rien si son compte existe déjà). Un échec n'annule pas la
+    // candidature : l'équipe peut renvoyer l'invitation depuis la fiche.
+    const invitation = await envoyerInvitationCompte(partenaireId, annonce.projet_id, null, {
+      intro: `${prenom} ${nom} vous a inscrit·e en couple à l'annonce de casting « ${annonce.titre} ».`,
+    }).catch(() => null);
+    if (invitation && typeof invitation === "object") console.error("[postulerAnnonce] invitation partenaire", invitation.erreur);
+  }
+
+  await createNotification("candidature", `${prenom} ${nom}${partenaire ? ` (en couple avec ${partenaire.prenom} ${partenaire.nom})` : ""} a postulé à ${annonce.titre}`, {
     figurantId,
     projetId: annonce.projet_id,
     annonceId: annonce.id,
@@ -883,4 +946,80 @@ export async function deleteCandidatureOnglet(id: string) {
   if (error || !deleted) return { error: "Suppression impossible. Réessaie." };
   revalidatePath("/candidatures");
   return { success: true as const };
+}
+
+// Jours (dates de l'annonce) de plusieurs candidatures, chargés à la demande : la vue Carte ne les envoie plus pour les
+// 1200 candidat·es d'un coup (80 jours chacun, la plus grosse part de la page), seulement pour ceux qu'on envoie en booking.
+// Même calcul que la page : « prévu » = rangé dans l'onglet de la journée, « dansLaJournee » = déjà en booking ce jour-là.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HORS_JOURNEE: BookingStatut[] = ["annulé", "indisponible"];
+
+export async function getJoursDesCandidatures(
+  annonceId: string,
+  candidatureIds: string[]
+): Promise<{ error?: string; jours?: Record<string, JourCandidature[]> }> {
+  if (typeof annonceId !== "string" || !UUID.test(annonceId)) return { error: "Annonce invalide." };
+  if (!Array.isArray(candidatureIds) || candidatureIds.length > 3000 || !candidatureIds.every((id) => typeof id === "string" && UUID.test(id))) {
+    return { error: "Sélection invalide." };
+  }
+  if (candidatureIds.length === 0) return { jours: {} };
+  const supabase = createAdminClient();
+  const { data: annonce } = await supabase.from("annonces").select("projet_id").eq("id", annonceId).maybeSingle();
+  if (!annonce) return { error: "Annonce introuvable." };
+  const denied = await checkProjetAccess(annonce.projet_id);
+  if (denied) return { error: denied };
+
+  const dates = await getAnnonceDates(annonceId);
+  if (dates.length === 0) return { jours: Object.fromEntries(candidatureIds.map((id) => [id, []])) };
+  const dateIds = dates.map((d) => d.id);
+  const [onglets, dispos, bookings] = await Promise.all([
+    getOngletsForAnnonce(annonceId),
+    fetchAll<{ candidature_id: string; positions: number[] }>((from, to) =>
+      supabase.rpc("dispos_par_candidature", { p_annonce_id: annonceId, p_dates: dateIds }).range(from, to)
+    ),
+    fetchAll<{ figurant_id: string; date: string; statut: BookingStatut }>((from, to) =>
+      supabase
+        .from("bookings")
+        .select("figurant_id, date, statut")
+        .eq("projet_id", annonce.projet_id)
+        .in("date", dates.map((d) => d.date))
+        .order("id")
+        .range(from, to)
+        .returns<{ figurant_id: string; date: string; statut: BookingStatut }[]>()
+    ),
+  ]);
+  if (dispos.error) return { error: "Impossible de charger les disponibilités." };
+  if (bookings.error) return { error: "Impossible de charger les bookings." };
+
+  // Les candidatures demandées (de cette annonce seulement), par paquets : une requête à mille identifiants échoue.
+  const candidatures: { id: string; onglet_id: string | null; figurant_id: string | null }[] = [];
+  for (let i = 0; i < candidatureIds.length; i += 150) {
+    const { data, error } = await supabase
+      .from("candidatures")
+      .select("id, onglet_id, figurant_id")
+      .eq("annonce_id", annonceId)
+      .in("id", candidatureIds.slice(i, i + 150));
+    if (error) return { error: "Impossible de charger les candidatures." };
+    candidatures.push(...(data ?? []));
+  }
+
+  const ongletParDate = new Map(onglets.filter((o) => o.annonce_date_id).map((o) => [o.annonce_date_id!, o.id]));
+  const dansLaJournee = new Set(
+    bookings.data.filter((b) => !HORS_JOURNEE.includes(b.statut)).map((b) => `${b.figurant_id}|${b.date}`)
+  );
+  const disposParCandidature = new Map(dispos.data.map((d) => [d.candidature_id, new Set(d.positions.map((p) => dateIds[p - 1]))]));
+
+  const jours: Record<string, JourCandidature[]> = {};
+  for (const c of candidatures) {
+    jours[c.id] = dates
+      .filter((d) => ongletParDate.has(d.id))
+      .map((d) => ({
+        id: d.id,
+        date: d.date,
+        disponible: disposParCandidature.get(c.id)?.has(d.id) ?? false,
+        prevu: !!c.onglet_id && c.onglet_id === ongletParDate.get(d.id),
+        dansLaJournee: !!c.figurant_id && dansLaJournee.has(`${c.figurant_id}|${d.date}`),
+      }));
+  }
+  return { jours };
 }

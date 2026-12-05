@@ -1,4 +1,6 @@
 import "server-only";
+import { lireParLots } from "@/lib/supabase/par-lots";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AVERTISSEMENT_EXPEDITEUR } from "@/lib/email/authentification";
 
@@ -71,23 +73,27 @@ export type InboxReply = {
 export async function getUnreviewedReplies(projetId?: string | null, figurantIds?: string[]): Promise<InboxReply[]> {
   if (figurantIds && figurantIds.length === 0) return [];
   const supabase = createAdminClient();
-  let query = supabase
-    .from("figurant_messages")
-    .select("id, corps, sujet, figurant_id, figurants(id, prenom, nom, email)")
-    .eq("sender", "figurant")
-    .is("reviewed_at", null);
-  // Une réponse sans projet (héritage impossible, ex. mail hors-sujet capté
-  // par l'IMAP) reste visible partout plutôt que de disparaître ; sinon on
-  // ne montre que celles héritées du projet actuellement consulté.
-  if (projetId) query = query.or(`projet_id.is.null,projet_id.eq.${projetId}`);
-  if (figurantIds) query = query.in("figurant_id", figurantIds.slice(0, 500));
-  const { data } = await query
-    .order("created_at", { ascending: false })
-    .returns<
-      { id: string; corps: string; sujet: string | null; figurant_id: string; figurants: { id: string; prenom: string; nom: string; email: string | null } | null }[]
-    >();
+  type Ligne = { id: string; corps: string; sujet: string | null; figurant_id: string; created_at: string; figurants: { id: string; prenom: string; nom: string; email: string | null } | null };
+  const lire = (lot: string[] | null, from: number, to: number) => {
+    let query = supabase
+      .from("figurant_messages")
+      .select("id, corps, sujet, figurant_id, created_at, figurants(id, prenom, nom, email)")
+      .eq("sender", "figurant")
+      .is("reviewed_at", null);
+    // Une réponse sans projet (héritage impossible, ex. mail hors-sujet capté
+    // par l'IMAP) reste visible partout plutôt que de disparaître ; sinon on
+    // ne montre que celles héritées du projet actuellement consulté.
+    if (projetId) query = query.or(`projet_id.is.null,projet_id.eq.${projetId}`);
+    if (lot) query = query.in("figurant_id", lot);
+    return query.order("created_at", { ascending: false }).order("id").range(from, to).returns<Ligne[]>();
+  };
+  // Par lots (voir par-lots.ts) : la liste était coupée à 500 personnes, déjà trop pour une seule requête.
+  const { data: lignes } = figurantIds
+    ? await lireParLots<Ligne>(figurantIds, (lot, from, to) => lire(lot, from, to))
+    : await fetchAll<Ligne>((from, to) => lire(null, from, to));
+  const data = lignes.sort((a, b) => b.created_at.localeCompare(a.created_at));
 
-  return (data ?? [])
+  return data
     .filter((m) => m.figurants)
     .map((m) => ({
       messageId: m.id,

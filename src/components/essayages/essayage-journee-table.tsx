@@ -21,6 +21,7 @@ import {
   uploadTenuePhoto,
   moveEssayagesToJournee,
   updateEssayageLieu,
+  updateNumeroCostume,
 } from "@/lib/essayages/actions";
 import { ESSAYAGE_STATUTS, type EssayageStatut } from "@/lib/essayages/types";
 import { buildEssayagePropositionMailto, buildEssayageConfirmationMailto } from "@/lib/essayages/messages";
@@ -95,6 +96,18 @@ export function EssayageJourneeTable({
   const [lieuEditingId, setLieuEditingId] = useState<string | null>(null);
   const [lieuDraft, setLieuDraft] = useState("");
   const [adresseDraft, setAdresseDraft] = useState("");
+
+  const [numeroEditingId, setNumeroEditingId] = useState<string | null>(null);
+  const [numeroDraft, setNumeroDraft] = useState("");
+
+  function saveNumero(id: string) {
+    startTransition(async () => {
+      const result = await updateNumeroCostume(id, numeroDraft.trim() || null);
+      if (result?.error) { setSendError(result.error); return; }
+      setNumeroEditingId(null);
+      router.refresh();
+    });
+  }
 
   function openLieuEditor(r: EssayageRow) {
     setLieuEditingId(r.id);
@@ -334,12 +347,53 @@ export function EssayageJourneeTable({
                 <div className="text-sm font-medium">
                   {r.figurants ? nomComplet(r.figurants) : "—"}
                 </div>
-                <div className="flex items-center gap-1 text-xs text-text-muted">
-                  {heureFor(r) && <span>{heureFor(r)!.slice(0, 5)}</span>}
-                  {r.numero_costume && <span className="text-coral">· {r.numero_costume}</span>}
-                </div>
+                {heureFor(r) && <div className="text-xs text-text-muted">{heureFor(r)!.slice(0, 5)}</div>}
               </Link>
             </div>
+            {numeroEditingId === r.id ? (
+              <div className="flex w-full flex-col gap-1.5 rounded-lg border border-coral/40 bg-ink p-2">
+                <input
+                  autoFocus
+                  value={numeroDraft}
+                  onChange={(e) => setNumeroDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") saveNumero(r.id);
+                    if (e.key === "Escape") setNumeroEditingId(null);
+                  }}
+                  placeholder="Ex. H12 (vide = aucun)"
+                  maxLength={12}
+                  disabled={pending}
+                  aria-label={`Numéro de costume : ${r.figurants ? nomComplet(r.figurants) : "profil"}`}
+                  className="w-full rounded-md border border-border bg-ink-raised-2 px-2 py-1 text-center text-xs uppercase outline-none focus:border-coral disabled:opacity-60"
+                />
+                <div className="flex justify-center gap-1.5">
+                  <Button type="button" variant="ghost" disabled={pending} onClick={() => setNumeroEditingId(null)}>
+                    Annuler
+                  </Button>
+                  <Button type="button" variant="secondary" disabled={pending} onClick={() => saveNumero(r.id)}>
+                    {pending ? "..." : "Enregistrer"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setNumeroDraft(r.numero_costume ?? "");
+                  setNumeroEditingId(r.id);
+                }}
+                title="Attribué automatiquement quand l'essayage est fait, modifiable à la main"
+                aria-label={`${r.numero_costume ? `Costume ${r.numero_costume}` : "Ajouter un numéro de costume"} : ${r.figurants ? nomComplet(r.figurants) : "profil"}`}
+                className={cn(
+                  "w-full rounded-lg border px-2 py-1 text-xs font-semibold",
+                  r.numero_costume
+                    ? "border-coral bg-coral/10 text-text hover:bg-coral/20"
+                    : "border-dashed border-border-strong font-medium text-text hover:border-coral/60"
+                )}
+              >
+                {r.numero_costume ? `Costume ${r.numero_costume}` : "+ N° costume"}
+              </button>
+            )}
             <div className="flex items-center gap-1">
               <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
               <PreviewButton items={previewItems} index={i} />

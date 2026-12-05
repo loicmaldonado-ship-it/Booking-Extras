@@ -1,6 +1,7 @@
 "use client";
 
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
+import { paquets } from "@/lib/paquets";
 import { PhotosTrombiPicker } from "@/components/bookings/photos-trombi-picker";
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -669,6 +670,25 @@ export function BookingsTable({
       nom: r.figurants?.nom ?? "",
       ville: r.figurants?.ville ?? null,
       portraitUrl: r.portraitUrl,
+      // Détail du booking de cette ligne, affiché en tête de l'aperçu.
+      booking: {
+        id: r.id,
+        date: r.date,
+        heureConvocation: r.heure_convocation,
+        fonction: r.fonction,
+        cachet: r.cachet,
+        statut: r.statut,
+        convocationEnvoyee: r.convocation_envoyee,
+        convocationEnvoyeeLe: r.convocation_envoyee_le ?? null,
+        reponseRecue: r.reponse_recue,
+        reponseRecueLe: r.reponse_recue_le ?? null,
+        reponseBooking: !!r.reponse_booking,
+        notes: r.notes,
+        numeroCostume: r.numeroCostume ?? null,
+        essaiOk: !!r.essaiOk,
+        indispoMotif: r.indispoMotif ?? null,
+        autresDates: r.autresDates ?? [],
+      },
     }));
   const previewIndexByBookingId = new Map(filteredRows.filter((r) => r.figurant_id).map((r, i) => [r.id, i]));
 
@@ -721,10 +741,16 @@ export function BookingsTable({
     const ids = Array.from(selected);
     startTransition(async () => {
       try {
-        const result = await bulkUpdateBookings(ids, changes);
-        if (result.error) {
-          setBulkError(result.error);
-          return;
+        // Par paquets de 150 (limite d'une action groupée) : une grande sélection passe en plusieurs appels.
+        let faits = 0;
+        for (const lot of paquets(ids)) {
+          const result = await bulkUpdateBookings(lot, changes);
+          if (result.error) {
+            setBulkError(faits > 0 ? `${result.error} (${faits} ligne${faits > 1 ? "s" : ""} déjà modifiée${faits > 1 ? "s" : ""}, le reste non.)` : result.error);
+            if (faits > 0) router.refresh();
+            return;
+          }
+          faits += lot.length;
         }
         setSelected(new Set());
         setBulkStatut("");
@@ -742,7 +768,7 @@ export function BookingsTable({
     if (!projetIndemniteId || selected.size === 0) return;
     const ids = Array.from(selected);
     startTransition(async () => {
-      await applyIndemniteToBookings(ids, projetIndemniteId);
+      for (const lot of paquets(ids)) await applyIndemniteToBookings(lot, projetIndemniteId);
       setSelected(new Set());
       router.refresh();
     });
@@ -752,7 +778,7 @@ export function BookingsTable({
     if (!baremeMajorationId || selected.size === 0) return;
     const ids = Array.from(selected);
     startTransition(async () => {
-      await applyMajorationToBookings(ids, baremeMajorationId);
+      for (const lot of paquets(ids)) await applyMajorationToBookings(lot, baremeMajorationId);
       setSelected(new Set());
       router.refresh();
     });
@@ -768,9 +794,16 @@ export function BookingsTable({
     const suite = cibles.length > 10 ? ` et ${cibles.length - 10} autre${cibles.length - 10 > 1 ? "s" : ""}` : "";
     if (!confirm(`Retirer de la journée : ${noms}${suite} ?\n\n${cibles.length > 1 ? "Leurs bookings sont supprimés" : "Son booking est supprimé"} (aucun message n'est envoyé).`)) return;
     startTransition(async () => {
-      const res = await retirerBookings(cibles.map((r) => r.id));
-      if (res.error) alert(res.error);
-      if (!res.retires) return;
+      let retires = 0;
+      for (const lot of paquets(cibles.map((r) => r.id))) {
+        const res = await retirerBookings(lot);
+        retires += res.retires;
+        if (res.error) {
+          alert(res.error);
+          break;
+        }
+      }
+      if (!retires) return;
       setSelected(new Set());
       router.refresh();
     });
@@ -788,10 +821,15 @@ export function BookingsTable({
     const suite = cibles.length > 10 ? ` et ${cibles.length - 10} autre${cibles.length - 10 > 1 ? "s" : ""}` : "";
     if (!confirm(`Mettre en réserve : ${noms}${suite} ?\n\n${cibles.length > 1 ? "Leurs bookings sont retirés de la journée" : "Son booking est retiré de la journée"} (aucun message n'est envoyé) et ${cibles.length > 1 ? "ils rejoignent" : "il rejoint"} la Réserve du projet.`)) return;
     startTransition(async () => {
-      const res = await mettreBookingsEnReserve(cibles.map((r) => r.id));
-      if (res.error) {
-        alert(res.error);
-        return;
+      let faits = 0;
+      for (const lot of paquets(cibles.map((r) => r.id))) {
+        const res = await mettreBookingsEnReserve(lot);
+        if (res.error) {
+          alert(res.error);
+          if (faits > 0) router.refresh();
+          return;
+        }
+        faits += lot.length;
       }
       setSelected(new Set());
       router.refresh();
@@ -974,8 +1012,10 @@ export function BookingsTable({
     if (ids.length === 0) return;
     setResetConvocationError(null);
     startTransition(async () => {
-      const result = await resetConvocationEnvoyee(ids);
-      if (result.error) { setResetConvocationError(result.error); return; }
+      for (const lot of paquets(ids)) {
+        const result = await resetConvocationEnvoyee(lot);
+        if (result.error) { setResetConvocationError(result.error); router.refresh(); return; }
+      }
       router.refresh();
     });
   }
@@ -1787,7 +1827,7 @@ export function BookingsTable({
             <input
               value={essayageLieu}
               onChange={(e) => setEssayageLieu(e.target.value)}
-              placeholder="Lieu (optionnel)"
+              placeholder="Autre lieu (sinon celui du projet)"
               disabled={pending}
               className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
             />

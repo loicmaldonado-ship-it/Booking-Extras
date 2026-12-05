@@ -1,4 +1,5 @@
 import { nomComplet } from "@/lib/noms";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BackLink } from "@/components/ui/back-link";
@@ -40,15 +41,20 @@ export default async function ResumeProjetPage({
   const [{ data: projet }, journees, { data: bookingsRaw }] = await Promise.all([
     supabase.from("projets").select("nom").eq("id", projet_id).single(),
     getJournees(projet_id),
-    supabase
-      .from("bookings")
-      .select("id, date, cachet, fonction, figurant_id, figurants!bookings_figurant_id_fkey(prenom, nom)")
-      .eq("projet_id", projet_id)
-      .eq("statut", "confirmé")
-      .returns<Row[]>(),
+    // Tout le projet : au-delà de 1000 bookings confirmés (200 personnes × 5 jours), la vue était tronquée en silence.
+    fetchAll<Row>((from, to) =>
+      supabase
+        .from("bookings")
+        .select("id, date, cachet, fonction, figurant_id, figurants!bookings_figurant_id_fkey(prenom, nom)")
+        .eq("projet_id", projet_id)
+        .eq("statut", "confirmé")
+        .order("id")
+        .range(from, to)
+        .returns<Row[]>()
+    ),
   ]);
 
-  const bookings = bookingsRaw ?? [];
+  const bookings = bookingsRaw;
   const photosByFigurant = await getPhotosByFigurantId(bookings.map((b) => b.figurant_id));
 
   // Une colonne par journée existante, même sans booking dessus — pour voir

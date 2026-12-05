@@ -6,7 +6,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { GENRES, type Figurant } from "@/lib/figurants/types";
-import { buildFigurantsQuery, type FigurantFilters } from "@/lib/figurants/query";
+import { buildFigurantsQuery } from "@/lib/figurants/query";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { getPhotosByFigurantId, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { computeAge } from "@/lib/documents/fields";
@@ -14,8 +14,9 @@ import { FigurantsTrombiGrid } from "@/components/figurants/figurants-trombi-gri
 import { FigurantsCarte } from "@/components/figurants/figurants-carte";
 import { geoAJour } from "@/lib/geo/geocode";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { maySearchProfiles, RECHERCHE_MIN } from "@/lib/figurants/search-required";
+import { RECHERCHE_MIN } from "@/lib/figurants/search-required";
 import { hasActiveMensurationFilters, MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS } from "@/lib/figurants/mensuration-filters";
+import { FIGURANTS_PAR_PAGE, RESULTATS_MAX, lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants/contexte-liste";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton } from "@/components/figurants/figurant-preview-modal";
 import { DoublonsPanel, type DoublonGroupe } from "@/components/figurants/doublons-panel";
@@ -26,11 +27,8 @@ import { Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = FigurantFilters & { vue?: string; page?: string; lancee?: string };
+type SearchParams = ParamsListe;
 
-const FIGURANTS_PAR_PAGE = 60;
-// Un profil se trouve par nom ou par un ou plusieurs critères.
-const RESULTATS_MAX = 60;
 // Nombre maximal de repères chargés sur la carte.
 const CARTE_MAX = 3000;
 
@@ -40,8 +38,8 @@ export default async function FigurantsPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const { vue, page: pageParam, lancee, ...rawFilters } = params;
-  const filters = Object.fromEntries(Object.entries(rawFilters).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])) as FigurantFilters;
+  const contexte = lireContexteListe(params);
+  const { filters, vue, page: pageParam, recherche, parCriteres, typeRecherche } = contexte;
   const isCarte = vue === "carte";
   const isTrombi = vue !== "liste" && !isCarte;
   // Paramètre de vue à garder dans les liens (la liste et la carte ont le leur ; le trombinoscope est la vue par défaut).
@@ -60,14 +58,8 @@ export default async function FigurantsPage({
   // compte total vient du même aller-retour que la page (Content-Range),
   // pas d'une requête séparée.
   const libreService = aAccesComplet(profile);
-  const recherche = (filters.q ?? "").trim();
-  const parCriteres =
-    !!(filters.ville || filters.genre || ["oui", "non"].includes(filters.myrole ?? "") ||
-      ["oui", "non", "voiture", "velo", "moto", "scooter"].includes(filters.vehicule ?? "") || filters.age_min || filters.age_max) ||
-    hasActiveMensurationFilters(filters);
-  const typeRecherche = lancee === "1" && ["figurants", "comediens"].includes(filters.profil ?? "");
   // Accès complet (Loïc, Mathieu, Éléa) : la liste s'affiche sans recherche ; les autres comptes doivent chercher.
-  const peutChercher = libreService || maySearchProfiles(recherche, parCriteres, typeRecherche);
+  const peutChercher = libreService || contexte.peutChercherSansAccesComplet;
   const criteresActifs = Boolean(recherche || parCriteres || filters.genre);
   const pageParamNum = libreService ? Math.max(1, Number(pageParam) || 1) : 1;
   const parPage = libreService ? FIGURANTS_PAR_PAGE : RESULTATS_MAX;
@@ -99,10 +91,15 @@ export default async function FigurantsPage({
   if (accessibleIds !== null) projetsQuery = projetsQuery.in("id", idsOrNone(accessibleIds));
   const { data: projets } = isTrombi || isCarte ? await projetsQuery : { data: [] };
 
-  const query = new URLSearchParams([
-    ...Object.entries(filters).filter(([, v]) => v) as [string, string][],
-    ...(typeRecherche ? [["lancee", "1"] as [string, string]] : []),
-  ]).toString();
+  const query = queryListe(filters, typeRecherche);
+  // Suffixe des liens vers une fiche : elle garde les filtres et la vue, pour proposer Précédent / Suivant dans la même
+  // liste et revenir au bon endroit.
+  const ficheSuffixe = (() => {
+    const sp = new URLSearchParams(query);
+    if (vueParam) sp.set("vue", vueParam);
+    sp.set("liste", "1");
+    return `?${sp.toString()}`;
+  })();
 
   const isComediens = filters.profil === "comediens";
   function profilHref(profil: "figurants" | "comediens") {
@@ -324,6 +321,7 @@ export default async function FigurantsPage({
           }))}
           projets={projets ?? []}
           criteresActifs={criteresActifs}
+          ficheSuffixe={ficheSuffixe}
         />
       ) : isTrombi ? (
         <FigurantsTrombiGrid
@@ -343,6 +341,7 @@ export default async function FigurantsPage({
           projets={projets ?? []}
           criteresActifs={criteresActifs}
           canSelectAll={isOwner(profile)}
+          ficheSuffixe={ficheSuffixe}
         />
       ) : (
       <>
@@ -350,8 +349,8 @@ export default async function FigurantsPage({
         {(figurants ?? []).map((f, i) => (
           <Card key={f.id} className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <Link href={`/figurants/${f.id}`} className="min-w-0 break-words font-medium hover:text-coral">{nomComplet(f)}</Link>
-              <PreviewButton items={previewItems} index={i} />
+              <Link href={`/figurants/${f.id}${ficheSuffixe}`} className="min-w-0 break-words font-medium hover:text-coral">{nomComplet(f)}</Link>
+              <PreviewButton items={previewItems} index={i} ficheSuffixe={ficheSuffixe} />
             </div>
             {f.cree_via_casting && <Badge tone="coral">Lien casting</Badge>}
             <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
@@ -393,10 +392,11 @@ export default async function FigurantsPage({
                   <PreviewButton
                     items={previewItems}
                     index={i}
+                    ficheSuffixe={ficheSuffixe}
                   />
                 </td>
                 <td className="px-6 py-3">
-                  <Link href={`/figurants/${f.id}`} className="font-medium hover:text-coral">
+                  <Link href={`/figurants/${f.id}${ficheSuffixe}`} className="font-medium hover:text-coral">
                     {nomComplet(f)}
                   </Link>
                   {f.cree_via_casting && (

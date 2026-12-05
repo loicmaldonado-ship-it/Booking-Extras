@@ -18,6 +18,7 @@ import { DocumentLetterhead } from "@/components/documents/letterhead";
 import { getDocumentTemplate } from "@/lib/documents/templates";
 import { formatDateShort, formatDateLong } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
+import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, tStatut, parseLang, localeFor } from "@/lib/i18n/partage";
 
@@ -51,7 +52,7 @@ export default async function PartageEssayagesPlanningPage({
   const supabase = createAdminClient();
   const { data: essayagesRaw } = await supabase
     .from("essayages")
-    .select("id, numero, date, heure, lieu, statut, notes, numero_costume, creneau_id, figurants(id, prenom, nom)")
+    .select("id, date, heure, lieu, statut, notes, numero_costume, creneau_id, figurants(id, prenom, nom)")
     .eq("projet_id", projet.id)
     .eq("date", date)
     .in("statut", ["confirmé", "fait"])
@@ -61,13 +62,14 @@ export default async function PartageEssayagesPlanningPage({
 
   const creneauIds = essayages.map((e) => e.creneau_id).filter((id): id is string => !!id);
   const figurantIds = essayages.map((e) => e.figurants?.id).filter((id): id is string => !!id);
-  const [{ data: creneauxRaw }, photosByFigurant, cachetFonctionByFigurant, bookingDatesByFigurant] = await Promise.all([
+  const [{ data: creneauxRaw }, photosByFigurant, cachetFonctionByFigurant, bookingDatesByFigurant, lieuProjet] = await Promise.all([
     creneauIds.length > 0
       ? supabase.from("essayage_creneaux").select("id, heure_debut, heure_fin").in("id", creneauIds)
       : Promise.resolve({ data: [] as { id: string; heure_debut: string; heure_fin: string }[] }),
     getPhotosByFigurantId(figurantIds),
     getCachetFonctionByFigurant(projet.id, figurantIds),
     getProjetBookingDatesByFigurant(projet.id, figurantIds),
+    getEssayageLieuProjet(projet.id),
   ]);
   const creneauById = new Map((creneauxRaw ?? []).map((c) => [c.id, c]));
 
@@ -89,7 +91,7 @@ export default async function PartageEssayagesPlanningPage({
         </h1>
         <div className="flex flex-wrap items-center gap-3">
           <LangToggle lang={lang} basePath={`/partage/essayages/${token}/planning`} otherParams={{ date }} />
-          <DownloadPdfButton filename={`planning-essayage-${projet.nom}-${date}.pdf`} orientation="landscape" lang={lang} />
+          <DownloadPdfButton filename={`planning-essayage-${projetNomPublic(projet)}-${date}.pdf`} orientation="landscape" lang={lang} />
           <PrintButton lang={lang} />
         </div>
       </div>
@@ -101,7 +103,7 @@ export default async function PartageEssayagesPlanningPage({
       <PrintSheet orientation="landscape">
         <DocumentLetterhead
           societe={projet.societe_production}
-          filmNom={projet.nom}
+          filmNom={projetNomPublic(projet)}
           dateLabel={formatDateLong(date, localeFor(lang))}
           realisateur={projet.realisateur}
           logoUrl={documentTemplate.logoUrl}
@@ -127,7 +129,7 @@ export default async function PartageEssayagesPlanningPage({
               </tr>
             </thead>
             <tbody>
-              {items.map(({ row: e, slotLabel: label, showSlotHeader, slotNumber }) => {
+              {items.map(({ row: e, slotLabel: label, showSlotHeader, slotNumber, sansHeure }) => {
                 const portrait = e.figurants ? pickPortrait(photosByFigurant.get(e.figurants.id), projet.id) : null;
                 const cf = e.figurants ? cachetFonctionByFigurant.get(e.figurants.id) : null;
                 const tournageDates = e.figurants ? bookingDatesByFigurant.get(e.figurants.id) ?? [] : [];
@@ -136,7 +138,7 @@ export default async function PartageEssayagesPlanningPage({
                     {showSlotHeader && (
                       <tr>
                         <td colSpan={COLUMN_COUNT} className="pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-gray-700 first:pt-1">
-                          {t(lang, "creneau")} {slotNumber} : {label}
+                          {sansHeure ? t(lang, "heure_non_renseignee") : `${t(lang, "creneau")} ${slotNumber} : ${label}`}
                         </td>
                       </tr>
                     )}
@@ -147,7 +149,7 @@ export default async function PartageEssayagesPlanningPage({
                         </div>
                       </td>
                       <td className="py-1.5 pr-3 font-medium">
-                        #{e.numero} {e.figurants ? nomComplet(e.figurants) : "—"}
+                        {e.figurants ? nomComplet(e.figurants) : "—"}
                       </td>
                       <td className="py-1.5 pr-3">{cf?.fonction ?? "—"}</td>
                       <td className="py-1.5 pr-3">{tCachet(lang, cf?.cachet ?? null) ?? "—"}</td>
@@ -155,7 +157,7 @@ export default async function PartageEssayagesPlanningPage({
                       <td className="py-1.5 pr-3">
                         {tournageDates.length > 0 ? tournageDates.map((b) => formatDateShort(b.date)).join(", ") : "—"}
                       </td>
-                      <td className="py-1.5 pr-3">{e.lieu ?? "—"}</td>
+                      <td className="py-1.5 pr-3">{e.lieu ?? lieuProjet.nom ?? "—"}</td>
                       <td className="py-1.5 pr-3">{tStatut(lang, e.statut)}</td>
                       <td className="py-1.5 pr-3">{e.notes ?? "—"}</td>
                     </tr>

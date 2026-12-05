@@ -27,14 +27,17 @@ function dateIlYA(annees: number): string {
 export function buildFigurantsQuery(
   supabase: ReturnType<typeof createAdminClient>,
   params: FigurantFilters,
-  options?: { withCount?: boolean; profile?: CurrentProfile | null }
+  // colonnes : « * » par défaut ; « id » pour ne lire que les identifiants (fiches voisines).
+  options?: { withCount?: boolean; profile?: CurrentProfile | null; colonnes?: string }
 ) {
   let query = supabase
     .from("figurants")
-    .select("*", options?.withCount ? { count: "exact" } : undefined)
+    .select(options?.colonnes ?? "*", options?.withCount ? { count: "exact" } : undefined)
     .eq("confirme", true)
     .order("nom", { ascending: true })
-    .order("prenom", { ascending: true });
+    .order("prenom", { ascending: true })
+    // Clé unique en dernier : l'ordre reste le même d'une page à l'autre (homonymes).
+    .order("id", { ascending: true });
 
   // Base partagée des figurant·es : seulement les profils avec un accès compte. La base casting
   // (comédien·nes, personnes venues par un lien sans compte) n'a pas de compte : elle reste visible,

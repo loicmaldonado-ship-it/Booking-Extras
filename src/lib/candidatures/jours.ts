@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess } from "@/lib/auth/session";
 import type { Cachet } from "./types";
+import { partenairesDesCandidatures } from "./partenaires-booking";
 
 // Une journée de l'annonce est un onglet du classeur (créé avec la date) :
 // ranger quelqu'un dans une journée = le mettre dans cet onglet, il n'a
@@ -116,13 +117,22 @@ export async function envoyerCandidaturesDansJour(
     return { ok: 0, deja: 0, error: "Sélection de candidatures incomplète ou hors de cette annonce." };
   }
 
+  // Couple : le ou la partenaire part avec la candidature (booking sans candidature rattachée).
+  let partenaires: Map<string, string>;
+  try {
+    partenaires = await partenairesDesCandidatures(rows.map((r) => r.id));
+  } catch {
+    return { ok: 0, deja: 0, error: "Impossible de vérifier les partenaires (couples). Réessaie." };
+  }
+  const personnes = Array.from(new Set([...rows.map((r) => r.figurant_id), ...partenaires.values()]));
+
   const [{ data: existants, error: existantsError }, { data: dejaRattachees, error: rattacheesError }] = await Promise.all([
     supabase
       .from("bookings")
       .select("figurant_id")
       .eq("projet_id", projetId)
       .eq("date", annonceDate.date)
-      .in("figurant_id", rows.map((r) => r.figurant_id)),
+      .in("figurant_id", personnes),
     supabase.from("bookings").select("candidature_id").in("candidature_id", rows.map((r) => r.id)),
   ]);
   if (existantsError || rattacheesError) return { ok: 0, deja: 0, error: "Impossible de vérifier les bookings existants. Réessaie." };
@@ -139,7 +149,21 @@ export async function envoyerCandidaturesDansJour(
       fonction: fonction.trim() || null,
       cachet: cachet || null,
     }));
-  const deja = rows.length - payload.length;
+  const vus = new Set(rows.map((r) => r.figurant_id));
+  for (const partenaireId of partenaires.values()) {
+    if (vus.has(partenaireId)) continue;
+    vus.add(partenaireId);
+    if (dejaBookes.has(partenaireId)) continue;
+    payload.push({
+      figurant_id: partenaireId,
+      projet_id: projetId,
+      date: annonceDate.date,
+      candidature_id: null,
+      fonction: fonction.trim() || null,
+      cachet: cachet || null,
+    });
+  }
+  const deja = vus.size - payload.length;
   if (payload.length === 0) return { ok: 0, deja };
 
   const { error: journeeError } = await supabase.from("journees").upsert({ projet_id: projetId, date: annonceDate.date }, { onConflict: "projet_id,date" });

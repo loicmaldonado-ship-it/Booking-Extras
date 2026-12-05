@@ -7,7 +7,7 @@ import { comparerNoms, nomComplet } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
-import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
@@ -29,13 +29,13 @@ import {
   type MensurationFilters,
 } from "@/lib/figurants/mensuration-filters";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
-import { isOwner } from "@/lib/auth/owner";
 import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, getPortraitsParCandidature, pickPortrait } from "@/lib/documents/data";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { computeAge } from "@/lib/documents/fields";
 import { formatDateLong, formatDateShort, formatDayMonth } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
-import { getAnnonceQuestions } from "@/lib/annonces/data";
+import { getAnnonceQuestions, getAnnonceProfils } from "@/lib/annonces/data";
+import { emojiProfil } from "@/lib/annonces/profils-types";
 import { getAnnonceDates } from "@/lib/annonces/data";
 import { getProjetSignaturesOrOwnerNames } from "@/lib/projets/signature";
 import { FileText } from "lucide-react";
@@ -45,6 +45,8 @@ export const dynamic = "force-dynamic";
 type SearchParams = {
   annonce_id?: string;
   onglet_id?: string;
+  // Profil recherché (« Couple », « Agent de sécurité »…) : rangée d'onglets au-dessus du classeur.
+  profil?: string;
   q?: string;
   myrole?: string;
   genre?: string;
@@ -247,10 +249,40 @@ export default async function CandidaturesPage({
     .range(from, to)
     .returns<CandidatureWithFilters[]>();
 
-  const [annonceQuestions, annonceDates] = await Promise.all([
+  const [annonceQuestions, annonceDates, annonceProfils, { data: profilsLiens }, { data: partenairesLiens }] = await Promise.all([
     getAnnonceQuestions(annonceId),
     getAnnonceDates(annonceId),
+    getAnnonceProfils(annonceId),
+    fetchAll((from, to) =>
+      supabase
+        .from("candidature_profils")
+        .select("candidature_id, profil_id, candidatures!inner(annonce_id)")
+        .eq("candidatures.annonce_id", annonceId)
+        .order("candidature_id")
+        .order("profil_id")
+        .range(from, to)
+        .returns<{ candidature_id: string; profil_id: string }[]>()
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from("candidature_partenaires")
+        .select("candidature_id, figurants(id, prenom, nom), candidatures!inner(annonce_id)")
+        .eq("candidatures.annonce_id", annonceId)
+        .order("candidature_id")
+        .range(from, to)
+        .returns<{ candidature_id: string; figurants: { id: string; prenom: string; nom: string } | null }[]>()
+    ),
   ]);
+  const profilsParCandidature = new Map<string, Set<string>>();
+  for (const l of profilsLiens ?? []) {
+    const set = profilsParCandidature.get(l.candidature_id) ?? new Set<string>();
+    set.add(l.profil_id);
+    profilsParCandidature.set(l.candidature_id, set);
+  }
+  const partenaireParCandidature = new Map(
+    (partenairesLiens ?? []).filter((l) => l.figurants).map((l) => [l.candidature_id, l.figurants!])
+  );
+  const profilActif = annonceProfils.find((p) => p.id === params.profil) ?? null;
 
   const annonceDateIds = annonceDates.map((d) => d.id);
   // Ne garde que des dates de cette annonce : les ids viennent de l'URL.
@@ -426,7 +458,16 @@ export default async function CandidaturesPage({
     const matchingIds = new Set(reponsesMatch.map((r) => r.candidature_id));
     candidatures = candidatures.filter((c) => matchingIds.has(c.id));
   }
-  if (recherche) candidatures = candidatures.filter((c) => correspondRecherche(c.figurants, recherche));
+  // Recherche : aussi par le nom du ou de la partenaire (couple).
+  const partenaireCherche = (id: string) => {
+    const p = partenaireParCandidature.get(id);
+    return p ? { ...p, email: null } : null;
+  };
+  if (recherche) {
+    candidatures = candidatures.filter(
+      (c) => correspondRecherche(c.figurants, recherche) || correspondRecherche(partenaireCherche(c.id), recherche)
+    );
+  }
 
   // Nombre de dispo par date dans l'onglet affiché (menu « Dispo le »).
   const dispoCountByDate = new Map<string, number>();
@@ -453,6 +494,17 @@ export default async function CandidaturesPage({
       return etiquetteFilter.every((id) => posees?.includes(id));
     });
   }
+
+  // Profils recherchés : compte par profil (hors OUT, mêmes filtres), puis seulement le profil choisi. Une candidature
+  // peut être dans plusieurs profils (Couple et Agent de sécurité).
+  const profilCounts = new Map<string, number>();
+  let profilTousCount = 0;
+  for (const c of candidatures) {
+    if (!dansOnglet(c, "tous")) continue;
+    profilTousCount += 1;
+    for (const id of profilsParCandidature.get(c.id) ?? []) profilCounts.set(id, (profilCounts.get(id) ?? 0) + 1);
+  }
+  if (profilActif) candidatures = candidatures.filter((c) => profilsParCandidature.get(c.id)?.has(profilActif.id));
 
   // Compte par onglet avec les mêmes filtres : chaque onglet annonce le
   // nombre qu'on obtiendra en cliquant dessus.
@@ -575,15 +627,31 @@ export default async function CandidaturesPage({
     }
   }
 
+  // Couple : le ou la partenaire (sa fiche, son portrait) sur la carte de la candidature.
+  const partenairesPage = pageCandidatures.map((c) => partenaireParCandidature.get(c.id)).filter((p): p is NonNullable<typeof p> => !!p);
+  const portraitsPartenaires =
+    vue !== "carte" && partenairesPage.length > 0
+      ? await getPortraitsByFigurantId(partenairesPage.map((p) => p.id))
+      : new Map<string, string>();
+
   const summaries: Record<string, CandidatureSummary> = {};
   for (const c of pageCandidatures) {
+    const partenaire = partenaireParCandidature.get(c.id);
     summaries[c.id] = {
+      profils: annonceProfils
+        .filter((p) => profilsParCandidature.get(c.id)?.has(p.id))
+        .map((p) => `${emojiProfil(p)} ${p.nom}`),
+      partenaire: partenaire
+        ? { id: partenaire.id, nom: nomComplet(partenaire), portraitUrl: portraitsPartenaires.get(partenaire.id) ?? null }
+        : null,
       alerteDistance: alertesDistance.get(c.id) ?? null,
       questions: [],
       message: c.message,
       age: ageOf(c),
       tournages: c.figurants ? (tournagesPage.get(c.figurants.id) ?? 0) : 0,
-      jours: annonceDates.filter((d) => ongletParDate.has(d.id)).map((d) => ({
+      // Vue Carte : les jours ne sont pas envoyés pour tout le monde (80 par personne), la fenêtre « Envoyer en booking »
+      // les charge à l'ouverture pour la sélection (getJoursDesCandidatures).
+      jours: vue === "carte" ? [] : annonceDates.filter((d) => ongletParDate.has(d.id)).map((d) => ({
         id: d.id,
         date: d.date,
         disponible: datesDispoByCandidature.get(c.id)?.has(d.id) ?? false,
@@ -796,21 +864,6 @@ export default async function CandidaturesPage({
                 </Button>
               </form>
             )}
-            {isOwner(profile) && (
-              <AnchorButton
-                href={`/candidatures/export?${new URLSearchParams(
-                  Object.entries({
-                    annonce_id: annonceId,
-                    myrole: params.myrole,
-                    genre: params.genre,
-                    vehicule: params.vehicule,
-                  }).filter(([, v]) => v) as [string, string][]
-                ).toString()}`}
-                variant="secondary"
-              >
-                Exporter Excel
-              </AnchorButton>
-            )}
           </div>
         </div>
       </div>
@@ -873,6 +926,35 @@ export default async function CandidaturesPage({
     <div className="flex flex-col gap-4">
       {entete}
       {bandeau}
+
+      {/* Profils recherchés : une rangée au-dessus du classeur (le tri par onglet se fait dans chaque profil). */}
+      {annonceProfils.length > 0 && (
+        <nav aria-label="Profils recherchés" className="flex flex-wrap items-center gap-2">
+          {[
+            { key: null as string | null, label: "Tous les profils", n: profilTousCount },
+            ...annonceProfils.map((p) => ({ key: p.id as string | null, label: `${emojiProfil(p)} ${p.nom}`, n: profilCounts.get(p.id) ?? 0 })),
+          ].map((t) => {
+            const actif = (profilActif?.id ?? null) === t.key;
+            return (
+              <Link
+                key={t.key ?? "tous"}
+                href={hrefAvec({ profil: t.key })}
+                aria-current={actif ? "page" : undefined}
+                scroll={false}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors",
+                  actif ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral/60"
+                )}
+              >
+                {t.label}
+                <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", actif ? "bg-ink/20" : "bg-ink-raised-2")}>
+                  {t.n}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Classeur : une étape du tri par onglet. */}
       <nav aria-label="Étapes du tri" className="flex flex-wrap items-end gap-1 border-b-2 border-border">

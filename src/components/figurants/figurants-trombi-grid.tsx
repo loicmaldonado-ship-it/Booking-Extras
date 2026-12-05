@@ -34,11 +34,14 @@ export function FigurantsTrombiGrid({
   projets,
   canSelectAll = true,
   criteresActifs = false,
+  ficheSuffixe = "",
 }: {
   figurants: FigurantCard[];
   projets: { id: string; nom: string }[];
   canSelectAll?: boolean;
   criteresActifs?: boolean;
+  // Paramètres ajoutés aux liens vers une fiche (filtres de la liste, pour Précédent / Suivant).
+  ficheSuffixe?: string;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Fenêtre d'action ouverte, avec les profils cochés à ce moment-là (elle garde le résultat affiché après l'envoi).
@@ -118,7 +121,7 @@ export function FigurantsTrombiGrid({
             />
             <div className="flex w-full flex-col items-center gap-2">
               <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-ink-raised-2">
-                <Link href={`/figurants/${f.id}`} aria-label={`Voir le profil de ${nomComplet(f)}`} className="absolute inset-0">
+                <Link href={`/figurants/${f.id}${ficheSuffixe}`} aria-label={`Voir le profil de ${nomComplet(f)}`} className="absolute inset-0">
                 {f.portraitUrl && (
                   <Image
                     src={f.portraitUrl}
@@ -134,7 +137,7 @@ export function FigurantsTrombiGrid({
                   return <ZoomButton src={f.portraitUrl!} gallery={gallery} index={galleryIndexOfUrl(gallery, f.portraitUrl)} />;
                 })()}
               </div>
-              <Link href={`/figurants/${f.id}`} className="flex flex-col items-center gap-2">
+              <Link href={`/figurants/${f.id}${ficheSuffixe}`} className="flex flex-col items-center gap-2">
                 <div className="text-sm font-medium">{nomComplet(f)}</div>
                 <div className="text-xs text-text-muted">{[f.age != null ? `${f.age} ans` : null, f.tailleCm ? `${f.tailleCm} cm` : null, f.poidsKg ? `${f.poidsKg} kg` : null, f.ville].filter(Boolean).join(" · ") || "—"}</div>
               </Link>
@@ -143,6 +146,7 @@ export function FigurantsTrombiGrid({
             <PreviewButton
               items={figurants}
               index={i}
+              ficheSuffixe={ficheSuffixe}
               className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-ink/80 text-xs hover:bg-ink"
             />
           </div>

@@ -4,7 +4,21 @@
     {
       "name": "booking-extras-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "booking-extras-test",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "BOOKING_TEST_MODE=1",
+        "npm",
+        "run",
+        "dev"
+      ],
       "port": 3000
     }
   ]

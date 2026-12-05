@@ -14,6 +14,7 @@ import type { Cachet } from "@/lib/candidatures/types";
 import { validateBookingDropSelection, isValidBookingDate } from "./drop-guard";
 import { validateBookingBulkIds, validateBookingBulkChanges } from "./bulk-guard";
 import { piecesParBookings } from "@/lib/pieces/data";
+import { partenairesDesCandidatures } from "@/lib/candidatures/partenaires-booking";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -133,11 +134,18 @@ async function checkDropCandidatureReferences(
 ): Promise<string | null> {
   const ids = [...new Set(Object.values(byFigurant))];
   if (ids.length === 0) return null;
-  const { data, error } = await supabase.from("candidatures")
-    .select("id, figurant_id, annonces!inner(projet_id)")
-    .in("id", ids)
-    .returns<{ id: string; figurant_id: string; annonces: { projet_id: string } | null }[]>();
-  if (error || !data || data.length !== ids.length) return "Candidature liée introuvable ou indisponible.";
+  // Par lots de 150 : une liste plus longue dans une seule requête est refusée (voir par-lots.ts), ce qui bloquait
+  // l'envoi en booking de plus de ~200 personnes d'un coup.
+  const data: { id: string; figurant_id: string; annonces: { projet_id: string } | null }[] = [];
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data: lot, error } = await supabase.from("candidatures")
+      .select("id, figurant_id, annonces!inner(projet_id)")
+      .in("id", ids.slice(i, i + 150))
+      .returns<{ id: string; figurant_id: string; annonces: { projet_id: string } | null }[]>();
+    if (error || !lot) return "Candidature liée introuvable ou indisponible.";
+    data.push(...lot);
+  }
+  if (data.length !== ids.length) return "Candidature liée introuvable ou indisponible.";
   const byId = new Map(data.map((c) => [c.id, c]));
   for (const [figurantId, candidatureId] of Object.entries(byFigurant)) {
     const row = byId.get(candidatureId);
@@ -242,15 +250,32 @@ export async function createBookingsFromDropBulk(
   const candidatureError = await checkDropCandidatureReferences(
     supabase, projetId, candidatureIdByFigurant ?? {});
   if (candidatureError) return { ok: 0, deja: 0, error: candidatureError };
+  // Couple : le ou la partenaire d'une candidature part avec elle (booking sans candidature rattachée).
+  const candidaturesEnvoyees = Object.values(candidatureIdByFigurant ?? {});
+  if (candidaturesEnvoyees.length > 0) {
+    let partenaires: Map<string, string>;
+    try {
+      partenaires = await partenairesDesCandidatures(candidaturesEnvoyees);
+    } catch {
+      return { ok: 0, deja: 0, error: "Impossible de vérifier les partenaires (couples). Réessaie." };
+    }
+    figurantIds = Array.from(new Set([...figurantIds, ...partenaires.values()]));
+  }
 
-  const { data: existingRows, error: existingError } = await supabase
-    .from("bookings")
-    .select("figurant_id, date")
-    .eq("projet_id", projetId)
-    .in("figurant_id", figurantIds)
-    .in("date", dates);
-  if (existingError || !existingRows) return { ok: 0, deja: 0, error: "Bookings existants indisponibles." };
-  const existingKeys = new Set(existingRows.map((r) => `${r.figurant_id}|${r.date}`));
+  // Par lots : la liste des personnes ne tient pas dans une seule requête au-delà de ~200, et chaque lot reste sous
+  // le plafond de 1000 lignes (personnes × dates).
+  const tailleLot = Math.max(1, Math.min(150, Math.floor(1000 / dates.length)));
+  const existingKeys = new Set<string>();
+  for (let i = 0; i < figurantIds.length; i += tailleLot) {
+    const { data: existingRows, error: existingError } = await supabase
+      .from("bookings")
+      .select("figurant_id, date")
+      .eq("projet_id", projetId)
+      .in("figurant_id", figurantIds.slice(i, i + tailleLot))
+      .in("date", dates);
+    if (existingError || !existingRows) return { ok: 0, deja: 0, error: "Bookings existants indisponibles." };
+    for (const r of existingRows) existingKeys.add(`${r.figurant_id}|${r.date}`);
+  }
 
   const { error: journeesError } = await supabase
     .from("journees")
@@ -289,8 +314,12 @@ export async function createBookingsFromDropBulk(
   if (payload.length > 0) {
     const { error } = await supabase.from("bookings").insert(payload);
     if (error) return { ok: 0, deja, error: error.message };
-    const { error: confirmedError } = await supabase.from("figurants")
-      .update({ confirme: true }).in("id", figurantIds);
+    let confirmedError: unknown = null;
+    for (let i = 0; i < figurantIds.length && !confirmedError; i += 150) {
+      const { error: lotError } = await supabase.from("figurants")
+        .update({ confirme: true }).in("id", figurantIds.slice(i, i + 150));
+      confirmedError = lotError;
+    }
     if (confirmedError) {
       revalidatePath("/bookings/planning");
       revalidatePath("/candidatures");

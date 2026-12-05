@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { lireParLots } from "@/lib/supabase/par-lots";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess } from "@/lib/auth/session";
 async function getFigurantIdByToken(token: string) {
@@ -43,13 +44,12 @@ export async function getIndisponibilitesForFigurants(
 
   const supabase = createAdminClient();
 
-  const { data: bookings, error: bookingsError } = await supabase
-    .from("bookings")
-    .select("figurant_id")
-    .eq("projet_id", projetId)
-    .in("figurant_id", figurantIds);
+  // Par lots (voir par-lots.ts) : au-delà de ~200 personnes, la requête unique était refusée en silence.
+  const { data: bookings, error: bookingsError } = await lireParLots<{ figurant_id: string }>(figurantIds, (lot, from, to) =>
+    supabase.from("bookings").select("figurant_id").eq("projet_id", projetId).in("figurant_id", lot).order("id").range(from, to)
+  );
 
-  if (bookingsError || !bookings?.length) {
+  if (bookingsError || !bookings.length) {
     return map;
   }
 
@@ -57,10 +57,15 @@ export async function getIndisponibilitesForFigurants(
     ...new Set(bookings.map((booking) => booking.figurant_id)),
   ];
 
-  const { data } = await supabase
-    .from("figurant_indisponibilites")
-    .select("figurant_id, date, motif")
-    .in("figurant_id", authorizedIds);
+  const { data } = await lireParLots<{ figurant_id: string; date: string; motif: string | null }>(authorizedIds, (lot, from, to) =>
+    supabase
+      .from("figurant_indisponibilites")
+      .select("figurant_id, date, motif")
+      .in("figurant_id", lot)
+      .order("figurant_id")
+      .order("date")
+      .range(from, to)
+  );
 
   for (const row of data ?? []) {
     map.set(`${row.figurant_id}|${row.date}`, row.motif);

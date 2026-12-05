@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { lireParLots } from "@/lib/supabase/par-lots";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import {
   getConfirmedBookings,
@@ -66,14 +67,17 @@ export default async function FichesPage({
   const [photosByFigurant, futureBookingsByFigurant, { data: costumesRaw }] = await Promise.all([
     getPhotosDocumentsProjet(projet_id, figurantIds),
     getFutureBookingsByFigurant(figurantIds, today),
-    figurantIds.length > 0
-      ? supabase
-          .from("essayages")
-          .select("figurant_id, numero_costume")
-          .eq("projet_id", projet_id)
-          .not("numero_costume", "is", null)
-          .in("figurant_id", figurantIds)
-      : Promise.resolve({ data: [] as { figurant_id: string; numero_costume: string }[] }),
+    lireParLots<{ figurant_id: string; numero_costume: string }>(figurantIds, (lot, from, to) =>
+      supabase
+        .from("essayages")
+        .select("figurant_id, numero_costume")
+        .eq("projet_id", projet_id)
+        .not("numero_costume", "is", null)
+        .in("figurant_id", lot)
+        .order("id")
+        .range(from, to)
+        .returns<{ figurant_id: string; numero_costume: string }[]>()
+    ),
   ]);
   const numeroCostumeByFigurant = new Map((costumesRaw ?? []).map((c) => [c.figurant_id, c.numero_costume]));
 

@@ -29,6 +29,42 @@ async function checkEssayageJourneeAccess(essayageJourneeId: string): Promise<st
   return checkProjetAccess(data.projet_id);
 }
 
+// Un essayage sans lieu suit le lieu calibré du projet ; un lieu n'est enregistré sur la personne que s'il est
+// différent (exception pour elle seule). Ainsi, recalibrer le lieu du projet vaut pour tout le monde.
+async function lieuPropre(
+  supabase: ReturnType<typeof createAdminClient>,
+  projetId: string,
+  lieu: string | null,
+  adresse: string | null
+): Promise<{ lieu: string | null; adresse: string | null }> {
+  const nom = lieu?.trim() || null;
+  const rue = adresse?.trim() || null;
+  if (!nom && !rue) return { lieu: null, adresse: null };
+  const { data } = await supabase.from("essayage_lieux").select("nom, adresse").eq("projet_id", projetId).maybeSingle();
+  const pareil = (a: string | null, b: string | null | undefined) => (a ?? "").toLowerCase() === (b ?? "").trim().toLowerCase();
+  if (data && pareil(nom, data.nom) && (!rue || pareil(rue, data.adresse))) return { lieu: null, adresse: null };
+  return { lieu: nom, adresse: rue };
+}
+
+// Rattache un essayage daté à la journée d'essayage du projet (créée au besoin) : sans cela il n'apparaît dans
+// aucune journée de la page Essayages.
+async function journeePour(
+  supabase: ReturnType<typeof createAdminClient>,
+  projetId: string,
+  date: string | null
+): Promise<{ id: string | null; error?: string }> {
+  if (!date) return { id: null };
+  const { data: existante } = await supabase.from("essayage_journees").select("id").eq("projet_id", projetId).eq("date", date).maybeSingle();
+  if (existante) return { id: existante.id };
+  const { data, error } = await supabase
+    .from("essayage_journees")
+    .upsert({ projet_id: projetId, date }, { onConflict: "projet_id,date" })
+    .select("id")
+    .single();
+  if (error || !data) return { id: null, error: "Impossible de créer la journée d'essayage." };
+  return { id: data.id };
+}
+
 // Photo "en tenue" prise pendant l'essayage — rattachée à ce projet
 // précisément, elle remplacera le portrait générique sur les trombis et
 // fiches mensu de ce projet (voir pickPortrait/pickFichePhotos).
@@ -106,17 +142,32 @@ export async function createEssayage(_prevState: unknown, formData: FormData) {
   if (personError) return { error: personError };
 
   const supabase = createAdminClient();
+  if (payload.date) {
+    const { data: doublon } = await supabase
+      .from("essayages")
+      .select("id")
+      .eq("figurant_id", payload.figurant_id)
+      .eq("projet_id", payload.projet_id)
+      .eq("date", payload.date)
+      .limit(1);
+    if (doublon?.length) return { error: "Ce profil a déjà un essayage ce jour-là sur ce projet." };
+  }
+  const journee = await journeePour(supabase, payload.projet_id, payload.date);
+  if (journee.error) return { error: journee.error };
+  const lieu = await lieuPropre(supabase, payload.projet_id, payload.lieu, null);
   const { data, error } = await supabase
     .from("essayages")
-    .insert(payload)
+    .insert({ ...payload, lieu: lieu.lieu, essayage_journee_id: journee.id })
     .select("id")
     .single();
 
   if (error) {
-    return { error: error.message };
+    return { error: "Impossible de créer cet essayage." };
   }
+  if (payload.statut === "fait") await supabase.rpc("attribuer_numero_costume", { p_essayage_id: data.id });
 
   revalidatePath("/essayages");
+  revalidatePath("/essayages/journee");
   redirect(`/essayages/${data.id}`);
 }
 
@@ -132,17 +183,50 @@ export async function updateEssayage(id: string, _prevState: unknown, formData: 
   if (personError) return { error: personError };
 
   const supabase = createAdminClient();
-  const { data: existing, error: lookupError } = await supabase.from("essayages").select("projet_id").eq("id", id).maybeSingle();
+  const { data: existing, error: lookupError } = await supabase
+    .from("essayages")
+    .select("projet_id, essayage_journee_id, figurant_id, numero_costume")
+    .eq("id", id)
+    .maybeSingle();
   if (lookupError || !existing) return { error: "Impossible de vérifier cet essayage." };
   const existingAccessError = await checkProjetAccess(existing.projet_id);
   if (existingAccessError) return { error: existingAccessError };
-  const { error } = await supabase.from("essayages").update(payload).eq("id", id);
+  if (payload.date) {
+    const { data: doublon } = await supabase
+      .from("essayages")
+      .select("id")
+      .eq("figurant_id", payload.figurant_id)
+      .eq("projet_id", payload.projet_id)
+      .eq("date", payload.date)
+      .neq("id", id)
+      .limit(1);
+    if (doublon?.length) return { error: "Ce profil a déjà un essayage ce jour-là sur ce projet." };
+  }
+  const journee = await journeePour(supabase, payload.projet_id, payload.date);
+  if (journee.error) return { error: journee.error };
+  const lieu = await lieuPropre(supabase, payload.projet_id, payload.lieu, null);
+  // Changement de journée, de projet ou de personne : le créneau (propre à l'ancienne journée) et le numéro de
+  // costume (propre à la personne sur le projet) ne valent plus.
+  const journeeChange = journee.id !== existing.essayage_journee_id;
+  const personneChange = payload.figurant_id !== existing.figurant_id || payload.projet_id !== existing.projet_id;
+  const { error } = await supabase
+    .from("essayages")
+    .update({
+      ...payload,
+      lieu: lieu.lieu,
+      essayage_journee_id: journee.id,
+      ...(journeeChange ? { creneau_id: null } : {}),
+      ...(personneChange ? { numero_costume: null } : {}),
+    })
+    .eq("id", id);
 
   if (error) {
-    return { error: error.message };
+    return { error: "Impossible d'enregistrer cet essayage." };
   }
+  if (payload.statut === "fait") await supabase.rpc("attribuer_numero_costume", { p_essayage_id: id });
 
   revalidatePath("/essayages");
+  revalidatePath("/essayages/journee");
   revalidatePath(`/essayages/${id}`);
   redirect(`/essayages/${id}`);
 }
@@ -215,8 +299,11 @@ export async function updateEssayageLieu(id: string, lieu: string | null, adress
   if (accessError) return { error: accessError };
 
   const supabase = createAdminClient();
-  const { error } = await supabase.from("essayages").update({ lieu, adresse }).eq("id", id);
-  if (error) return { error: error.message };
+  const { data: essayage } = await supabase.from("essayages").select("projet_id").eq("id", id).maybeSingle();
+  if (!essayage) return { error: "Élément introuvable." };
+  const propre = await lieuPropre(supabase, essayage.projet_id, lieu, adresse);
+  const { error } = await supabase.from("essayages").update(propre).eq("id", id);
+  if (error) return { error: "Impossible de modifier le lieu." };
 
   revalidatePath("/essayages/journee");
   return { success: true as const };
@@ -226,9 +313,7 @@ export async function addFigurantToEssayageJournee(
   essayageJourneeId: string,
   figurantId: string,
   projetId: string,
-  date: string,
-  lieu: string | null,
-  adresse?: string | null
+  date: string
 ) {
   const accessError = await checkProjetAccess(projetId);
   if (accessError) return { error: accessError };
@@ -257,13 +342,11 @@ export async function addFigurantToEssayageJournee(
     figurant_id: figurantId,
     projet_id: projetId,
     date,
-    lieu,
-    adresse: adresse ?? null,
     statut: "proposé",
     essayage_journee_id: essayageJourneeId,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: "Impossible d'ajouter ce profil à la journée." };
   revalidatePath("/essayages/journee");
   return { success: true };
 }
@@ -283,13 +366,10 @@ export async function sendFigurantsToEssayage(
 
   const supabase = createAdminClient();
 
-  const { data: journee, error: journeeError } = await supabase
-    .from("essayage_journees")
-    .upsert({ projet_id: projetId, date, lieu }, { onConflict: "projet_id,date" })
-    .select("id")
-    .single();
-
-  if (journeeError || !journee) return { error: journeeError?.message ?? "Erreur inconnue." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Date invalide." };
+  const journee = await journeePour(supabase, projetId, date);
+  if (journee.error || !journee.id) return { error: journee.error ?? "Impossible de créer la journée d'essayage." };
+  const propre = await lieuPropre(supabase, projetId, lieu, null);
 
   const { data: existing } = await supabase
     .from("essayages")
@@ -305,14 +385,14 @@ export async function sendFigurantsToEssayage(
       figurant_id,
       projet_id: projetId,
       date,
-      lieu,
+      lieu: propre.lieu,
       statut: "proposé" as const,
       essayage_journee_id: journee.id,
     }));
 
   if (toInsert.length > 0) {
     const { error } = await supabase.from("essayages").insert(toInsert);
-    if (error) return { error: error.message };
+    if (error) return { error: "Impossible d'envoyer ces profils à l'essayage." };
   }
 
   revalidatePath("/essayages");
@@ -321,60 +401,54 @@ export async function sendFigurantsToEssayage(
   return { success: true, added: toInsert.length, skipped: existingIds.size };
 }
 
-function costumePrefix(genre: string | null) {
-  if (genre === "Homme") return "H";
-  if (genre === "Femme") return "F";
-  if (genre === "Non-binaire") return "N";
-  return null;
-}
-
-async function nextNumeroCostume(
-  supabase: ReturnType<typeof createAdminClient>,
-  projetId: string,
-  genre: string | null
-) {
-  const prefix = costumePrefix(genre);
-  if (!prefix) return null;
-
-  const { data } = await supabase
-    .from("essayages")
-    .select("numero_costume")
-    .eq("projet_id", projetId)
-    .like("numero_costume", `${prefix}%`);
-
-  const max = (data ?? []).reduce((acc, r) => {
-    const n = parseInt((r.numero_costume ?? "").slice(1), 10);
-    return Number.isFinite(n) ? Math.max(acc, n) : acc;
-  }, 0);
-
-  return `${prefix}${String(max + 1).padStart(2, "0")}`;
-}
-
 export async function updateEssayageStatutInline(id: string, statut: EssayageStatut) {
   const supabase = createAdminClient();
-  const updates: { statut: EssayageStatut; numero_costume?: string } = { statut };
-
-  const { data: essayage } = await supabase
-    .from("essayages")
-    .select("projet_id, numero_costume, figurant_id")
-    .eq("id", id)
-    .maybeSingle();
-  if (!essayage) return { error: "Impossible de vérifier cet essayage." };
-  const accessError = await checkProjetAccess(essayage.projet_id);
+  const accessError = await checkEssayageAccess(id);
   if (accessError) return { error: accessError };
 
-  if (statut === "fait" && essayage && !essayage.numero_costume) {
-    const { data: figurant } = await supabase
-      .from("figurants")
-      .select("genre")
-      .eq("id", essayage.figurant_id)
-      .single();
-    const numero = await nextNumeroCostume(supabase, essayage.projet_id, figurant?.genre ?? null);
-    if (numero) updates.numero_costume = numero;
+  const { error } = await supabase.from("essayages").update({ statut }).eq("id", id);
+  if (error) return { error: "Impossible de modifier le statut de cet essayage." };
+  // Essayage fait : la base attribue le numéro de costume (sous verrou, voir la migration essayages_numeros).
+  let numeroErreur = false;
+  if (statut === "fait") {
+    const { error: numeroError } = await supabase.rpc("attribuer_numero_costume", { p_essayage_id: id });
+    numeroErreur = !!numeroError;
+  }
+  revalidatePath("/essayages/journee");
+  revalidatePath("/bookings/documents");
+  revalidatePath("/figurants");
+  if (numeroErreur) return { error: "Statut enregistré, mais le numéro de costume n'a pas pu être attribué. Saisis-le à la main." };
+}
+
+// Numéro de costume saisi ou corrigé à la main (la costumière a parfois sa propre numérotation). Il vaut pour tous
+// les essayages de la personne sur le projet, et ne peut pas être porté par deux personnes différentes.
+export async function updateNumeroCostume(id: string, numero: string | null) {
+  const accessError = await checkEssayageAccess(id);
+  if (accessError) return { error: accessError };
+  const valeur = (numero ?? "").trim().toUpperCase() || null;
+  if (valeur && !/^[A-Z0-9][A-Z0-9 .\-]{0,11}$/.test(valeur)) {
+    return { error: "Numéro de costume invalide : 12 caractères maximum, lettres et chiffres (ex. H12)." };
   }
 
-  const { error } = await supabase.from("essayages").update(updates).eq("id", id);
-  if (error) return { error: "Impossible de modifier le statut de cet essayage." };
+  const supabase = createAdminClient();
+  const { data: essayage } = await supabase.from("essayages").select("projet_id, figurant_id").eq("id", id).maybeSingle();
+  if (!essayage) return { error: "Élément introuvable." };
+  if (valeur) {
+    const { data: pris } = await supabase
+      .from("essayages")
+      .select("id")
+      .eq("projet_id", essayage.projet_id)
+      .eq("numero_costume", valeur)
+      .neq("figurant_id", essayage.figurant_id)
+      .limit(1);
+    if (pris?.length) return { error: `Le numéro ${valeur} est déjà porté par une autre personne sur ce projet.` };
+  }
+  const { error } = await supabase
+    .from("essayages")
+    .update({ numero_costume: valeur })
+    .eq("projet_id", essayage.projet_id)
+    .eq("figurant_id", essayage.figurant_id);
+  if (error) return { error: "Impossible d'enregistrer le numéro de costume." };
   revalidatePath("/essayages/journee");
   revalidatePath("/bookings/documents");
   revalidatePath("/figurants");

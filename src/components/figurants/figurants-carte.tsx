@@ -43,10 +43,13 @@ export function FigurantsCarte({
   profils,
   projets,
   criteresActifs,
+  ficheSuffixe = "",
 }: {
   profils: ProfilCarte[];
   projets: { id: string; nom: string }[];
   criteresActifs: boolean;
+  // Paramètres ajoutés aux liens vers une fiche (filtres de la liste, pour Précédent / Suivant).
+  ficheSuffixe?: string;
 }) {
   const [positions, setPositions] = useState<Map<string, { lat: number | null; lng: number | null }>>(new Map());
   const [localisation, setLocalisation] = useState<{ fait: number; total: number; erreur?: string } | null>(null);
@@ -110,10 +113,10 @@ export function FigurantsCarte({
           lng: p.lng as number,
           titre: nomComplet(p),
           detail: [p.age != null ? `${p.age} ans` : null, p.ville].filter(Boolean).join(" · "),
-          href: `/figurants/${p.id}`,
+          href: `/figurants/${p.id}${ficheSuffixe}`,
           photoUrl: p.portraitUrl,
         })),
-    [avecPosition]
+    [avecPosition, ficheSuffixe]
   );
   const idsPositionnes = useMemo(() => new Set(points.map((p) => p.id)), [points]);
   const sansPosition = avecPosition.filter((p) => !idsPositionnes.has(p.id) && !(localisation && p.aLocaliser && !positions.has(p.id)));
@@ -214,7 +217,7 @@ export function FigurantsCarte({
                 />
                 <AvatarPortrait url={p.portraitUrl} nom={nomComplet(p)} />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/figurants/${p.id}`} className="block truncate font-medium hover:text-coral">
+                  <Link href={`/figurants/${p.id}${ficheSuffixe}`} className="block truncate font-medium hover:text-coral">
                     {nomComplet(p)}
                   </Link>
                   <div className="truncate text-xs text-text-muted">
