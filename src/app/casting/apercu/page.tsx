@@ -14,7 +14,7 @@ import { clePhotoReel, cleVideoReel, mensurationsDe, photoDocument, photosDuProf
 import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import { ApercuReel, type ApercuBloc, type ApercuProfil } from "@/components/casting/apercu-reel";
 import { cn } from "@/lib/cn";
-import { Eye } from "lucide-react";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 
 import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
@@ -129,23 +129,24 @@ export default async function ApercuReelPage({ searchParams }: { searchParams: P
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-          Projet actuel
-          <ButtonLink variant="ghost" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting">
-            ← Retour au casting
-          </ButtonLink>
-        </p>
-        <h1 className="flex items-center gap-2 text-3xl font-semibold">
-          <Eye size={28} strokeWidth={1.75} />
-          Aperçu du lien réal
-        </h1>
-        <p className="mt-1 text-text-muted">
-          {projet.nom} — voilà ce que le·la réal voit sur le lien. Retire une photo ou une vidéo ici : elle disparaît du
-          lien, sans être supprimée. Sous chaque photo, un second bouton choisit si elle peut apparaître dans les documents (liste
-          artistique, fiches rôles, distribution, fiches mensuration). Tout se remet quand tu veux.
-        </p>
-      </div>
+      <BandeauProjet
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting">
+              ← Casting
+            </ButtonLink>
+            👁️ Aperçu du lien réal
+          </>
+        }
+        nom={projet.nom}
+        infos={
+          <span>
+            Voilà ce que le·la réal voit sur le lien. Retire une photo ou une vidéo ici : elle disparaît du
+            lien, sans être supprimée. Sous chaque photo, un second bouton choisit si elle peut apparaître dans les documents (liste
+            artistique, fiches rôles, distribution, fiches mensuration). Tout se remet quand tu veux.
+          </span>
+        }
+      />
 
       <nav className="flex flex-wrap gap-2" aria-label="Lien à prévisualiser">
         {[null, ...CATEGORIES].map((c) => (

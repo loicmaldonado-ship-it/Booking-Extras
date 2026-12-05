@@ -11,6 +11,7 @@ export function BandeauProjet({
   actions,
   dessous,
   police = POLICE_TITRE_DEFAUT,
+  className,
 }: {
   surtitre?: ReactNode;
   nom: string;
@@ -18,9 +19,10 @@ export function BandeauProjet({
   actions?: ReactNode;
   dessous?: ReactNode;
   police?: PoliceTitre;
+  className?: string;
 }) {
   return (
-    <header className="flex flex-col gap-3">
+    <header className={cn("flex flex-col gap-3", className)}>
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-ink px-5 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <div className="flex min-w-0 flex-col gap-1.5">
           {surtitre && <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-muted">{surtitre}</div>}

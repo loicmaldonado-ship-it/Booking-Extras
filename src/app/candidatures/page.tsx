@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { classeTitreProjet } from "@/components/projets/polices-titre";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { grouperParProjet } from "@/lib/projets/grouper";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -846,35 +847,35 @@ export default async function CandidaturesPage({
   );
 
   const entete = (
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
+    <BandeauProjet
+      surtitre={
+        <>
           <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/candidatures">
             ← Candidatures
           </ButtonLink>
-          <ButtonLink variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/candidatures">
+          <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/candidatures">
             Changer d&apos;annonce
           </ButtonLink>
-        </p>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-semibold">{annonce?.titre ?? "Annonce"}</h1>
-            <p className="mt-1 text-text-muted">
-              {projetNomPublic(annonce?.projets)}
-              {annonce?.lieu ? ` · ${annonce.lieu}` : ""}
-              {annonceDates.length > 0 && ` · ${annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}`}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {annonce?.projet_id && (
-              <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
-                <Button type="submit" variant="secondary">
-                  📋 Bookings
-                </Button>
-              </form>
-            )}
-          </div>
-        </div>
-      </div>
+        </>
+      }
+      nom={projetNomPublic(annonce?.projets) || "Sans projet"}
+      infos={
+        <>
+          <span className="text-xl font-semibold text-text">📄 {annonce?.titre ?? "Annonce"}</span>
+          {annonce?.lieu && <span>📍 {annonce.lieu}</span>}
+          {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
+        </>
+      }
+      actions={
+        annonce?.projet_id && (
+          <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
+            <Button type="submit" variant="secondary">
+              📋 Bookings
+            </Button>
+          </form>
+        )
+      }
+    />
   );
   // Onglet d'une journée ouvert : rappel de la journée de booking.
   const ongletActif = onglets.find((o) => o.id === onglet);

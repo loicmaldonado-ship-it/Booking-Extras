@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { BackLink } from "@/components/ui/back-link";
 import { projetSupprimableDepuis, projetEstSupprimable, type Projet } from "@/lib/projets/types";
 import { countProjetTemporaires } from "@/lib/projets/actions";
 import {
@@ -44,40 +44,45 @@ export default async function ProjetDetailPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <BackLink href="/projets" label="Projets" />
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-semibold">{projet.nom}</h1>
+      <BandeauProjet
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/projets">
+              ← Projets
+            </ButtonLink>
             {projet.confidentiel && <Badge tone="coral">Confidentiel</Badge>}
             {projet.archive && (
               <Badge title={projet.archive_le ? `Archivé le ${formatDateShort(projet.archive_le)}` : undefined}>
                 Archivé
               </Badge>
             )}
-          </div>
-          <p className="mt-1 text-text-muted">
+          </>
+        }
+        nom={projet.nom}
+        infos={
+          <span>
             {projet.type ?? "Type non renseigné"}
             {projet.lieu ? ` · ${projet.lieu}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
+          </span>
+        }
+        actions={
+          <>
           <ButtonLink href={`/projets/${id}/mineurs`} variant="secondary">Mineurs / DRIEETS</ButtonLink>
-          <ButtonLink href={`/projets/${id}/modifier`} variant="secondary">
-            Modifier
-          </ButtonLink>
-          {peutArchiver && (projet.archive ? (
-            <>
-              <DesarchiverProjetButton projetId={id} />
-              {temporaireCount > 0 && <ArchiverProjetButton projetId={id} temporaireCount={temporaireCount} dejaArchive />}
-              {supprimable && <SupprimerProjetButton projetId={id} nom={projet.nom} />}
-            </>
-          ) : (
-            <ArchiverProjetButton projetId={id} temporaireCount={temporaireCount} />
-          ))}
-        </div>
-      </div>
+            <ButtonLink href={`/projets/${id}/modifier`} variant="secondary">
+              Modifier
+            </ButtonLink>
+            {peutArchiver && (projet.archive ? (
+              <>
+                <DesarchiverProjetButton projetId={id} />
+                {temporaireCount > 0 && <ArchiverProjetButton projetId={id} temporaireCount={temporaireCount} dejaArchive />}
+                {supprimable && <SupprimerProjetButton projetId={id} nom={projet.nom} />}
+              </>
+            ) : (
+              <ArchiverProjetButton projetId={id} temporaireCount={temporaireCount} />
+            ))}
+          </>
+        }
+      />
 
       {projet.archive && !supprimable && supprimableDepuis && (
         <p className="text-xs text-text-muted">

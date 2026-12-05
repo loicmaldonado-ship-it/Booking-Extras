@@ -1,7 +1,8 @@
 import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
-import { BackLink } from "@/components/ui/back-link";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { ButtonLink } from "@/components/ui/button";
 import { FicheRoleValideSheet } from "@/components/casting/fiche-role-valide-sheet";
 import { getCastingRoles, getCastingEntries } from "@/lib/casting/data";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
@@ -43,18 +44,25 @@ export default async function FichesRolesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href="/casting" label="Casting" />
-
-      <div className="print-hide flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Fiches rôles validés — {projet?.nom}</h1>
-          <p className="mt-1 text-text-muted">{fiches.length} rôle{fiches.length > 1 ? "s" : ""} validé{fiches.length > 1 ? "s" : ""}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <DownloadPdfButton filename={`fiches-roles-valides-${projet?.nom ?? "projet"}.pdf`} />
-          <PrintButton />
-        </div>
-      </div>
+      <BandeauProjet
+        className="print-hide"
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting">
+              ← Casting
+            </ButtonLink>
+            🪪 Fiches rôles validés
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={<span>{fiches.length} rôle{fiches.length > 1 ? "s" : ""} validé{fiches.length > 1 ? "s" : ""}</span>}
+        actions={
+          <>
+            <DownloadPdfButton filename={`fiches-roles-valides-${projet?.nom ?? "projet"}.pdf`} />
+            <PrintButton />
+          </>
+        }
+      />
 
       {fiches.length === 0 && (
         <PrintSheet>

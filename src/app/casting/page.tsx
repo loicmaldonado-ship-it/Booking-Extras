@@ -34,7 +34,7 @@ import { isOwner } from "@/lib/auth/owner";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import Link from "next/link";
-import { Video } from "lucide-react";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { cn } from "@/lib/cn";
 
 export const dynamic = "force-dynamic";
@@ -165,24 +165,25 @@ export default async function CastingPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-            Projet actuel
-            <AnchorButton variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting?switch=1">
+      <BandeauProjet
+        surtitre={
+          <>
+            🎬 Casting
+            <AnchorButton variant="secondary" taille="petit" className="normal-case tracking-normal" href="/casting?switch=1">
               Changer de projet
             </AnchorButton>
-          </p>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold">
-            <Video size={28} strokeWidth={1.75} />
-            {projet.nom}
-          </h1>
-          <p className="mt-1 text-text-muted">
+          </>
+        }
+        nom={projet.nom}
+        infos={
+          <span>
             {rolesCategorie.length} casting{rolesCategorie.length > 1 ? "s" : ""} · {filteredEntries.length} profil
             {filteredEntries.length > 1 ? "s" : ""}
             {entriesFiltered ? ` sur ${totalCategorie}` : ""}
-          </p>
-        </div>
+          </span>
+        }
+        actions={
+          <>
         {/* Le panneau « Partager au réal » s'ancre sur toute la rangée de boutons (relative ici) et non sur son bouton :
             ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
         <div className="relative flex flex-wrap items-start justify-end gap-2">
@@ -268,7 +269,9 @@ export default async function CastingPage({
             </Button>
           </form>
         </div>
-      </div>
+          </>
+        }
+      />
 
       <nav className="flex flex-wrap gap-2" aria-label="Catégories de casting">
         {CATEGORIES.map((c) => {

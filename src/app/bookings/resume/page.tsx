@@ -1,8 +1,9 @@
 import { nomComplet } from "@/lib/noms";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BackLink } from "@/components/ui/back-link";
+import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { getJournees } from "@/lib/bookings/journees";
 import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
@@ -118,14 +119,18 @@ export default async function ResumeProjetPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href="/bookings" label="Retour" />
-
-      <div>
-        <h1 className="text-2xl font-semibold">Vue globale du projet — {projet?.nom}</h1>
-        <p className="mt-1 text-text-muted">
-          Toutes les journées d&apos;un coup d&apos;œil, rangées par cachet — fonction affichée sur chaque profil.
-        </p>
-      </div>
+      <BandeauProjet
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/bookings">
+              ← Bookings
+            </ButtonLink>
+            Vue globale du projet
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={<span>Toutes les journées d&apos;un coup d&apos;œil, rangées par cachet — fonction affichée sur chaque profil.</span>}
+      />
 
       {cachetSummary.length > 0 && (
         <div className="flex flex-wrap gap-2">

@@ -2,7 +2,6 @@ import { comparerNoms, trierParNom } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { BackLink } from "@/components/ui/back-link";
 import { PresentielJourneeTable } from "@/components/casting-presentiel/presentiel-journee-table";
 import { QuickAddFigurantPresentiel } from "@/components/casting-presentiel/quick-add-figurant-presentiel";
 import { PresentielLieuField } from "@/components/casting-presentiel/lieu-field";
@@ -17,7 +16,7 @@ import {
 import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
 import { formatDateLong } from "@/lib/format-date";
-import { Users, ChevronLeft, ChevronRight } from "lucide-react";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { requireProjetAccess } from "@/lib/auth/session";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { getAdjacentPresentielDates } from "@/lib/casting-presentiel/journees";
@@ -112,70 +111,65 @@ export default async function CastingPresentielJourneePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <BackLink href="/casting/presentiel" label="Casting présentiel" />
-        <ButtonLink href="/casting" variant="ghost">
-          🎬 Casting
-        </ButtonLink>
-      </div>
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold">
-            <Users size={28} strokeWidth={1.75} />
-            {adjacentDates.prev ? (
-              <ButtonLink
-                href={`/casting/presentiel/journee?projet_id=${projet_id}&date=${adjacentDates.prev}`}
-                variant="ghost"
-                title="Journée précédente"
-                className="px-1.5 py-1.5"
-              >
-                <ChevronLeft size={20} />
-              </ButtonLink>
-            ) : (
-              <span className="px-1.5 py-1.5 text-text-muted opacity-30">
-                <ChevronLeft size={20} />
-              </span>
-            )}
-            {projet?.nom} — {formatDateLong(date)}
-            {adjacentDates.next ? (
-              <ButtonLink
-                href={`/casting/presentiel/journee?projet_id=${projet_id}&date=${adjacentDates.next}`}
-                variant="ghost"
-                title="Journée suivante"
-                className="px-1.5 py-1.5"
-              >
-                <ChevronRight size={20} />
-              </ButtonLink>
-            ) : (
-              <span className="px-1.5 py-1.5 text-text-muted opacity-30">
-                <ChevronRight size={20} />
-              </span>
-            )}
-          </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-1 text-text-muted">
-            <PresentielLieuField journeeId={journee.id} lieu={journee.lieu} /> · {rows.length} profil
-            {rows.length > 1 ? "s" : ""}
-          </div>
-          <div className="mt-2 flex gap-2">
-            <Badge tone="yellow">{rows.filter((r) => r.statut === "proposé").length} proposé·e</Badge>
-            <Badge tone="coral">{rows.filter((r) => r.statut === "valide").length} validé·e</Badge>
-            <Badge tone="turquoise">{rows.filter((r) => r.statut === "confirmé").length} confirmé·e</Badge>
-          </div>
-        </div>
-        <div className="flex gap-3">
+      <BandeauProjet
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting/presentiel">
+              ← Casting présentiel
+            </ButtonLink>
+            <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/casting">
+              🎬 Casting
+            </ButtonLink>
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={
+          <>
+            <span className="text-xl font-semibold text-text first-letter:uppercase">📅 {formatDateLong(date)}</span>
+            <span className="flex flex-wrap items-center gap-1">
+              <PresentielLieuField journeeId={journee.id} lieu={journee.lieu} /> · {rows.length} profil
+              {rows.length > 1 ? "s" : ""}
+            </span>
+            <span className="flex flex-wrap gap-1.5">
+              <Badge tone="yellow">{rows.filter((r) => r.statut === "proposé").length} proposé·e</Badge>
+              <Badge tone="coral">{rows.filter((r) => r.statut === "valide").length} validé·e</Badge>
+              <Badge tone="turquoise">{rows.filter((r) => r.statut === "confirmé").length} confirmé·e</Badge>
+            </span>
+          </>
+        }
+        actions={
+          <>
           <ButtonLink href={`/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${date}`} variant="secondary">
-            📄 Planning (PDF)
-          </ButtonLink>
-          <QuickAddFigurantPresentiel
-            journeeId={journee.id}
-            projetId={projet_id}
-            figurants={roleFigurants}
-            roles={roles ?? []}
-            alreadyAddedIds={figurantIds}
-          />
-        </div>
-      </div>
+              📄 Planning (PDF)
+            </ButtonLink>
+            <QuickAddFigurantPresentiel
+              journeeId={journee.id}
+              projetId={projet_id}
+              figurants={roleFigurants}
+              roles={roles ?? []}
+              alreadyAddedIds={figurantIds}
+            />
+          </>
+        }
+        dessous={
+          <nav aria-label="Journées de casting présentiel" className="flex items-center justify-between gap-2">
+            {adjacentDates.prev ? (
+              <ButtonLink variant="secondary" taille="petit" href={`/casting/presentiel/journee?projet_id=${projet_id}&date=${adjacentDates.prev}`}>
+                ← Journée précédente
+              </ButtonLink>
+            ) : (
+              <span className="text-sm text-text-muted">Première journée</span>
+            )}
+            {adjacentDates.next ? (
+              <ButtonLink variant="secondary" taille="petit" href={`/casting/presentiel/journee?projet_id=${projet_id}&date=${adjacentDates.next}`}>
+                Journée suivante →
+              </ButtonLink>
+            ) : (
+              <span className="text-sm text-text-muted">Dernière journée</span>
+            )}
+          </nav>
+        }
+      />
 
       <Card>
         <PresentielJourneeTable

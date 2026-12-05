@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Select } from "@/components/ui/field";
-import { BackLink } from "@/components/ui/back-link";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { ButtonLink } from "@/components/ui/button";
 import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
@@ -109,20 +110,27 @@ export default async function CastingTrombisPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href="/casting" label="Casting" />
-
-      <div className="print-hide flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Trombis — {projet?.nom}</h1>
-          <p className="mt-1 text-text-muted">
+      <BandeauProjet
+        className="print-hide"
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting">
+              ← Casting
+            </ButtonLink>
+            🖼️ Trombis
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={<span>
             {filtered.length} profil{filtered.length > 1 ? "s" : ""} sur {roles.length} rôle{roles.length > 1 ? "s" : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <DownloadPdfButton filename={`trombis-casting-${projet?.nom ?? "projet"}.pdf`} orientation="landscape" />
-          <PrintButton />
-        </div>
-      </div>
+          </span>}
+        actions={
+          <>
+            <DownloadPdfButton filename={`trombis-casting-${projet?.nom ?? "projet"}.pdf`} orientation="landscape" />
+            <PrintButton />
+          </>
+        }
+      />
 
       <form className="print-hide grid grid-cols-2 gap-3 md:grid-cols-5" method="get">
         <Select name="genre" defaultValue={params.genre ?? ""}>
