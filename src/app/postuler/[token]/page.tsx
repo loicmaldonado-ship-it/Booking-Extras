@@ -139,7 +139,9 @@ export default async function PostulerPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Logo iconSize={44} />
+        <Link href="/" aria-label="Accueil Booking Extras" className="inline-block">
+          <Logo iconSize={44} />
+        </Link>
       </div>
 
       <div>
