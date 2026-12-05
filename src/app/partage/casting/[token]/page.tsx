@@ -170,6 +170,7 @@ export default async function PartageCastingPage({
   ): CastingRealEntryItem => ({
     id: entry.id,
     nom: nomComplet(entry.figurants).trim(),
+    partenaire: entry.partenaire ?? null,
     valide: entry.statut === "valide",
     role: avecRole ? role.nom : null,
     roleDate: avecRole ? dateDuRole(role) : null,

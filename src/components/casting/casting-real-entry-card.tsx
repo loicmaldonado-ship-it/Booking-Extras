@@ -18,6 +18,8 @@ import { signalerVisitePartage } from "@/lib/partage/suivi";
 export type CastingRealEntryItem = {
   id: string;
   nom: string;
+  // Couple : « Prénom NOM » du ou de la partenaire avec qui la personne a postulé.
+  partenaire?: string | null;
   portraitUrl: string | null;
   valide: boolean;
   // Rôle (et sa date) affichés sur le profil dans la section « Profils
@@ -347,6 +349,11 @@ function CastingRealMediaModal({
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-lg font-semibold leading-tight sm:text-xl">{item.nom}</span>
+            {item.partenaire && (
+              <span className="text-sm font-medium text-text-muted">
+                {t(lang, "en_couple_avec")} {item.partenaire}
+              </span>
+            )}
             <div className="flex flex-wrap gap-1.5">
               {(item.role ?? roleLabel) && <Badge>{item.role ?? roleLabel}</Badge>}
               {item.roleDate && <Badge>{item.roleDate}</Badge>}
@@ -572,6 +579,11 @@ export function CastingRealEntryCard({
         </div>
         <div className="flex flex-col gap-1.5 px-3 py-2.5">
           <span className="break-words text-base font-semibold leading-snug">{item.nom}</span>
+          {item.partenaire && (
+            <span className="-mt-1 text-sm font-medium text-text-muted sm:text-xs">
+              {t(lang, "en_couple_avec")} {item.partenaire}
+            </span>
+          )}
           {ligneInfos && <span className="-mt-1 text-sm text-text-muted sm:truncate sm:text-xs">{ligneInfos}</span>}
           <div className="flex flex-wrap gap-1.5">
             {!masquerRole && (item.role ?? roleLabel) && <Badge>{item.role ?? roleLabel}</Badge>}

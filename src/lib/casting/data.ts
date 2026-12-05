@@ -66,7 +66,7 @@ export async function getCastingEntries(projetId: string): Promise<CastingEntry[
 
   // Couple : nom du ou de la partenaire avec qui la personne a postulé sur ce projet.
   const couples = data && data.length > 0 ? await partenairesDuProjet(projetId) : null;
-  const entries = (data ?? []).map((e) => ({ ...e, partenaire: couples ? partenaireDeLEntree(couples, e) : null }));
+  const entries = (data ?? []).map((e) => ({ ...e, partenaire: couples ? partenaireDeLEntree(couples, e)?.nom ?? null : null }));
 
   // Règle du site : ordre alphabétique (nom, puis prénom).
   return trierParNom(entries, (e) => e.figurants);

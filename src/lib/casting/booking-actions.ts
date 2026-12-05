@@ -6,6 +6,7 @@ import { checkProjetAccess } from "@/lib/auth/session";
 import { createBookingsFromDropBulk } from "@/lib/bookings/actions";
 import { isValidBookingDate } from "@/lib/bookings/drop-guard";
 import { CACHETS, type Cachet } from "@/lib/candidatures/types";
+import { partenaireDeLEntree, partenairesDuProjet } from "@/lib/casting/partenaires";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOURS_MAX = 31;
@@ -60,7 +61,11 @@ export async function envoyerValidesEnBooking(params: {
   if (error || !entries || entries.length !== ids.length) return { error: "Sélection impossible à vérifier. Actualise la page et réessaie." };
   if (entries.some((e) => e.statut !== "valide")) return { error: "Seuls les profils au statut « Validé » peuvent être envoyés en booking." };
 
-  const figurantIds = Array.from(new Set(entries.map((e) => e.figurant_id)));
+  // Couple : le ou la partenaire part aussi en booking (mêmes jours, fonction et cachet), pour être dans l'export
+  // Myrole et avoir sa fiche de paie.
+  const couples = await partenairesDuProjet(role.projet_id);
+  const partenaires = entries.map((e) => partenaireDeLEntree(couples, e)?.id).filter((id): id is string => !!id);
+  const figurantIds = Array.from(new Set([...entries.map((e) => e.figurant_id), ...partenaires]));
   const res = await createBookingsFromDropBulk(figurantIds, role.projet_id, jours, undefined, fonction.trim(), cachet);
   if (res.error) return { error: res.error, ok: res.ok, deja: res.deja };
 

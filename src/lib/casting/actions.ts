@@ -17,6 +17,8 @@ import { libellePourNomDeFichier } from "./photos-profil";
 import { decisionReouverture } from "./rouvrir-envoi";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { partenairesDuProjet } from "./partenaires";
+import { emojiOnglet } from "@/lib/candidatures/onglets-affichage";
+import type { CandidatureOnglet } from "@/lib/candidatures/types";
 import { trierParNom } from "@/lib/noms";
 import { ageOnDate } from "@/lib/minors/model";
 import { getPhotosByFigurantId, getPhotosParCandidature, pickPortrait } from "@/lib/documents/data";
@@ -1286,8 +1288,12 @@ export type CandidatAnnonce = {
   estComedien: boolean;
   // Candidature à deux : « Prénom NOM » du ou de la partenaire.
   partenaire: string | null;
+  // Onglet de Candidatures où la personne est rangée (null = À trier).
+  ongletId: string | null;
 };
-export type AnnonceAvecCandidats = { id: string; titre: string; candidats: CandidatAnnonce[] };
+// Onglets du classeur de Candidatures pour cette annonce, dans l'ordre (le dernier peut être OUT : `out`).
+export type OngletAnnonce = { id: string; label: string; out: boolean };
+export type AnnonceAvecCandidats = { id: string; titre: string; onglets: OngletAnnonce[]; candidats: CandidatAnnonce[] };
 
 // Les annonces du projet du rôle, avec leurs candidat·es (ordre alphabétique) ; ceux qui sont déjà dans le rôle sont
 // signalés. Lecture par paquets : une annonce peut dépasser les 1000 lignes que PostgREST renvoie d'un coup.
@@ -1314,6 +1320,7 @@ export async function listerCandidatsPourRole(roleId: string): Promise<{ error?:
     id: string;
     figurant_id: string;
     annonce_id: string;
+    onglet_id: string | null;
     message: string | null;
     date_naissance: string | null;
     figurants: {
@@ -1330,7 +1337,7 @@ export async function listerCandidatsPourRole(roleId: string): Promise<{ error?:
   const { data: lignes, error } = await fetchAll<LigneCandidat>((a, b) =>
     supabase
       .from("candidatures")
-      .select("id, figurant_id, annonce_id, message, date_naissance, figurants(prenom, nom, date_naissance, taille_cm, poids_kg, genre, ville, est_comedien)")
+      .select("id, figurant_id, annonce_id, onglet_id, message, date_naissance, figurants(prenom, nom, date_naissance, taille_cm, poids_kg, genre, ville, est_comedien)")
       .in("annonce_id", annonces.map((x) => x.id))
       .order("created_at")
       .order("id")
@@ -1340,9 +1347,26 @@ export async function listerCandidatsPourRole(roleId: string): Promise<{ error?:
   if (error) return { error: "Impossible de charger les candidatures." };
   const { parCandidature } = await partenairesDuProjet(role.projet_id);
 
+  // Onglets de Candidatures (communs + propres à chaque annonce), même ordre que le classeur : rangement, journées, OUT.
+  const { data: ongletsLus } = await supabase
+    .from("candidature_onglets")
+    .select("id, nom, couleur, fixe, ordre, annonce_id, annonce_date_id")
+    .or(`annonce_id.is.null,annonce_id.in.(${annonces.map((a) => a.id).join(",")})`)
+    .order("ordre")
+    .returns<CandidatureOnglet[]>();
+  const ongletsDe = (annonceId: string): OngletAnnonce[] => {
+    const tous = (ongletsLus ?? []).filter((o) => o.annonce_id === null || o.annonce_id === annonceId);
+    return [
+      ...tous.filter((o) => !o.fixe && !o.annonce_date_id),
+      ...tous.filter((o) => !o.fixe && o.annonce_date_id),
+      ...tous.filter((o) => o.fixe),
+    ].map((o) => ({ id: o.id, label: `${emojiOnglet(o)} ${o.nom}`, out: o.fixe }));
+  };
+
   const resultat = annonces.map((a) => ({
     id: a.id,
     titre: a.titre,
+    onglets: ongletsDe(a.id),
     candidats: trierParNom(
       lignes
         .filter((l) => l.annonce_id === a.id && l.figurants)
@@ -1359,7 +1383,8 @@ export async function listerCandidatsPourRole(roleId: string): Promise<{ error?:
           genre: l.figurants!.genre,
           ville: l.figurants!.ville,
           estComedien: l.figurants!.est_comedien,
-          partenaire: parCandidature.get(l.id) ?? null,
+          partenaire: parCandidature.get(l.id)?.nom ?? null,
+          ongletId: l.onglet_id,
         })),
       (c) => c
     ),

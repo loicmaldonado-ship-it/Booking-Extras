@@ -100,7 +100,8 @@ export function EnvoyerEnBooking({
         </Button>
       </div>
       <p className="text-xs text-text-muted">
-        Un booking par personne et par jour, du premier au dernier jour (laisse « au » vide pour un seul jour).
+        Un booking par personne et par jour, du premier au dernier jour (laisse « au » vide pour un seul jour). Un
+        couple part à deux : le ou la partenaire est booké·e aussi (mêmes jours, fonction et cachet).
         {nbEcartes > 0 && ` ${nbEcartes} profil${nbEcartes > 1 ? "s" : ""} sélectionné${nbEcartes > 1 ? "s" : ""} pas encore « Validé » ne par${nbEcartes > 1 ? "tent" : "t"} pas.`}
       </p>
       {message && <p className={message.ton === "ok" ? "text-xs text-turquoise" : "text-xs text-danger"}>{message.texte}</p>}
