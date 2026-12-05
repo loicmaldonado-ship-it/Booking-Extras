@@ -112,20 +112,23 @@ export function JourneeTabs({
   const query = `?projet_id=${projetId}&date=${date}`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Sections de la journée" className="flex flex-wrap gap-2">
+    <div className="flex flex-col">
+      {/* Vrais onglets (intercalaires) : l'onglet actif se fond dans le panneau en dessous. */}
+      <div role="tablist" aria-label="Sections de la journée" className="flex items-end gap-1 overflow-x-auto border-b-2 border-border-strong px-1">
         {TABS.map((t) => (
           <button
             key={t.value}
             type="button"
             role="tab"
+            id={`onglet-journee-${t.value}`}
             aria-selected={tab === t.value}
+            aria-controls="panneau-journee"
             onClick={() => setTab(t.value)}
             className={cn(
-              "rounded-xl border-2 px-4 py-2 text-sm font-semibold transition-colors",
+              "-mb-0.5 shrink-0 whitespace-nowrap rounded-t-xl border-2 px-5 text-base font-semibold transition-colors",
               tab === t.value
-                ? "border-coral bg-coral text-ink shadow-md"
-                : "border-border-strong bg-ink text-text hover:border-coral hover:text-coral"
+                ? "border-border-strong border-b-ink bg-ink py-3.5 text-text"
+                : "border-border bg-ink-raised-2 py-2.5 text-text-muted hover:border-border-strong hover:text-text"
             )}
           >
             {t.label}
@@ -136,6 +139,12 @@ export function JourneeTabs({
         ))}
       </div>
 
+      <div
+        role="tabpanel"
+        id="panneau-journee"
+        aria-labelledby={`onglet-journee-${tab}`}
+        className="flex flex-col gap-4 rounded-b-2xl border-2 border-t-0 border-border-strong bg-ink p-4 sm:p-5"
+      >
       {tab === "bookings" && (
         <div className="flex flex-col gap-4">
           {journeeId && (
@@ -278,6 +287,7 @@ export function JourneeTabs({
           />
         </Card>
       )}
+      </div>
     </div>
   );
 }
