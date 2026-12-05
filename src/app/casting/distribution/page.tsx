@@ -1,7 +1,8 @@
 import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
-import { BackLink } from "@/components/ui/back-link";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { ButtonLink } from "@/components/ui/button";
 import { DistributionSheet } from "@/components/casting/distribution-sheet";
 import { getListeArtistiqueItems } from "@/lib/casting/liste-artistique";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
@@ -41,18 +42,25 @@ export default async function DistributionPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href="/casting" label="Casting" />
-
-      <div className="print-hide flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Distribution — {projet?.nom}</h1>
-          <p className="mt-1 text-text-muted">{items.length} rôle{items.length > 1 ? "s" : ""} validé{items.length > 1 ? "s" : ""}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <DownloadPdfButton filename={`distribution-${projet?.nom ?? "projet"}.pdf`} />
-          <PrintButton />
-        </div>
-      </div>
+      <BandeauProjet
+        className="print-hide"
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting">
+              ← Casting
+            </ButtonLink>
+            🎬 Distribution
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={<span>{items.length} rôle{items.length > 1 ? "s" : ""} validé{items.length > 1 ? "s" : ""}</span>}
+        actions={
+          <>
+            <DownloadPdfButton filename={`distribution-${projet?.nom ?? "projet"}.pdf`} />
+            <PrintButton />
+          </>
+        }
+      />
 
       {items.length === 0 && (
         <PrintSheet>

@@ -1,9 +1,9 @@
 import { trierParNom } from "@/lib/noms";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { BackLink } from "@/components/ui/back-link";
 import { EssayageJourneeTable, type EssayageRow } from "@/components/essayages/essayage-journee-table";
 import { QuickAddFigurantEssayage } from "@/components/essayages/quick-add-figurant-essayage";
 import { CreneauxPanel, type Creneau } from "@/components/essayages/creneaux-panel";
@@ -13,7 +13,6 @@ import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { getEssayageJournees } from "@/lib/essayages/journees";
 import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
 import { formatDateLong } from "@/lib/format-date";
-import { Shirt } from "lucide-react";
 import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
@@ -89,36 +88,41 @@ export default async function EssayageJourneePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href="/essayages" label="Essayages" />
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold">
-            <Shirt size={28} strokeWidth={1.75} />
-            {projet?.nom} — {formatDateLong(date)}
-          </h1>
-          <p className="mt-1 text-text-muted">
-            {essayageLieu.nom ?? "Lieu non calibré"} · {rows.length} profil{rows.length > 1 ? "s" : ""}
-          </p>
-          <div className="mt-2 flex gap-2">
-            <Badge tone="yellow">{rows.filter((r) => r.statut === "proposé").length} proposé·e</Badge>
-            <Badge tone="coral">{rows.filter((r) => r.statut === "confirmé").length} confirmé·e</Badge>
-            <Badge tone="turquoise">{rows.filter((r) => r.statut === "fait").length} fait·e</Badge>
-          </div>
-        </div>
-        <div className="flex gap-3">
-          <ButtonLink href={`/essayages/documents/suivi?projet_id=${projet_id}`} variant="secondary">
-            Doc de suivi
+      <BandeauProjet
+        surtitre={
+          <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/essayages">
+            ← Essayages
           </ButtonLink>
-          <QuickAddFigurantEssayage
-            essayageJourneeId={journee.id}
-            projetId={projet_id}
-            date={date}
-            figurants={allFigurants ?? []}
-            alreadyAddedIds={figurantIds}
-          />
-        </div>
-      </div>
+        }
+        nom={projet?.nom ?? ""}
+        infos={
+          <>
+            <span className="text-xl font-semibold text-text first-letter:uppercase">👗 Essayage · {formatDateLong(date)}</span>
+            <span>
+              📍 {essayageLieu.nom ?? "Lieu non calibré"} · {rows.length} profil{rows.length > 1 ? "s" : ""}
+            </span>
+            <span className="flex flex-wrap gap-1.5">
+              <Badge tone="yellow">{rows.filter((r) => r.statut === "proposé").length} proposé·e</Badge>
+              <Badge tone="coral">{rows.filter((r) => r.statut === "confirmé").length} confirmé·e</Badge>
+              <Badge tone="turquoise">{rows.filter((r) => r.statut === "fait").length} fait·e</Badge>
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <ButtonLink href={`/essayages/documents/suivi?projet_id=${projet_id}`} variant="secondary">
+              Doc de suivi
+            </ButtonLink>
+            <QuickAddFigurantEssayage
+              essayageJourneeId={journee.id}
+              projetId={projet_id}
+              date={date}
+              figurants={allFigurants ?? []}
+              alreadyAddedIds={figurantIds}
+            />
+          </>
+        }
+      />
 
       <Card>
         <EssayageJourneeTable

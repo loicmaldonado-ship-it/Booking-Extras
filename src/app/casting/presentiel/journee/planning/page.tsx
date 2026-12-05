@@ -1,15 +1,13 @@
 import { nomComplet, trierParNom } from "@/lib/noms";
-import Link from "next/link";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
-import { BackLink } from "@/components/ui/back-link";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { ButtonLink } from "@/components/ui/button";
 import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { formatDateLong } from "@/lib/format-date";
-import { cn } from "@/lib/cn";
 import { requireProjetAccess } from "@/lib/auth/session";
 import type { Creneau } from "@/components/essayages/creneaux-panel";
 
@@ -91,40 +89,31 @@ export default async function CastingPresentielPlanningPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="print-hide flex flex-wrap items-center justify-between gap-3">
-        <BackLink href={`/casting/presentiel/journee?projet_id=${projet_id}&date=${date}`} label="Retour à la journée" />
-        <ButtonLink href="/casting" variant="ghost">
-          🎬 Casting
-        </ButtonLink>
-      </div>
-
-      <div className="print-hide flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Planning — Casting présentiel</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex gap-2">
-            <Link
-              href={baseUrl}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                !isTrombi ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
-              )}
-            >
+      <BandeauProjet
+        className="print-hide"
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href={`/casting/presentiel/journee?projet_id=${projet_id}&date=${date}`}>
+              ← Retour à la journée
+            </ButtonLink>
+            📄 Planning du casting présentiel
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={<span className="text-xl font-semibold text-text first-letter:uppercase">📅 {formatDateLong(date)}</span>}
+        actions={
+          <>
+            <ButtonLink href={baseUrl} variant={isTrombi ? "secondary" : "primary"}>
               Liste
-            </Link>
-            <Link
-              href={`${baseUrl}&vue=trombi`}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                isTrombi ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
-              )}
-            >
+            </ButtonLink>
+            <ButtonLink href={`${baseUrl}&vue=trombi`} variant={isTrombi ? "primary" : "secondary"}>
               Trombi
-            </Link>
-          </div>
-          <DownloadPdfButton filename={`casting-presentiel-${date}${isTrombi ? "-trombi" : ""}.pdf`} />
-          <PrintButton />
-        </div>
-      </div>
+            </ButtonLink>
+            <DownloadPdfButton filename={`casting-presentiel-${date}${isTrombi ? "-trombi" : ""}.pdf`} />
+            <PrintButton />
+          </>
+        }
+      />
 
       <PrintSheet>
         <div className="flex flex-col gap-6">

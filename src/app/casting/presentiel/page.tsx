@@ -11,7 +11,7 @@ import { getCurrentProjetId, setCurrentProjet } from "@/lib/projet-context";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { isOwner } from "@/lib/auth/owner";
 import { formatDateLong } from "@/lib/format-date";
-import { Users } from "lucide-react";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 
 export const dynamic = "force-dynamic";
 
@@ -49,36 +49,34 @@ export default async function CastingPresentielPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-            Projet actuel
-            <ButtonLink variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting/presentiel?switch=1">
+      <BandeauProjet
+        surtitre={
+          <>
+            📅 Casting présentiel
+            <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/casting/presentiel?switch=1">
               Changer de projet
             </ButtonLink>
-          </p>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold">
-            <Users size={28} strokeWidth={1.75} />
-            {projet.nom} — Casting présentiel
-          </h1>
-          <p className="mt-1 text-text-muted">
-            {journees.length} journée{journees.length > 1 ? "s" : ""}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link
-            href="/casting"
-            className="flex items-center rounded-full border border-border-strong px-4 py-2 text-sm font-medium text-text hover:border-coral/60 hover:text-text"
-          >
-            🎬 Casting
-          </Link>
-          <form action={setCurrentProjet.bind(null, currentProjetId, "/bookings")}>
-            <Button type="submit" variant="secondary">
-              📋 Bookings
-            </Button>
-          </form>
-        </div>
-      </div>
+          </>
+        }
+        nom={projet.nom}
+        infos={
+          <span>
+            {journees.length} journée{journees.length > 1 ? "s" : ""} de casting présentiel
+          </span>
+        }
+        actions={
+          <>
+            <ButtonLink href="/casting" variant="secondary">
+              🎬 Casting
+            </ButtonLink>
+            <form action={setCurrentProjet.bind(null, currentProjetId, "/bookings")}>
+              <Button type="submit" variant="secondary">
+                📋 Bookings
+              </Button>
+            </form>
+          </>
+        }
+      />
 
       {journees.length > 0 && (
         <Card className="flex flex-col gap-3">

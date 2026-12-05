@@ -24,11 +24,12 @@ test('BUG-17: public share still displays only confirmed or completed fittings',
 test('BUG-17: both print/PDF toolbar areas wrap on smaller viewports', () => {
   const p1 = read('src/app/partage/essayages/[token]/planning/page.tsx');
   const p2 = read('src/app/casting/presentiel/journee/planning/page.tsx');
-  for (const content of [p1, p2]) {
-    assert.match(content, /print-hide flex flex-wrap items-center justify-between gap-3/);
-    assert.match(content, /flex flex-wrap items-center gap-3/);
-    assert.match(content, /<PrintSheet/);
-  }
+  assert.match(p1, /print-hide flex flex-wrap items-center justify-between gap-3/);
+  assert.match(p1, /flex flex-wrap items-center gap-3/);
+  // Planning du casting présentiel : bandeau du projet (actions en flex-wrap), masqué à l'impression.
+  assert.match(p2, /<BandeauProjet\s+className="print-hide"/);
+  assert.match(read('src/components/projets/bandeau-projet.tsx'), /flex flex-wrap gap-2/);
+  for (const content of [p1, p2]) assert.match(content, /<PrintSheet/);
 });
 
 test('BUG-17: casting candidate cards are one-column on very narrow screens', () => {

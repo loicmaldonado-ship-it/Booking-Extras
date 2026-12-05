@@ -15,7 +15,7 @@ import { corpsAgentParDefaut, SUJET_AGENT_PAR_DEFAUT } from "@/lib/casting/agent
 import { dernierMessageAgents, modelesAgentsEquipe } from "@/lib/casting/agents-modeles";
 import { equipesModeles } from "@/lib/templates/equipe";
 import { BoiteReceptionAgents } from "@/components/casting/boite-reception-agents";
-import { Handshake } from "lucide-react";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 
 import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
@@ -69,22 +69,23 @@ export default async function AgentsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-          Projet actuel
-          <ButtonLink variant="ghost" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting">
-            ← Retour au casting
-          </ButtonLink>
-        </p>
-        <h1 className="flex items-center gap-2 text-3xl font-semibold">
-          <Handshake size={28} strokeWidth={1.75} />
-          Agents
-        </h1>
-        <p className="mt-1 text-text-muted">
-          {projet.nom} — un lien par agent : il voit les rôles que tu lui ouvres et te propose des profils (photos, infos,
-          lien vers sa page de comédien). Il ne voit jamais les propositions des autres agents.
-        </p>
-      </div>
+      <BandeauProjet
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting">
+              ← Casting
+            </ButtonLink>
+            🤝 Agents
+          </>
+        }
+        nom={projet.nom}
+        infos={
+          <span>
+            Un lien par agent : il voit les rôles que tu lui ouvres et te propose des profils (photos, infos,
+            lien vers sa page de comédien). Il ne voit jamais les propositions des autres agents.
+          </span>
+        }
+      />
 
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

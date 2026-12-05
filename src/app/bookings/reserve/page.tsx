@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BackLink } from "@/components/ui/back-link";
+import { ButtonLink } from "@/components/ui/button";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { ReservePanel } from "@/components/bookings/reserve-panel";
 import { getReserve } from "@/lib/reserve/data";
 import { requireProjetAccess } from "@/lib/auth/session";
@@ -19,13 +20,18 @@ export default async function ReservePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink href="/bookings" label="Bookings" />
-      <div>
-        <h1 className="text-3xl font-semibold">🗄️ Réserve — {projet?.nom}</h1>
-        <p className="mt-1 text-text-muted">
-          {profils.length} profil{profils.length > 1 ? "s" : ""} mis de côté. Clique une photo pour l&apos;agrandir.
-        </p>
-      </div>
+      <BandeauProjet
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/bookings">
+              ← Bookings
+            </ButtonLink>
+            🗄️ Réserve
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={<span>{profils.length} profil{profils.length > 1 ? "s" : ""} mis de côté. Clique une photo pour l&apos;agrandir.</span>}
+      />
       <ReservePanel profils={profils} projet={{ id: projet_id, nom: projet?.nom ?? "" }} />
     </div>
   );

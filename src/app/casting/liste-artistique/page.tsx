@@ -2,7 +2,8 @@ import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { AnchorButton } from "@/components/ui/button";
-import { BackLink } from "@/components/ui/back-link";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { ButtonLink } from "@/components/ui/button";
 import { ListeArtistiqueSheet } from "@/components/casting/liste-artistique-sheet";
 import { getListeArtistiqueItems } from "@/lib/casting/liste-artistique";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
@@ -42,21 +43,28 @@ export default async function ListeArtistiquePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href="/casting" label="Casting" />
-
-      <div className="print-hide flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Liste artistique — {projet?.nom}</h1>
-          <p className="mt-1 text-text-muted">{items.length} rôle{items.length > 1 ? "s" : ""} validé{items.length > 1 ? "s" : ""}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <AnchorButton href={`/casting/liste-artistique/export?projet_id=${projetId}`} variant="secondary">
-            Télécharger Excel
-          </AnchorButton>
-          <DownloadPdfButton filename={`liste-artistique-${projet?.nom ?? "projet"}.pdf`} orientation="landscape" />
-          <PrintButton />
-        </div>
-      </div>
+      <BandeauProjet
+        className="print-hide"
+        surtitre={
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting">
+              ← Casting
+            </ButtonLink>
+            📋 Liste artistique
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={<span>{items.length} rôle{items.length > 1 ? "s" : ""} validé{items.length > 1 ? "s" : ""}</span>}
+        actions={
+          <>
+            <AnchorButton href={`/casting/liste-artistique/export?projet_id=${projetId}`} variant="secondary">
+              Télécharger Excel
+            </AnchorButton>
+            <DownloadPdfButton filename={`liste-artistique-${projet?.nom ?? "projet"}.pdf`} orientation="landscape" />
+            <PrintButton />
+          </>
+        }
+      />
 
       {items.length === 0 ? (
         <PrintSheet orientation="landscape">
