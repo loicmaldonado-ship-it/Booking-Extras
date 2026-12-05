@@ -14,6 +14,7 @@ import { JourChips, type JourCandidature } from "@/components/candidatures/jour-
 import { CarteCandidatures, type DecorCarte } from "@/components/candidatures/carte-candidatures";
 import { TriRapide } from "@/components/candidatures/tri-rapide";
 import { JoursPanneau, type JourPanneau } from "@/components/candidatures/jours-panneau";
+import { getJoursDesCandidatures } from "@/lib/candidatures/actions";
 import { MessageCandidatures } from "@/components/candidatures/message-candidatures";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
@@ -182,6 +183,9 @@ export function CandidaturesTable({
   // Profils cochés au moment d'ouvrir une fenêtre d'action : elle les garde
   // même une fois la sélection vidée par l'envoi, pour afficher le résultat.
   const [figee, setFigee] = useState<Row[]>([]);
+  // Vue Carte : jours des profils cochés, chargés à l'ouverture de « Envoyer en booking » (null = en cours).
+  const [joursCharges, setJoursCharges] = useState<Record<string, JourCandidature[]> | null>(null);
+  const [joursErreur, setJoursErreur] = useState<string | null>(null);
   const [reserveInfo, setReserveInfo] = useState<{ ok: boolean; texte: string } | null>(null);
   const [nouvelleEtiquette, setNouvelleEtiquette] = useState("");
   const [etiquetteInfo, setEtiquetteInfo] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -224,6 +228,14 @@ export function CandidaturesTable({
     setEtiquetteInfo(null);
     setReserveInfo(null);
     setOutil(o);
+    if (o === "envoi" && vue === "carte") {
+      setJoursCharges(null);
+      setJoursErreur(null);
+      getJoursDesCandidatures(annonceId, selection.map((r) => r.id)).then((res) => {
+        if (res.jours) setJoursCharges(res.jours);
+        else setJoursErreur(res.error ?? "Impossible de charger les jours.");
+      });
+    }
   }
 
   function rangerUn(r: Row, ongletId: string) {
@@ -372,13 +384,20 @@ export function CandidaturesTable({
   const meta = (r: Row) =>
     [summaries[r.id]?.age != null && `${summaries[r.id].age} ans`, r.figurants?.ville].filter(Boolean).join(" · ") || "—";
 
+  const joursEnAttente = vue === "carte" && !joursCharges && !joursErreur;
   const panneau = jours.length > 0 && projetId && (
-    <JoursPanneau
-      jours={jours}
-      projetId={projetId}
-      selection={figee.map((r) => ({ id: r.id, nom: nomComplet(r.figurants), jours: summaries[r.id]?.jours ?? [] }))}
-      onEnvoye={apresEnvoi}
-    />
+    joursErreur ? (
+      <p className="text-sm text-danger" role="alert">{joursErreur}</p>
+    ) : joursEnAttente ? (
+      <p className="text-sm text-text-muted" role="status">Chargement des jours…</p>
+    ) : (
+      <JoursPanneau
+        jours={jours}
+        projetId={projetId}
+        selection={figee.map((r) => ({ id: r.id, nom: nomComplet(r.figurants), jours: joursCharges?.[r.id] ?? summaries[r.id]?.jours ?? [] }))}
+        onEnvoye={apresEnvoi}
+      />
+    )
   );
 
   return (

@@ -22,7 +22,11 @@ import { checkProjetAccess } from "@/lib/auth/session";
 import { getPhotosByFigurantId, getPhotosParCandidature } from "@/lib/documents/data";
 import { validateCandidatureChoices } from "./validation";
 import { validateCandidatureBulkIds } from "./bulk-guard";
-import { getTournagesConfirmesCount } from "./onglets";
+import { getOngletsForAnnonce, getTournagesConfirmesCount } from "./onglets";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { getAnnonceDates } from "@/lib/annonces/data";
+import type { JourCandidature } from "@/components/candidatures/jour-chips";
+import type { BookingStatut } from "@/lib/bookings/types";
 import { appliquerMessagesOut, lireOngletsAvant } from "./out";
 import type { Cachet, TriCandidature } from "./types";
 // Échappement local (même règle que @/lib/texte/motif) : les tests de ce module chargent ses imports un par un.
@@ -942,4 +946,80 @@ export async function deleteCandidatureOnglet(id: string) {
   if (error || !deleted) return { error: "Suppression impossible. Réessaie." };
   revalidatePath("/candidatures");
   return { success: true as const };
+}
+
+// Jours (dates de l'annonce) de plusieurs candidatures, chargés à la demande : la vue Carte ne les envoie plus pour les
+// 1200 candidat·es d'un coup (80 jours chacun, la plus grosse part de la page), seulement pour ceux qu'on envoie en booking.
+// Même calcul que la page : « prévu » = rangé dans l'onglet de la journée, « dansLaJournee » = déjà en booking ce jour-là.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HORS_JOURNEE: BookingStatut[] = ["annulé", "indisponible"];
+
+export async function getJoursDesCandidatures(
+  annonceId: string,
+  candidatureIds: string[]
+): Promise<{ error?: string; jours?: Record<string, JourCandidature[]> }> {
+  if (typeof annonceId !== "string" || !UUID.test(annonceId)) return { error: "Annonce invalide." };
+  if (!Array.isArray(candidatureIds) || candidatureIds.length > 3000 || !candidatureIds.every((id) => typeof id === "string" && UUID.test(id))) {
+    return { error: "Sélection invalide." };
+  }
+  if (candidatureIds.length === 0) return { jours: {} };
+  const supabase = createAdminClient();
+  const { data: annonce } = await supabase.from("annonces").select("projet_id").eq("id", annonceId).maybeSingle();
+  if (!annonce) return { error: "Annonce introuvable." };
+  const denied = await checkProjetAccess(annonce.projet_id);
+  if (denied) return { error: denied };
+
+  const dates = await getAnnonceDates(annonceId);
+  if (dates.length === 0) return { jours: Object.fromEntries(candidatureIds.map((id) => [id, []])) };
+  const dateIds = dates.map((d) => d.id);
+  const [onglets, dispos, bookings] = await Promise.all([
+    getOngletsForAnnonce(annonceId),
+    fetchAll<{ candidature_id: string; positions: number[] }>((from, to) =>
+      supabase.rpc("dispos_par_candidature", { p_annonce_id: annonceId, p_dates: dateIds }).range(from, to)
+    ),
+    fetchAll<{ figurant_id: string; date: string; statut: BookingStatut }>((from, to) =>
+      supabase
+        .from("bookings")
+        .select("figurant_id, date, statut")
+        .eq("projet_id", annonce.projet_id)
+        .in("date", dates.map((d) => d.date))
+        .order("id")
+        .range(from, to)
+        .returns<{ figurant_id: string; date: string; statut: BookingStatut }[]>()
+    ),
+  ]);
+  if (dispos.error) return { error: "Impossible de charger les disponibilités." };
+  if (bookings.error) return { error: "Impossible de charger les bookings." };
+
+  // Les candidatures demandées (de cette annonce seulement), par paquets : une requête à mille identifiants échoue.
+  const candidatures: { id: string; onglet_id: string | null; figurant_id: string | null }[] = [];
+  for (let i = 0; i < candidatureIds.length; i += 150) {
+    const { data, error } = await supabase
+      .from("candidatures")
+      .select("id, onglet_id, figurant_id")
+      .eq("annonce_id", annonceId)
+      .in("id", candidatureIds.slice(i, i + 150));
+    if (error) return { error: "Impossible de charger les candidatures." };
+    candidatures.push(...(data ?? []));
+  }
+
+  const ongletParDate = new Map(onglets.filter((o) => o.annonce_date_id).map((o) => [o.annonce_date_id!, o.id]));
+  const dansLaJournee = new Set(
+    bookings.data.filter((b) => !HORS_JOURNEE.includes(b.statut)).map((b) => `${b.figurant_id}|${b.date}`)
+  );
+  const disposParCandidature = new Map(dispos.data.map((d) => [d.candidature_id, new Set(d.positions.map((p) => dateIds[p - 1]))]));
+
+  const jours: Record<string, JourCandidature[]> = {};
+  for (const c of candidatures) {
+    jours[c.id] = dates
+      .filter((d) => ongletParDate.has(d.id))
+      .map((d) => ({
+        id: d.id,
+        date: d.date,
+        disponible: disposParCandidature.get(c.id)?.has(d.id) ?? false,
+        prevu: !!c.onglet_id && c.onglet_id === ongletParDate.get(d.id),
+        dansLaJournee: !!c.figurant_id && dansLaJournee.has(`${c.figurant_id}|${d.date}`),
+      }));
+  }
+  return { jours };
 }

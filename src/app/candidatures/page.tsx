@@ -650,7 +650,9 @@ export default async function CandidaturesPage({
       message: c.message,
       age: ageOf(c),
       tournages: c.figurants ? (tournagesPage.get(c.figurants.id) ?? 0) : 0,
-      jours: annonceDates.filter((d) => ongletParDate.has(d.id)).map((d) => ({
+      // Vue Carte : les jours ne sont pas envoyés pour tout le monde (80 par personne), la fenêtre « Envoyer en booking »
+      // les charge à l'ouverture pour la sélection (getJoursDesCandidatures).
+      jours: vue === "carte" ? [] : annonceDates.filter((d) => ongletParDate.has(d.id)).map((d) => ({
         id: d.id,
         date: d.date,
         disponible: datesDispoByCandidature.get(c.id)?.has(d.id) ?? false,
