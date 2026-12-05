@@ -99,11 +99,13 @@ function PreviewModal({
   index,
   onIndexChange,
   onClose,
+  ficheSuffixe = "",
 }: {
   items: PreviewItem[];
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  ficheSuffixe?: string;
 }) {
   const hasMultiple = items.length > 1;
   const item = items[index] ?? items[0];
@@ -178,7 +180,7 @@ function PreviewModal({
             <span className="text-xs text-text-muted">{item.ville ?? "—"}</span>
           </div>
           <Link
-            href={`/figurants/${item.id}`}
+            href={`/figurants/${item.id}${ficheSuffixe}`}
             className="shrink-0 text-xs font-medium text-coral hover:underline"
           >
             Fiche complète →
@@ -220,10 +222,13 @@ export function PreviewButton({
   items,
   index,
   className = "flex h-6 w-6 items-center justify-center rounded-full border border-border-strong bg-ink text-xs text-text hover:border-coral/60 hover:text-text",
+  ficheSuffixe = "",
 }: {
   items: PreviewItem[];
   index: number;
   className?: string;
+  // Paramètres ajoutés au lien « Fiche complète » (filtres de la liste Base Profils).
+  ficheSuffixe?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(index);
@@ -244,7 +249,7 @@ export function PreviewButton({
       >
         👁️
       </button>
-      {open && <PreviewModal items={items} index={current} onIndexChange={setCurrent} onClose={() => setOpen(false)} />}
+      {open && <PreviewModal items={items} index={current} onIndexChange={setCurrent} onClose={() => setOpen(false)} ficheSuffixe={ficheSuffixe} />}
     </>
   );
 }

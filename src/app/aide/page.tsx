@@ -328,6 +328,12 @@ export default function AidePage() {
           les échanges (dont les réponses mail) sans quitter la page — <UI>‹</UI>/<UI>›</UI> font passer au
           profil suivant sans refermer, en restant dans les résultats déjà filtrés.
         </Callout>
+        <Callout>
+          <strong className="text-text">Fiche suivante.</strong> En ouvrant une fiche depuis la liste, le trombinoscope ou
+          la carte, <UI>‹ Précédent</UI> et <UI>Suivant ›</UI> (ou les flèches ← → du clavier) font défiler les fiches
+          complètes dans le même ordre, en gardant tes filtres. <UI>← Retour à la liste filtrée</UI> te ramène à la bonne
+          page de résultats.
+        </Callout>
         <MiniGrid
           items={[
             {
