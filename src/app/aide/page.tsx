@@ -1077,6 +1077,15 @@ export default function AidePage() {
           ]}
         />
         <Callout>
+          <strong className="text-text">👁️ Aperçu du booking.</strong> Sur une ligne ou une carte de la journée, l&apos;œil
+          ouvre une fenêtre sans quitter la page : le <strong className="text-text">booking du jour</strong> (heure de
+          convocation, fonction, cachet, statut, convocation envoyée, réponse, note, essayage, autres dates), les{" "}
+          <strong className="text-text">envois suivis</strong> avec leur « 👍 Bien reçu », les pièces jointes à la
+          convocation et les <strong className="text-text">échanges sur ce projet</strong> (dont les réponses mail), puis
+          tous ses bookings. <UI>‹</UI>/<UI>›</UI> (ou les flèches du clavier) passent à la personne suivante dans
+          l&apos;ordre du tableau, avec tes filtres.
+        </Callout>
+        <Callout>
           <strong className="text-text">Une journée qui ressemble à une autre ?</strong>{" "}
           <UI>📋 Dupliquer la journée</UI> la recopie à une autre date : lieu, message de convocation, besoins, et au
           choix les profils calés (passés en PER pour reconfirmer, ou avec leur statut actuel). Les annulé·es ne sont
