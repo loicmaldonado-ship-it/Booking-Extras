@@ -63,7 +63,7 @@ type SearchParams = {
 
 const CANDIDATURES_PAR_PAGE = 30;
 // Personnes affichées au plus sur la carte.
-const CARTE_MAX = 1000;
+const CARTE_MAX = 1200;
 
 const GENRE_LABELS: Record<string, string> = { Femme: "Femmes", Homme: "Hommes", "Non-binaire": "Non-binaires" };
 
