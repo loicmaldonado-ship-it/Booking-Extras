@@ -151,7 +151,7 @@ export default async function CompteCandidatPage({
   const nonLus = (messages ?? []).filter((m) => m.sender === "staff" && !m.bien_recu).length;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
+    <div className="mx-auto flex flex-col gap-6 py-4">
       <div>
         <Link href="/" aria-label="Accueil Booking Extras" className="inline-block">
           <Logo iconSize={44} />
@@ -172,7 +172,7 @@ export default async function CompteCandidatPage({
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="text-3xl font-semibold">
+          <h1 className="text-2xl font-semibold sm:text-3xl">
             {nomComplet(figurant)}
             {age !== null && <span className="font-normal text-text-muted"> · {age} ans</span>}
           </h1>

@@ -137,7 +137,7 @@ export function AppShell({
       <main
         className={cn(
           "mx-auto w-full px-6 py-10",
-          isAccueilPublic ? "max-w-5xl" : isWidePublic ? "max-w-6xl" : "max-w-2xl"
+          isAccueilPublic ? "max-w-5xl" : isWidePublic ? "max-w-6xl" : pathname === "/compte" ? "max-w-4xl" : "max-w-2xl"
         )}
       >
         {children}
