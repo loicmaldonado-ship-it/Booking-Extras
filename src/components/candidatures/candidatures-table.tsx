@@ -11,6 +11,7 @@ import { TONE_CLASSES } from "@/components/candidatures/onglet-picker";
 import { HabitueBadge } from "@/components/candidatures/habitue-badge";
 import { AlerteDistanceBadge } from "@/components/candidatures/alerte-distance";
 import { JourChips, type JourCandidature } from "@/components/candidatures/jour-chips";
+import { CarteCandidatures, type DecorCarte } from "@/components/candidatures/carte-candidatures";
 import { TriRapide } from "@/components/candidatures/tri-rapide";
 import { JoursPanneau, type JourPanneau } from "@/components/candidatures/jours-panneau";
 import { MessageCandidatures } from "@/components/candidatures/message-candidatures";
@@ -106,6 +107,8 @@ export function CandidaturesTable({
   projets,
   triIds,
   vue,
+  geo = {},
+  decor = null,
   recherche,
   jours,
   annonceId,
@@ -120,7 +123,11 @@ export function CandidaturesTable({
   projets: { id: string; nom: string }[];
   // Toute la liste filtrée/triée (toutes pages), pour le tri rapide.
   triIds: string[];
-  vue: "trombi" | "liste";
+  vue: "trombi" | "liste" | "carte";
+  // Position des adresses par candidature (vue carte).
+  geo?: Record<string, { lat: number | null; lng: number | null; aLocaliser: boolean }>;
+  // Décor et rayon de l'annonce quand elle cible un lieu (vue carte).
+  decor?: DecorCarte | null;
   recherche: string;
   jours: JourPanneau[];
   annonceId: string;
@@ -595,7 +602,29 @@ export function CandidaturesTable({
           </Modale>
         )}
 
-        {vue === "trombi" ? (
+        {vue === "carte" ? (
+          <CarteCandidatures
+            lignes={rows
+              .filter((r) => r.figurants?.id)
+              .map((r) => ({
+                id: r.id,
+                figurantId: r.figurants!.id,
+                nom: nomComplet(r.figurants),
+                meta: meta(r),
+                lat: geo[r.id]?.lat ?? null,
+                lng: geo[r.id]?.lng ?? null,
+                aLocaliser: geo[r.id]?.aLocaliser ?? false,
+              }))}
+            decor={decor}
+            selected={selected}
+            onToggle={(id) => setSelected((prev) => bascule(prev, id))}
+            onSelectMany={(ids) => setSelected((prev) => new Set([...prev, ...ids]))}
+            onOuvrir={(id) => {
+              setTriStart(id);
+              setTriOpen(true);
+            }}
+          />
+        ) : vue === "trombi" ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))]">
             {rows.map((r) => {
               const s = summaries[r.id];

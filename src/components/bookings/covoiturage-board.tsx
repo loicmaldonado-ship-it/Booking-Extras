@@ -34,6 +34,9 @@ export type CovoiturageRow = {
     email: string | null;
     ville: string | null;
     code_postal: string | null;
+    // Véhicule (fiche) : sert aux rapprochements proposés sur la carte.
+    a_vehicule?: boolean | null;
+    vehicule_voiture?: boolean | null;
   } | null;
   portraitUrl: string | null;
   // Position de l'adresse (carte) ; aLocaliser = à calculer à l'ouverture de la carte.
@@ -192,6 +195,19 @@ export function CovoiturageBoard({
     if (ids.length === 0) return;
     startTransition(async () => {
       await bulkUpdateBookings(ids, { covoiturage_role: "passager", covoiturage_conducteur_id: conducteurFigurantId });
+      router.refresh();
+    });
+    setSelectedIds(new Set());
+  }
+
+  // Forme une voiture d'un coup : la personne devient conducteur·rice, les autres ses passager·ères.
+  function formerVoiture(conducteurFigurantId: string, passagerIds: string[]) {
+    const conducteurBooking = bookingIdsFor([conducteurFigurantId]);
+    const passagers = bookingIdsFor(passagerIds.filter((id) => id !== conducteurFigurantId));
+    if (conducteurBooking.length === 0 || passagers.length === 0) return;
+    startTransition(async () => {
+      await bulkUpdateBookings(conducteurBooking, { covoiturage_role: "conducteur", covoiturage_conducteur_id: null });
+      await bulkUpdateBookings(passagers, { covoiturage_role: "passager", covoiturage_conducteur_id: conducteurFigurantId });
       router.refresh();
     });
     setSelectedIds(new Set());
@@ -632,6 +648,7 @@ export function CovoiturageBoard({
           conducteurs={conducteurs}
           pending={pending}
           onAssign={assignToConducteur}
+          onFormerVoiture={formerVoiture}
         />
       )}
 
