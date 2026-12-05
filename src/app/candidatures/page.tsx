@@ -285,17 +285,13 @@ export default async function CandidaturesPage({
             .range(from, to)
         )
       : Promise.resolve({ data: null as { candidature_id: string }[] | null }),
+    // Disponibilités : une ligne par personne, avec la position de ses jours dans annonceDateIds (fonction SQL, voir
+    // la migration 20261205000003) ; avant, une ligne par jour et par personne (83 000 pour 1200 candidatures).
     annonceDateIds.length > 0
-      ? fetchAll((from, to) =>
-          supabase
-            .from("candidature_disponibilites")
-            .select("candidature_id, annonce_date_id")
-            .in("annonce_date_id", annonceDateIds)
-            .eq("disponible", true)
-            .order("id")
-            .range(from, to)
+      ? fetchAll<{ candidature_id: string; positions: number[] }>((from, to) =>
+          supabase.rpc("dispos_par_candidature", { p_annonce_id: annonceId, p_dates: annonceDateIds }).range(from, to)
         )
-      : Promise.resolve({ data: [] as { candidature_id: string; annonce_date_id: string }[] }),
+      : Promise.resolve({ data: [] as { candidature_id: string; positions: number[] }[] }),
     getOngletsForAnnonce(annonceId),
     annonce
       ? supabase.from("candidature_etiquettes").select("id, nom").eq("projet_id", annonce.projet_id).order("nom")
@@ -373,7 +369,10 @@ export default async function CandidaturesPage({
   const datesDispoByCandidature = new Map<string, Set<string>>();
   for (const d of disposOui ?? []) {
     const set = datesDispoByCandidature.get(d.candidature_id) ?? new Set<string>();
-    set.add(d.annonce_date_id);
+    for (const position of d.positions) {
+      const dateId = annonceDateIds[position - 1];
+      if (dateId) set.add(dateId);
+    }
     datesDispoByCandidature.set(d.candidature_id, set);
   }
 
