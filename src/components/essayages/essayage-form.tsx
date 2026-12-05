@@ -66,7 +66,7 @@ export function EssayageForm({
           <Field label="Heure">
             <Input type="time" name="heure" defaultValue={essayage?.heure ?? ""} />
           </Field>
-          <Field label="Lieu">
+          <Field label="Autre lieu (sinon celui du projet)">
             <Input name="lieu" defaultValue={essayage?.lieu ?? ""} />
           </Field>
           <Field label="Statut">

@@ -43,7 +43,7 @@ export default async function ModifierEssayagePage({
       <BackLink href={`/essayages/${id}`} label="Retour à l'essayage" />
 
       <div>
-        <h1 className="text-3xl font-semibold">Modifier l&apos;essayage #{essayage.numero}</h1>
+        <h1 className="text-3xl font-semibold">Modifier l&apos;essayage</h1>
       </div>
       <EssayageForm
         action={updateEssayage.bind(null, id)}

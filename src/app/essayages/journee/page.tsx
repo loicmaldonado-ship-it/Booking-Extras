@@ -114,8 +114,6 @@ export default async function EssayageJourneePage({
             essayageJourneeId={journee.id}
             projetId={projet_id}
             date={date}
-            lieu={essayageLieu.nom}
-            adresse={essayageLieu.adresse}
             figurants={allFigurants ?? []}
             alreadyAddedIds={figurantIds}
           />

@@ -1179,14 +1179,38 @@ export default function AidePage() {
       >
         <Steps
           items={[
-            <>Crée des <strong className="text-text">créneaux</strong> sur une date d&apos;essayage, avec heure de début et de fin.</>,
-            "Assigne les profils à un créneau — leurs mensurations apparaissent directement.",
             <>
-              Renseigne le <strong className="text-text">numéro de costume</strong> une fois attribué : il
-              réapparaîtra automatiquement sur les fiches de plateau.
+              Calibre le <strong className="text-text">lieu d&apos;essayage</strong> une fois pour le projet : il vaut pour
+              toutes les journées et tous les messages. Si tu le changes ensuite, tout le monde suit — sauf les
+              personnes à qui tu as donné un autre lieu avec <UI>📍</UI> sur leur carte.
+            </>,
+            <>
+              Crée les <strong className="text-text">journées</strong> sur le calendrier, puis ajoute les profils :{" "}
+              <UI>+ Ajouter un profil</UI> dans la journée, ou depuis Bookings avec <UI>👗 Envoyer à un essayage</UI>.
+            </>,
+            <>
+              Génère les <strong className="text-text">créneaux</strong> (heure de début, de fin, durée, nombre de
+              personnes), puis glisse chaque profil sur son créneau.
+            </>,
+            <>
+              Suis chaque personne : <UI>Proposition</UI>, <UI>Répondu</UI>, <UI>Confirmation</UI>, puis statut{" "}
+              <UI>fait</UI> une fois l&apos;essayage passé.
+            </>,
+            <>
+              Le <strong className="text-text">numéro de costume</strong> est attribué tout seul quand l&apos;essayage
+              passe à <UI>fait</UI> : H01, H02… pour les hommes, F01… pour les femmes, N01… (non-binaire), A01… (autre
+              ou non renseigné). Une personne garde le même numéro sur tout le projet. Clique sur{" "}
+              <UI>Costume H01</UI> (ou <UI>+ N° costume</UI>) pour le saisir ou le corriger à la main : deux personnes
+              ne peuvent pas porter le même. Il réapparaît sur les fiches de plateau.
             </>,
           ]}
         />
+        <Callout>
+          <strong className="text-text">Lien pour la costumière</strong> : en bas de la page Essayages,{" "}
+          <UI>Créer un lien de partage</UI> donne un planning en lecture seule, sans compte, avec les essayages
+          confirmés et faits, rangés par créneau (les personnes sans heure en dernier), le numéro de costume, le
+          planning et les fiches mensuration à télécharger.
+        </Callout>
       </GuideChapter>
 
       <GuideChapter
