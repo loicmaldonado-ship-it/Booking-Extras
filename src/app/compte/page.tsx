@@ -131,6 +131,7 @@ export default async function CompteCandidatPage({
       "id, titre, lieu, date_recherchee, public_token, types_cachet, projet_id, projets(nom, confidentiel, nom_code)"
     )
     .eq("statut", "ouverte")
+    .eq("en_ligne", true)
     .order("date_recherchee", { ascending: true, nullsFirst: false })
     .returns<AnnonceOuverte[]>();
 

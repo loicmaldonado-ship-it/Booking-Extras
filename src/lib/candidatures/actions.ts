@@ -230,7 +230,7 @@ export async function postulerAnnonce(
 
   const { data: annonce, error: annonceError } = await supabase
     .from("annonces")
-    .select("id, titre, projet_id, statut, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, myrole_obligatoire, types_cachet, dispos_par_calendrier")
+    .select("id, titre, projet_id, statut, en_ligne, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, myrole_obligatoire, types_cachet, dispos_par_calendrier")
     .eq("public_token", publicToken)
     .single();
 
@@ -239,6 +239,10 @@ export async function postulerAnnonce(
   }
   if (annonce.statut !== "ouverte") {
     return { error: "Cette annonce n'accepte plus de candidatures." };
+  }
+  // Masquée : l'équipe la prépare encore (le lien ne montre qu'un aperçu, sans candidature possible).
+  if (annonce.en_ligne === false) {
+    return { error: "Cette annonce n'est pas encore en ligne." };
   }
   if (age < 16 && !annonce.ouverte_mineurs) {
     return { error: "Cette annonce n'est pas ouverte aux candidats de moins de 16 ans." };
