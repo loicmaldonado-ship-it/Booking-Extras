@@ -1,5 +1,6 @@
 import { alerteDistance, pointValide, type AlerteDistance } from "@/lib/geo/distance";
 import { COLONNES_GEO, localiserProfils, pointDuProfil, type ProfilGeo } from "@/lib/geo/figurant-geo";
+import { cleAdresse } from "@/lib/geo/geocode";
 import { ReprendreJours } from "@/components/candidatures/reprendre-jours";
 import { construireJoursReprise } from "@/lib/candidatures/jours-panel-snapshot";
 import { comparerNoms, nomComplet } from "@/lib/noms";
@@ -61,6 +62,8 @@ type SearchParams = {
 } & MensurationFilters;
 
 const CANDIDATURES_PAR_PAGE = 30;
+// Personnes affichées au plus sur la carte.
+const CARTE_MAX = 1000;
 
 const GENRE_LABELS: Record<string, string> = { Femme: "Femmes", Homme: "Hommes", "Non-binaire": "Non-binaires" };
 
@@ -142,7 +145,7 @@ export default async function CandidaturesPage({
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, statut, date_recherchee, lieu, projet_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, projets(nom, confidentiel, nom_code)")
+    .select("id, titre, statut, date_recherchee, lieu, projet_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, projets(nom, confidentiel, nom_code)")
     .order("created_at", { ascending: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
@@ -159,6 +162,7 @@ export default async function CandidaturesPage({
       lieu_decor_lat: number | null;
       lieu_decor_lng: number | null;
       lieu_decor_rayon_km: number;
+      types_cachet: string[];
       projets: { nom: string; confidentiel: boolean; nom_code: string | null } | null;
     }[]
   >();
@@ -252,7 +256,9 @@ export default async function CandidaturesPage({
   // Ne garde que des dates de cette annonce : les ids viennent de l'URL.
   const dispoFilter = toList(params.dispo).filter((id) => annonceDateIds.includes(id));
   const ordre: Ordre = ORDRES.some((o) => o.key === params.ordre) ? (params.ordre as Ordre) : "recentes";
-  const vue = params.vue === "liste" ? "liste" : "trombi";
+  // Vue carte : seulement pour les annonces figurant·es / silhouettes (celles où l'adresse compte).
+  const carteDispo = !!annonce && annonce.types_cachet.some((t) => ["Figurant", "Silhouette", "Silhouette parlante"].includes(t));
+  const vue = params.vue === "liste" ? "liste" : params.vue === "carte" && carteDispo ? "carte" : "trombi";
   const annonceDatesIso = annonceDates.map((d) => d.date);
 
   const [
@@ -506,15 +512,19 @@ export default async function CandidaturesPage({
   // Pagination — appliquée AVANT les lookups coûteux ci-dessous (photos,
   // réponses) pour ne jamais générer d'URL signées pour des centaines de
   // candidatures qui ne seront pas affichées sur cette page.
-  const totalPages = Math.max(1, Math.ceil(candidatures.length / CANDIDATURES_PAR_PAGE));
+  // La carte montre toutes les personnes de l'onglet d'un coup (sans pages ni photos : le tri rapide les charge à l'ouverture).
+  const totalPages = vue === "carte" ? 1 : Math.max(1, Math.ceil(candidatures.length / CANDIDATURES_PAR_PAGE));
   const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1));
-  const pageCandidatures = candidatures.slice((page - 1) * CANDIDATURES_PAR_PAGE, page * CANDIDATURES_PAR_PAGE);
+  const pageCandidatures =
+    vue === "carte"
+      ? candidatures.slice(0, CARTE_MAX)
+      : candidatures.slice((page - 1) * CANDIDATURES_PAR_PAGE, page * CANDIDATURES_PAR_PAGE);
 
   // Photos de la candidature (envoyées ou reprises pour cette annonce),
   // sinon celles du compte pour les candidatures d'avant.
   const [portraitByFigurant, photosParCandidature] = await Promise.all([
-    getPhotosByFigurantId(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)),
-    getPhotosParCandidature(pageCandidatures.map((c) => c.id)),
+    getPhotosByFigurantId(vue === "carte" ? [] : pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)),
+    getPhotosParCandidature(vue === "carte" ? [] : pageCandidatures.map((c) => c.id)),
   ]);
   const photosDe = (c: (typeof pageCandidatures)[number]) =>
     photosParCandidature.get(c.id) ?? (c.figurants ? portraitByFigurant.get(c.figurants.id) : undefined);
@@ -536,16 +546,28 @@ export default async function CandidaturesPage({
   // pas encore localisées le sont ici, une fois pour toutes (puis relues en base).
   const alertesDistance = new Map<string, AlerteDistance>();
   const decor = pointValide(annonce?.lieu_decor_lat, annonce?.lieu_decor_lng);
-  if (annonce?.ciblage_lieu && decor) {
+  const ciblage = !!annonce?.ciblage_lieu && !!decor;
+  // Position des adresses : pour les alertes (ciblage) et pour la carte.
+  const geoCandidatures: Record<string, { lat: number | null; lng: number | null; aLocaliser: boolean }> = {};
+  if (ciblage || vue === "carte") {
     const figurantIds = Array.from(new Set(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)));
     if (figurantIds.length > 0) {
-      const { data: geoRows } = await supabase.from("figurants").select(COLONNES_GEO).in("id", figurantIds).returns<ProfilGeo[]>();
-      const { profils } = await localiserProfils(supabase, geoRows ?? []);
+      const geoRows = await fetchAll<ProfilGeo>((from, to) =>
+        supabase.from("figurants").select(COLONNES_GEO).in("id", figurantIds).order("id").range(from, to).returns<ProfilGeo[]>()
+      );
+      // Avec le ciblage, les adresses manquantes sont localisées ici (un lot) ; la carte complète le reste au fur et à mesure.
+      const profils = ciblage ? (await localiserProfils(supabase, geoRows.data)).profils : geoRows.data;
       const geoParId = new Map(profils.map((p) => [p.id, p]));
       for (const c of pageCandidatures) {
         const g = c.figurants ? geoParId.get(c.figurants.id) : undefined;
-        const alerte = g ? alerteDistance(decor, annonce.lieu_decor_rayon_km, pointDuProfil(g)) : null;
-        if (alerte) alertesDistance.set(c.id, alerte);
+        if (ciblage && decor && annonce) {
+          const alerte = g ? alerteDistance(decor, annonce.lieu_decor_rayon_km, pointDuProfil(g)) : null;
+          if (alerte) alertesDistance.set(c.id, alerte);
+        }
+        if (vue === "carte" && g) {
+          const aLocaliser = g.geo_cle !== cleAdresse(g);
+          geoCandidatures[c.id] = { lat: aLocaliser ? null : g.lat, lng: aLocaliser ? null : g.lng, aLocaliser };
+        }
       }
     }
   }
@@ -688,7 +710,7 @@ export default async function CandidaturesPage({
     annonce_id: annonceId,
     ...(onglet !== "a_trier" ? { onglet_id: onglet } : {}),
     ...(ordre !== "recentes" ? { ordre } : {}),
-    ...(vue === "liste" ? { vue } : {}),
+    ...(vue !== "trombi" ? { vue } : {}),
   })}`;
   const plusActifs = [
     params.myrole,
@@ -810,6 +832,7 @@ export default async function CandidaturesPage({
       etiquettes={etiquettes.map((e) => ({ id: e.id, label: `${e.nom} (${etiquetteCount.get(e.id) ?? 0})` }))}
       plusActifs={plusActifs}
       plus={plus}
+      carteDisponible={carteDispo}
     />
   );
   const pucesFiltres = actifs.length > 0 && (
@@ -916,6 +939,8 @@ export default async function CandidaturesPage({
         projets={projetOption}
         triIds={candidatures.map((c) => c.id)}
         vue={vue}
+        geo={geoCandidatures}
+        decor={ciblage && decor && annonce ? { lat: decor.lat, lng: decor.lng, titre: annonce.lieu_decor ?? "Décor", rayonKm: annonce.lieu_decor_rayon_km } : null}
         recherche={recherche}
         jours={jours}
         annonceId={annonceId}

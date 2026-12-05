@@ -22,6 +22,7 @@ export function FiltresCandidatures({
   etiquettes,
   plusActifs,
   plus,
+  carteDisponible = false,
 }: {
   genres: { value: string; label: string }[];
   dates: { id: string; label: string }[];
@@ -30,6 +31,8 @@ export function FiltresCandidatures({
   // Nombre de filtres actifs dans « Plus de filtres ».
   plusActifs: number;
   plus: ReactNode;
+  // Annonce figurant·es / silhouettes : la vue carte est proposée.
+  carteDisponible?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -83,7 +86,7 @@ export function FiltresCandidatures({
   const reponse = params.get("question_reponse") ?? "";
   const question = questionId ? `${questionId}|${reponse || "oui"}` : "";
   const ordre = params.get("ordre") ?? "recentes";
-  const vue = params.get("vue") === "liste" ? "liste" : "trombi";
+  const vue = params.get("vue") === "liste" ? "liste" : params.get("vue") === "carte" && carteDisponible ? "carte" : "trombi";
 
   return (
     <div className="flex flex-col gap-2">
@@ -231,12 +234,13 @@ export function FiltresCandidatures({
             [
               ["trombi", "🖼️ Trombi"],
               ["liste", "☰ Liste"],
+              ...(carteDisponible ? ([["carte", "🗺️ Carte"]] as const) : []),
             ] as const
           ).map(([v, label]) => (
             <button
               key={v}
               type="button"
-              onClick={() => aller({ vue: v === "liste" ? "liste" : null }, true)}
+              onClick={() => aller({ vue: v === "trombi" ? null : v }, true)}
               aria-pressed={vue === v}
               className={cn(
                 "px-3 py-1.5 text-xs font-medium transition-colors",

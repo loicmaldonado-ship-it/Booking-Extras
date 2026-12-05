@@ -454,6 +454,13 @@ export default function AidePage() {
               <UI>☰ Liste</UI> change l&apos;affichage.
             </>,
             <>
+              <strong className="text-text">Vue carte</strong> (annonces Figurant et Silhouette seulement) : <UI>🗺️ Carte</UI>
+              place sur une carte tous les profils de l&apos;onglet d&apos;après leur adresse. Coche-les sur la carte ou
+              dans la liste, ou <UI>Sélectionner la zone visible</UI> après avoir zoomé, puis range, étiquette ou envoie
+              en booking avec les boutons de la barre du dessus. Si l&apos;annonce cible un lieu, le décor et son rayon sont
+              tracés, les personnes plus loin sont en rouge, et <UI>Cocher ceux hors du rayon</UI> les sélectionne d&apos;un clic.
+            </>,
+            <>
               Sur chaque carte : âge, ville, badge <UI>Habitué·e</UI> et dates. Passe la souris sur la photo, ou touche{" "}
               <UI>💬 Lire le message</UI> (iPad, téléphone) : elle se retourne et montre le{" "}
               <strong className="text-text">message de candidature</strong> en entier (il défile s&apos;il est long) et
@@ -1097,7 +1104,11 @@ export default function AidePage() {
           losange noir = le lieu de la journée s&apos;il est reconnu comme une adresse). Coche les voisin·es sur la carte
           ou dans la liste — ou zoome sur un secteur puis <UI>Sélectionner la zone visible</UI> — choisis le·la
           conducteur·rice puis <UI>Affecter à cette voiture</UI> : c&apos;est la même organisation que le glisser-déposer.
-          Les adresses sont localisées au premier affichage ; une adresse introuvable n&apos;apparaît pas sur la carte.
+          Les adresses sont localisées au premier affichage ; une adresse introuvable n&apos;apparaît pas sur la carte. En haut, <UI>🤝 Rapprochements proposés</UI> : la carte propose d&apos;elle-même de mettre ensemble les
+          personnes qui habitent près l&apos;une de l&apos;autre (dans la voiture d&apos;un·e conducteur·rice proche s&apos;il reste
+          de la place, sinon en formant une nouvelle voiture, conduite par celui ou celle qui a une voiture). Règle la
+          distance max, <UI>Cocher</UI> pour les voir sélectionnés, <UI>Mettre ensemble</UI> pour valider, ou{" "}
+          <UI>Tout appliquer</UI> pour les propositions sûres.
         </Callout>
         <Callout>
           <strong className="text-text">Onglet Messages.</strong> À gauche, tous les profils de la journée en{" "}

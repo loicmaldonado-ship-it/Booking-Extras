@@ -15,9 +15,12 @@ export type PointCarte = {
   href?: string;
   // Repère particulier (covoiturage) : les conducteur·rices ressortent en jaune avec une voiture.
   conducteur?: boolean;
+  // Trop loin du décor (candidatures) : repère rouge.
+  alerte?: boolean;
 };
 
-export type PointFixe = { lat: number; lng: number; titre: string };
+// Repère fixe ; avec un rayon, un cercle de ce rayon (en km) est tracé autour.
+export type PointFixe = { lat: number; lng: number; titre: string; rayonKm?: number };
 
 // Carte OpenStreetMap (fond libre, sans clé) avec regroupement des repères proches, façon Airbnb : cliquer un repère
 // ouvre une bulle avec un bouton Sélectionner ; les groupes se dépliquent en zoomant. Les repères cochés sont en
@@ -51,6 +54,7 @@ export function CarteProfils({
     carte: import("leaflet").Map;
     groupe: import("leaflet").MarkerClusterGroup;
     fixe: import("leaflet").Marker | null;
+    cercle: import("leaflet").Circle | null;
     cadre: string;
   } | null>(null);
   // Les rappels les plus récents, lus par les écouteurs Leaflet sans recréer la carte.
@@ -88,7 +92,7 @@ export function CarteProfils({
         },
       });
       carte.addLayer(groupe);
-      etat.current = { L, carte, groupe, fixe: null, cadre: "" };
+      etat.current = { L, carte, groupe, fixe: null, cercle: null, cadre: "" };
       const signalerZone = () => {
         const { onZoneChange: cb, points: pts } = rappels.current;
         if (!cb) return;
@@ -137,7 +141,7 @@ export function CarteProfils({
             iconSize: [26, 26],
           })
         : L.divIcon({
-            html: `<div style="width:18px;height:18px;border-radius:9999px;background:${coche ? "#ff6b57" : "#fff"};border:3px solid ${coche ? "#1a1a1a" : "#ff6b57"};box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
+            html: `<div style="width:18px;height:18px;border-radius:9999px;background:${coche ? "#ff6b57" : p.alerte ? "#c62828" : "#fff"};border:3px solid ${coche ? "#1a1a1a" : p.alerte ? "#7f0000" : "#ff6b57"};box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
             className: "",
             iconSize: [18, 18],
           });
@@ -188,7 +192,20 @@ export function CarteProfils({
     if (!e) return;
     e.fixe?.remove();
     e.fixe = null;
+    e.cercle?.remove();
+    e.cercle = null;
     if (!pointFixe) return;
+    if (pointFixe.rayonKm) {
+      e.cercle = e.L.circle([pointFixe.lat, pointFixe.lng], {
+        radius: pointFixe.rayonKm * 1000,
+        color: "#1a1a1a",
+        weight: 2,
+        dashArray: "6 6",
+        fillColor: "#ffd23f",
+        fillOpacity: 0.08,
+        interactive: false,
+      }).addTo(e.carte);
+    }
     const icone = e.L.divIcon({
       html: `<div style="width:22px;height:22px;border-radius:4px;transform:rotate(45deg);background:#1a1a1a;border:3px solid #ffd23f;box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>`,
       className: "",

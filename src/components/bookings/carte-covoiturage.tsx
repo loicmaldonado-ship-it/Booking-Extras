@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { localiserLieu, localiserLot } from "@/lib/geo/actions";
 import { distanceKm, formatKm } from "@/lib/geo/distance";
+import { suggererRapprochements, type PersonneCovoit, type Suggestion } from "@/lib/geo/rapprochement";
 import type { PointCarte, PointFixe } from "@/components/carte/carte-profils";
 import type { CovoiturageRow } from "@/components/bookings/covoiturage-board";
 
@@ -34,6 +35,7 @@ export function CarteCovoiturage({
   conducteurs,
   pending,
   onAssign,
+  onFormerVoiture,
 }: {
   rows: CovoiturageRow[];
   lieu: string | null;
@@ -43,6 +45,7 @@ export function CarteCovoiturage({
   conducteurs: CovoiturageRow[];
   pending: boolean;
   onAssign: (figurantIds: string[], conducteurFigurantId: string) => void;
+  onFormerVoiture: (conducteurFigurantId: string, passagerIds: string[]) => void;
 }) {
   const [positions, setPositions] = useState<Map<string, { lat: number | null; lng: number | null }>>(new Map());
   const [progression, setProgression] = useState<{ fait: number; total: number } | null>(null);
@@ -51,6 +54,9 @@ export function CarteCovoiturage({
   const [centrer, setCentrer] = useState<{ id: string; n: number } | null>(null);
   const [lieuPoint, setLieuPoint] = useState<PointFixe | null>(null);
   const [conducteurChoisi, setConducteurChoisi] = useState("");
+  const [rayonKm, setRayonKm] = useState(15);
+  // Qui conduit dans un groupe proposé sans conducteur·rice évident·e (choix de l'utilisateur·rice, par groupe).
+  const [conducteurGroupe, setConducteurGroupe] = useState<Record<string, string>>({});
 
   const aFaire = useMemo(() => rows.filter((r) => r.aLocaliser).map((r) => r.figurant_id), [rows]);
 
@@ -125,6 +131,35 @@ export function CarteCovoiturage({
     [lignes]
   );
   const positionnes = useMemo(() => new Set(points.map((p) => p.id)), [points]);
+
+  // Rapprochements proposés d'emblée : qui habite assez près de qui pour partager une voiture.
+  const parId = useMemo(() => new Map(lignes.map((l) => [l.r.figurant_id, l])), [lignes]);
+  const suggestions = useMemo<Suggestion[]>(() => {
+    const personnes: PersonneCovoit[] = lignes.map((l) => ({
+      id: l.r.figurant_id,
+      point: l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : null,
+      role: l.r.covoiturage_role,
+      conducteurId: l.r.covoiturage_conducteur_id,
+      places: l.r.covoiturage_places_disponibles,
+      aVoiture: !!(l.r.figurants?.vehicule_voiture || l.r.figurants?.a_vehicule),
+    }));
+    return suggererRapprochements(personnes, rayonKm);
+  }, [lignes, rayonKm]);
+  const nom = (id: string) => (parId.get(id)?.r.figurants ? nomComplet(parId.get(id)!.r.figurants!) : "—");
+  const conducteurDuGroupe = (sg: Extract<Suggestion, { type: "groupe" }>) => conducteurGroupe[sg.ids.join(",")] ?? sg.conducteurId ?? sg.ids[0];
+
+  function appliquer(sg: Suggestion) {
+    if (sg.type === "voiture") onAssign(sg.passagers.map((x) => x.id), sg.conducteurId);
+    else {
+      const c = conducteurDuGroupe(sg);
+      onFormerVoiture(c, sg.ids);
+    }
+  }
+  function toutAppliquer() {
+    // Seulement ce qui est sûr : les voitures déjà là et les groupes dont quelqu'un a une voiture.
+    for (const sg of suggestions) if (sg.type === "voiture" || sg.conducteurId) appliquer(sg);
+  }
+  const sures = suggestions.filter((sg) => sg.type === "voiture" || sg.conducteurId).length;
   const sansPosition = lignes.length - points.length;
   const ids = Array.from(selectedIds);
   const lieuVers = lieuPoint;
@@ -138,6 +173,79 @@ export function CarteCovoiturage({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2 rounded-xl border-2 border-turquoise/60 bg-turquoise/5 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold">🤝 Rapprochements proposés</h3>
+          <label className="flex items-center gap-1.5 text-xs text-text-muted">
+            Distance max entre voisin·es
+            <select
+              value={rayonKm}
+              onChange={(e) => setRayonKm(Number(e.target.value))}
+              className="rounded-lg border border-border-strong bg-ink px-2 py-1 text-xs text-text outline-none focus:border-coral"
+            >
+              {[5, 10, 15, 25, 40].map((k) => (
+                <option key={k} value={k}>
+                  {k} km
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="flex-1" />
+          {sures > 1 && (
+            <Button type="button" variant="secondary" disabled={pending} onClick={toutAppliquer}>
+              Tout appliquer ({sures})
+            </Button>
+          )}
+        </div>
+        {progression ? (
+          <p className="text-xs text-text-muted">Les propositions apparaissent au fil de la localisation des adresses…</p>
+        ) : suggestions.length === 0 ? (
+          <p className="text-xs text-text-muted">Rien à proposer : personne de non rangé n&apos;habite près d&apos;un·e autre ou d&apos;un·e conducteur·rice.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {suggestions.map((sg) => {
+              const cle = sg.type === "voiture" ? `v-${sg.conducteurId}` : `g-${sg.ids.join(",")}`;
+              const idsSg = sg.type === "voiture" ? sg.passagers.map((x) => x.id) : sg.ids;
+              return (
+                <li key={cle} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2 text-sm">
+                  <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                    {sg.type === "voiture" ? (
+                      <>
+                        <b>{sg.passagers.map((x) => `${nom(x.id)} (${formatKm(x.km)})`).join(", ")}</b> → voiture de <b>{nom(sg.conducteurId)}</b>
+                      </>
+                    ) : (
+                      <>
+                        <b>{sg.ids.map(nom).join(", ")}</b> habitent à moins de {Math.max(1, Math.round(sg.kmMax))} km les un·es des autres
+                        {sg.conducteurId ? <> · {nom(sg.conducteurId)} a une voiture</> : <> · personne n&apos;a de voiture renseignée</>}
+                      </>
+                    )}
+                  </span>
+                  {sg.type === "groupe" && (
+                    <select
+                      aria-label="Qui conduit"
+                      value={conducteurDuGroupe(sg)}
+                      onChange={(e) => setConducteurGroupe((prev) => ({ ...prev, [sg.ids.join(",")]: e.target.value }))}
+                      className="rounded-lg border border-border-strong bg-ink px-2 py-1 text-xs outline-none focus:border-coral"
+                    >
+                      {sg.ids.map((id) => (
+                        <option key={id} value={id}>
+                          {nom(id)} conduit
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <Button type="button" variant="ghost" onClick={() => onSelectMany(sg.type === "voiture" ? [sg.conducteurId, ...idsSg] : idsSg)}>
+                    Cocher
+                  </Button>
+                  <Button type="button" disabled={pending} onClick={() => appliquer(sg)}>
+                    Mettre ensemble
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
       <p className="text-xs text-text-muted">
         Repère jaune 🚗 = conducteur·rice ; repère rond = les autres ; losange noir = le lieu de la journée. Coche des personnes proches
         (ou « Sélectionner la zone visible » après avoir zoomé sur un secteur), puis choisis la voiture où les mettre.
