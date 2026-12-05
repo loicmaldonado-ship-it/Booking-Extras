@@ -8,6 +8,7 @@ import { CopyLink } from "@/components/annonces/copy-link";
 import { CopyAnnonceText } from "@/components/annonces/copy-annonce-text";
 import { AffichePublier } from "@/components/annonces/affiche-publier";
 import { ToggleStatutButton } from "@/components/annonces/toggle-statut-button";
+import { BandeauAnnonceMasquee, MasquerAnnonceButton } from "@/components/annonces/en-ligne";
 import { QuestionsManager } from "@/components/annonces/questions-manager";
 import { ProfilsManager } from "@/components/annonces/profils-manager";
 import { DatesManager } from "@/components/annonces/dates-manager";
@@ -84,6 +85,7 @@ export default async function AnnonceDetailPage({
             <Badge tone={annonce.statut === "ouverte" ? "turquoise" : "default"}>
               {annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}
             </Badge>
+            {annonce.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
           </div>
           <p className="mt-1 text-text-muted">
             {annonce.projets?.nom}
@@ -104,8 +106,16 @@ export default async function AnnonceDetailPage({
         </div>
       </div>
 
+      {annonce.en_ligne === false && <BandeauAnnonceMasquee id={id} />}
+
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Lien public à diffuser</h2>
+        {annonce.en_ligne === false && (
+          <p className="text-sm text-text-muted">
+            Tant que l&apos;annonce est masquée, ce lien montre « pas encore en ligne » aux candidat·es. Toi et
+            l&apos;équipe, vous voyez un aperçu du formulaire.
+          </p>
+        )}
         <CopyLink url={publicUrl} />
         <CopyAnnonceText text={shareText} />
         <div className="flex flex-wrap items-center gap-4 border-t border-border pt-3">
@@ -133,7 +143,10 @@ export default async function AnnonceDetailPage({
               <Badge tone="danger">Complet</Badge>
             )}
           </p>
-          <ToggleStatutButton id={id} statut={annonce.statut} />
+          <div className="flex flex-wrap gap-2">
+            {annonce.en_ligne !== false && <MasquerAnnonceButton id={id} />}
+            <ToggleStatutButton id={id} statut={annonce.statut} />
+          </div>
         </div>
       </Card>
 

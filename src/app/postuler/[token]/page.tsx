@@ -17,6 +17,7 @@ import { getCurrentFigurant } from "@/lib/candidats/session";
 import { formatAnnonceDatesLabel } from "@/lib/format-date";
 import { LIEN_BANDE_DEMO } from "@/lib/figurants/types";
 import { getProjetOwnerNames } from "@/lib/projets/signature";
+import { checkProjetAccess } from "@/lib/auth/session";
 
 export default async function PostulerPage({
   params,
@@ -37,6 +38,20 @@ export default async function PostulerPage({
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">Annonce introuvable</h1>
         <p className="text-text-muted">Ce lien n&apos;est plus valide.</p>
+      </div>
+    );
+  }
+
+  // Annonce masquée : les candidat·es ne voient rien (pas même le titre) ; l'équipe du projet voit un aperçu.
+  const masquee = annonce.en_ligne === false;
+  const apercuEquipe = masquee && (await checkProjetAccess(annonce.projet_id)) === null;
+  if (masquee && !apercuEquipe) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold">Annonce pas encore en ligne</h1>
+        <p className="text-text-muted">
+          Cette annonce est en préparation. Reviens un peu plus tard : le lien sera actif dès sa mise en ligne.
+        </p>
       </div>
     );
   }
@@ -147,6 +162,20 @@ export default async function PostulerPage({
           <Logo iconSize={44} />
         </Link>
       </div>
+
+      {apercuEquipe && (
+        <div className="rounded-xl border-2 border-yellow/60 bg-yellow/10 px-4 py-3 text-sm">
+          <p className="font-semibold">🙈 Aperçu équipe : annonce masquée</p>
+          <p className="text-text-muted">
+            Les candidat·es voient « pas encore en ligne » sur ce lien, et l&apos;envoi du formulaire est bloqué. Mets
+            l&apos;annonce en ligne depuis{" "}
+            <Link href={`/annonces/${annonce.id}`} className="font-medium text-coral hover:underline">
+              sa page
+            </Link>
+            .
+          </p>
+        </div>
+      )}
 
       <div>
         <div className="flex items-center gap-3">

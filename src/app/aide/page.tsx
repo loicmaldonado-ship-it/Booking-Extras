@@ -354,6 +354,13 @@ export default function AidePage() {
           items={[
             "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi).",
             <>
+              Une nouvelle annonce est créée <strong className="text-text">🙈 masquée</strong> : elle n&apos;apparaît
+              nulle part sur le site et son lien affiche « pas encore en ligne ». Prends le temps de la préparer
+              (profils, questions, dates, moodboard), ouvre le lien pour voir l&apos;aperçu, puis clique{" "}
+              <UI>Mettre en ligne</UI> en haut de sa page. Tu peux la remettre à l&apos;abri à tout moment avec{" "}
+              <UI>Masquer l&apos;annonce</UI> (les candidatures déjà reçues restent).
+            </>,
+            <>
               Pour un tournage sur plusieurs semaines, ajoute une <strong className="text-text">période</strong>{" "}
               (du … au …) dans les dates de l&apos;annonce : un jour est créé par date (retire ceux sans tournage
               avec ×), et les candidat·es cochent seulement leurs <strong className="text-text">indispos</strong>{" "}
