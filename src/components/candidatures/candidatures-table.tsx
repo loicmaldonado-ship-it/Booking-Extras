@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { FonctionsDatalist } from "@/components/projets/fonctions-datalist";
 import { TONE_CLASSES } from "@/components/candidatures/onglet-picker";
 import { HabitueBadge } from "@/components/candidatures/habitue-badge";
+import { AlerteDistanceBadge } from "@/components/candidatures/alerte-distance";
 import { JourChips, type JourCandidature } from "@/components/candidatures/jour-chips";
 import { TriRapide } from "@/components/candidatures/tri-rapide";
 import { JoursPanneau, type JourPanneau } from "@/components/candidatures/jours-panneau";
@@ -43,6 +44,8 @@ export type Row = {
 };
 
 export type CandidatureSummary = {
+  // Hors du rayon du décor (annonce avec ciblage par lieu).
+  alerteDistance?: { km: number; rayonKm: number } | null;
   questions: { label: string; reponse: boolean }[];
   message: string | null;
   age: number | null;
@@ -735,6 +738,7 @@ export function CandidaturesTable({
                       </span>
                     )}
                     <HabitueBadge tournages={s?.tournages ?? 0} className="mt-0.5 self-start" />
+                    <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-0.5 self-start" />
                   </div>
                   <RangementCarte
                     candidatureId={r.id}
@@ -834,6 +838,7 @@ export function CandidaturesTable({
                               </div>
                             )}
                             <HabitueBadge tournages={s?.tournages ?? 0} className="mt-1 inline-block" />
+                            <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-1" />
                                   </div>
                         </div>
                       </td>

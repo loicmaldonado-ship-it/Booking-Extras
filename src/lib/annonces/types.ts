@@ -15,6 +15,12 @@ export type Annonce = {
   bande_demo_obligatoire: boolean;
   // Mail utilisé dans Myrole obligatoire pour postuler (sinon facultatif, proposé aux annonces figurant·es / silhouettes).
   myrole_obligatoire: boolean;
+  // Ciblage par lieu (figurant·es / silhouettes) : les candidatures à plus de `lieu_decor_rayon_km` du décor reçoivent une alerte.
+  ciblage_lieu: boolean;
+  lieu_decor: string | null;
+  lieu_decor_lat: number | null;
+  lieu_decor_lng: number | null;
+  lieu_decor_rayon_km: number;
   limite_candidatures: number | null;
   // Candidat·es cochant leurs indispos sur un calendrier (période de tournage).
   dispos_par_calendrier: boolean;

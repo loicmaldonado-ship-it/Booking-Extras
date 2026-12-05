@@ -12,6 +12,7 @@ import type { PhotoType } from "@/lib/figurants/types";
 import { formatDateShort } from "@/lib/format-date";
 import { TONE_CLASSES } from "@/components/candidatures/onglet-picker";
 import { HabitueBadge } from "@/components/candidatures/habitue-badge";
+import { AlerteDistanceBadge } from "@/components/candidatures/alerte-distance";
 import { JourChipsView, JOUR_KEYS } from "@/components/candidatures/jour-chips";
 
 type Option = { id: string | null; nom: string; couleur: CandidatureOnglet["couleur"]; key: string };
@@ -325,6 +326,7 @@ export function TriRapide({
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <HabitueBadge tournages={data!.tournagesConfirmes} className="text-xs" />
+                        <AlerteDistanceBadge alerte={data!.alerteDistance} className="text-xs" />
                         <span
                           className={cn(
                             "rounded-full px-2 py-0.5 text-xs font-medium",

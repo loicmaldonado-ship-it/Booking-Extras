@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess } from "@/lib/auth/session";
+import { geocoderLieu } from "@/lib/geo/geocode";
 import type { AnnonceStatut } from "./types";
 import {
   normalizeAfficheCouleur,
@@ -18,9 +19,18 @@ function str(fd: FormData, key: string): string | null {
   return v.trim();
 }
 
+const TYPES_CIBLAGE_LIEU = ["Figurant", "Silhouette", "Silhouette parlante"];
+
 function buildAnnoncePayload(fd: FormData) {
   const limiteRaw = str(fd, "limite_candidatures");
+  const typesCachet = fd.getAll("types_cachet").map(String);
+  // Ciblage par lieu : option réservée aux annonces figurant·es / silhouettes.
+  const ciblageLieu = fd.get("ciblage_lieu") === "on" && typesCachet.some((t) => TYPES_CIBLAGE_LIEU.includes(t));
+  const rayon = Math.round(Number(str(fd, "lieu_decor_rayon_km")));
   return {
+    ciblage_lieu: ciblageLieu,
+    lieu_decor: ciblageLieu ? str(fd, "lieu_decor") : null,
+    lieu_decor_rayon_km: Number.isFinite(rayon) && rayon >= 1 && rayon <= 1000 ? rayon : 100,
     projet_id: str(fd, "projet_id") ?? "",
     titre: str(fd, "titre") ?? "",
     date_recherchee: str(fd, "date_recherchee"),
@@ -31,7 +41,7 @@ function buildAnnoncePayload(fd: FormData) {
     bande_demo_obligatoire: fd.get("bande_demo_obligatoire") === "on",
     myrole_obligatoire: fd.get("myrole_obligatoire") === "on",
     limite_candidatures: limiteRaw ? Number(limiteRaw) : null,
-    types_cachet: fd.getAll("types_cachet").map(String),
+    types_cachet: typesCachet,
     affiche_couleur: normalizeAfficheCouleur(str(fd, "affiche_couleur")),
     affiche_police: normalizeAffichePolice(str(fd, "affiche_police")),
     affiche_couleur_titre: normalizeAfficheCouleur(str(fd, "affiche_couleur_titre")),
@@ -39,6 +49,18 @@ function buildAnnoncePayload(fd: FormData) {
     affiche_couleur_corps: normalizeAfficheCouleur(str(fd, "affiche_couleur_corps")),
     affiche_taille_corps: normalizeAfficheTaille(str(fd, "affiche_taille_corps")),
   };
+}
+
+// Position du lieu du décor : à recalculer à chaque enregistrement (le lieu a pu changer). Renvoie un message si le
+// lieu demandé est introuvable, plutôt que d'enregistrer un ciblage qui ne marcherait jamais.
+async function positionDuDecor(
+  payload: ReturnType<typeof buildAnnoncePayload>
+): Promise<{ lieu_decor_lat: number | null; lieu_decor_lng: number | null } | { error: string }> {
+  if (!payload.ciblage_lieu) return { lieu_decor_lat: null, lieu_decor_lng: null };
+  if (!payload.lieu_decor) return { error: "Indique le lieu du décor (adresse ou code postal) pour cibler par lieu." };
+  const point = await geocoderLieu(payload.lieu_decor);
+  if (!point) return { error: "Lieu du décor introuvable : vérifie le code postal ou l'adresse." };
+  return { lieu_decor_lat: point.lat, lieu_decor_lng: point.lng };
 }
 
 export async function createAnnonce(_prevState: unknown, formData: FormData) {
@@ -49,10 +71,12 @@ export async function createAnnonce(_prevState: unknown, formData: FormData) {
   const accessError = await checkProjetAccess(payload.projet_id);
   if (accessError) return { error: accessError };
 
+  const decor = await positionDuDecor(payload);
+  if ("error" in decor) return { error: decor.error };
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("annonces")
-    .insert(payload)
+    .insert({ ...payload, ...decor })
     .select("id")
     .single();
 
@@ -81,7 +105,9 @@ export async function updateAnnonce(
   if (lookupError || !existing) return { error: "Impossible de vérifier cette annonce." };
   const existingAccessError = await checkProjetAccess(existing.projet_id);
   if (existingAccessError) return { error: existingAccessError };
-  const { error } = await supabase.from("annonces").update(payload).eq("id", id);
+  const decor = await positionDuDecor(payload);
+  if ("error" in decor) return { error: decor.error };
+  const { error } = await supabase.from("annonces").update({ ...payload, ...decor }).eq("id", id);
 
   if (error) {
     return { error: error.message };

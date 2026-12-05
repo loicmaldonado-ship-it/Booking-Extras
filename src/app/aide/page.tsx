@@ -371,6 +371,14 @@ export default function AidePage() {
               Profils.
             </>,
             <>
+              Pour une annonce Figurant ou Silhouette, tu peux <strong className="text-text">cibler par lieu</strong> :
+              indique l&apos;adresse du décor (ou un code postal, par exemple 75001) et un rayon en km. Dans les
+              candidatures, une alerte rouge « <strong className="text-text">⚠ à 130 km du décor</strong> » apparaît
+              sur les profils qui habitent au-delà du rayon (liste, trombi et tri rapide). Rien n&apos;est refusé et
+              les candidat·es ne voient pas ce réglage. Les adresses sont converties en position par la Base Adresse
+              Nationale (service public) : elles ne sont envoyées à aucun service privé.
+            </>,
+            <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel
               recherché.
             </>,

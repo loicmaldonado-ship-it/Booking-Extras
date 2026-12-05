@@ -1,6 +1,7 @@
 "use server";
 
 import { consumePublicSignupAttempt, MESSAGE_LIMITE_PUBLIQUE } from "@/lib/candidats/rate-limit";
+import { alerteDistancePourFigurant } from "@/lib/geo/alerte-candidature";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readGuardians } from "@/lib/minors/model";
@@ -856,6 +857,7 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
       })),
       lienBandeDemo: lien?.url ?? null,
       tournagesConfirmes: tournages.get(f.id) ?? 0,
+      alerteDistance: await alerteDistancePourFigurant(supabase, c.annonce_id, f.id),
     },
   };
 }
