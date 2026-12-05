@@ -70,7 +70,7 @@ try {
   await genBrowser.close();
   await page.fill("input[type=email]", `${M.toLowerCase()}@example.test`); await page.fill("input[type=password]", "booking-test");
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/compte/connexion"), { timeout: 20000 }), page.locator("form button[type=submit]").first().click()]);
-  await page.goto(BASE + "/compte");
+  await page.goto(BASE + "/compte?onglet=photos");
   for (const c of cas) {
     const avant = Number(sql(`select count(*) from figurant_photos where figurant_id='${fig}';`));
     const t0 = Date.now();
