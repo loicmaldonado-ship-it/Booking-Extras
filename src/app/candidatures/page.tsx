@@ -7,7 +7,7 @@ import { comparerNoms, nomComplet } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
-import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
@@ -29,7 +29,6 @@ import {
   type MensurationFilters,
 } from "@/lib/figurants/mensuration-filters";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
-import { isOwner } from "@/lib/auth/owner";
 import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, getPortraitsParCandidature, pickPortrait } from "@/lib/documents/data";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { computeAge } from "@/lib/documents/fields";
@@ -795,21 +794,6 @@ export default async function CandidaturesPage({
                   📋 Bookings
                 </Button>
               </form>
-            )}
-            {isOwner(profile) && (
-              <AnchorButton
-                href={`/candidatures/export?${new URLSearchParams(
-                  Object.entries({
-                    annonce_id: annonceId,
-                    myrole: params.myrole,
-                    genre: params.genre,
-                    vehicule: params.vehicule,
-                  }).filter(([, v]) => v) as [string, string][]
-                ).toString()}`}
-                variant="secondary"
-              >
-                Exporter Excel
-              </AnchorButton>
             )}
           </div>
         </div>
