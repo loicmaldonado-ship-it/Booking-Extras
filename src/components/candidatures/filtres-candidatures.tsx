@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -38,6 +38,8 @@ export function FiltresCandidatures({
   const pathname = usePathname();
   const params = useSearchParams();
   const [plusOuvert, setPlusOuvert] = useState(false);
+  // Changement de vue en cours (la carte d'une grosse annonce met quelques secondes à arriver).
+  const [vueEnCours, startVue] = useTransition();
   const qUrl = params.get("q") ?? "";
   const [q, setQ] = useState(qUrl);
   const [qSync, setQSync] = useState(qUrl);
@@ -240,7 +242,7 @@ export function FiltresCandidatures({
             <button
               key={v}
               type="button"
-              onClick={() => aller({ vue: v === "trombi" ? null : v }, true)}
+              onClick={() => startVue(() => aller({ vue: v === "trombi" ? null : v }, true))}
               aria-pressed={vue === v}
               className={cn(
                 "px-3 py-1.5 text-xs font-medium transition-colors",
@@ -251,6 +253,11 @@ export function FiltresCandidatures({
             </button>
           ))}
         </div>
+        {vueEnCours && (
+          <span className="text-xs font-medium text-text-muted" role="status">
+            Chargement…
+          </span>
+        )}
       </div>
 
       {plusOuvert && plus}

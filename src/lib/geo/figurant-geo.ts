@@ -38,7 +38,7 @@ export async function localiserProfils(
   const aFaire = profils.filter(aLocaliser);
   const lot = aFaire.slice(0, max);
   const resultats = new Map<string, ProfilGeo>();
-  const parallele = 6;
+  const parallele = 10;
   for (let i = 0; i < lot.length; i += parallele) {
     await Promise.all(
       lot.slice(i, i + parallele).map(async (p) => {

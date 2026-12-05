@@ -9,14 +9,15 @@ import { COLONNES_GEO, localiserProfils, type ProfilGeo } from "./figurant-geo";
 
 const LOT_MAX = 60;
 
-// Calcule la position des profils indiqués (60 au plus par appel) : la page de la carte rappelle jusqu'à ce qu'il n'en
+// Calcule la position des profils indiqués (les 60 premiers par appel : une liste d'ids plus longue ferait une requête trop
+// longue pour la base) : la page de la carte rappelle jusqu'à ce qu'il n'en
 // reste plus. Réservé à l'équipe connectée ; les fiches comédien·nes d'une autre équipe restent invisibles.
 export async function localiserLot(
   ids: string[]
 ): Promise<{ error?: string; restants: number; points: { id: string; lat: number | null; lng: number | null }[] }> {
   const profil = await getCurrentProfile();
   if (!profil) return { error: "Non autorisé.", restants: 0, points: [] };
-  const demandes = ids.filter((id) => typeof id === "string" && id.length > 0).slice(0, 500);
+  const demandes = ids.filter((id) => typeof id === "string" && id.length > 0).slice(0, LOT_MAX);
   if (demandes.length === 0) return { restants: 0, points: [] };
   const supabase = createAdminClient();
   let requete = supabase.from("figurants").select(COLONNES_GEO).in("id", demandes);
