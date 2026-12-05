@@ -152,21 +152,27 @@ export function pickPortrait(photos: FigurantPhotoWithUrl[] | undefined, projetI
 // la requête) et seuls les chemins retenus sont signés, en un seul appel.
 const RANG_VISAGE: Record<string, number> = { portrait: 0, tenue: 1, autre: 2 };
 
+// Signature par paquets de 100 chemins, en parallèle : un seul appel avec plusieurs milliers de chemins (Base Profils)
+// dépasse ce que Storage accepte d'un coup et ne rendait aucune URL. Chaque paquet passe par le cache partagé.
 async function signerChemins(chemins: string[]) {
-  const signees = await getCachedSignedUrls("figurant-photos", Array.from(new Set(chemins)).sort());
-  return new Map(signees.map((x) => [x.path, x.signedUrl ?? null]));
+  const uniques = Array.from(new Set(chemins)).sort();
+  const paquets: string[][] = [];
+  for (let i = 0; i < uniques.length; i += 100) paquets.push(uniques.slice(i, i + 100));
+  const resultats = (await Promise.all(paquets.map((p) => getCachedSignedUrls("figurant-photos", p)))).flat();
+  return new Map(resultats.map((x) => [x.path, x.signedUrl ?? null]));
 }
 
 export async function getPortraitsByFigurantId(figurantIds: string[], supabase = createAdminClient()) {
   const portraits = new Map<string, string>();
   const ids = Array.from(new Set(figurantIds));
   if (ids.length === 0) return portraits;
+  // Paquets de 60 : une personne peut avoir jusqu'à 20 photos et la réponse est coupée à 1000 lignes sans erreur.
   const paquets: string[][] = [];
-  for (let i = 0; i < ids.length; i += 150) paquets.push(ids.slice(i, i + 150));
+  for (let i = 0; i < ids.length; i += 60) paquets.push(ids.slice(i, i + 60));
   const lignes = (
     await Promise.all(
       paquets.map(async (paquet) => {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("figurant_photos")
           .select("figurant_id, type, storage_path, created_at")
           .in("type", Object.keys(RANG_VISAGE))
@@ -174,6 +180,7 @@ export async function getPortraitsByFigurantId(figurantIds: string[], supabase =
           .in("figurant_id", paquet)
           .order("created_at", { ascending: false })
           .returns<{ figurant_id: string; type: string; storage_path: string; created_at: string }[]>();
+        if (error) console.error("getPortraitsByFigurantId :", error.message);
         return data ?? [];
       })
     )

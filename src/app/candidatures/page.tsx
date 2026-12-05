@@ -552,9 +552,12 @@ export default async function CandidaturesPage({
   if (ciblage || vue === "carte") {
     const figurantIds = Array.from(new Set(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)));
     if (figurantIds.length > 0) {
-      const geoRows = await fetchAll<ProfilGeo>((from, to) =>
-        supabase.from("figurants").select(COLONNES_GEO).in("id", figurantIds).order("id").range(from, to).returns<ProfilGeo[]>()
-      );
+      // Par paquets de 150 : une requête avec mille identifiants est trop longue pour la base (et échouait en silence).
+      const geoRows: { data: ProfilGeo[] } = { data: [] };
+      for (let i = 0; i < figurantIds.length; i += 150) {
+        const { data } = await supabase.from("figurants").select(COLONNES_GEO).in("id", figurantIds.slice(i, i + 150)).returns<ProfilGeo[]>();
+        geoRows.data.push(...(data ?? []));
+      }
       // Avec le ciblage, les adresses manquantes sont localisées ici (un lot) ; la carte complète le reste au fur et à mesure.
       const profils = ciblage ? (await localiserProfils(supabase, geoRows.data)).profils : geoRows.data;
       const geoParId = new Map(profils.map((p) => [p.id, p]));
@@ -564,9 +567,10 @@ export default async function CandidaturesPage({
           const alerte = g ? alerteDistance(decor, annonce.lieu_decor_rayon_km, pointDuProfil(g)) : null;
           if (alerte) alertesDistance.set(c.id, alerte);
         }
-        if (vue === "carte" && g) {
-          const aLocaliser = g.geo_cle !== cleAdresse(g);
-          geoCandidatures[c.id] = { lat: aLocaliser ? null : g.lat, lng: aLocaliser ? null : g.lng, aLocaliser };
+        if (vue === "carte") {
+          // Fiche non lue : à localiser par la carte (jamais « sans adresse » par défaut).
+          const aLocaliser = !g || g.geo_cle !== cleAdresse(g);
+          geoCandidatures[c.id] = { lat: aLocaliser || !g ? null : g.lat, lng: aLocaliser || !g ? null : g.lng, aLocaliser };
         }
       }
     }
