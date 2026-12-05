@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { localiserLot } from "@/lib/geo/actions";
 import type { PointCarte } from "@/components/carte/carte-profils";
+import { AvatarPortrait } from "@/components/carte/avatar-portrait";
 
 // Leaflet touche à window : la carte n'est chargée que dans le navigateur.
 const CarteProfils = dynamic(() => import("@/components/carte/carte-profils").then((m) => m.CarteProfils), {
@@ -26,6 +27,7 @@ export type ProfilCarte = {
   age: number | null;
   tailleCm: number | null;
   poidsKg: number | null;
+  portraitUrl: string | null;
   lat: number | null;
   lng: number | null;
   // Position à (re)calculer pour l'adresse actuelle.
@@ -105,6 +107,7 @@ export function FigurantsCarte({
           titre: nomComplet(p),
           detail: [p.age != null ? `${p.age} ans` : null, p.ville].filter(Boolean).join(" · "),
           href: `/figurants/${p.id}`,
+          photoUrl: p.portraitUrl,
         })),
     [avecPosition]
   );
@@ -202,6 +205,7 @@ export function FigurantsCarte({
                   onChange={() => basculer(p.id)}
                   className="h-4 w-4 shrink-0 rounded border-border accent-coral"
                 />
+                <AvatarPortrait url={p.portraitUrl} nom={nomComplet(p)} />
                 <div className="min-w-0 flex-1">
                   <Link href={`/figurants/${p.id}`} className="block truncate font-medium hover:text-coral">
                     {nomComplet(p)}

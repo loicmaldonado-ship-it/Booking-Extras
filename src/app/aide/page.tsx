@@ -337,7 +337,7 @@ export default function AidePage() {
             { title: "Vue Trombinoscope", body: "Pour parcourir les photos rapidement, comme un book." },
             {
               title: "📍 Vue Carte",
-              body: "Les profils placés sur une carte d'après leur adresse (les adresses sont localisées au premier affichage, quelques secondes). Les repères proches se regroupent : zoome pour les séparer. Clique un repère pour ouvrir la fiche ou le sélectionner, ou bouge la carte puis « Sélectionner la zone visible » pour choisir d'un coup tous les profils d'un quartier, puis envoie-les en booking ou au casting. Les filtres (âge, taille, ville…) s'appliquent aussi à la carte.",
+              body: "Les profils placés sur une carte d'après leur adresse, chacun avec son portrait (initiales sans photo), de même à côté du nom dans les listes des cartes (les adresses sont localisées au premier affichage, quelques secondes). Les repères proches se regroupent : zoome pour les séparer. Clique un repère pour ouvrir la fiche ou le sélectionner, ou bouge la carte puis « Sélectionner la zone visible » pour choisir d'un coup tous les profils d'un quartier, puis envoie-les en booking ou au casting. Les filtres (âge, taille, ville…) s'appliquent aussi à la carte.",
             },
           ]}
         />

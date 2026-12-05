@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { GENRES, type Figurant } from "@/lib/figurants/types";
 import { buildFigurantsQuery, type FigurantFilters } from "@/lib/figurants/query";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
-import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
+import { getPhotosByFigurantId, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { computeAge } from "@/lib/documents/fields";
 import { FigurantsTrombiGrid } from "@/components/figurants/figurants-trombi-grid";
 import { FigurantsCarte } from "@/components/figurants/figurants-carte";
@@ -92,6 +92,8 @@ export default async function FigurantsPage({
   const portraitByFigurant = isTrombi
     ? await getPhotosByFigurantId((figurants ?? []).map((f) => f.id))
     : new Map();
+
+  const portraitsCarte = isCarte ? await getPortraitsByFigurantId((figurants ?? []).map((f) => f.id)) : new Map<string, string>();
 
   let projetsQuery = supabase.from("projets").select("id, nom").order("nom");
   if (accessibleIds !== null) projetsQuery = projetsQuery.in("id", idsOrNone(accessibleIds));
@@ -315,6 +317,7 @@ export default async function FigurantsPage({
             age: computeAge(f.date_naissance),
             tailleCm: f.taille_cm,
             poidsKg: f.poids_kg,
+            portraitUrl: portraitsCarte.get(f.id) ?? null,
             lat: f.lat ?? null,
             lng: f.lng ?? null,
             aLocaliser: (f.geo_cle ?? null) !== cleAdresse(f),

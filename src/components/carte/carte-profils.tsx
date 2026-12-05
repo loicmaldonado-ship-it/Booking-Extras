@@ -15,9 +15,26 @@ export type PointCarte = {
   href?: string;
   // Repère particulier (covoiturage) : les conducteur·rices ressortent en jaune avec une voiture.
   conducteur?: boolean;
-  // Trop loin du décor (candidatures) : repère rouge.
+  // Trop loin du décor (candidatures) : bordure rouge.
   alerte?: boolean;
+  // Portrait affiché dans le repère (à défaut, les initiales).
+  photoUrl?: string | null;
 };
+
+function initiales(titre: string): string {
+  return titre
+    .split(/\s+/)
+    .map((m) => m.charAt(0))
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+// Échappe un texte pour l'insérer dans du HTML de repère.
+function echapper(t: string): string {
+  return t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+}
 
 // Repère fixe ; avec un rayon, un cercle de ce rayon (en km) est tracé autour.
 export type PointFixe = { lat: number; lng: number; titre: string; rayonKm?: number };
@@ -134,20 +151,27 @@ export function CarteProfils({
     groupe.clearLayers();
     for (const p of points) {
       const coche = selection.has(p.id);
-      const icone = p.conducteur
-        ? L.divIcon({
-            html: `<div style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;background:${coche ? "#ff6b57" : "#ffd23f"};border:3px solid #1a1a1a;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:13px">🚗</div>`,
-            className: "",
-            iconSize: [26, 26],
-          })
-        : L.divIcon({
-            html: `<div style="width:18px;height:18px;border-radius:9999px;background:${coche ? "#ff6b57" : p.alerte ? "#c62828" : "#fff"};border:3px solid ${coche ? "#1a1a1a" : p.alerte ? "#7f0000" : "#ff6b57"};box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
-            className: "",
-            iconSize: [18, 18],
-          });
+      // Repère = le portrait en rond (ou les initiales), cerné de la couleur de son état : coché = plein coral,
+      // conducteur·rice = jaune avec une voiture, hors rayon = rouge.
+      const bord = coche ? "#ff6b57" : p.conducteur ? "#ffd23f" : p.alerte ? "#c62828" : "#ffffff";
+      const fond = p.photoUrl ? `background:#ddd url('${p.photoUrl.replace(/'/g, "%27")}') center/cover no-repeat` : `background:${coche ? "#ff6b57" : "#4b4b4b"}`;
+      const coin = coche ? `<span style="position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:9999px;background:#ff6b57;color:#1a1a1a;font-size:11px;font-weight:700;line-height:16px;text-align:center;border:2px solid #1a1a1a">✓</span>` : p.conducteur ? `<span style="position:absolute;right:-6px;bottom:-4px;font-size:14px">🚗</span>` : "";
+      const icone = L.divIcon({
+        html: `<div style="position:relative;width:42px;height:42px"><div style="width:42px;height:42px;border-radius:9999px;${fond};border:3px solid ${bord};box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px">${p.photoUrl ? "" : echapper(initiales(p.titre))}</div>${coin}</div>`,
+        className: "",
+        iconSize: [42, 42],
+      });
       const m = L.marker([p.lat, p.lng], { icon: icone, title: p.titre });
       const bulle = document.createElement("div");
       bulle.style.cssText = "display:flex;flex-direction:column;gap:6px;min-width:150px;color:#111";
+      if (p.photoUrl) {
+        const photo = document.createElement("img");
+        photo.src = p.photoUrl;
+        photo.alt = "";
+        photo.loading = "lazy";
+        photo.style.cssText = "width:96px;height:96px;object-fit:cover;border-radius:12px;align-self:center";
+        bulle.appendChild(photo);
+      }
       const nom = document.createElement(p.href ? "a" : "strong");
       nom.textContent = p.titre;
       if (p.href) {
@@ -211,7 +235,7 @@ export function CarteProfils({
       className: "",
       iconSize: [22, 22],
     });
-    e.fixe = e.L.marker([pointFixe.lat, pointFixe.lng], { icon: icone, title: pointFixe.titre, zIndexOffset: 1000 })
+    e.fixe = e.L.marker([pointFixe.lat, pointFixe.lng], { icon: icone, title: pointFixe.titre, zIndexOffset: -1000 })
       .bindTooltip(pointFixe.titre)
       .addTo(e.carte);
   }, [pointFixe, prete]);

@@ -611,6 +611,7 @@ export function CandidaturesTable({
                 figurantId: r.figurants!.id,
                 nom: nomComplet(r.figurants),
                 meta: meta(r),
+                portraitUrl: r.portraitUrl ?? null,
                 lat: geo[r.id]?.lat ?? null,
                 lng: geo[r.id]?.lng ?? null,
                 aLocaliser: geo[r.id]?.aLocaliser ?? false,
