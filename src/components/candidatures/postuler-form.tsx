@@ -328,6 +328,7 @@ export function PostulerForm({
   bandeDemoObligatoire = false,
   showAgent = false,
   demandeMyrole = false,
+  myroleObligatoire = false,
   guardians,
 }: {
   guardians?: GuardiansData;
@@ -366,8 +367,9 @@ export function PostulerForm({
   };
   bandeDemoObligatoire?: boolean;
   showAgent?: boolean;
-  // Annonces figurant·es / silhouettes : mail du compte Myrole obligatoire (ou case « pas d'adresse »).
+  // Annonces figurant·es / silhouettes : mail du compte Myrole proposé ; obligatoire (ou case « pas d'adresse ») si l'annonce le demande.
   demandeMyrole?: boolean;
+  myroleObligatoire?: boolean;
 }) {
   const [birthDate, setBirthDate] = useState(prefill?.date_naissance ?? "");
   const inscription = mode === "inscription";
@@ -597,27 +599,29 @@ export function PostulerForm({
         </div>
         {demandeMyrole && (
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-ink px-4 py-3">
-            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]">
-              <Field label="Mail utilisé dans Myrole" required={!sansMyrole}>
+            <div className={myroleObligatoire ? "grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]" : "grid grid-cols-1 gap-3"}>
+              <Field label={`Mail utilisé dans Myrole${myroleObligatoire ? "" : " (optionnel)"}`} required={myroleObligatoire && !sansMyrole}>
                 <Input
                   type="email"
                   name="email_myrole"
-                  required={!sansMyrole}
+                  required={myroleObligatoire && !sansMyrole}
                   disabled={sansMyrole}
                   defaultValue={prefill?.email_myrole ?? undefined}
                   placeholder={sansMyrole ? "—" : "Celui de ton compte Myrole"}
                 />
               </Field>
-              <label className="flex items-center gap-2 pb-2.5 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  name="sans_myrole"
-                  checked={sansMyrole}
-                  onChange={(e) => setSansMyrole(e.target.checked)}
-                  className="h-4 w-4 rounded border-border accent-coral"
-                />
-                Je n&apos;ai pas d&apos;adresse dans Myrole
-              </label>
+              {myroleObligatoire && (
+                <label className="flex items-center gap-2 pb-2.5 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    name="sans_myrole"
+                    checked={sansMyrole}
+                    onChange={(e) => setSansMyrole(e.target.checked)}
+                    className="h-4 w-4 rounded border-border accent-coral"
+                  />
+                  Je n&apos;ai pas d&apos;adresse dans Myrole
+                </label>
+              )}
             </div>
             <p className="text-xs text-text-muted">
               Ce n&apos;est pas forcément le mail de ton compte Booking Extras : indique celui avec lequel tu es inscrit·e

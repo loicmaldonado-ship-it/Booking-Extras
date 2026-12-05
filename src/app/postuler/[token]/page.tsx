@@ -210,7 +210,8 @@ export default async function PostulerPage({
           mesPhotos={mesPhotos}
           bandeDemoObligatoire={annonce.bande_demo_obligatoire}
           showAgent={annonce.types_cachet.includes("Rôle")}
-          demandeMyrole={annonce.types_cachet.some((t) => ["Figurant", "Silhouette", "Silhouette parlante"].includes(t))}
+          demandeMyrole={annonce.myrole_obligatoire || annonce.types_cachet.some((t) => ["Figurant", "Silhouette", "Silhouette parlante"].includes(t))}
+          myroleObligatoire={annonce.myrole_obligatoire}
         />
       ) : (
         <Card>

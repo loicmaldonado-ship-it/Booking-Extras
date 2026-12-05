@@ -3,6 +3,10 @@
 alter table public.figurants
   add column if not exists email_myrole text;
 
+-- Option de l'annonce : mail Myrole obligatoire pour postuler (désactivée par défaut, comme la bande démo).
+alter table public.annonces
+  add column if not exists myrole_obligatoire boolean not null default false;
+
 -- Effacement RGPD : même fonction qu'avant, avec email_myrole vidé en plus.
 create or replace function public.preparer_effacement_figurant(p_id uuid,p_actor uuid)
 returns jsonb language plpgsql security invoker set search_path='' as $fn$

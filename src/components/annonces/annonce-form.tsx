@@ -132,6 +132,15 @@ export function AnnonceForm({
             />
             Lien de bande démo obligatoire pour postuler
           </label>
+          <label className="flex w-fit items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="myrole_obligatoire"
+              defaultChecked={annonce?.myrole_obligatoire ?? false}
+              className="h-4 w-4 rounded border-border accent-coral"
+            />
+            Mail utilisé dans Myrole obligatoire pour postuler (sinon facultatif)
+          </label>
         </Card>
 
         {!annonce && <AfficheEditor formRef={formRef} initial={styleAffiche} />}
