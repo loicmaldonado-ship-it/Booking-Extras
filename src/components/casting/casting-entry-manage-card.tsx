@@ -988,6 +988,11 @@ export function CastingEntryManageCard({
           <span className="text-sm font-medium">
             {nomComplet(entry.figurants)}
           </span>
+          {entry.partenaire && (
+            <span className="text-xs font-medium text-text-muted" title="A postulé en couple sur ce projet">
+              👫 avec {entry.partenaire}
+            </span>
+          )}
         </div>
         <span className="text-text-muted">{open ? "▾" : "▸"}</span>
       </button>

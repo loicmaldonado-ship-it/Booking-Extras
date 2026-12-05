@@ -230,6 +230,7 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
                           {c.dejaDansRole && <span className="ml-2 text-xs font-normal text-text-muted">déjà dans ce rôle</span>}
                         </span>
                         <span className="text-xs text-text-muted">{resume(c) || "Infos non renseignées"}</span>
+                        {c.partenaire && <span className="text-xs font-medium">👫 avec {c.partenaire}</span>}
                         {c.message && <span className="line-clamp-2 text-xs">{c.message}</span>}
                       </span>
                     </label>

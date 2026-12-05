@@ -626,7 +626,24 @@ export function CandidaturesTable({
 
         {outil === "casting" && (
           <Modale titre="🎭 Ajouter au casting" sousTitre={`${figee.length} profil${figee.length > 1 ? "s" : ""}`} onClose={() => setOutil(null)}>
-            <AddToCastingBar figurantIds={Array.from(new Set(figee.map((r) => r.figurants!.id)))} projets={projets} onDone={apresEnvoi} />
+            {figee.some((r) => summaries[r.id]?.partenaire) && (
+              <ul className="flex flex-col gap-1 rounded-lg border border-border bg-ink-raised-2 px-3 py-2 text-sm" aria-label="Couples">
+                {figee
+                  .filter((r) => summaries[r.id]?.partenaire)
+                  .map((r) => (
+                    <li key={r.id}>
+                      👫 <span className="font-medium">{nomComplet(r.figurants)}</span> avec{" "}
+                      <span className="font-medium">{summaries[r.id]!.partenaire!.nom}</span>
+                    </li>
+                  ))}
+              </ul>
+            )}
+            <AddToCastingBar
+              figurantIds={Array.from(new Set(figee.map((r) => r.figurants!.id)))}
+              candidatureIdByFigurant={Object.fromEntries(figee.map((r) => [r.figurants!.id, r.id]))}
+              projets={projets}
+              onDone={apresEnvoi}
+            />
           </Modale>
         )}
 

@@ -11,10 +11,12 @@ type RolesLoad = { projetId: string; roles: RoleOption[]; error?: string };
 
 export function AddToCastingBar({
   figurantIds,
+  candidatureIdByFigurant,
   projets,
   onDone,
 }: {
   figurantIds: string[];
+  candidatureIdByFigurant?: Record<string, string>;
   projets: { id: string; nom: string }[];
   onDone?: () => void;
 }) {
@@ -48,7 +50,7 @@ export function AddToCastingBar({
     if (!roleId || figurantIds.length === 0) return;
     setResult(null);
     startTransition(async () => {
-      const res = await addFigurantsToCastingRole(figurantIds, roleId);
+      const res = await addFigurantsToCastingRole(figurantIds, roleId, candidatureIdByFigurant);
       if (res.error) {
         setResult(res.error);
         return;
