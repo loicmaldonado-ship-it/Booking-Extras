@@ -81,6 +81,7 @@ export default async function PostulerPage({
     pantalon: string | null;
     genre: string | null;
     pronom: string | null;
+    email_myrole?: string | null;
     agent_nom?: string | null;
     agent_email?: string | null;
     agent_telephone?: string | null;
@@ -100,7 +101,7 @@ export default async function PostulerPage({
       supabase
         .from("figurants")
         .select(
-          "prenom, nom, email, telephone, ville, adresse, code_postal, commune_naissance, date_naissance, taille_cm, poids_kg, pointure, veste, pantalon, genre, pronom, agent_nom, agent_email, agent_telephone, agent_agence"
+          "prenom, nom, email, telephone, ville, adresse, code_postal, commune_naissance, date_naissance, taille_cm, poids_kg, pointure, veste, pantalon, genre, pronom, email_myrole, agent_nom, agent_email, agent_telephone, agent_agence"
         )
         .eq("id", session.id)
         .single(),
@@ -130,6 +131,7 @@ export default async function PostulerPage({
         pantalon: figurantComplet.pantalon,
         genre: figurantComplet.genre,
         pronom: figurantComplet.pronom,
+        email_myrole: figurantComplet.email_myrole,
         agent_nom: figurantComplet.agent_nom,
         agent_email: figurantComplet.agent_email,
         agent_telephone: figurantComplet.agent_telephone,
@@ -208,6 +210,7 @@ export default async function PostulerPage({
           mesPhotos={mesPhotos}
           bandeDemoObligatoire={annonce.bande_demo_obligatoire}
           showAgent={annonce.types_cachet.includes("Rôle")}
+          demandeMyrole={annonce.types_cachet.some((t) => ["Figurant", "Silhouette", "Silhouette parlante"].includes(t))}
         />
       ) : (
         <Card>

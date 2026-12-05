@@ -361,6 +361,14 @@ export default function AidePage() {
               qui est recherché.
             </>,
             <>
+              Pour une annonce <strong className="text-text">Figurant</strong> ou{" "}
+              <strong className="text-text">Silhouette</strong>, le formulaire demande le{" "}
+              <strong className="text-text">mail utilisé dans Myrole</strong> (souvent différent du mail Booking
+              Extras). Il est obligatoire, sauf si la personne coche « Je n&apos;ai pas d&apos;adresse dans Myrole ».
+              Tu le retrouves dans la carte <strong className="text-text">Contact</strong> de sa fiche, en Base
+              Profils.
+            </>,
+            <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel
               recherché.
             </>,

@@ -327,6 +327,7 @@ export function PostulerForm({
   prefill,
   bandeDemoObligatoire = false,
   showAgent = false,
+  demandeMyrole = false,
   guardians,
 }: {
   guardians?: GuardiansData;
@@ -357,6 +358,7 @@ export function PostulerForm({
     pantalon?: string | null;
     genre?: string | null;
     pronom?: string | null;
+    email_myrole?: string | null;
     agent_nom?: string | null;
     agent_email?: string | null;
     agent_telephone?: string | null;
@@ -364,6 +366,8 @@ export function PostulerForm({
   };
   bandeDemoObligatoire?: boolean;
   showAgent?: boolean;
+  // Annonces figurant·es / silhouettes : mail du compte Myrole obligatoire (ou case « pas d'adresse »).
+  demandeMyrole?: boolean;
 }) {
   const [birthDate, setBirthDate] = useState(prefill?.date_naissance ?? "");
   const inscription = mode === "inscription";
@@ -377,6 +381,7 @@ export function PostulerForm({
   >(inscription ? inscrireCandidat : postulerAnnonce.bind(null, publicToken), undefined);
   const [aVehicule, setAVehicule] = useState<boolean | null>(null);
   const [sansAgent, setSansAgent] = useState(false);
+  const [sansMyrole, setSansMyrole] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
   const emplacements = useRef(new Map<string, Emplacement>());
   // Une erreur renvoyée par le serveur s'affiche en haut du formulaire : on
@@ -590,6 +595,36 @@ export function PostulerForm({
             </Select>
           </Field>
         </div>
+        {demandeMyrole && (
+          <div className="flex flex-col gap-2 rounded-xl border border-border bg-ink px-4 py-3">
+            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]">
+              <Field label="Mail utilisé dans Myrole" required={!sansMyrole}>
+                <Input
+                  type="email"
+                  name="email_myrole"
+                  required={!sansMyrole}
+                  disabled={sansMyrole}
+                  defaultValue={prefill?.email_myrole ?? undefined}
+                  placeholder={sansMyrole ? "—" : "Celui de ton compte Myrole"}
+                />
+              </Field>
+              <label className="flex items-center gap-2 pb-2.5 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  name="sans_myrole"
+                  checked={sansMyrole}
+                  onChange={(e) => setSansMyrole(e.target.checked)}
+                  className="h-4 w-4 rounded border-border accent-coral"
+                />
+                Je n&apos;ai pas d&apos;adresse dans Myrole
+              </label>
+            </div>
+            <p className="text-xs text-text-muted">
+              Ce n&apos;est pas forcément le mail de ton compte Booking Extras : indique celui avec lequel tu es inscrit·e
+              sur Myrole.
+            </p>
+          </div>
+        )}
         <div>
           <span className="mb-1.5 block text-xs font-medium text-text-muted">Adresse de résidence</span>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
