@@ -10,7 +10,8 @@ import { computeAge } from "@/lib/documents/fields";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
 import { createFigurantSession, getCurrentFigurant } from "@/lib/candidats/session";
 import { definirMotDePasse } from "@/lib/candidats/mot-de-passe";
-import { invitationPourFicheSansCompte } from "@/lib/candidats/invitation";
+import { envoyerInvitationCompte, invitationPourFicheSansCompte } from "@/lib/candidats/invitation";
+import { ficheDuPartenaire, lirePartenaire, photosDuPartenaire, type PartenaireSaisi } from "./partenaire";
 import { emailMasque, MOT_DE_PASSE_MIN } from "@/lib/candidats/profil";
 import { LIEN_BANDE_DEMO } from "@/lib/figurants/types";
 import { upsertFigurantLienByLabel } from "@/lib/figurants/liens";
@@ -272,13 +273,32 @@ export async function postulerAnnonce(
     }
   }
 
-  const [questionsResult, datesResult] = await Promise.all([
+  const [questionsResult, datesResult, profilsResult] = await Promise.all([
     supabase.from("annonce_questions").select("id").eq("annonce_id", annonce.id),
     supabase.from("annonce_dates").select("id").eq("annonce_id", annonce.id),
+    supabase.from("annonce_profils").select("id, a_deux").eq("annonce_id", annonce.id),
   ]);
   // Une lecture incomplète rendrait les questions/dates obligatoires invisibles.
-  if (questionsResult.error || datesResult.error || !questionsResult.data || !datesResult.data) {
+  if (questionsResult.error || datesResult.error || !questionsResult.data || !datesResult.data || profilsResult.error) {
     return { error: "Formulaire momentanément indisponible. Réessaie plus tard." };
+  }
+  // Profils recherchés (« Couple », « Agent de sécurité »…) : au moins un, s'il y en a. Un profil à deux fait saisir le
+  // ou la partenaire (sa propre fiche, voir ./partenaire).
+  const profilsAnnonce = (profilsResult.data ?? []) as { id: string; a_deux: boolean }[];
+  const profilsChoisis = Array.from(
+    new Set(formData.getAll("profil").filter((v): v is string => typeof v === "string" && v.length > 0))
+  );
+  if (profilsAnnonce.length > 0 && profilsChoisis.length === 0) {
+    return { error: "Coche le ou les profils pour lesquels tu postules." };
+  }
+  if (profilsChoisis.some((id) => !profilsAnnonce.some((p) => p.id === id))) {
+    return { error: "Ce profil n'est plus proposé dans l'annonce. Actualise la page." };
+  }
+  let partenaire: PartenaireSaisi | null = null;
+  if (profilsAnnonce.some((p) => p.a_deux && profilsChoisis.includes(p.id))) {
+    const lu = await lirePartenaire(formData, session?.email ?? email);
+    if ("error" in lu) return { error: lu.error };
+    partenaire = lu.partenaire;
   }
   const questions = questionsResult.data;
   const annonceDates = datesResult.data;
@@ -476,7 +496,42 @@ export async function postulerAnnonce(
       : photosResultat.error };
   }
 
-  await createNotification("candidature", `${prenom} ${nom} a postulé à ${annonce.titre}`, {
+  // Profils cochés, puis partenaire : un échec annule la candidature (un nouvel essai repart de zéro).
+  const annulerCandidature = async (message: string, ficheCreee?: string) => {
+    const { error: rollbackError } = await supabase.from("candidatures").delete().eq("id", candidature.id);
+    if (ficheCreee) await supabase.from("figurants").delete().eq("id", ficheCreee);
+    return { error: rollbackError ? "Enregistrement incomplet : contacte l'équipe de casting avant de réessayer." : message };
+  };
+  if (profilsChoisis.length > 0) {
+    const { error: profilsError } = await supabase
+      .from("candidature_profils")
+      .insert(profilsChoisis.map((profil_id) => ({ candidature_id: candidature.id, profil_id })));
+    if (profilsError) return annulerCandidature("Profils non enregistrés. Réessaie ta candidature.");
+  }
+  let partenaireId: string | null = null;
+  if (partenaire) {
+    const fiche = await ficheDuPartenaire(partenaire, figurantId);
+    if ("error" in fiche) return annulerCandidature(fiche.error);
+    if (fiche.creee) {
+      const photos = await photosDuPartenaire(fiche.id, formData);
+      if (photos.error) return annulerCandidature(photos.error, fiche.id);
+    }
+    const { error: lienError } = await supabase
+      .from("candidature_partenaires")
+      .insert({ candidature_id: candidature.id, figurant_id: fiche.id });
+    if (lienError) {
+      return annulerCandidature("Ton ou ta partenaire n'a pas pu être ajouté·e. Réessaie ta candidature.", fiche.creee ? fiche.id : undefined);
+    }
+    partenaireId = fiche.id;
+    // Lien « Crée ton compte » au ou à la partenaire (rien si son compte existe déjà). Un échec n'annule pas la
+    // candidature : l'équipe peut renvoyer l'invitation depuis la fiche.
+    const invitation = await envoyerInvitationCompte(partenaireId, annonce.projet_id, null, {
+      intro: `${prenom} ${nom} vous a inscrit·e en couple à l'annonce de casting « ${annonce.titre} ».`,
+    }).catch(() => null);
+    if (invitation && typeof invitation === "object") console.error("[postulerAnnonce] invitation partenaire", invitation.erreur);
+  }
+
+  await createNotification("candidature", `${prenom} ${nom}${partenaire ? ` (en couple avec ${partenaire.prenom} ${partenaire.nom})` : ""} a postulé à ${annonce.titre}`, {
     figurantId,
     projetId: annonce.projet_id,
     annonceId: annonce.id,

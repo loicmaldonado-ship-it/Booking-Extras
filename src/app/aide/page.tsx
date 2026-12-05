@@ -383,6 +383,15 @@ export default function AidePage() {
               Nationale (service public) : elles ne sont envoyées à aucun service privé.
             </>,
             <>
+              <strong className="text-text">Profils recherchés</strong> (facultatif) : sur la page de l&apos;annonce,
+              ajoute par exemple <UI>Couple</UI> et <UI>Agent de sécurité</UI>. La personne coche le ou les profils pour
+              lesquels elle postule (plusieurs possibles). Un profil coché <UI>À deux (couple)</UI> lui fait saisir
+              aussi son ou sa partenaire (nom, email, téléphone, date de naissance, genre, 2 photos) :{" "}
+              <strong className="text-text">une seule candidature, deux fiches</strong>. Le ou la partenaire reçoit
+              par email le lien <UI>Crée ton compte</UI> ; si son email est déjà connu, sa fiche existante est reprise
+              sans être modifiée.
+            </>,
+            <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel
               recherché.
             </>,
@@ -444,6 +453,15 @@ export default function AidePage() {
               <UI>🚫 OUT</UI>. Chaque onglet affiche son nombre de profils avec les filtres en cours.{" "}
               <UI>＋ Onglet</UI> en crée un sur cette annonce seulement (les autres cheffes et tes autres annonces ne le
               voient pas).
+            </>,
+            <>
+              <strong className="text-text">Profils recherchés</strong> : si l&apos;annonce en a (ex. Couple, Agent de
+              sécurité), une rangée au-dessus du classeur filtre par profil (<UI>Tous les profils</UI>,{" "}
+              <UI>👫 Couple</UI>…) avec son nombre ; le tri par onglet se fait dans chaque profil. Une candidature
+              cochée pour deux profils apparaît dans les deux. Sur la carte : les profils cochés et{" "}
+              <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire). La recherche trouve aussi le nom du
+              ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
+              dans la même journée.
             </>,
             <>
               <strong className="text-text">Une seule barre de filtres</strong> : recherche par prénom, nom ou email,

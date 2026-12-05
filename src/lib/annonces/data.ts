@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AnnonceDate } from "./dates";
 import type { AnnonceQuestion } from "./questions";
+import type { AnnonceProfil } from "./profils-types";
 
 export async function getAnnonceDates(annonceId: string): Promise<AnnonceDate[]> {
   const supabase = createAdminClient();
@@ -20,5 +21,15 @@ export async function getAnnonceQuestions(annonceId: string): Promise<AnnonceQue
     .select("id, annonce_id, label, ordre")
     .eq("annonce_id", annonceId)
     .order("ordre");
+  return data ?? [];
+}
+
+export async function getAnnonceProfils(annonceId: string): Promise<AnnonceProfil[]> {
+  const { data } = await createAdminClient()
+    .from("annonce_profils")
+    .select("id, annonce_id, nom, a_deux, ordre")
+    .eq("annonce_id", annonceId)
+    .order("ordre")
+    .order("created_at");
   return data ?? [];
 }

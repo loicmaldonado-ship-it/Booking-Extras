@@ -52,7 +52,42 @@ export type CandidatureSummary = {
   age: number | null;
   tournages: number;
   jours: JourCandidature[];
+  // Profils cochés par la personne (« 👫 Couple », « 🎭 Agent de sécurité »…).
+  profils?: string[];
+  // Candidature à deux : le ou la partenaire (sa propre fiche).
+  partenaire?: { id: string; nom: string; portraitUrl: string | null } | null;
 };
+
+// Profils cochés + partenaire, sous le nom (trombi et liste).
+function ProfilsEtPartenaire({ s }: { s: CandidatureSummary | undefined }) {
+  if (!s || ((s.profils ?? []).length === 0 && !s.partenaire)) return null;
+  return (
+    <div className="mt-0.5 flex flex-col gap-1">
+      {(s.profils ?? []).length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {(s.profils ?? []).map((p) => (
+            <span key={p} className="rounded-md border border-border-strong px-1.5 py-0.5 text-[11px] font-medium">
+              {p}
+            </span>
+          ))}
+        </div>
+      )}
+      {s.partenaire && (
+        <Link
+          href={`/figurants/${s.partenaire.id}`}
+          target="_blank"
+          className="flex items-center gap-1.5 self-start rounded-md border border-border-strong px-1.5 py-1 text-xs font-medium hover:border-coral/60"
+          title="Ouvrir la fiche du ou de la partenaire"
+        >
+          <span className="relative h-7 w-6 shrink-0 overflow-hidden rounded bg-ink-raised-2">
+            {s.partenaire.portraitUrl && <Image src={s.partenaire.portraitUrl} alt="" fill sizes="24px" className="object-cover" />}
+          </span>
+          👫 avec {s.partenaire.nom}
+        </Link>
+      )}
+    </div>
+  );
+}
 
 // Met en évidence le texte cherché (sans tenir compte des accents).
 function Surligne({ texte, q }: { texte: string; q: string }) {
@@ -767,6 +802,7 @@ export function CandidaturesTable({
                         <Surligne texte={r.figurants.email} q={recherche} />
                       </span>
                     )}
+                    <ProfilsEtPartenaire s={s} />
                     <HabitueBadge tournages={s?.tournages ?? 0} className="mt-0.5 self-start" />
                     <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-0.5 self-start" />
                   </div>
@@ -867,6 +903,7 @@ export function CandidaturesTable({
                                 <Surligne texte={r.figurants.email} q={recherche} />
                               </div>
                             )}
+                            <ProfilsEtPartenaire s={s} />
                             <HabitueBadge tournages={s?.tournages ?? 0} className="mt-1 inline-block" />
                             <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-1" />
                                   </div>
