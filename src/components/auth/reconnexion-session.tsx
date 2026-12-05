@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session-timeout";
@@ -201,14 +200,13 @@ function FenetreReconnexion({
           <Button type="submit" disabled={envoi || !motDePasse || !adresse}>
             {envoi ? "Connexion..." : "Me reconnecter"}
           </Button>
-          <Link
+          <ButtonLink variant="ghost" taille="petit" className="self-start"
             href="/auth/forgot-password"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-medium text-text underline underline-offset-2"
           >
             Mot de passe oublié ? (nouvel onglet)
-          </Link>
+          </ButtonLink>
         </div>
       </form>
     </Modale>

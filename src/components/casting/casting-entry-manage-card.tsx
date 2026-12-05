@@ -3,9 +3,8 @@
 import { nomComplet } from "@/lib/noms";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import Image from "@/components/ui/image";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
@@ -829,9 +828,9 @@ function AgentSection({
         />
         {error && <span className="text-xs text-danger">{error}</span>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => setEditing(false)} className="text-xs text-text hover:text-text">
+          <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(false)}>
             Annuler
-          </button>
+          </Button>
           <Button type="button" disabled={pending} onClick={save}>
             {pending ? "..." : "Enregistrer"}
           </Button>
@@ -859,9 +858,9 @@ function AgentSection({
           🎭 Agent : {agentNom || "—"}
           {agentAgence ? ` (${agentAgence})` : ""}
         </span>
-        <button type="button" onClick={() => setEditing(true)} className="text-xs text-coral hover:underline">
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(true)}>
           Modifier
-        </button>
+        </Button>
       </div>
       <ContactIcons telephone={agentTelephone} email={agentEmail} variant="inline" />
     </div>
@@ -1157,12 +1156,11 @@ export function CastingEntryManageCard({
       )}
 
       {entry.booking_id && (
-        <Link
+        <ButtonLink variant="ghost" taille="petit"
           href={`/bookings/${entry.booking_id}`}
-          className="text-center text-xs font-medium text-coral hover:underline"
         >
           → Voir le booking
-        </Link>
+        </ButtonLink>
       )}
 
       {(entry.reponses ?? []).length > 0 && (

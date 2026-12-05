@@ -1,9 +1,8 @@
-import Link from "next/link";
-
+import { ButtonLink } from "@/components/ui/button";
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-sm text-text hover:text-coral">
+    <ButtonLink variant="ghost" taille="petit" className="self-start" href={href}>
       ← {label}
-    </Link>
+    </ButtonLink>
   );
 }

@@ -57,9 +57,9 @@ function AgentRow({ agent }: { agent: Agent }) {
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => setEditing(false)} className="text-xs text-text hover:text-text">
+          <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(false)}>
             Annuler
-          </button>
+          </Button>
           <Button type="button" disabled={pending} onClick={save}>
             {pending ? "..." : "Enregistrer"}
           </Button>
@@ -79,12 +79,12 @@ function AgentRow({ agent }: { agent: Agent }) {
         {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       </div>
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => setEditing(true)} className="text-xs text-coral hover:underline">
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(true)}>
           Modifier
-        </button>
-        <button type="button" disabled={pending} onClick={remove} className="text-xs text-text hover:text-danger">
+        </Button>
+        <Button variant="ghostDanger" taille="petit" type="button" disabled={pending} onClick={remove}>
           Supprimer
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -131,9 +131,9 @@ function NewAgentForm() {
         </Field>
       </div>
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => setOpen(false)} className="text-xs text-text hover:text-text">
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setOpen(false)}>
           Annuler
-        </button>
+        </Button>
         <Button type="submit" disabled={pending}>
           {pending ? "..." : "Créer"}
         </Button>

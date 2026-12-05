@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { deleteFigurant } from "@/lib/figurants/actions";
 
+import { Button } from "@/components/ui/button";
 /** Two deliberate steps, plus a server-side confirmation and dependency check. */
 export function DeleteFigurantConfirm({ id, label }: { id: string; label: string }) {
   const [open, setOpen] = useState(false);
@@ -17,9 +18,9 @@ export function DeleteFigurantConfirm({ id, label }: { id: string; label: string
     return () => document.removeEventListener("keydown", onEscape);
   }, [open]);
   if (!open) {
-    return <button type="button" className="rounded-full px-3 py-2 text-sm text-danger hover:underline" onClick={() => { setConfirmation(""); setError(null); setOpen(true); }}>
+    return <Button variant="ghostDanger" taille="petit" type="button" onClick={() => { setConfirmation(""); setError(null); setOpen(true); }}>
       Supprimer
-    </button>;
+    </Button>;
   }
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4">

@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
+import { Button } from "@/components/ui/button";
 // Fenêtre par-dessus la page (envoi de messages…) plutôt qu'un bandeau de
 // plus dans la page. Échap ou clic à côté pour fermer, sauf pendant un envoi.
 export function Modale({
@@ -66,14 +67,13 @@ export function Modale({
             <h3 className="text-lg font-semibold">{titre}</h3>
             {sousTitre && <p className="text-sm text-text-muted">{sousTitre}</p>}
           </div>
-          <button
+          <Button variant="ghost" taille="petit"
             type="button"
             onClick={onClose}
             disabled={bloquee}
-            className="text-sm text-text hover:text-text disabled:opacity-40"
           >
             Fermer
-          </button>
+          </Button>
         </div>
         {children}
       </div>

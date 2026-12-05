@@ -7,7 +7,7 @@ import { comparerNoms, nomComplet } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
@@ -840,12 +840,12 @@ export default async function CandidaturesPage({
   const entete = (
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-          <Link href="/candidatures" className="hover:text-text">
+          <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/candidatures">
             ← Candidatures
-          </Link>
-          <Link href="/candidatures" className="ml-3 text-coral hover:underline">
+          </ButtonLink>
+          <ButtonLink variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/candidatures">
             Changer d&apos;annonce
-          </Link>
+          </ButtonLink>
         </p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -880,9 +880,9 @@ export default async function CandidaturesPage({
           <span className="text-text-muted"> (il en manque {jourActif.besoin - jourActif.dansLaJournee})</span>
         )}
       </span>
-      <Link href={jourActif.bookingHref} className="font-medium text-coral hover:underline">
+      <ButtonLink variant="ghost" taille="petit" href={jourActif.bookingHref}>
         Voir la journée dans Bookings →
-      </Link>
+      </ButtonLink>
     </div>
   );
 
@@ -913,9 +913,9 @@ export default async function CandidaturesPage({
           {a.label} <span aria-hidden>×</span>
         </Link>
       ))}
-      <Link href={toutEffacer} scroll={false} className="ml-1 text-xs font-medium text-text-muted underline hover:text-text">
+      <ButtonLink variant="ghost" taille="petit" className="ml-1" href={toutEffacer} scroll={false}>
         Tout effacer
-      </Link>
+      </ButtonLink>
       <span className="ml-auto text-xs text-text-muted">
         {candidatures.length} profil{candidatures.length > 1 ? "s" : ""}
       </span>

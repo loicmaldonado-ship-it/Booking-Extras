@@ -13,6 +13,7 @@ import { AccueilVisiteur, oublierVisiteur, useVisiteur } from "@/components/part
 import { signalerVisite, voterProfil, commenterLien } from "@/lib/validation/actions";
 import type { Planche, VoteMes } from "@/lib/validation/data";
 
+import { Button } from "@/components/ui/button";
 type VoteVu = { profilId: string; cle: string; qui: string; vote: VoteMes | null; note: string };
 type CommentaireVu = { id: string; auteur: string; equipe: boolean; texte: string; created_at: string; profil: string | null };
 // Seulement Oui ou Non (demande de Loïc) : pas de « peut-être » ici.
@@ -189,9 +190,9 @@ export function ValidationMes({
           {moi && !apercu && (
             <p className="text-sm text-text-muted">
               {ts(lang, "vous")} : <b className="text-text">{moi.prenom}</b> · {moi.role} ·{" "}
-              <button type="button" onClick={oublierVisiteur} className="font-medium text-coral underline">
+              <Button variant="ghost" taille="petit" type="button" onClick={oublierVisiteur}>
                 {ts(lang, "pas_moi")}
-              </button>
+              </Button>
             </p>
           )}
         </div>

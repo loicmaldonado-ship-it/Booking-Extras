@@ -1,12 +1,11 @@
-import Link from "next/link";
 
+import { ButtonLink } from "@/components/ui/button";
 export function BackToJournee({ projetId, date }: { projetId: string; date: string }) {
   return (
-    <Link
+    <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
       href={`/bookings/documents?projet_id=${projetId}&date=${date}`}
-      className="print-hide inline-flex items-center gap-1 text-sm text-text hover:text-coral"
     >
       ← Retour à la journée
-    </Link>
+    </ButtonLink>
   );
 }

@@ -657,9 +657,9 @@ function Panneau(props: PanneauProps) {
                 <span>
                   <strong>{choisis.length}</strong> personne{choisis.length > 1 ? "s" : ""} sélectionnée{choisis.length > 1 ? "s" : ""}
                 </span>
-                <button type="button" onClick={() => onCochés(new Set())} className="text-xs font-semibold text-coral underline underline-offset-2">
+                <Button variant="ghost" taille="petit" type="button" onClick={() => onCochés(new Set())}>
                   Tout désélectionner
-                </button>
+                </Button>
               </>
             ) : (
               <span className="text-text-muted">Coche des profils pour leur écrire.</span>
@@ -984,17 +984,16 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
       {etape === "fait" && (
         <div className="flex flex-col gap-2 text-sm">
           <p className="font-medium text-turquoise">{bilan}</p>
-          <button
+          <Button variant="ghost" taille="petit" className="self-start"
             type="button"
             onClick={() => {
               setEtape("ecrire");
               setTitre("");
               setBilan(null);
             }}
-            className="self-start text-xs font-semibold text-coral underline underline-offset-2"
           >
             Écrire un autre message
-          </button>
+          </Button>
         </div>
       )}
     </section>
@@ -1156,9 +1155,9 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
           {confirmerSuppression ? (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span>Supprimer ce suivi ? Les messages restent dans l&apos;historique des profils.</span>
-              <button type="button" onClick={() => setConfirmerSuppression(false)} className="font-semibold underline">
+              <Button variant="ghost" taille="petit" type="button" onClick={() => setConfirmerSuppression(false)}>
                 Non
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={() =>
@@ -1174,9 +1173,9 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmerSuppression(true)} className="self-start text-xs font-semibold text-danger">
+            <Button variant="ghostDanger" taille="petit" className="self-start" type="button" onClick={() => setConfirmerSuppression(true)}>
               Supprimer ce suivi
-            </button>
+            </Button>
           )}
         </div>
       )}

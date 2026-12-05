@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { AnchorButton, ButtonLink } from "@/components/ui/button";
 import { BackLink } from "@/components/ui/back-link";
 import { CandidatureRow } from "@/components/candidatures/candidature-row";
 import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
@@ -386,9 +386,9 @@ export default async function CandidatureDetailPage({
         </Card>
       )}
 
-      <a href={`/figurants/${f.id}`} className="text-sm text-text hover:text-coral">
+      <AnchorButton variant="ghost" taille="petit" className="self-start" href={`/figurants/${f.id}`}>
         Voir la fiche complète du profil →
-      </a>
+      </AnchorButton>
     </div>
   );
 }

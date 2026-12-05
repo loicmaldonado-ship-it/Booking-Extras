@@ -1,6 +1,5 @@
 import { nomComplet } from "@/lib/noms";
 import { Fragment } from "react";
-import Link from "next/link";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolvePartageToken } from "@/lib/partage/data";
@@ -22,6 +21,7 @@ import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, tStatut, parseLang, localeFor } from "@/lib/i18n/partage";
 
+import { ButtonLink } from "@/components/ui/button";
 const COLUMN_COUNT = 9;
 
 export default async function PartageEssayagesPlanningPage({
@@ -78,12 +78,11 @@ export default async function PartageEssayagesPlanningPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
+      <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
         href={`/partage/essayages/${token}?lang=${lang}`}
-        className="print-hide text-sm text-text hover:text-coral"
       >
         {t(lang, "retour_planning")}
-      </Link>
+      </ButtonLink>
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">

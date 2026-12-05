@@ -9,6 +9,7 @@ import { dateHeure, ts } from "@/lib/i18n/suivi";
 import { AccueilVisiteur, oublierVisiteur, useVisiteur } from "@/components/partage/visiteur";
 import { commenterPartage, commentairesDuLien, signalerVisitePartage, type CommentairePartage } from "@/lib/partage/suivi";
 
+import { Button } from "@/components/ui/button";
 // À poser sur la page publique d'un lien de partage : demande le prénom et
 // le rôle à l'arrivée, signale la présence toutes les 30 s (l'équipe voit
 // qui a ouvert le lien et qui est en ligne) et ouvre un fil de
@@ -96,9 +97,9 @@ export function PresencePartage({
             {moi && (
               <p className="text-xs text-text-muted">
                 {ts(lang, "vous")} : <b className="text-text">{moi.prenom}</b> · {moi.role} ·{" "}
-                <button type="button" onClick={oublierVisiteur} className="font-medium text-coral underline">
+                <Button variant="ghost" taille="petit" type="button" onClick={oublierVisiteur}>
                   {ts(lang, "pas_moi")}
-                </button>
+                </Button>
               </p>
             )}
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">

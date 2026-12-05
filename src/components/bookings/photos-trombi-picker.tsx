@@ -139,9 +139,9 @@ export function PhotosTrombiPicker({
                   trombi, les 3 vont sur la fiche mensuration.
                 </p>
               </div>
-              <button type="button" onClick={() => setOuvert(false)} className="text-sm text-text hover:text-text">
+              <Button variant="ghost" taille="petit" type="button" onClick={() => setOuvert(false)}>
                 Fermer
-              </button>
+              </Button>
             </div>
 
             {!donnees && !erreur && <p className="text-sm text-text-muted">Chargement…</p>}

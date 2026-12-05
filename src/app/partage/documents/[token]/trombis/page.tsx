@@ -1,7 +1,6 @@
 import { nomComplet, comparerNoms } from "@/lib/noms";
 import { Fragment } from "react";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
-import Link from "next/link";
 import Image from "@/components/ui/image";
 import { getConfirmedBookings, pickPortrait, type ConfirmedBooking } from "@/lib/documents/data";
 import { getDocumentTemplate } from "@/lib/documents/templates";
@@ -19,6 +18,7 @@ import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang, localeFor, type Lang } from "@/lib/i18n/partage";
 import { paginateGroupedItems } from "@/lib/documents/trombi";
 
+import { ButtonLink } from "@/components/ui/button";
 // Ordre d'affichage voulu sur les trombis : silhouettes, puis doublures, puis figurants en dernier.
 const TROMBI_CACHET_ORDER = [
   "Silhouette",
@@ -126,12 +126,11 @@ export default async function PartageTrombisPage({
   return (
     <div className="flex flex-col gap-4">
       {!share.dateLock && (
-        <Link
+        <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
           href={`/partage/documents/${token}?lang=${lang}`}
-          className="print-hide text-sm text-text hover:text-coral"
         >
           {t(lang, "retour_journees")}
-        </Link>
+        </ButtonLink>
       )}
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">

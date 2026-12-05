@@ -36,14 +36,13 @@ function TotalJourneeField({
         <Badge tone={totalBooked >= (totalRequis ?? 0) ? "turquoise" : "yellow"}>
           {totalBooked}/{totalRequis}
         </Badge>
-        <button
+        <Button variant="ghost" taille="icone"
           type="button"
           onClick={() => setEditing(true)}
-          className="text-text hover:text-coral"
           title="Modifier le total journée"
         >
           ✎
-        </button>
+        </Button>
       </span>
     );
   }
@@ -68,9 +67,9 @@ function TotalJourneeField({
         {pending ? "..." : "OK"}
       </button>
       {totalRequis !== null && (
-        <button type="button" onClick={() => setEditing(false)} className="text-text hover:text-coral">
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(false)}>
           Annuler
-        </button>
+        </Button>
       )}
       {state?.error && <span className="text-danger">{state.error}</span>}
     </form>
@@ -144,9 +143,9 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
         >
           {pending ? "..." : "OK"}
         </button>
-        <button type="button" onClick={() => setEdition(false)} className="text-xs text-text hover:text-coral">
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setEdition(false)}>
           Annuler
-        </button>
+        </Button>
         {renomme && count > 0 && (
           <label className="flex w-full items-center gap-2 text-xs text-text-muted">
             <input
@@ -169,13 +168,13 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
       <Badge tone={complet ? "turquoise" : "yellow"}>
         {count}/{besoin.quantite}
       </Badge>
-      <button type="button" onClick={ouvrir} className="text-text hover:text-coral" title="Modifier cette fonction">
+      <Button variant="ghost" taille="icone" type="button" onClick={ouvrir} title="Modifier cette fonction">
         ✎
-      </button>
+      </Button>
       <form action={deleteBesoin.bind(null, besoin.id)}>
-        <button type="submit" className="text-text hover:text-coral" title="Supprimer ce besoin">
+        <Button variant="ghostDanger" taille="icone" type="submit" title="Supprimer ce besoin">
           ×
-        </button>
+        </Button>
       </form>
     </div>
   );
@@ -219,14 +218,13 @@ function FonctionsProjetModale({
           {fonctions.map((f) => (
             <li key={f} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
               <span>{f}</span>
-              <button
+              <Button variant="ghostDanger" taille="petit"
                 type="button"
                 disabled={pending}
                 onClick={() => oublier(f)}
-                className="text-xs text-text hover:text-danger disabled:opacity-50"
               >
                 Retirer de la liste
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -295,14 +293,13 @@ export function BesoinsPanel({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {projetId && (
-            <button
+            <Button variant="ghost" taille="petit"
               type="button"
               onClick={() => setGestionOuverte(true)}
-              className="text-xs text-text hover:text-coral"
               title="Voir et nettoyer les fonctions enregistrées du projet"
             >
               ⚙️ Fonctions du projet ({fonctionsProjet.length})
-            </button>
+            </Button>
           )}
           {!open && (
             <Button

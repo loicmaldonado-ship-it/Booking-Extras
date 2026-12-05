@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPhotosByFigurantId, pickFichePhotos } from "@/lib/documents/data";
 import { PrintSheet } from "@/components/documents/print-sheet";
@@ -11,6 +10,7 @@ import type { Figurant } from "@/lib/figurants/types";
 import { requireProjetAccess } from "@/lib/auth/session";
 import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
 
+import { ButtonLink } from "@/components/ui/button";
 type Row = {
   id: string;
   date: string | null;
@@ -75,9 +75,9 @@ export default async function SuiviEssayagesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/essayages" className="print-hide text-sm text-text hover:text-coral">
+      <ButtonLink variant="ghost" taille="petit" className="print-hide self-start" href="/essayages">
         ← Retour aux essayages
-      </Link>
+      </ButtonLink>
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Suivi des essayages — fiches mensuration</h1>

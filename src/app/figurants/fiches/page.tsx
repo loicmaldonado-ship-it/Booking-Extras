@@ -1,5 +1,4 @@
 import { comparerNoms } from "@/lib/noms";
-import Link from "next/link";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getFutureBookingsByFigurant, getPhotosByFigurantId, pickFichePhotos } from "@/lib/documents/data";
 import { computeAge, parseIds } from "@/lib/documents/fields";
@@ -9,6 +8,7 @@ import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { MensurationSheet } from "@/components/documents/mensuration-sheet";
 import type { Figurant } from "@/lib/figurants/types";
 
+import { ButtonLink } from "@/components/ui/button";
 export default async function FigurantsFichesPage({
   searchParams,
 }: {
@@ -38,9 +38,9 @@ export default async function FigurantsFichesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/figurants" className="print-hide text-sm text-text hover:text-coral">
+      <ButtonLink variant="ghost" taille="petit" className="print-hide self-start" href="/figurants">
         ← Retour à Base Profils
-      </Link>
+      </ButtonLink>
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">

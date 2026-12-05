@@ -15,6 +15,7 @@ import { HabitueBadge } from "@/components/candidatures/habitue-badge";
 import { AlerteDistanceBadge } from "@/components/candidatures/alerte-distance";
 import { JourChipsView, JOUR_KEYS } from "@/components/candidatures/jour-chips";
 
+import { Button } from "@/components/ui/button";
 type Option = { id: string | null; nom: string; couleur: CandidatureOnglet["couleur"]; key: string };
 
 // Un·e candidat·e à la fois, tout visible sans survol (tablette/téléphone
@@ -433,26 +434,24 @@ export function TriRapide({
                   })}
                 </div>
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <button
+                  <Button variant="ghost" taille="petit"
                     type="button"
                     onClick={() => goTo(index - 1)}
                     disabled={index === 0}
-                    className="flex items-center gap-1 rounded-full px-3 py-1.5 text-text hover:text-text disabled:opacity-40"
                   >
                     <ChevronLeft size={16} /> Précédent
-                  </button>
+                  </Button>
                   <span className="hidden text-xs text-text-muted md:inline">
                     Touches : 0–{options.length - 1} ranger
                     {jours.length > 0 && ` · ${JOUR_KEYS.slice(0, jours.length).join(" ").toUpperCase()} ranger dans une journée`} · ← →
                     naviguer · ↑ ↓ photos · Échap fermer
                   </span>
-                  <button
+                  <Button variant="ghost" taille="petit"
                     type="button"
                     onClick={() => goTo(index + 1)}
-                    className="flex items-center gap-1 rounded-full px-3 py-1.5 text-text hover:text-text"
                   >
                     Passer <ChevronRight size={16} />
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>

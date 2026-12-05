@@ -8,6 +8,7 @@ import { BandeauReferences } from "./bandeau-references";
 import { SessionEquipeExpiree } from "./session-equipe-expiree";
 import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 
+import { ButtonLink } from "@/components/ui/button";
 const ETAPES = [
   {
     titre: "Crée ton profil, une fois",
@@ -33,9 +34,9 @@ export async function AccueilPublic() {
       <SessionEquipeExpiree />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Logo iconSize={44} />
-        <Link href="/login" className="text-sm text-text hover:text-text">
+        <ButtonLink variant="ghost" taille="petit" href="/login">
           Espace équipe casting →
-        </Link>
+        </ButtonLink>
       </header>
 
       <section className="flex flex-col gap-5">

@@ -3,11 +3,10 @@
 import { formatPrenom } from "@/lib/noms";
 import { useActionState, useId, useState, useTransition } from "react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { DateNaissanceField } from "@/components/ui/date-naissance-field";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
-import Link from "next/link";
 import { CIVILITES, GENRES, PRONOMS, type Figurant, type FigurantLien } from "@/lib/figurants/types";
 import { addIndisponibilite } from "@/lib/figurants/disponibilites";
 
@@ -60,7 +59,7 @@ export function FigurantForm({
         <div role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
           {state.error}
           {state.createdFigurantId && (
-            <Link href={`/figurants/${state.createdFigurantId}`} className="mt-2 block font-medium underline">Ouvrir la fiche déjà créée</Link>
+            <ButtonLink variant="ghost" taille="petit" className="mt-2" href={`/figurants/${state.createdFigurantId}`}>Ouvrir la fiche déjà créée</ButtonLink>
           )}
         </div>
       )}

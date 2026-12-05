@@ -1,5 +1,4 @@
 import { comparerNoms } from "@/lib/noms";
-import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolvePartageToken } from "@/lib/partage/data";
 import {
@@ -19,6 +18,7 @@ import type { Figurant } from "@/lib/figurants/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang } from "@/lib/i18n/partage";
 
+import { ButtonLink } from "@/components/ui/button";
 type EssayageRow = {
   figurant_id: string;
   numero_costume: string | null;
@@ -108,12 +108,11 @@ export default async function PartageEssayagesFichesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
+      <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
         href={`/partage/essayages/${token}?lang=${lang}`}
-        className="print-hide text-sm text-text hover:text-coral"
       >
         {t(lang, "retour_planning")}
-      </Link>
+      </ButtonLink>
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { SORT_DIMENSIONS, type Dimension, type DocSort } from "@/lib/documents/sort";
 
+import { ButtonLink } from "@/components/ui/button";
 // Tri additif par clic : cliquer une puce l'ajoute en dernière position du
 // tri, la recliquer la retire. Le numéro affiché est l'ordre d'application
 // (1 = critère de groupement principal, 2 = affine chaque groupe, etc.).
@@ -54,9 +55,9 @@ export function SortChips({
         );
       })}
       {current.length > 0 && (
-        <Link href={hrefFor([])} className="text-xs text-text hover:text-text hover:underline">
+        <ButtonLink variant="ghost" taille="petit" href={hrefFor([])}>
           Réinitialiser
-        </Link>
+        </ButtonLink>
       )}
     </div>
   );

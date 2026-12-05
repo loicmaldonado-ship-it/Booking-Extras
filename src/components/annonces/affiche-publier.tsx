@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { cn } from "@/lib/cn";
 import type { AfficheFormat } from "@/lib/annonces/affiche";
 
+import { ButtonLink } from "@/components/ui/button";
 const FORMATS: { key: AfficheFormat; label: string; aide: string }[] = [
   { key: "carre", label: "Post carré", aide: "Fil Instagram / Facebook" },
   { key: "story", label: "Story", aide: "Story Instagram / Facebook, 1080×1920" },
@@ -86,9 +86,9 @@ export function AffichePublier({ annonceId, titre, texte }: { annonceId: string;
     <div className="flex flex-col gap-3 border-t border-border pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Affiche Instagram / Facebook</h3>
-        <Link href={`/annonces/${annonceId}/modifier`} className="text-xs text-coral hover:underline">
+        <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/annonces/${annonceId}/modifier`}>
           Changer les couleurs et les polices →
-        </Link>
+        </ButtonLink>
       </div>
       <div className="flex flex-wrap gap-2">
         {FORMATS.map((f) => (

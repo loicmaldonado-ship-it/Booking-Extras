@@ -263,7 +263,7 @@ export function AppShell({
             modifies s&apos;applique à ses projets.
           </p>
           <div className="flex items-center gap-2">
-            <Link href="/admin/support" className="rounded-full px-3 py-1 text-xs font-medium hover:bg-white/15">
+            <Link href="/admin/support" className="rounded-full border border-white/80 px-3 py-1 text-xs font-semibold hover:bg-white/15">
               Autres cheffes
             </Link>
             <form action={quitterModeSupport}>

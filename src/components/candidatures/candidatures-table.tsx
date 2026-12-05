@@ -18,7 +18,7 @@ import { getJoursDesCandidatures } from "@/lib/candidatures/actions";
 import { MessageCandidatures } from "@/components/candidatures/message-candidatures";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -768,13 +768,12 @@ export function CandidaturesTable({
                                   ))}
                                 </div>
                               )}
-                              <Link
+                              <ButtonLink variant="ghost" taille="petit"
                                 href={`/candidatures/${r.id}`}
                                 onClick={(e) => openFiche(e, r.id)}
-                                className="text-xs font-medium text-coral hover:underline"
                               >
                                 Vue complète →
-                              </Link>
+                              </ButtonLink>
                             </div>
                           </div>
                         </div>
