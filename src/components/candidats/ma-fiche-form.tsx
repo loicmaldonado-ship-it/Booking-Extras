@@ -4,7 +4,7 @@ import { GuardianFields } from "@/components/minors/guardian-fields";
 import type { GuardiansData } from "@/lib/minors/model";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Card } from "@/components/ui/card";
+import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { DateNaissanceField } from "@/components/ui/date-naissance-field";
@@ -70,173 +70,127 @@ export function MaFicheForm({
   }
 
   if (!editing) {
+    const lien = (url: string | null) =>
+      url ? (
+        <a href={url} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+          Voir le lien
+        </a>
+      ) : (
+        "—"
+      );
+    const mesure = (valeur: number | string | null, unite = "") => (valeur ? `${valeur}${unite}` : "—");
+    const mesures: [string, string][] = [
+      ["Hauteur", mesure(figurant.taille_cm, " cm")],
+      ["Poids", mesure(figurant.poids_kg, " kg")],
+      ["Veste", mesure(figurant.veste)],
+      ["Pantalon", mesure(figurant.pantalon)],
+      ["Tour de tête", mesure(figurant.tour_tete_cm, " cm")],
+      ["Tour de cou", mesure(figurant.tour_cou_cm, " cm")],
+      ["Tour de poitrine", mesure(figurant.tour_poitrine_cm, " cm")],
+      ["Tour de taille", mesure(figurant.tour_taille_cm, " cm")],
+      ["Tour de hanches", mesure(figurant.tour_hanches_cm, " cm")],
+      ["Jambes ext.", mesure(figurant.jambes_ext_cm, " cm")],
+      ["Jambes int.", mesure(figurant.jambes_int_cm, " cm")],
+      ["Pointure", mesure(figurant.pointure)],
+      ["Gant", mesure(figurant.gant)],
+      ["Carrure", mesure(figurant.carrure_cm, " cm")],
+      ["Yeux", mesure(figurant.couleur_yeux)],
+      ["Cheveux", mesure(figurant.couleur_cheveux)],
+    ];
+    const moyens = [
+      figurant.vehicule_voiture && "Voiture",
+      figurant.vehicule_velo && "Vélo",
+      figurant.vehicule_moto && "Moto",
+      figurant.vehicule_scooter && "Scooter",
+    ].filter(Boolean);
     return (
-      <Card className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Ma fiche</h2>
-          <Button
-            type="button"
-            variant="ghost"
-            className="px-3 py-1.5"
-            onClick={() => {
-              setJustSaved(false);
-              setEditing(true);
-            }}
-          >
-            Modifier
-          </Button>
-        </div>
-        {justSaved && <p className="text-xs text-turquoise">Tes infos ont bien été mises à jour.</p>}
-        {missing.length > 0 && (
-          <div className="rounded-xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
-            <strong>Ta fiche n&apos;est pas complète.</strong> Il manque : {missing.join(", ")}.
+      <>
+        <Card className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Contact</h2>
+            <Button
+              type="button"
+              variant="ghost"
+              className="px-3 py-1.5"
+              onClick={() => {
+                setJustSaved(false);
+                setEditing(true);
+              }}
+            >
+              Modifier ma fiche
+            </Button>
           </div>
-        )}
-        <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Email : </span>
-            {figurant.email ?? "—"}
+          {justSaved && <p className="text-sm text-turquoise">Tes infos ont bien été mises à jour.</p>}
+          {missing.length > 0 && (
+            <div className="rounded-xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
+              <strong>Ta fiche n&apos;est pas complète.</strong> Il manque : {missing.join(", ")}.
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0 break-words">
+              <span className="text-text-muted">Email : </span>
+              {figurant.email ?? "—"}
+            </div>
+            <div className="min-w-0 break-words">
+              <span className="text-text-muted">Téléphone : </span>
+              {figurant.telephone ?? "—"}
+            </div>
+            <div>
+              <span className="text-text-muted">Date de naissance : </span>
+              {figurant.date_naissance ? formatDateShort(figurant.date_naissance) : "—"}
+            </div>
+            <div>
+              <span className="text-text-muted">Commune de naissance : </span>
+              {figurant.commune_naissance ?? "—"}
+            </div>
+            <div className="min-w-0 break-words sm:col-span-2">
+              <span className="text-text-muted">Adresse : </span>
+              {[figurant.adresse, [figurant.code_postal, figurant.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "—"}
+            </div>
+            <div>
+              <span className="text-text-muted">Compte Myrole : </span>
+              {figurant.compte_myrole ? <Badge tone="turquoise">Oui</Badge> : <Badge>Non</Badge>}
+            </div>
+            <div>
+              <span className="text-text-muted">Véhicule : </span>
+              {figurant.a_vehicule === null ? (
+                "Non renseigné"
+              ) : figurant.a_vehicule ? (
+                <>
+                  <Badge tone="turquoise">Oui</Badge>
+                  {moyens.length > 0 ? ` ${moyens.join(", ")}` : ""}
+                  {figurant.vehicule_marque ? ` (${figurant.vehicule_marque})` : ""}
+                </>
+              ) : (
+                <Badge>Non</Badge>
+              )}
+            </div>
+            <div>
+              <span className="text-text-muted">Bande démo : </span>
+              {lien(lienBandeDemo)}
+            </div>
+            <div>
+              <span className="text-text-muted">Instagram : </span>
+              {lien(lienInstagram)}
+            </div>
           </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Téléphone : </span>
-            {figurant.telephone ?? "—"}
+          <p className="text-xs text-text-muted">
+            Une autre info à corriger ? Écris-nous par email (adresse en bas de page).
+          </p>
+        </Card>
+
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Mensurations</h2>
+          <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            {mesures.map(([label, valeur]) => (
+              <div key={label}>
+                <span className="text-text-muted">{label} : </span>
+                {valeur}
+              </div>
+            ))}
           </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Genre : </span>
-            {figurant.genre ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Pronom : </span>
-            {figurant.pronom ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Date de naissance : </span>
-            {figurant.date_naissance ? formatDateShort(figurant.date_naissance) : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Commune de naissance : </span>
-            {figurant.commune_naissance ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Adresse : </span>
-            {figurant.adresse ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Code postal : </span>
-            {figurant.code_postal ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Ville : </span>
-            {figurant.ville ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Compte Myrole : </span>
-            {figurant.compte_myrole ? "Oui" : "Non"}
-          </div>
-        </div>
-        <p className="mt-1 text-xs font-medium text-text-muted">Mensurations</p>
-        <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Taille : </span>
-            {figurant.taille_cm ? `${figurant.taille_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Poids : </span>
-            {figurant.poids_kg ? `${figurant.poids_kg} kg` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Pointure : </span>
-            {figurant.pointure ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Veste / Pantalon : </span>
-            {figurant.veste ?? "—"} / {figurant.pantalon ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Tour de tête : </span>
-            {figurant.tour_tete_cm ? `${figurant.tour_tete_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Tour de cou : </span>
-            {figurant.tour_cou_cm ? `${figurant.tour_cou_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Tour de poitrine : </span>
-            {figurant.tour_poitrine_cm ? `${figurant.tour_poitrine_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Tour de taille : </span>
-            {figurant.tour_taille_cm ? `${figurant.tour_taille_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Tour de hanches : </span>
-            {figurant.tour_hanches_cm ? `${figurant.tour_hanches_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Jambes ext. : </span>
-            {figurant.jambes_ext_cm ? `${figurant.jambes_ext_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Jambes int. : </span>
-            {figurant.jambes_int_cm ? `${figurant.jambes_int_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Gant : </span>
-            {figurant.gant ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Carrure : </span>
-            {figurant.carrure_cm ? `${figurant.carrure_cm} cm` : "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Yeux : </span>
-            {figurant.couleur_yeux ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Cheveux : </span>
-            {figurant.couleur_cheveux ?? "—"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Véhicule : </span>
-            {figurant.a_vehicule === null
-              ? "—"
-              : figurant.a_vehicule
-                ? [
-                    "Oui",
-                    [figurant.vehicule_voiture && "voiture", figurant.vehicule_velo && "vélo", figurant.vehicule_moto && "moto", figurant.vehicule_scooter && "scooter"]
-                      .filter(Boolean)
-                      .join(", "),
-                    figurant.vehicule_marque,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
-                : "Non"}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Bande démo : </span>
-            {lienBandeDemo ? (
-              <a href={lienBandeDemo} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-                Voir le lien
-              </a>
-            ) : (
-              "—"
-            )}
-          </div>
-          <div className="min-w-0 break-words">
-            <span className="text-text-muted">Instagram : </span>
-            {lienInstagram ? (
-              <a href={lienInstagram} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-                Voir le lien
-              </a>
-            ) : (
-              "—"
-            )}
-          </div>
-        </div>
-        <p className="text-xs text-text-muted">
-          Une autre info à corriger ? Écris-nous par email (adresse en bas de page).
-        </p>
-      </Card>
+        </Card>
+      </>
     );
   }
 

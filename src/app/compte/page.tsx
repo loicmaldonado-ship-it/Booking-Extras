@@ -1,8 +1,11 @@
 import { getGuardiansForVerifiedCandidate } from "@/lib/minors/data";
-import { formatPrenom } from "@/lib/noms";
+import { nomComplet } from "@/lib/noms";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
+import { ZoomableImage } from "@/components/ui/zoomable-image";
+import { computeAge } from "@/lib/documents/fields";
+import { galleryIndexOfUrl, toGalleryPhotos } from "@/lib/figurants/photo-labels";
 import { Logo } from "@/components/ui/logo";
 import { getCurrentFigurant } from "@/lib/candidats/session";
 import { LogoutForm } from "@/components/candidats/logout-form";
@@ -98,6 +101,12 @@ export default async function CompteCandidatPage({
     url: urlByPhotoPath.get(p.storage_path) ?? undefined,
   }));
 
+  // Portrait en premier (comme dans la Base Profils), sinon la première photo.
+  const portrait = photos.find((p) => p.type === "portrait" && p.url) ?? photos.find((p) => p.url);
+  const galerie = toGalleryPhotos(
+    [...photos].sort((a, b) => Number(b === portrait) - Number(a === portrait)).map((p) => ({ url: p.url ?? null, type: p.type }))
+  );
+
   const { data: indisponibilites } = await supabase
     .from("figurant_indisponibilites")
     .select("date, motif")
@@ -136,15 +145,40 @@ export default async function CompteCandidatPage({
   if (!figurant) {
     redirect("/compte/connexion");
   }
+  const age = computeAge(figurant.date_naissance);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6 py-10">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
       <div>
         <Link href="/" aria-label="Accueil Booking Extras" className="inline-block">
           <Logo iconSize={44} />
         </Link>
-        <h1 className="mt-4 text-2xl font-semibold">Bonjour {formatPrenom(figurant.prenom)}</h1>
-        <p className="mt-1 text-text-muted">Ton espace personnel.</p>
+        <p className="mt-4 text-sm font-medium text-text-muted">Ton espace personnel</p>
+      </div>
+
+      <div className="flex items-start gap-4">
+        {portrait?.url && (
+          <div className="relative h-44 w-36 shrink-0 overflow-hidden rounded-xl border border-border bg-ink-raised-2">
+            <ZoomableImage
+              src={portrait.url}
+              alt="Portrait"
+              sizes="144px"
+              gallery={galerie}
+              index={galleryIndexOfUrl(galerie, portrait.url)}
+            />
+          </div>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold">
+            {nomComplet(figurant)}
+            {age !== null && <span className="font-normal text-text-muted"> · {age} ans</span>}
+          </h1>
+          <p className="mt-1 text-text-muted">
+            {figurant.ville ?? "Ville non renseignée"}
+            {figurant.pronom ? ` · ${figurant.pronom}` : ""}
+            {figurant.genre ? ` · ${figurant.genre}` : ""}
+          </p>
+        </div>
       </div>
 
       {bienvenue && (
