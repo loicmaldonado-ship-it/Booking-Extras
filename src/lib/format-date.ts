@@ -1,3 +1,9 @@
+// Date du jour au format AAAA-MM-JJ à Paris, quelle que soit l'heure de l'appareil ou du serveur
+// (toISOString() donne la date UTC : décalée d'un jour entre minuit et 1 h–2 h à Paris).
+export function aujourdhuiIsoParis(maintenant: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(maintenant);
+}
+
 export function formatDateShort(date: string) {
   const [y, m, d] = date.slice(0, 10).split("-");
   return `${d}/${m}/${y}`;

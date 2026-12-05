@@ -117,7 +117,7 @@ try {
   check("Lien de connexion valide ouvre l'espace", (await ml.context().cookies()).some((c) => c.name === "figurant_session"), ml.url());
   // SEC-02 : récupération — connectée par lien, A définit un nouveau mot de passe ; l'ancien ne fonctionne plus.
   const hashA = one(`select password_hash from figurant_comptes where figurant_id='${A.id}';`);
-  await ml.goto(BASE + "/compte");
+  await ml.goto(BASE + "/compte?onglet=reglages");
   await ml.fill("input[name=password]", "nouveau-mdp-fictif-42");
   await ml.fill("input[name=password_confirmation]", "nouveau-mdp-fictif-42");
   await ml.getByRole("button", { name: "Changer mon mot de passe" }).click();

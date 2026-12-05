@@ -72,7 +72,8 @@ function buildFigurantPayload(fd: FormData) {
     gant: str(fd, "gant"),
     couleur_yeux: str(fd, "couleur_yeux"),
     couleur_cheveux: str(fd, "couleur_cheveux"),
-    compte_myrole: fd.get("compte_myrole") === "on",
+    email_myrole: (str(fd, "email_myrole") ?? "").toLowerCase() || null,
+    compte_myrole: !!str(fd, "email_myrole"),
     tags: (str(fd, "tags") ?? "")
       .split(",")
       .map((t) => t.trim())

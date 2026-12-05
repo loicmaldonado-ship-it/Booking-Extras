@@ -38,7 +38,7 @@ function CategorySections({
                 }
               >
                 <div className="flex items-center justify-between text-xs text-text-muted">
-                  <span>{m.sender === "staff" ? "Booking Extras" : "Vous"}</span>
+                  <span>{m.sender === "staff" ? "Booking Extras" : "Toi"}</span>
                   <span>{formatDateTime(m.created_at)}</span>
                 </div>
                 <p className="whitespace-pre-wrap text-sm">{m.corps}</p>
@@ -139,7 +139,7 @@ export function MessageThread({
 
       {messages.some((m) => m.sender === "staff") && (
         <p className="border-t border-border pt-4 text-xs text-text-muted">
-          Pour répondre, merci de le faire directement par email — cet espace ne sert qu&apos;à consulter vos
+          Pour répondre, fais-le directement par email — cet espace sert uniquement à consulter tes
           messages et cocher « BIEN REÇU ».
         </p>
       )}

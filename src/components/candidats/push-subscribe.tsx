@@ -84,7 +84,7 @@ export function PushSubscribe() {
   if (status === "denied") {
     return (
       <p className="text-xs text-text-muted">
-        Notifications bloquées par votre navigateur. Autorisez-les dans les réglages du site pour être alerté·e
+        Notifications bloquées par ton navigateur. Autorise-les dans les réglages du site pour être alerté·e
         des nouveaux messages.
       </p>
     );
@@ -94,16 +94,16 @@ export function PushSubscribe() {
     return (
       <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
         <span>🔔 Notifications activées sur cet appareil.</span>
-        <button type="button" onClick={unsubscribe} className="text-coral hover:underline">
+        <Button type="button" variant="ghost" className="px-3 py-1.5" onClick={unsubscribe}>
           Désactiver
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-ink-raised px-4 py-3">
-      <p className="text-sm text-text-muted">Recevez une notification sur ce téléphone dès qu&apos;on vous écrit.</p>
+      <p className="text-sm text-text-muted">Reçois une notification sur ce téléphone dès qu&apos;on t&apos;écrit.</p>
       <Button type="button" variant="secondary" onClick={subscribe}>
         Activer
       </Button>

@@ -406,15 +406,9 @@ export function FigurantForm({
 
       <Card className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Suivi interne</h2>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="compte_myrole"
-            defaultChecked={figurant?.compte_myrole}
-            className="h-4 w-4 rounded border-border accent-coral"
-          />
-          Compte Myrole créé
-        </label>
+        <Field label="Mail utilisé dans Myrole (vide = pas de compte Myrole)">
+          <Input type="email" name="email_myrole" defaultValue={figurant?.email_myrole ?? ""} />
+        </Field>
         <Field label="Tags (séparés par des virgules)">
           <Input name="tags" defaultValue={figurant?.tags?.join(", ") ?? ""} />
         </Field>

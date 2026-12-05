@@ -128,6 +128,8 @@ export async function postulerAnnonce(
   const agentEmail = str(formData, "agent_email");
   const agentTelephone = str(formData, "agent_telephone");
   const agentAgence = str(formData, "agent_agence");
+  const sansMyrole = formData.get("sans_myrole") === "on";
+  const emailMyrole = (str(formData, "email_myrole") ?? "").toLowerCase() || null;
 
   if (!prenom || !nom || !email || !telephone || !ville) {
     return { error: "Tous les champs de contact sont obligatoires." };
@@ -226,7 +228,7 @@ export async function postulerAnnonce(
 
   const { data: annonce, error: annonceError } = await supabase
     .from("annonces")
-    .select("id, titre, projet_id, statut, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, types_cachet, dispos_par_calendrier")
+    .select("id, titre, projet_id, statut, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, myrole_obligatoire, types_cachet, dispos_par_calendrier")
     .eq("public_token", publicToken)
     .single();
 
@@ -243,6 +245,17 @@ export async function postulerAnnonce(
     return { error: "Le lien de la bande démo est obligatoire pour cette annonce." };
   }
   const showAgent = (annonce.types_cachet as string[]).includes("Rôle");
+  // Mail du compte Myrole : proposé aux annonces figurant·es / silhouettes, obligatoire seulement si l'annonce le demande
+  // (ou « pas d'adresse dans Myrole »).
+  const myroleObligatoire = !!annonce.myrole_obligatoire;
+  const demandeMyrole =
+    myroleObligatoire || (annonce.types_cachet as string[]).some((t) => ["Figurant", "Silhouette", "Silhouette parlante"].includes(t));
+  if (myroleObligatoire && !sansMyrole && !emailMyrole) {
+    return { error: "Merci de renseigner le mail utilisé dans Myrole, ou de cocher « Je n'ai pas d'adresse dans Myrole »." };
+  }
+  if (emailMyrole && !sansMyrole && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailMyrole) || emailMyrole.length > 254)) {
+    return { error: "Le mail utilisé dans Myrole n'est pas valide." };
+  }
   if (showAgent && !sansAgent && !agentNom) {
     return { error: "Merci de renseigner ton agent ou de cocher « Je n'ai pas d'agent »." };
   }
@@ -300,6 +313,9 @@ export async function postulerAnnonce(
     vehicule_moto: vehiculeMoto,
     vehicule_scooter: vehiculeScooter,
     vehicule_marque: vehiculeMarque,
+    // Facultatif et laissé vide : on ne touche pas à ce que la fiche contient déjà.
+    ...(demandeMyrole && sansMyrole ? { email_myrole: null, compte_myrole: false } : {}),
+    ...(demandeMyrole && !sansMyrole && emailMyrole ? { email_myrole: emailMyrole, compte_myrole: true } : {}),
     ...(showAgent && !sansAgent
       ? { agent_nom: agentNom, agent_email: agentEmail, agent_telephone: agentTelephone, agent_agence: agentAgence }
       : {}),

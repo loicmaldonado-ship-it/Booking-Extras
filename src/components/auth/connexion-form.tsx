@@ -12,7 +12,7 @@ function ExpiredLinkNotice() {
   if (searchParams.get("error") !== "lien_invalide") return null;
   return (
     <div className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-      Ce lien n&apos;est plus valide (expiré ou déjà utilisé). Demandez-en un nouveau.
+      Ce lien n&apos;est plus valide (expiré ou déjà utilisé). Demandes-en un nouveau.
     </div>
   );
 }
@@ -31,10 +31,10 @@ export function ConnexionForm({ retour }: { retour?: string | null }) {
   if (magicState?.sentTo) {
     return (
       <Card className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-turquoise">Vérifiez votre messagerie</h2>
+        <h2 className="text-lg font-semibold text-turquoise">Vérifie ta messagerie</h2>
         <p className="text-sm text-text-muted">
-          Si un compte actif correspond à <strong>{magicState.sentTo}</strong>, vous recevrez un lien de connexion
-          (valable 30 minutes). Vérifiez également vos courriers indésirables.
+          Si un compte actif correspond à <strong>{magicState.sentTo}</strong>, tu recevras un lien de connexion
+          (valable 30 minutes). Vérifie aussi tes courriers indésirables.
         </p>
       </Card>
     );
@@ -65,7 +65,7 @@ export function ConnexionForm({ retour }: { retour?: string | null }) {
       )}
       <Card className="flex flex-col gap-4">
         <Field label="Email" required>
-          <Input type="email" name="email" required autoFocus placeholder="vous@exemple.com" />
+          <Input type="email" name="email" required autoFocus placeholder="toi@exemple.com" />
         </Field>
         <Field label="Mot de passe (si tu en as défini un)">
           <Input

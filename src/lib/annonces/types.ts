@@ -13,6 +13,8 @@ export type Annonce = {
   public_token: string;
   ouverte_mineurs: boolean;
   bande_demo_obligatoire: boolean;
+  // Mail utilisé dans Myrole obligatoire pour postuler (sinon facultatif, proposé aux annonces figurant·es / silhouettes).
+  myrole_obligatoire: boolean;
   limite_candidatures: number | null;
   // Candidat·es cochant leurs indispos sur un calendrier (période de tournage).
   dispos_par_calendrier: boolean;

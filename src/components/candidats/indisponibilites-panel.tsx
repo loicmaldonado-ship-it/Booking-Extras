@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { addIndisponibiliteSelf, removeIndisponibiliteSelf } from "@/lib/candidats/actions";
-import { formatDateShort } from "@/lib/format-date";
+import { aujourdhuiIsoParis, formatDateShort } from "@/lib/format-date";
 
 export type Indisponibilite = { date: string; motif: string | null };
 
@@ -16,7 +16,7 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = aujourdhuiIsoParis();
   const upcoming = indisponibilites.filter((i) => i.date >= today).sort((a, b) => a.date.localeCompare(b.date));
 
   function add(formData: FormData) {
@@ -48,9 +48,9 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Mes indisponibilités</h2>
         {!adding && (
-          <button type="button" onClick={() => setAdding(true)} className="text-xs text-coral hover:underline">
+          <Button type="button" variant="ghost" className="px-3 py-1.5" onClick={() => setAdding(true)}>
             + Ajouter une date
-          </button>
+          </Button>
         )}
       </div>
 
@@ -66,14 +66,9 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
                 {formatDateShort(i.date)}
                 {i.motif && <span className="text-text-muted"> — {i.motif}</span>}
               </span>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => remove(i.date)}
-                className="text-xs text-text hover:text-danger"
-              >
+              <Button type="button" variant="ghost" className="px-3 py-1.5" disabled={pending} onClick={() => remove(i.date)}>
                 Retirer
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

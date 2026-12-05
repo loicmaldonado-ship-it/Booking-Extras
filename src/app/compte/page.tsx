@@ -3,6 +3,9 @@ import { nomComplet } from "@/lib/noms";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
+import { ZoomableImage } from "@/components/ui/zoomable-image";
+import { computeAge } from "@/lib/documents/fields";
+import { galleryIndexOfUrl, toGalleryPhotos } from "@/lib/figurants/photo-labels";
 import { Logo } from "@/components/ui/logo";
 import { getCurrentFigurant } from "@/lib/candidats/session";
 import { LogoutForm } from "@/components/candidats/logout-form";
@@ -10,6 +13,7 @@ import { MotDePasseForm } from "@/components/candidats/mot-de-passe-form";
 import { CONTACT_SUPPORT_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
+import { OngletsCompte } from "@/components/candidats/onglets-compte";
 import { MessageThread } from "@/components/candidats/message-thread";
 import { PushSubscribe } from "@/components/candidats/push-subscribe";
 import { MaFicheForm } from "@/components/candidats/ma-fiche-form";
@@ -48,9 +52,9 @@ type AnnonceOuverte = {
 export default async function CompteCandidatPage({
   searchParams,
 }: {
-  searchParams: Promise<{ bienvenue?: string }>;
+  searchParams: Promise<{ bienvenue?: string; onglet?: string }>;
 }) {
-  const { bienvenue } = await searchParams;
+  const { bienvenue, onglet } = await searchParams;
   const session = await getCurrentFigurant();
 
   if (!session) {
@@ -98,6 +102,12 @@ export default async function CompteCandidatPage({
     url: urlByPhotoPath.get(p.storage_path) ?? undefined,
   }));
 
+  // Portrait en premier (comme dans la Base Profils), sinon la première photo.
+  const portrait = photos.find((p) => p.type === "portrait" && p.url) ?? photos.find((p) => p.url);
+  const galerie = toGalleryPhotos(
+    [...photos].sort((a, b) => Number(b === portrait) - Number(a === portrait)).map((p) => ({ url: p.url ?? null, type: p.type }))
+  );
+
   const { data: indisponibilites } = await supabase
     .from("figurant_indisponibilites")
     .select("date, motif")
@@ -136,34 +146,126 @@ export default async function CompteCandidatPage({
   if (!figurant) {
     redirect("/compte/connexion");
   }
+  const age = computeAge(figurant.date_naissance);
+  // Messages de l'équipe pas encore marqués « bien reçu » : l'onglet Messages s'ouvre en premier s'il y en a.
+  const nonLus = (messages ?? []).filter((m) => m.sender === "staff" && !m.bien_recu).length;
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6 py-10">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
       <div>
-        <Logo iconSize={44} />
-        <h1 className="mt-4 text-2xl font-semibold">
-          Bonjour {nomComplet(figurant)}
-        </h1>
-        <p className="mt-1 text-text-muted">Votre espace personnel.</p>
+        <Link href="/" aria-label="Accueil Booking Extras" className="inline-block">
+          <Logo iconSize={44} />
+        </Link>
+        <p className="mt-4 text-sm font-medium text-text-muted">Ton espace personnel</p>
+      </div>
+
+      <div className="flex items-start gap-4">
+        {portrait?.url && (
+          <div className="relative h-44 w-36 shrink-0 overflow-hidden rounded-xl border border-border bg-ink-raised-2">
+            <ZoomableImage
+              src={portrait.url}
+              alt="Portrait"
+              sizes="144px"
+              gallery={galerie}
+              index={galleryIndexOfUrl(galerie, portrait.url)}
+            />
+          </div>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold">
+            {nomComplet(figurant)}
+            {age !== null && <span className="font-normal text-text-muted"> · {age} ans</span>}
+          </h1>
+          <p className="mt-1 text-text-muted">
+            {figurant.ville ?? "Ville non renseignée"}
+            {figurant.pronom ? ` · ${figurant.pronom}` : ""}
+            {figurant.genre ? ` · ${figurant.genre}` : ""}
+          </p>
+        </div>
       </div>
 
       {bienvenue && (
         <Card className="border-turquoise/40 bg-turquoise/10">
           <p className="text-sm">
-            <strong>Ton compte est créé.</strong> Pour postuler, choisis une annonce ci-dessous : tes infos seront
-            déjà remplies. Tu peux modifier ta fiche et tes photos ici à tout moment.
+            <strong>Ton compte est créé.</strong> Pour postuler, choisis une annonce dans l&apos;onglet « Annonces » : tes
+            infos seront déjà remplies. Tu peux modifier ta fiche et tes photos ici à tout moment.
           </p>
         </Card>
       )}
 
-      <PushSubscribe />
-
-      <MaFicheForm guardians={guardians} figurant={figurant} lienBandeDemo={lienBandeDemo} lienInstagram={lienInstagram} />
-
-      <IndisponibilitesPanel indisponibilites={indisponibilites ?? []} />
-
-      <MesPhotosPanel photos={photos} />
-
+      <OngletsCompte
+        initial={onglet ?? (bienvenue ? "annonces" : nonLus > 0 ? "messages" : "fiche")}
+        onglets={[
+          {
+            id: "fiche",
+            label: "Ma fiche",
+            contenu: (
+              <MaFicheForm guardians={guardians} figurant={figurant} lienBandeDemo={lienBandeDemo} lienInstagram={lienInstagram} />
+            ),
+          },
+          { id: "photos", label: "Photos", contenu: <MesPhotosPanel photos={photos} /> },
+          {
+            id: "annonces",
+            label: "Annonces",
+            badge: annonces.length,
+            contenu: (
+              <>
+      {annonces.length > 0 ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Annonces en cours</h2>
+          <div className="flex flex-col gap-2">
+            {annonces.map((a) => {
+              const chef = ownerNames.get(a.projet_id);
+              const dates = datesByAnnonce.get(a.id);
+              return (
+                <Link
+                  key={a.id}
+                  href={`/postuler/${a.public_token}`}
+                  className="flex flex-col gap-1.5 rounded-xl border border-border bg-ink px-4 py-3 transition-colors hover:border-coral/60"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{a.titre}</span>
+                    <Badge tone="coral">Postuler →</Badge>
+                  </div>
+                  <span className="text-xs text-text-muted">
+                    {projetNomPublic(a.projets, "Projet confidentiel")}
+                    {chef ? ` · ${chef}` : ""}
+                    {a.lieu ? ` · ${a.lieu}` : ""}
+                  </span>
+                  {dates && (
+                    <span className="text-xs text-text-muted">
+                      <span className="font-medium text-text">Dates : </span>
+                      {dates}
+                    </span>
+                  )}
+                  {a.types_cachet.length > 0 && (
+                    <div className="mt-0.5 flex flex-wrap gap-1">
+                      {a.types_cachet.map((t) => (
+                        <Badge key={t} tone="turquoise">
+                          {t}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </Card>
+      ) : (
+                  <Card>
+                    <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
+                  </Card>
+                )}
+              </>
+            ),
+          },
+          {
+            id: "candidatures",
+            label: "Candidatures",
+            badge: (candidaturesExistantes ?? []).length,
+            contenu: (
+              <>
       <Card className="flex flex-col gap-3" id="mes-candidatures">
         <div>
           <h2 className="text-lg font-semibold">Mes candidatures</h2>
@@ -210,59 +312,34 @@ export default async function CompteCandidatPage({
           affichées ici tant que l’équipe ne te les a pas communiquées.
         </p>
       </Card>
-
-      {annonces.length > 0 && (
-        <Card className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Annonces en cours</h2>
-          <div className="flex flex-col gap-2">
-            {annonces.map((a) => {
-              const chef = ownerNames.get(a.projet_id);
-              const dates = datesByAnnonce.get(a.id);
-              return (
-                <Link
-                  key={a.id}
-                  href={`/postuler/${a.public_token}`}
-                  className="flex flex-col gap-1.5 rounded-xl border border-border bg-ink px-4 py-3 transition-colors hover:border-coral/60"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{a.titre}</span>
-                    <Badge tone="coral">Postuler →</Badge>
-                  </div>
-                  <span className="text-xs text-text-muted">
-                    {projetNomPublic(a.projets, "Projet confidentiel")}
-                    {chef ? ` · ${chef}` : ""}
-                    {a.lieu ? ` · ${a.lieu}` : ""}
-                  </span>
-                  {dates && (
-                    <span className="text-xs text-text-muted">
-                      <span className="font-medium text-text">Dates : </span>
-                      {dates}
-                    </span>
-                  )}
-                  {a.types_cachet.length > 0 && (
-                    <div className="mt-0.5 flex flex-wrap gap-1">
-                      {a.types_cachet.map((t) => (
-                        <Badge key={t} tone="turquoise">
-                          {t}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        </Card>
-      )}
-
+              </>
+            ),
+          },
+          {
+            id: "messages",
+            label: "Messages",
+            badge: nonLus,
+            contenu: (
       <Card className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Messages</h2>
         <MessageThread messages={messages ?? []} projetInfoById={projetInfoById} />
       </Card>
-
-      <MotDePasseForm />
-
-      <LogoutForm />
+            ),
+          },
+          { id: "dispos", label: "Dispos", contenu: <IndisponibilitesPanel indisponibilites={indisponibilites ?? []} /> },
+          {
+            id: "reglages",
+            label: "Réglages",
+            contenu: (
+              <>
+                <PushSubscribe />
+                <MotDePasseForm />
+                <LogoutForm />
+              </>
+            ),
+          },
+        ]}
+      />
 
       <p className="text-center text-xs text-text-muted">
         Une question sur le site ?{" "}

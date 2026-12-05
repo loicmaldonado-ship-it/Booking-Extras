@@ -42,6 +42,8 @@ export type Figurant = {
   couleur_yeux: string | null;
   couleur_cheveux: string | null;
   compte_myrole: boolean;
+  // Mail utilisé sur Myrole (peut différer du mail Booking Extras). Renseigné = a un compte Myrole (compte_myrole suit).
+  email_myrole: string | null;
   acces_compte: boolean;
   confirme: boolean;
   temporaire: boolean;
