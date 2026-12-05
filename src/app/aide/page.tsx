@@ -1351,7 +1351,9 @@ export default function AidePage() {
             <>Coche <strong className="text-text">Notifier par email</strong> pour que le message parte aussi par mail.</>,
             <>
               Côté figurant·e, l&apos;espace ne sert qu&apos;à consulter et cocher <UI>BIEN REÇU</UI> — pour
-              répondre, c&apos;est par email, pas depuis l&apos;appli.
+              répondre, c&apos;est par email, pas depuis l&apos;appli. Ses messages y sont rangés par projet puis par
+              catégorie, tout replié sauf ce qui reste à cocher (pastille « à cocher »), les projets terminés en
+              bas.
             </>,
           ]}
         />
