@@ -4,7 +4,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { nomComplet } from "@/lib/noms";
 
 // Couples (candidature à deux) d'un projet, pour afficher « 👫 avec … » dans le casting.
-// - parCandidature : la candidature à deux → « Prénom NOM » du ou de la partenaire ;
+// - parCandidature : la candidature à deux → le ou la partenaire (id + « Prénom NOM ») ;
 // - parFigurant : dans les deux sens (la personne qui a postulé ↔ son ou sa partenaire), pour une fiche casting qui
 //   n'a pas de candidature rattachée (ajout depuis Candidatures ou la base).
 type Ligne = {
@@ -12,7 +12,8 @@ type Ligne = {
   partenaire: { id: string; prenom: string; nom: string } | null;
   candidatures: { figurant_id: string; candidat: { prenom: string; nom: string } | null } | null;
 };
-export type CouplesProjet = { parCandidature: Map<string, string>; parFigurant: Map<string, string> };
+export type Partenaire = { id: string; nom: string };
+export type CouplesProjet = { parCandidature: Map<string, Partenaire>; parFigurant: Map<string, Partenaire> };
 
 export async function partenairesDuProjet(projetId: string): Promise<CouplesProjet> {
   const resultat: CouplesProjet = { parCandidature: new Map(), parFigurant: new Map() };
@@ -36,16 +37,18 @@ export async function partenairesDuProjet(projetId: string): Promise<CouplesProj
   for (const l of data) {
     const c = l.candidatures;
     if (!c || !l.partenaire) continue;
-    const nomPartenaire = nomComplet(l.partenaire);
-    resultat.parCandidature.set(l.candidature_id, nomPartenaire);
-    if (!resultat.parFigurant.has(c.figurant_id)) resultat.parFigurant.set(c.figurant_id, nomPartenaire);
-    if (c.candidat && !resultat.parFigurant.has(l.partenaire.id)) resultat.parFigurant.set(l.partenaire.id, nomComplet(c.candidat));
+    const partenaire = { id: l.partenaire.id, nom: nomComplet(l.partenaire) };
+    resultat.parCandidature.set(l.candidature_id, partenaire);
+    if (!resultat.parFigurant.has(c.figurant_id)) resultat.parFigurant.set(c.figurant_id, partenaire);
+    if (c.candidat && !resultat.parFigurant.has(l.partenaire.id)) {
+      resultat.parFigurant.set(l.partenaire.id, { id: c.figurant_id, nom: nomComplet(c.candidat) });
+    }
   }
   return resultat;
 }
 
 /** Partenaire d'une fiche casting : par sa candidature si elle en a une, sinon par la personne. */
-export function partenaireDeLEntree(couples: CouplesProjet, e: { candidature_id: string | null; figurant_id: string }): string | null {
+export function partenaireDeLEntree(couples: CouplesProjet, e: { candidature_id: string | null; figurant_id: string }): Partenaire | null {
   if (e.candidature_id) return couples.parCandidature.get(e.candidature_id) ?? null;
   return couples.parFigurant.get(e.figurant_id) ?? null;
 }

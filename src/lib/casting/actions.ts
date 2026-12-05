@@ -1359,7 +1359,7 @@ export async function listerCandidatsPourRole(roleId: string): Promise<{ error?:
           genre: l.figurants!.genre,
           ville: l.figurants!.ville,
           estComedien: l.figurants!.est_comedien,
-          partenaire: parCandidature.get(l.id) ?? null,
+          partenaire: parCandidature.get(l.id)?.nom ?? null,
         })),
       (c) => c
     ),

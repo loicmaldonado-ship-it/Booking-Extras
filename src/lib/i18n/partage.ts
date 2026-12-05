@@ -99,6 +99,7 @@ const DICT = {
   roles_a_venir: { fr: "Rôles en cours de casting :", en: "Roles still being cast:" },
   profils_valides: { fr: "Profils validés", en: "Approved profiles" },
   a_valider: { fr: "À valider", en: "Pending approval" },
+  en_couple_avec: { fr: "👫 En couple avec", en: "👫 Couple with" },
   fermer: { fr: "Fermer", en: "Close" },
   profil_precedent: { fr: "Profil précédent", en: "Previous profile" },
   profil_suivant: { fr: "Profil suivant", en: "Next profile" },
