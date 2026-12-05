@@ -23,7 +23,7 @@ import { AjoutRapideBooking } from "@/components/bookings/ajout-rapide-booking";
 import { ModifierPdt, BandeauJourneeBasculee } from "@/components/bookings/modifier-pdt";
 import { MODELE_PDT_DEFAUT } from "@/lib/bookings/pdt";
 import { DupliquerJournee } from "@/components/bookings/dupliquer-journee";
-import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
+import { getPhotosByFigurantId, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { getJournees } from "@/lib/bookings/journees";
 import { getBesoinsByJournee } from "@/lib/bookings/besoins";
 import { getJourneePartageLien } from "@/lib/partage/actions";
@@ -284,13 +284,18 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
     ? await supabase.from("figurants").select(COLONNES_GEO).in("id", geoIds).returns<ProfilGeo[]>()
     : { data: [] as ProfilGeo[] };
   const geoParFigurant = new Map((geoRows ?? []).map((g) => [g.id, g]));
+  // Visage de la carte : à défaut de portrait ci-dessus, une autre photo de la fiche (tenue, autre).
+  const sansPortrait = rawBookings
+    .filter((b) => !(photosTrombi.get(b.figurant_id)?.[0]?.url ?? pickPortrait(photosByFigurant.get(b.figurant_id), projet_id)?.url))
+    .map((b) => b.figurant_id);
+  const visagesDeSecours = await getPortraitsByFigurantId(sansPortrait);
   const covoiturageRows: CovoiturageRow[] = rawBookings.map((b) => {
     const g = geoParFigurant.get(b.figurant_id);
     const aLocaliser = !!g && g.geo_cle !== cleAdresse(g);
     return {
       ...b,
       portraitUrl:
-        photosTrombi.get(b.figurant_id)?.[0]?.url ?? pickPortrait(photosByFigurant.get(b.figurant_id), projet_id)?.url ?? null,
+        photosTrombi.get(b.figurant_id)?.[0]?.url ?? pickPortrait(photosByFigurant.get(b.figurant_id), projet_id)?.url ?? visagesDeSecours.get(b.figurant_id) ?? null,
       lat: aLocaliser ? null : (g?.lat ?? null),
       lng: aLocaliser ? null : (g?.lng ?? null),
       aLocaliser,

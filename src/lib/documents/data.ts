@@ -146,9 +146,17 @@ export function pickPortrait(photos: FigurantPhotoWithUrl[] | undefined, projetI
   return photos.find((p) => p.type === "portrait") ?? null;
 }
 
-// Portrait (la photo « portrait » la plus récente) de chaque personne, rien d'autre : pour les cartes, qui montrent
-// des centaines de visages sans charger toutes leurs photos. Les ids sont envoyés par paquets (limite de la requête) et
-// seuls les chemins des portraits retenus sont signés, en un seul appel.
+// Photo de visage de chaque personne, rien d'autre : pour les cartes, qui montrent des centaines de visages sans
+// charger toutes leurs photos. Le « portrait » le plus récent ; à défaut une photo « tenue » ou « autre » (jamais les
+// pieds, le selfie de vérification, le véhicule ni les photos de casting). Les ids sont envoyés par paquets (limite de
+// la requête) et seuls les chemins retenus sont signés, en un seul appel.
+const RANG_VISAGE: Record<string, number> = { portrait: 0, tenue: 1, autre: 2 };
+
+async function signerChemins(chemins: string[]) {
+  const signees = await getCachedSignedUrls("figurant-photos", Array.from(new Set(chemins)).sort());
+  return new Map(signees.map((x) => [x.path, x.signedUrl ?? null]));
+}
+
 export async function getPortraitsByFigurantId(figurantIds: string[], supabase = createAdminClient()) {
   const portraits = new Map<string, string>();
   const ids = Array.from(new Set(figurantIds));
@@ -160,24 +168,51 @@ export async function getPortraitsByFigurantId(figurantIds: string[], supabase =
       paquets.map(async (paquet) => {
         const { data } = await supabase
           .from("figurant_photos")
-          .select("figurant_id, storage_path, created_at")
-          .eq("type", "portrait")
+          .select("figurant_id, type, storage_path, created_at")
+          .in("type", Object.keys(RANG_VISAGE))
           .is("casting_entry_id", null)
           .in("figurant_id", paquet)
           .order("created_at", { ascending: false })
-          .returns<{ figurant_id: string; storage_path: string; created_at: string }[]>();
+          .returns<{ figurant_id: string; type: string; storage_path: string; created_at: string }[]>();
         return data ?? [];
       })
     )
   ).flat();
-  const choisi = new Map<string, string>();
-  for (const l of lignes) if (!choisi.has(l.figurant_id)) choisi.set(l.figurant_id, l.storage_path);
-  const chemins = Array.from(new Set(choisi.values())).sort();
-  const signees = await getCachedSignedUrls("figurant-photos", chemins);
-  const urlParChemin = new Map(signees.map((x) => [x.path, x.signedUrl ?? null]));
-  for (const [id, chemin] of choisi) {
-    const url = urlParChemin.get(chemin);
+  const choisi = new Map<string, { rang: number; chemin: string }>();
+  for (const l of lignes) {
+    const rang = RANG_VISAGE[l.type] ?? 9;
+    const actuel = choisi.get(l.figurant_id);
+    // Lignes déjà triées de la plus récente à la plus ancienne : à rang égal, la première gagne.
+    if (!actuel || rang < actuel.rang) choisi.set(l.figurant_id, { rang, chemin: l.storage_path });
+  }
+  const urls = await signerChemins(Array.from(choisi.values()).map((c) => c.chemin));
+  for (const [id, c] of choisi) {
+    const url = urls.get(c.chemin);
     if (url) portraits.set(id, url);
+  }
+  return portraits;
+}
+
+// Photo de l'emplacement « portrait » envoyée avec chaque candidature (c'est celle que la personne a choisie pour cette
+// annonce, pas forcément le portrait de sa fiche). Candidatures sans cette photo : absentes du résultat.
+export async function getPortraitsParCandidature(candidatureIds: string[], supabase = createAdminClient()) {
+  const portraits = new Map<string, string>();
+  if (candidatureIds.length === 0) return portraits;
+  const lignes: { candidature_id: string; figurant_photos: { storage_path: string } | null }[] = [];
+  for (let i = 0; i < candidatureIds.length; i += 150) {
+    const { data } = await supabase
+      .from("candidature_photos")
+      .select("candidature_id, figurant_photos(storage_path)")
+      .eq("emplacement", "portrait")
+      .in("candidature_id", candidatureIds.slice(i, i + 150))
+      .order("ordre")
+      .returns<typeof lignes>();
+    lignes.push(...(data ?? []));
+  }
+  const urls = await signerChemins(lignes.flatMap((l) => (l.figurant_photos ? [l.figurant_photos.storage_path] : [])));
+  for (const l of lignes) {
+    const url = l.figurant_photos ? urls.get(l.figurant_photos.storage_path) : null;
+    if (url && !portraits.has(l.candidature_id)) portraits.set(l.candidature_id, url);
   }
   return portraits;
 }
