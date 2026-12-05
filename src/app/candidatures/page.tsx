@@ -30,7 +30,7 @@ import {
 } from "@/lib/figurants/mensuration-filters";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { isOwner } from "@/lib/auth/owner";
-import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
+import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, getPortraitsParCandidature, pickPortrait } from "@/lib/documents/data";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { computeAge } from "@/lib/documents/fields";
 import { formatDateLong, formatDateShort, formatDayMonth } from "@/lib/format-date";
@@ -599,11 +599,15 @@ export default async function CandidaturesPage({
     supabase,
     pageCandidatures.map((c) => c.annonces?.projet_id).filter((id): id is string => !!id)
   );
-  // Vue carte : seulement le portrait de chaque personne (pas toutes ses photos).
-  const portraitsCarte =
+  // Vue carte : seulement le portrait de chaque personne (pas toutes ses photos) : celui envoyé avec la candidature,
+  // à défaut celui de sa fiche.
+  const [portraitsCandidature, portraitsFiche] =
     vue === "carte"
-      ? await getPortraitsByFigurantId(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id))
-      : new Map<string, string>();
+      ? await Promise.all([
+          getPortraitsParCandidature(pageCandidatures.map((c) => c.id)),
+          getPortraitsByFigurantId(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)),
+        ])
+      : [new Map<string, string>(), new Map<string, string>()];
   const pagedRows: Row[] = pageCandidatures.map((c) => ({
     ...c,
     // La signature calibrée sur le projet prime ; sans elle, le nom de la
@@ -619,7 +623,7 @@ export default async function CandidaturesPage({
             : c.annonces.projets,
         }
       : c.annonces,
-    portraitUrl: vue === "carte" ? (c.figurants ? (portraitsCarte.get(c.figurants.id) ?? null) : null) : (pickPortrait(photosDe(c))?.url ?? null),
+    portraitUrl: vue === "carte" ? (portraitsCandidature.get(c.id) ?? (c.figurants ? (portraitsFiche.get(c.figurants.id) ?? null) : null)) : (pickPortrait(photosDe(c))?.url ?? null),
     photos: photosDe(c) ?? [],
   }));
 
