@@ -367,6 +367,10 @@ export async function updateMaFiche(_prevState: unknown, formData: FormData): Pr
   if (!genre || !pronom) {
     return { error: "Le genre et le pronom sont obligatoires." };
   }
+  const emailMyrole = (str(formData, "email_myrole") ?? "").toLowerCase() || null;
+  if (emailMyrole && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailMyrole) || emailMyrole.length > 254)) {
+    return { error: "Le mail utilisé dans Myrole n'est pas valide." };
+  }
   const pointure = num(formData, "pointure");
   if (pointure !== null && (pointure < 15 || pointure > 60)) {
     return { error: "La pointure doit être comprise entre 15 et 60." };
@@ -406,7 +410,8 @@ export async function updateMaFiche(_prevState: unknown, formData: FormData): Pr
       carrure_cm: num(formData, "carrure_cm"),
       couleur_yeux: str(formData, "couleur_yeux"),
       couleur_cheveux: str(formData, "couleur_cheveux"),
-      compte_myrole: formData.get("compte_myrole") === "on",
+      email_myrole: emailMyrole,
+      compte_myrole: !!emailMyrole,
       ...buildVehiculePayload(formData),
     })
     .eq("id", session.id);

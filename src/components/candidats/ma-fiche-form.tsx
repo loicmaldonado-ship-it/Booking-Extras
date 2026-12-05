@@ -148,8 +148,14 @@ export function MaFicheForm({
               {[figurant.adresse, [figurant.code_postal, figurant.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "—"}
             </div>
             <div>
-              <span className="text-text-muted">Compte Myrole : </span>
-              {figurant.compte_myrole ? <Badge tone="turquoise">Oui</Badge> : <Badge>Non</Badge>}
+              <span className="text-text-muted">Mail utilisé dans Myrole : </span>
+              {figurant.email_myrole ? (
+                <span className="break-all">{figurant.email_myrole}</span>
+              ) : figurant.compte_myrole ? (
+                <Badge tone="turquoise">Compte créé (mail non renseigné)</Badge>
+              ) : (
+                "—"
+              )}
             </div>
             <div>
               <span className="text-text-muted">Véhicule : </span>
@@ -240,15 +246,14 @@ export function MaFicheForm({
               </Select>
             </Field>
           </div>
-          <label className="mt-3 flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="compte_myrole"
-              defaultChecked={figurant.compte_myrole}
-              className="h-4 w-4 rounded border-border accent-coral"
-            />
-            J&apos;ai déjà un compte Myrole
-          </label>
+          <div className="mt-3">
+            <Field label="Mail utilisé dans Myrole (laisse vide si tu n'as pas de compte)">
+              <Input type="email" name="email_myrole" defaultValue={figurant.email_myrole ?? ""} placeholder="Ex. celui de ton compte Myrole" />
+            </Field>
+            {figurant.compte_myrole && !figurant.email_myrole && (
+              <p className="mt-1 text-xs text-text-muted">Tu avais indiqué avoir un compte Myrole : écris ici le mail que tu y utilises.</p>
+            )}
+          </div>
         </div>
 
         <div>

@@ -234,11 +234,13 @@ export default async function FigurantDetailPage({
             {figurant.adresse ?? "—"}
           </div>
           <div>
-            <span className="text-text-muted">Compte Myrole : </span>
-            {figurant.compte_myrole ? (
-              <Badge tone="turquoise">Oui</Badge>
+            <span className="text-text-muted">Mail utilisé dans Myrole : </span>
+            {figurant.email_myrole ? (
+              <span className="break-all">{figurant.email_myrole}</span>
+            ) : figurant.compte_myrole ? (
+              <Badge tone="turquoise">Compte créé (mail non renseigné)</Badge>
             ) : (
-              <Badge>Non</Badge>
+              "—"
             )}
           </div>
           <div>
