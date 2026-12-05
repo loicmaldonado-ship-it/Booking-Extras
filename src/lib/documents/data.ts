@@ -1,4 +1,5 @@
 import { comparerNoms } from "@/lib/noms";
+import { lireParLots } from "@/lib/supabase/par-lots";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import type { Figurant, FigurantPhoto } from "@/lib/figurants/types";
@@ -84,11 +85,11 @@ export async function getCovoiturageByFigurant(
 export async function getPhotosByFigurantId(figurantIds: string[], supabase = createAdminClient()) {
   if (figurantIds.length === 0) return new Map<string, FigurantPhotoWithUrl[]>();
 
-  const { data: photos } = await supabase
-    .from("figurant_photos")
-    .select("*")
-    .in("figurant_id", figurantIds)
-    .returns<FigurantPhoto[]>();
+  // Par lots : une journée de 300 personnes (ou 150 personnes à 8 photos) dépassait les limites d'une requête
+  // unique — tous les portraits disparaissaient d'un coup, sans erreur.
+  const { data: photos } = await lireParLots<FigurantPhoto>(figurantIds, (lot, from, to) =>
+    supabase.from("figurant_photos").select("*").in("figurant_id", lot).order("id").range(from, to).returns<FigurantPhoto[]>()
+  );
 
   // Une seule requête pour signer tous les chemins d'un coup — un appel par
   // photo ici a fait ramper des pages à des centaines de figurant·es (un
@@ -115,17 +116,23 @@ export type FutureBooking = { id: string; date: string; projetNom: string };
 export async function getFutureBookingsByFigurant(figurantIds: string[], fromDate: string, supabase = createAdminClient()) {
   if (figurantIds.length === 0) return new Map<string, FutureBooking[]>();
 
-  const { data } = await supabase
-    .from("bookings")
-    .select("id, figurant_id, date, projets(nom)")
-    .in("figurant_id", figurantIds)
-    .gte("date", fromDate)
-    .neq("statut", "annulé")
-    .order("date", { ascending: true })
-    .returns<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }[]>();
+  const { data } = await lireParLots<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }>(
+    figurantIds,
+    (lot, from, to) =>
+      supabase
+        .from("bookings")
+        .select("id, figurant_id, date, projets(nom)")
+        .in("figurant_id", lot)
+        .gte("date", fromDate)
+        .neq("statut", "annulé")
+        .order("date", { ascending: true })
+        .order("id")
+        .range(from, to)
+        .returns<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }[]>()
+  );
 
   const map = new Map<string, FutureBooking[]>();
-  for (const b of data ?? []) {
+  for (const b of data.sort((x, y) => x.date.localeCompare(y.date))) {
     const list = map.get(b.figurant_id) ?? [];
     list.push({ id: b.id, date: b.date, projetNom: b.projets?.nom ?? "" });
     map.set(b.figurant_id, list);
@@ -234,14 +241,20 @@ export async function getCachetFonctionByFigurant(projetId: string, figurantIds:
   const map = new Map<string, { cachet: string | null; fonction: string | null }>();
   if (figurantIds.length === 0) return map;
 
-  const { data } = await supabase
-    .from("bookings")
-    .select("figurant_id, cachet, fonction, date")
-    .eq("projet_id", projetId)
-    .in("figurant_id", figurantIds)
-    .order("date", { ascending: false });
+  const { data } = await lireParLots<{ figurant_id: string; cachet: string | null; fonction: string | null; date: string }>(
+    figurantIds,
+    (lot, from, to) =>
+      supabase
+        .from("bookings")
+        .select("figurant_id, cachet, fonction, date")
+        .eq("projet_id", projetId)
+        .in("figurant_id", lot)
+        .order("date", { ascending: false })
+        .order("id")
+        .range(from, to)
+  );
 
-  for (const b of data ?? []) {
+  for (const b of data.sort((x, y) => y.date.localeCompare(x.date))) {
     const existing = map.get(b.figurant_id);
     const hasData = b.cachet !== null || b.fonction !== null;
     if (!existing || (hasData && existing.cachet === null && existing.fonction === null)) {
@@ -259,16 +272,22 @@ export async function getProjetBookingDatesByFigurant(projetId: string, figurant
   const map = new Map<string, FutureBooking[]>();
   if (figurantIds.length === 0) return map;
 
-  const { data } = await supabase
-    .from("bookings")
-    .select("id, figurant_id, date, projets(nom)")
-    .eq("projet_id", projetId)
-    .in("figurant_id", figurantIds)
-    .neq("statut", "annulé")
-    .order("date", { ascending: true })
-    .returns<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }[]>();
+  const { data } = await lireParLots<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }>(
+    figurantIds,
+    (lot, from, to) =>
+      supabase
+        .from("bookings")
+        .select("id, figurant_id, date, projets(nom)")
+        .eq("projet_id", projetId)
+        .in("figurant_id", lot)
+        .neq("statut", "annulé")
+        .order("date", { ascending: true })
+        .order("id")
+        .range(from, to)
+        .returns<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }[]>()
+  );
 
-  for (const b of data ?? []) {
+  for (const b of data.sort((x, y) => x.date.localeCompare(y.date))) {
     const list = map.get(b.figurant_id) ?? [];
     list.push({ id: b.id, date: b.date, projetNom: b.projets?.nom ?? "" });
     map.set(b.figurant_id, list);

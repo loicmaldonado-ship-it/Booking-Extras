@@ -47,7 +47,7 @@ test('person access fails closed on a missing row or database error',async()=>{
 test('person access preserves large valid drops without relying on the API 1000-row cap',async()=>{
  const h=harness(values=>({data:values.map(id=>({id})),error:null}));
  assert.equal(await h.check(Array.from({length:1201},(_,n)=>id(n))),null);
- assert.deepEqual(h.batches.map(x=>x.length),[400,400,400,1]);
+ assert.deepEqual(h.batches.map(x=>x.length),[150,150,150,150,150,150,150,150,1]);
 });
 test('person access deduplicates case-insensitive ids and does not query empty selections',async()=>{
  const h=harness(values=>({data:values.map(id=>({id})),error:null}));

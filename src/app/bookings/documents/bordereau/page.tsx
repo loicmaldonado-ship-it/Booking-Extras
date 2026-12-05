@@ -1,4 +1,5 @@
 import { formatPrenom, formatNom } from "@/lib/noms";
+import { lireParLots } from "@/lib/supabase/par-lots";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getConfirmedBookings } from "@/lib/documents/data";
 import { PrintSheet } from "@/components/documents/print-sheet";
@@ -67,32 +68,40 @@ export default async function BordereauPage({
   const [{ data: cachetsBareme }, { data: majorationsBareme }, { data: essaisFaits }, { data: indemnitesRaw }, { data: bookingMajorationsRaw }] = await Promise.all([
     baremeProjet.then((b) => ({ data: b.cachets as BaremeCachet[] })),
     baremeProjet.then((b) => ({ data: b.majorations as BaremeMajoration[] })),
-    figurantIds.length > 0
-      ? supabase
-          .from("essayages")
-          .select("figurant_id")
-          .eq("projet_id", projet_id)
-          .eq("statut", "fait")
-          .in("figurant_id", figurantIds)
-      : Promise.resolve({ data: [] as { figurant_id: string }[] }),
-    bookingIds.length > 0
-      ? supabase
-          .from("booking_indemnites")
-          .select("booking_id, projet_indemnites(label, montant)")
-          .in("booking_id", bookingIds)
-          .returns<{ booking_id: string; projet_indemnites: { label: string; montant: number } | null }[]>()
-      : Promise.resolve({ data: [] as { booking_id: string; projet_indemnites: { label: string; montant: number } | null }[] }),
-    bookingIds.length > 0
-      ? supabase
+    // Par lots (voir par-lots.ts) : au-delà de ~200 personnes, une requête unique était refusée en silence et le
+    // bordereau sortait sans indemnités ni majorations.
+    lireParLots<{ figurant_id: string }>(figurantIds, (lot, from, to) =>
+      supabase
+        .from("essayages")
+        .select("figurant_id")
+        .eq("projet_id", projet_id)
+        .eq("statut", "fait")
+        .in("figurant_id", lot)
+        .order("id")
+        .range(from, to)
+    ),
+    lireParLots<{ booking_id: string; projet_indemnites: { label: string; montant: number } | null }>(bookingIds, (lot, from, to) =>
+      supabase
+        .from("booking_indemnites")
+        .select("booking_id, projet_indemnites(label, montant)")
+        .in("booking_id", lot)
+        .order("booking_id")
+        .order("id")
+        .range(from, to)
+        .returns<{ booking_id: string; projet_indemnites: { label: string; montant: number } | null }[]>()
+    ),
+    lireParLots<{ booking_id: string; bareme_majorations: Pick<BaremeMajoration, "label" | "valeur_type" | "valeur"> | null }>(
+      bookingIds,
+      (lot, from, to) =>
+        supabase
           .from("booking_majorations")
           .select("booking_id, bareme_majorations(label, valeur_type, valeur)")
-          .in("booking_id", bookingIds)
-          .returns<
-            { booking_id: string; bareme_majorations: Pick<BaremeMajoration, "label" | "valeur_type" | "valeur"> | null }[]
-          >()
-      : Promise.resolve({
-          data: [] as { booking_id: string; bareme_majorations: Pick<BaremeMajoration, "label" | "valeur_type" | "valeur"> | null }[],
-        }),
+          .in("booking_id", lot)
+          .order("booking_id")
+          .order("id")
+          .range(from, to)
+          .returns<{ booking_id: string; bareme_majorations: Pick<BaremeMajoration, "label" | "valeur_type" | "valeur"> | null }[]>()
+    ),
   ]);
 
   const figurantsAvecEssai = new Set((essaisFaits ?? []).map((e) => e.figurant_id));
