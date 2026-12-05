@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { classeTitreProjet } from "@/components/projets/polices-titre";
+import { grouperParProjet } from "@/lib/projets/grouper";
 import { Input, Select } from "@/components/ui/field";
 import type { AnnonceAvecProjet } from "@/lib/annonces/types";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
@@ -53,6 +55,9 @@ export default async function AnnoncesPage({
     getSiteOrigin(),
   ]);
 
+  // Rangées par projet (ordre alphabétique), puis par date recherchée dans chaque projet.
+  const groupes = grouperParProjet(annonces ?? [], (a) => ({ id: a.projet_id, nom: a.projets?.nom ?? null }));
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -92,18 +97,12 @@ export default async function AnnoncesPage({
             <option value="ouverte">Ouverte</option>
             <option value="fermée">Fermée</option>
           </Select>
-          <button
-            type="submit"
-            className="rounded-full bg-ink-raised-2 px-5 py-2.5 text-sm font-medium hover:border hover:border-coral/60"
-          >
+          <Button type="submit" variant="secondary">
             Filtrer
-          </button>
-          <Link
-            href="/annonces"
-            className="sm:col-span-2 flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-medium text-text hover:text-text md:col-span-1"
-          >
+          </Button>
+          <ButtonLink href="/annonces" variant="ghost" className="sm:col-span-2 md:col-span-1">
             Réinitialiser
-          </Link>
+          </ButtonLink>
         </form>
       </Card>
 
@@ -113,82 +112,76 @@ export default async function AnnoncesPage({
         </div>
       )}
 
-      <section className="grid gap-3 md:hidden" aria-label="Liste des annonces">
-        {(annonces ?? []).map((a) => (
-          <Card key={a.id} className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <Link href={"/annonces/" + a.id} className="min-w-0 flex-1 break-words font-semibold hover:text-coral">
-                {a.titre}
-              </Link>
-              <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>
-                {a.statut === "ouverte" ? "Ouverte" : "Fermée"}
-              </Badge>
-              {a.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
-            </div>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-              <dt className="text-text-muted">Projet</dt>
-              <dd className="min-w-0 break-words">{a.projets?.nom ?? "—"}</dd>
-              <dt className="text-text-muted">Date recherchée</dt>
-              <dd>{a.date_recherchee ? formatDateShort(a.date_recherchee) : "—"}</dd>
-              <dt className="text-text-muted">Lieu</dt>
-              <dd className="min-w-0 break-words">{a.lieu ?? "—"}</dd>
-            </dl>
-          </Card>
-        ))}
-        {(annonces ?? []).length === 0 && !error && (
-          <Card className="py-8 text-center text-sm text-text-muted">
-            Aucune annonce pour l&apos;instant.
-          </Card>
-        )}
-      </section>
+      {(annonces ?? []).length === 0 && !error && (
+        <Card className="py-8 text-center text-sm text-text-muted">Aucune annonce pour l&apos;instant.</Card>
+      )}
 
-      <Card className="hidden overflow-x-auto p-0 md:block">
-        <table className="w-full min-w-[680px] text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-text-muted">
-              <th className="px-6 py-3 font-medium">Titre</th>
-              <th className="px-6 py-3 font-medium">Projet</th>
-              <th className="px-6 py-3 font-medium">Date recherchée</th>
-              <th className="px-6 py-3 font-medium">Lieu</th>
-              <th className="px-6 py-3 font-medium">Statut</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(annonces ?? []).map((a) => (
-              <tr
-                key={a.id}
-                className="border-b border-border last:border-0 hover:bg-ink-raised-2"
-              >
-                <td className="px-6 py-3">
-                  <Link href={`/annonces/${a.id}`} className="font-medium hover:text-coral">
+      {groupes.map((g) => (
+        <section key={g.projetId ?? "sans-projet"} className="flex flex-col gap-3" aria-label={`Annonces du projet ${g.nom}`}>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-border-strong pb-2">
+            <h2 className={classeTitreProjet("moyen")}>{g.nom}</h2>
+            <span className="text-sm text-text-muted">
+              {g.elements.length} annonce{g.elements.length > 1 ? "s" : ""}
+            </span>
+          </div>
+
+          <div className="grid gap-3 md:hidden" aria-label="Liste des annonces">
+            {g.elements.map((a) => (
+              <Card key={a.id} className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <Link href={"/annonces/" + a.id} className="min-w-0 flex-1 break-words font-semibold hover:text-coral">
                     {a.titre}
                   </Link>
-                </td>
-                <td className="px-6 py-3 text-text-muted">
-                  {a.projets?.nom ?? "—"}
-                </td>
-                <td className="px-6 py-3 text-text-muted">
-                  {a.date_recherchee ? formatDateShort(a.date_recherchee) : "—"}
-                </td>
-                <td className="px-6 py-3 text-text-muted">{a.lieu ?? "—"}</td>
-                <td className="px-6 py-3">
                   <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>
                     {a.statut === "ouverte" ? "Ouverte" : "Fermée"}
                   </Badge>
-                  {a.en_ligne === false && <Badge tone="yellow" className="ml-1">🙈 Masquée</Badge>}
-                </td>
-              </tr>
+                  {a.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
+                </div>
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                  <dt className="text-text-muted">Date recherchée</dt>
+                  <dd>{a.date_recherchee ? formatDateShort(a.date_recherchee) : "—"}</dd>
+                  <dt className="text-text-muted">Lieu</dt>
+                  <dd className="min-w-0 break-words">{a.lieu ?? "—"}</dd>
+                </dl>
+              </Card>
             ))}
-            {(annonces ?? []).length === 0 && !error && (
-              <tr>
-                <td colSpan={5} className="px-6 py-10 text-center text-text-muted">
-                  Aucune annonce pour l&apos;instant.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </Card>
+          </div>
+
+          <Card className="hidden overflow-x-auto p-0 md:block">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-text-muted">
+                  <th className="px-6 py-3 font-medium">Titre</th>
+                  <th className="w-40 px-6 py-3 font-medium">Date recherchée</th>
+                  <th className="w-56 px-6 py-3 font-medium">Lieu</th>
+                  <th className="w-44 px-6 py-3 font-medium">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.elements.map((a) => (
+                  <tr key={a.id} className="border-b border-border last:border-0 hover:bg-ink-raised-2">
+                    <td className="px-6 py-3">
+                      <Link href={`/annonces/${a.id}`} className="font-medium hover:text-coral">
+                        {a.titre}
+                      </Link>
+                    </td>
+                    <td className="px-6 py-3 text-text-muted">
+                      {a.date_recherchee ? formatDateShort(a.date_recherchee) : "—"}
+                    </td>
+                    <td className="px-6 py-3 text-text-muted">{a.lieu ?? "—"}</td>
+                    <td className="px-6 py-3">
+                      <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>
+                        {a.statut === "ouverte" ? "Ouverte" : "Fermée"}
+                      </Badge>
+                      {a.en_ligne === false && <Badge tone="yellow" className="ml-1">🙈 Masquée</Badge>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </section>
+      ))}
     </div>
   );
 }

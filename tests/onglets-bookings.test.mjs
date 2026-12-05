@@ -27,3 +27,22 @@ test('Bookings et Essayages partagent le même bandeau', () => {
   assert.match(lire('src/app/essayages/page.tsx'), /<EnteteProjet projetId=\{currentProjetId\} projet=\{projet\} actif="essayages" \/>/);
   assert.match(lire('src/app/bookings/documents/page.tsx'), /<BandeauProjet/);
 });
+
+test('Annonces et Candidatures : rangées par projet (A→Z), « Sans projet » à la fin, ordre gardé dans un projet', async () => {
+  const ts = (await import('typescript')).default;
+  const mod = {};
+  new Function('exports', ts.transpileModule(lire('src/lib/projets/grouper.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText)(mod);
+  const annonces = [
+    { id: 1, p: 'b', nom: 'Terrae Motus' },
+    { id: 2, p: null, nom: null },
+    { id: 3, p: 'a', nom: 'Écran noir' },
+    { id: 4, p: 'b', nom: 'Terrae Motus' },
+    { id: 5, p: 'c', nom: 'animaux' },
+  ];
+  const g = mod.grouperParProjet(annonces, (a) => ({ id: a.p, nom: a.nom }));
+  assert.deepEqual(g.map((x) => x.nom), ['animaux', 'Écran noir', 'Terrae Motus', 'Sans projet']);
+  assert.deepEqual(g[2].elements.map((a) => a.id), [1, 4]);
+  for (const f of ['src/app/annonces/page.tsx', 'src/app/candidatures/page.tsx']) assert.match(lire(f), /grouperParProjet\(annonces \?\? \[\]/, f);
+});
