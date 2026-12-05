@@ -12,6 +12,7 @@ import { BesoinsPanel } from "@/components/bookings/besoins-panel";
 import type { PieceJointe } from "@/lib/pieces/types";
 import { ConvocationSettingsPanel } from "@/components/bookings/convocation-settings-panel";
 import { PartageJourneeButton } from "@/components/partage/partage-journee-button";
+import { TenuesJournee } from "@/components/tenues/tenues-journee";
 import { MessagesJournee } from "@/components/messages/messages-journee";
 import type { EnvoiJournee } from "@/lib/messages/envois";
 import type { MessageTemplate } from "@/lib/templates/types";
@@ -24,6 +25,7 @@ import type { BaremeMajoration } from "@/lib/bareme/types";
 const TABS = [
   { value: "bookings", label: "📋 Bookings" },
   { value: "essayage", label: "👗 Essayage" },
+  { value: "tenues", label: "🧥 Tenues" },
   { value: "covoiturage", label: "🚗 Covoiturage" },
   { value: "messages", label: "💬 Messages" },
   { value: "documents", label: "📄 Documents" },
@@ -60,9 +62,10 @@ export function JourneeTabs({
   projetIndemnites,
   baremeMajorations,
   envois = [],
+  lienTenues = null,
 }: {
-  // Onglet ouvert à l'arrivée (lien « Messages du jour » de Candidatures).
-  ongletInitial?: "messages";
+  // Onglet ouvert à l'arrivée (lien « Messages du jour » de Candidatures, notification de tenues).
+  ongletInitial?: "messages" | "tenues";
   bookings: Row[];
   canExport?: boolean;
   templates: MessageTemplate[];
@@ -90,6 +93,8 @@ export function JourneeTabs({
   projetIndemnites?: ProjetIndemnite[];
   baremeMajorations?: BaremeMajoration[];
   envois?: EnvoiJournee[];
+  // Lien de l'équipe costume (propositions de tenues), s'il existe.
+  lienTenues?: string | null;
 }) {
   const [tab, setTab] = useState<Tab>(ongletInitial ?? "bookings");
   // Destinataires d'envois sans accusé ni réponse (pastille de l'onglet).
@@ -175,6 +180,10 @@ export function JourneeTabs({
 
       {tab === "essayage" && (
         <EssayagesPanel figurants={essayageFigurants} essayages={essayages} projetId={projetId} />
+      )}
+
+      {tab === "tenues" && (
+        <TenuesJournee projetId={projetId} date={date} rows={bookings} lienCostume={lienTenues} publicOrigin={publicOrigin} />
       )}
 
       {tab === "messages" && (

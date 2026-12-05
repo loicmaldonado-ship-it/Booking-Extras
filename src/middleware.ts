@@ -18,6 +18,9 @@ const PUBLIC_PREFIXES = [
   "/partage/essayages",
   "/partage/casting",
   "/partage/validation",
+  "/partage/tenues",
+  // Lien personnel de dépôt des propositions de tenues (jeton = accès, sans compte).
+  "/tenues/",
   "/casting/upload",
   "/casting/rejoindre",
   "/agent/",

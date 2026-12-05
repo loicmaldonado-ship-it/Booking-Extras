@@ -99,6 +99,7 @@ export default async function JourneeDashboardPage({
     liensMes,
     journeePartage,
     publicOrigin,
+    { data: lienTenues },
   ] = await Promise.all([
     supabase
       .from("projets")
@@ -133,6 +134,8 @@ export default async function JourneeDashboardPage({
     getLiens({ projetId: projet_id }),
     getJourneePartageLien(projet_id, date),
     getSiteOrigin(),
+    // Lien de l'équipe costume (onglet 🧥 Tenues).
+    supabase.from("partage_liens").select("token").eq("projet_id", projet_id).eq("type", "tenues").maybeSingle(),
   ]);
 
   // Règle du site : ordre alphabétique (nom, puis prénom).
@@ -461,7 +464,8 @@ export default async function JourneeDashboardPage({
       </div>
 
       <JourneeTabs
-        ongletInitial={onglet === "messages" ? "messages" : undefined}
+        ongletInitial={onglet === "messages" || onglet === "tenues" ? onglet : undefined}
+        lienTenues={lienTenues?.token ?? null}
         bookings={bookings}
         canExport={isOwner(profile)}
         templates={templates ?? []}

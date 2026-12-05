@@ -19,8 +19,9 @@ import { PushSubscribe } from "@/components/candidats/push-subscribe";
 import { MaFicheForm } from "@/components/candidats/ma-fiche-form";
 import { IndisponibilitesPanel } from "@/components/candidats/indisponibilites-panel";
 import { MesPhotosPanel } from "@/components/candidats/mes-photos-panel";
-import { formatAnnonceDatesLabel } from "@/lib/format-date";
+import { formatAnnonceDatesLabel, formatDateLong } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
+import { demandesOuvertesDuFigurant } from "@/lib/tenues/data";
 import { getAnnonceDates } from "@/lib/annonces/data";
 import { getProjetOwnerNames } from "@/lib/projets/signature";
 import type { FigurantMessage } from "@/lib/candidats/types";
@@ -62,7 +63,7 @@ export default async function CompteCandidatPage({
     redirect("/compte/connexion");
   }
 
-  const guardians = await getGuardiansForVerifiedCandidate(session.id);
+  const [guardians, tenues] = await Promise.all([getGuardiansForVerifiedCandidate(session.id), demandesOuvertesDuFigurant(session.id)]);
   const supabase = createAdminClient();
   const [{ data: figurant }, { data: messages }, { data: candidaturesExistantes }, { data: liens }, { data: photosRaw }] =
     await Promise.all([
@@ -192,6 +193,31 @@ export default async function CompteCandidatPage({
             <strong>Ton compte est créé.</strong> Pour postuler, choisis une annonce dans l&apos;onglet « Annonces » : tes
             infos seront déjà remplies. Tu peux modifier ta fiche et tes photos ici à tout moment.
           </p>
+        </Card>
+      )}
+
+      {tenues.length > 0 && (
+        <Card className="flex flex-col gap-3 border-coral/40">
+          <h2 className="text-lg font-semibold">🧥 Propositions de tenues demandées</h2>
+          <div className="flex flex-col gap-2">
+            {tenues.map((t) => (
+              <Link
+                key={t.token}
+                href={`/tenues/${t.token}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-strong bg-ink px-4 py-3 transition-colors hover:border-coral"
+              >
+                <span className="flex flex-col">
+                  <span className="font-medium">{projetNomPublic(t.projet, "Projet confidentiel")}</span>
+                  <span className="text-xs text-text-muted">
+                    Journée du {formatDateLong(t.date)} · {t.nbPhotos} photo{t.nbPhotos > 1 ? "s" : ""} envoyée{t.nbPhotos > 1 ? "s" : ""} sur {t.minimum} minimum
+                  </span>
+                </span>
+                <Badge tone={t.nbPhotos >= t.minimum ? "turquoise" : "coral"}>
+                  {t.nbPhotos >= t.minimum ? "Voir mes photos →" : "Déposer mes photos →"}
+                </Badge>
+              </Link>
+            ))}
+          </div>
         </Card>
       )}
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { BUCKET_TENUES, cheminsTenuesDuProjet, effacerPhotosTenues } from "@/lib/tenues/data";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptSecret } from "@/lib/crypto/secrets";
@@ -186,8 +187,13 @@ export async function deleteProjet(id: string): Promise<{ error: string }> {
     return { error: "Ce projet doit être archivé depuis au moins 1 an avant de pouvoir être supprimé définitivement." };
   }
 
+  // Les lignes des tenues partent en cascade, pas leurs fichiers : on note les chemins avant, on les efface après.
+  const cheminsTenues = await cheminsTenuesDuProjet(id);
   const { data: supprime, error } = await supabase.from("projets").delete().eq("id", id).select("id").maybeSingle();
   if (error || !supprime) return { error: "La suppression du projet a échoué. Rien n'a été supprimé ; réessaie." };
+  for (let i = 0; i < cheminsTenues.length; i += 500) {
+    await supabase.storage.from(BUCKET_TENUES).remove(cheminsTenues.slice(i, i + 500));
+  }
   revalidatePath("/projets");
   redirect("/projets");
 }
@@ -216,6 +222,12 @@ export async function archiverProjet(id: string): Promise<{ error: string }> {
   }
 
   const reprendre = "Utilise « Supprimer les profils temporaires restants » sur la page du projet pour terminer.";
+  // Photos de tenues et moodboard : effacés dès l'archivage.
+  const tenues = await effacerPhotosTenues(id);
+  if (tenues.error) {
+    revalidatePath(`/projets/${id}`);
+    return { error: `Projet archivé, mais ${tenues.error.charAt(0).toLowerCase()}${tenues.error.slice(1)} ${reprendre}` };
+  }
   const { data: temporaires, error: temporairesError } = await supabase
     .from("figurants")
     .select("id")
