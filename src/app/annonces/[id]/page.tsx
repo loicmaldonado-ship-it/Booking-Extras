@@ -8,7 +8,9 @@ import { CopyLink } from "@/components/annonces/copy-link";
 import { CopyAnnonceText } from "@/components/annonces/copy-annonce-text";
 import { AffichePublier } from "@/components/annonces/affiche-publier";
 import { ToggleStatutButton } from "@/components/annonces/toggle-statut-button";
+import { BandeauAnnonceMasquee, MasquerAnnonceButton } from "@/components/annonces/en-ligne";
 import { QuestionsManager } from "@/components/annonces/questions-manager";
+import { ProfilsManager } from "@/components/annonces/profils-manager";
 import { DatesManager } from "@/components/annonces/dates-manager";
 import { MoodboardPanel } from "@/components/annonces/moodboard-panel";
 import { getAnnoncePhotos } from "@/lib/annonces/moodboard";
@@ -17,7 +19,7 @@ import { BackLink } from "@/components/ui/back-link";
 import type { AnnonceAvecProjet } from "@/lib/annonces/types";
 import { deleteAnnonce } from "@/lib/annonces/actions";
 import { getQuestionTemplates } from "@/lib/annonces/questions";
-import { getAnnonceQuestions } from "@/lib/annonces/data";
+import { getAnnonceQuestions, getAnnonceProfils } from "@/lib/annonces/data";
 import { getAnnonceDates } from "@/lib/annonces/data";
 import { formatDateShort } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
@@ -51,12 +53,13 @@ export default async function AnnonceDetailPage({
     .select("id", { count: "exact", head: true })
     .eq("annonce_id", id);
 
-  const [questions, templates, dates, moodboardPhotos, qrCodeDataUrl] = await Promise.all([
+  const [questions, templates, dates, moodboardPhotos, qrCodeDataUrl, profils] = await Promise.all([
     getAnnonceQuestions(id),
     getQuestionTemplates(id),
     getAnnonceDates(id),
     getAnnoncePhotos(supabase, id),
     generateQrCodeDataUrl(publicUrl),
+    getAnnonceProfils(id),
   ]);
 
   const boundDeleteAnnonce = deleteAnnonce.bind(null, id);
@@ -82,6 +85,7 @@ export default async function AnnonceDetailPage({
             <Badge tone={annonce.statut === "ouverte" ? "turquoise" : "default"}>
               {annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}
             </Badge>
+            {annonce.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
           </div>
           <p className="mt-1 text-text-muted">
             {annonce.projets?.nom}
@@ -102,8 +106,16 @@ export default async function AnnonceDetailPage({
         </div>
       </div>
 
+      {annonce.en_ligne === false && <BandeauAnnonceMasquee id={id} />}
+
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Lien public à diffuser</h2>
+        {annonce.en_ligne === false && (
+          <p className="text-sm text-text-muted">
+            Tant que l&apos;annonce est masquée, ce lien montre « pas encore en ligne » aux candidat·es. Toi et
+            l&apos;équipe, vous voyez un aperçu du formulaire.
+          </p>
+        )}
         <CopyLink url={publicUrl} />
         <CopyAnnonceText text={shareText} />
         <div className="flex flex-wrap items-center gap-4 border-t border-border pt-3">
@@ -131,7 +143,10 @@ export default async function AnnonceDetailPage({
               <Badge tone="danger">Complet</Badge>
             )}
           </p>
-          <ToggleStatutButton id={id} statut={annonce.statut} />
+          <div className="flex flex-wrap gap-2">
+            {annonce.en_ligne !== false && <MasquerAnnonceButton id={id} />}
+            <ToggleStatutButton id={id} statut={annonce.statut} />
+          </div>
         </div>
       </Card>
 
@@ -143,6 +158,17 @@ export default async function AnnonceDetailPage({
       )}
 
       <MoodboardPanel annonceId={id} photos={moodboardPhotos} />
+
+      <Card className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Profils recherchés</h2>
+          <p className="text-sm text-text-muted">
+            Facultatif. La personne coche le ou les profils pour lesquels elle postule ; Candidatures affiche un onglet par
+            profil. « À deux » : elle saisit aussi son ou sa partenaire (une seule candidature, deux fiches).
+          </p>
+        </div>
+        <ProfilsManager annonceId={id} profils={profils} />
+      </Card>
 
       <Card className="flex flex-col gap-3">
         <div>

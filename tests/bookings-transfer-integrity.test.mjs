@@ -53,6 +53,7 @@ function mock({ denied = null, personDenied = null, cRows, cError = null, existi
       if (name === "@/lib/supabase/admin") return { createAdminClient: () => db };
       if (name === "@/lib/auth/session") return { checkProjetAccess: async p => { validated.push(p); return denied; } };
       if (name === "./drop-guard") return { validateBookingDropSelection };
+      if (name === "@/lib/candidatures/partenaires-booking") return { partenairesDesCandidatures: async () => new Map() };
       if (name === "next/cache") return { revalidatePath: p => revalidates.push(p) };
       return {};
     },

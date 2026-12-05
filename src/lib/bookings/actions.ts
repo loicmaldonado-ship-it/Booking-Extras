@@ -14,6 +14,7 @@ import type { Cachet } from "@/lib/candidatures/types";
 import { validateBookingDropSelection, isValidBookingDate } from "./drop-guard";
 import { validateBookingBulkIds, validateBookingBulkChanges } from "./bulk-guard";
 import { piecesParBookings } from "@/lib/pieces/data";
+import { partenairesDesCandidatures } from "@/lib/candidatures/partenaires-booking";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -249,6 +250,17 @@ export async function createBookingsFromDropBulk(
   const candidatureError = await checkDropCandidatureReferences(
     supabase, projetId, candidatureIdByFigurant ?? {});
   if (candidatureError) return { ok: 0, deja: 0, error: candidatureError };
+  // Couple : le ou la partenaire d'une candidature part avec elle (booking sans candidature rattachée).
+  const candidaturesEnvoyees = Object.values(candidatureIdByFigurant ?? {});
+  if (candidaturesEnvoyees.length > 0) {
+    let partenaires: Map<string, string>;
+    try {
+      partenaires = await partenairesDesCandidatures(candidaturesEnvoyees);
+    } catch {
+      return { ok: 0, deja: 0, error: "Impossible de vérifier les partenaires (couples). Réessaie." };
+    }
+    figurantIds = Array.from(new Set([...figurantIds, ...partenaires.values()]));
+  }
 
   // Par lots : la liste des personnes ne tient pas dans une seule requête au-delà de ~200, et chaque lot reste sous
   // le plafond de 1000 lignes (personnes × dates).

@@ -123,6 +123,7 @@ export default async function AnnoncesPage({
               <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>
                 {a.statut === "ouverte" ? "Ouverte" : "Fermée"}
               </Badge>
+              {a.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
             </div>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
               <dt className="text-text-muted">Projet</dt>
@@ -174,6 +175,7 @@ export default async function AnnoncesPage({
                   <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>
                     {a.statut === "ouverte" ? "Ouverte" : "Fermée"}
                   </Badge>
+                  {a.en_ligne === false && <Badge tone="yellow" className="ml-1">🙈 Masquée</Badge>}
                 </td>
               </tr>
             ))}

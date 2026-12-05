@@ -11,7 +11,156 @@ import { getFigurantPreview, type FigurantPreview } from "@/lib/figurants/previe
 import { statutLabel, statutTone } from "@/lib/bookings/types";
 import { formatDateShort, formatDateTime } from "@/lib/format-date";
 
-export type PreviewItem = { id: string; prenom: string; nom: string; ville: string | null; portraitUrl: string | null };
+// Booking de la ligne ouverte depuis la page Bookings : l'aperçu commence par le détail de ce booking.
+export type PreviewBookingDuJour = {
+  id: string;
+  date: string;
+  heureConvocation: string | null;
+  fonction: string | null;
+  cachet: string | null;
+  statut: string;
+  convocationEnvoyee: boolean;
+  convocationEnvoyeeLe: string | null;
+  reponseRecue: boolean;
+  reponseRecueLe: string | null;
+  reponseBooking: boolean;
+  notes: string | null;
+  numeroCostume: string | null;
+  essaiOk: boolean;
+  indispoMotif: string | null;
+  autresDates: { date: string; statut: string }[];
+};
+
+export type PreviewItem = {
+  id: string;
+  prenom: string;
+  nom: string;
+  ville: string | null;
+  portraitUrl: string | null;
+  booking?: PreviewBookingDuJour;
+};
+
+function Ligne({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-sm">
+      <dt className="shrink-0 text-text-muted">{label}</dt>
+      <dd className="min-w-0 text-right">{children}</dd>
+    </div>
+  );
+}
+
+function Messages({ messages, prenom }: { messages: FigurantPreview["messages"]; prenom: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {messages.map((m) => (
+        <div
+          key={m.id}
+          className={
+            m.sender === "figurant"
+              ? "flex flex-col gap-1 rounded-xl border border-coral/40 bg-coral/10 px-3 py-2"
+              : "flex flex-col gap-1 rounded-xl border border-border bg-ink px-3 py-2"
+          }
+        >
+          <div className="flex items-center justify-between text-xs text-text-muted">
+            <span>
+              {m.sender === "staff" ? "Vous" : formatPrenom(prenom)}
+              {m.projetLabel ? ` · ${m.projetLabel}` : ""}
+            </span>
+            <span>{formatDateTime(m.created_at)}</span>
+          </div>
+          <p className="whitespace-pre-wrap text-sm">{m.corps}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Détail du booking du jour : ce qui est dans la ligne du tableau (connu tout de suite), puis ce que le serveur
+// ajoute (envois suivis, pièces jointes, échanges de ce projet).
+function BookingDuJour({ booking, data, prenom }: { booking: PreviewBookingDuJour; data: FigurantPreview | null; prenom: string }) {
+  const jour = data?.jour;
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border-strong bg-ink p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Booking du {formatDateShort(booking.date)}</h3>
+        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+        <Badge tone={statutTone(booking.statut as any)}>{statutLabel(booking.statut as any)}</Badge>
+      </div>
+      <dl className="flex flex-col gap-1">
+        <Ligne label="Convocation">{booking.heureConvocation ? booking.heureConvocation.slice(0, 5).replace(":", "h") : "Heure non renseignée"}</Ligne>
+        <Ligne label="Fonction">{booking.fonction || "—"}</Ligne>
+        <Ligne label="Cachet">{booking.cachet || "—"}</Ligne>
+        <Ligne label="Convocation envoyée">
+          {booking.convocationEnvoyee ? `Oui${booking.convocationEnvoyeeLe ? `, le ${formatDateTime(booking.convocationEnvoyeeLe)}` : ""}` : "Non"}
+        </Ligne>
+        <Ligne label="A répondu">
+          {booking.reponseRecue
+            ? `Oui${booking.reponseRecueLe ? `, le ${formatDateTime(booking.reponseRecueLe)}` : ""}`
+            : booking.reponseBooking
+              ? "A accepté le booking"
+              : "Pas encore"}
+        </Ligne>
+        {(booking.numeroCostume || booking.essaiOk) && (
+          <Ligne label="Essayage">{[booking.essaiOk ? "Essai OK" : null, booking.numeroCostume ? `Costume ${booking.numeroCostume}` : null].filter(Boolean).join(" · ")}</Ligne>
+        )}
+        {booking.indispoMotif && <Ligne label="Indisponible">{booking.indispoMotif}</Ligne>}
+        {booking.autresDates.length > 0 && (
+          <Ligne label="Autres dates sur ce projet">
+            {booking.autresDates.map((d) => `${formatDateShort(d.date)} (${statutLabel(d.statut as Parameters<typeof statutLabel>[0])})`).join(", ")}
+          </Ligne>
+        )}
+      </dl>
+      {booking.notes && (
+        <p className="whitespace-pre-wrap rounded-lg border border-border bg-ink-raised px-3 py-2 text-sm">
+          <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Note · </span>
+          {booking.notes}
+        </p>
+      )}
+      {jour && jour.pieces.length > 0 && (
+        <p className="text-sm">
+          <span className="text-text-muted">Pièces jointes à la convocation : </span>
+          {jour.pieces.map((p) => p.nom).join(", ")}
+        </p>
+      )}
+      {jour && jour.envois.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Envois suivis</h4>
+          {jour.envois.map((e) => (
+            <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-ink-raised px-3 py-1.5 text-sm">
+              <span className="min-w-0 truncate">
+                {e.canal === "texto" ? "💬" : "✉️"} {e.titre}
+                {e.envoyeLe ? ` · ${formatDateTime(e.envoyeLe)}` : ""}
+              </span>
+              {e.erreur ? (
+                <Badge tone="danger">Échec</Badge>
+              ) : e.accuseLe ? (
+                <Badge tone="turquoise">👍 Bien reçu</Badge>
+              ) : (
+                <Badge>{e.envoyeLe ? "Sans réponse" : "Pas parti"}</Badge>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Échanges sur ce projet (dont réponses mail)</h4>
+        {!jour ? (
+          <p className="text-sm text-text-muted">{data ? "Aucun échange sur ce projet." : "Chargement…"}</p>
+        ) : jour.messages.length === 0 ? (
+          <p className="text-sm text-text-muted">Aucun échange sur ce projet.</p>
+        ) : (
+          <Messages messages={jour.messages} prenom={prenom} />
+        )}
+      </div>
+      <Link
+        href={`/bookings/${booking.id}`}
+        className="self-start rounded-full border border-border-strong bg-ink-raised px-3 py-1 text-xs font-medium hover:border-coral hover:text-coral"
+      >
+        Ouvrir le booking complet →
+      </Link>
+    </div>
+  );
+}
 
 // Isolé dans son propre composant, remonté via `key={item.id}` par le
 // parent à chaque changement de fiche — un vrai remount réinitialise l'état
@@ -24,14 +173,19 @@ function PreviewBody({ item }: { item: PreviewItem }) {
 
   useEffect(() => {
     startTransition(async () => {
-      const result = await getFigurantPreview(item.id);
+      const result = await getFigurantPreview(item.id, item.booking?.id);
       if ("error" in result) setError(result.error);
       else setData(result);
     });
-  }, [item.id, startTransition]);
+  }, [item.id, item.booking?.id, startTransition]);
+
+  // Depuis Bookings : les échanges de ce projet sont déjà dans « Booking du jour », on ne les répète pas plus bas.
+  const dejaAffiches = new Set((data?.jour?.messages ?? []).map((m) => m.id));
+  const autresMessages = (data?.messages ?? []).filter((m) => !dejaAffiches.has(m.id));
 
   return (
     <>
+      {item.booking && <BookingDuJour booking={item.booking} data={data} prenom={item.prenom} />}
       {pending && !data && <p className="text-sm text-text-muted">Chargement...</p>}
       {error && <p className="text-sm text-danger">{error}</p>}
 
@@ -39,7 +193,7 @@ function PreviewBody({ item }: { item: PreviewItem }) {
         <>
           <ContactIcons telephone={data.telephone} email={data.email} variant="inline" />
           <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Bookings</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">{item.booking ? "Tous ses bookings" : "Bookings"}</h3>
             {data.bookings.length === 0 ? (
               <p className="text-sm text-text-muted">Aucun booking pour l&apos;instant.</p>
             ) : (
@@ -60,32 +214,12 @@ function PreviewBody({ item }: { item: PreviewItem }) {
 
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Échanges (dont réponses mail)
+              {item.booking ? "Autres échanges" : "Échanges (dont réponses mail)"}
             </h3>
-            {data.messages.length === 0 ? (
-              <p className="text-sm text-text-muted">Aucun échange pour l&apos;instant.</p>
+            {autresMessages.length === 0 ? (
+              <p className="text-sm text-text-muted">{item.booking ? "Aucun autre échange." : "Aucun échange pour l'instant."}</p>
             ) : (
-              <div className="flex flex-col gap-1.5">
-                {data.messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={
-                      m.sender === "figurant"
-                        ? "flex flex-col gap-1 rounded-xl border border-coral/40 bg-coral/10 px-3 py-2"
-                        : "flex flex-col gap-1 rounded-xl border border-border bg-ink px-3 py-2"
-                    }
-                  >
-                    <div className="flex items-center justify-between text-xs text-text-muted">
-                      <span>
-                        {m.sender === "staff" ? "Vous" : formatPrenom(item.prenom)}
-                        {m.projetLabel ? ` · ${m.projetLabel}` : ""}
-                      </span>
-                      <span>{formatDateTime(m.created_at)}</span>
-                    </div>
-                    <p className="whitespace-pre-wrap text-sm">{m.corps}</p>
-                  </div>
-                ))}
-              </div>
+              <Messages messages={autresMessages} prenom={item.prenom} />
             )}
           </div>
         </>
@@ -99,11 +233,13 @@ function PreviewModal({
   index,
   onIndexChange,
   onClose,
+  ficheSuffixe = "",
 }: {
   items: PreviewItem[];
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  ficheSuffixe?: string;
 }) {
   const hasMultiple = items.length > 1;
   const item = items[index] ?? items[0];
@@ -178,7 +314,7 @@ function PreviewModal({
             <span className="text-xs text-text-muted">{item.ville ?? "—"}</span>
           </div>
           <Link
-            href={`/figurants/${item.id}`}
+            href={`/figurants/${item.id}${ficheSuffixe}`}
             className="shrink-0 text-xs font-medium text-coral hover:underline"
           >
             Fiche complète →
@@ -220,10 +356,13 @@ export function PreviewButton({
   items,
   index,
   className = "flex h-6 w-6 items-center justify-center rounded-full border border-border-strong bg-ink text-xs text-text hover:border-coral/60 hover:text-text",
+  ficheSuffixe = "",
 }: {
   items: PreviewItem[];
   index: number;
   className?: string;
+  // Paramètres ajoutés au lien « Fiche complète » (filtres de la liste Base Profils).
+  ficheSuffixe?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(index);
@@ -240,11 +379,11 @@ export function PreviewButton({
         }}
         className={className}
         aria-label="Aperçu"
-        title="Aperçu (bookings, échanges)"
+        title="Aperçu (booking du jour, bookings, échanges)"
       >
         👁️
       </button>
-      {open && <PreviewModal items={items} index={current} onIndexChange={setCurrent} onClose={() => setOpen(false)} />}
+      {open && <PreviewModal items={items} index={current} onIndexChange={setCurrent} onClose={() => setOpen(false)} ficheSuffixe={ficheSuffixe} />}
     </>
   );
 }

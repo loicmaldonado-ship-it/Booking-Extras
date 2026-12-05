@@ -328,6 +328,12 @@ export default function AidePage() {
           les échanges (dont les réponses mail) sans quitter la page — <UI>‹</UI>/<UI>›</UI> font passer au
           profil suivant sans refermer, en restant dans les résultats déjà filtrés.
         </Callout>
+        <Callout>
+          <strong className="text-text">Fiche suivante.</strong> En ouvrant une fiche depuis la liste, le trombinoscope ou
+          la carte, <UI>‹ Précédent</UI> et <UI>Suivant ›</UI> (ou les flèches ← → du clavier) font défiler les fiches
+          complètes dans le même ordre, en gardant tes filtres. <UI>← Retour à la liste filtrée</UI> te ramène à la bonne
+          page de résultats.
+        </Callout>
         <MiniGrid
           items={[
             {
@@ -353,6 +359,13 @@ export default function AidePage() {
         <Steps
           items={[
             "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi).",
+            <>
+              Une nouvelle annonce est créée <strong className="text-text">🙈 masquée</strong> : elle n&apos;apparaît
+              nulle part sur le site et son lien affiche « pas encore en ligne ». Prends le temps de la préparer
+              (profils, questions, dates, moodboard), ouvre le lien pour voir l&apos;aperçu, puis clique{" "}
+              <UI>Mettre en ligne</UI> en haut de sa page. Tu peux la remettre à l&apos;abri à tout moment avec{" "}
+              <UI>Masquer l&apos;annonce</UI> (les candidatures déjà reçues restent).
+            </>,
             <>
               Pour un tournage sur plusieurs semaines, ajoute une <strong className="text-text">période</strong>{" "}
               (du … au …) dans les dates de l&apos;annonce : un jour est créé par date (retire ceux sans tournage
@@ -381,6 +394,15 @@ export default function AidePage() {
               sur les profils qui habitent au-delà du rayon (liste, trombi et tri rapide). Rien n&apos;est refusé et
               les candidat·es ne voient pas ce réglage. Les adresses sont converties en position par la Base Adresse
               Nationale (service public) : elles ne sont envoyées à aucun service privé.
+            </>,
+            <>
+              <strong className="text-text">Profils recherchés</strong> (facultatif) : sur la page de l&apos;annonce,
+              ajoute par exemple <UI>Couple</UI> et <UI>Agent de sécurité</UI>. La personne coche le ou les profils pour
+              lesquels elle postule (plusieurs possibles). Un profil coché <UI>À deux (couple)</UI> lui fait saisir
+              aussi son ou sa partenaire (nom, email, téléphone, date de naissance, genre, 2 photos) :{" "}
+              <strong className="text-text">une seule candidature, deux fiches</strong>. Le ou la partenaire reçoit
+              par email le lien <UI>Crée ton compte</UI> ; si son email est déjà connu, sa fiche existante est reprise
+              sans être modifiée.
             </>,
             <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel
@@ -444,6 +466,15 @@ export default function AidePage() {
               <UI>🚫 OUT</UI>. Chaque onglet affiche son nombre de profils avec les filtres en cours.{" "}
               <UI>＋ Onglet</UI> en crée un sur cette annonce seulement (les autres cheffes et tes autres annonces ne le
               voient pas).
+            </>,
+            <>
+              <strong className="text-text">Profils recherchés</strong> : si l&apos;annonce en a (ex. Couple, Agent de
+              sécurité), une rangée au-dessus du classeur filtre par profil (<UI>Tous les profils</UI>,{" "}
+              <UI>👫 Couple</UI>…) avec son nombre ; le tri par onglet se fait dans chaque profil. Une candidature
+              cochée pour deux profils apparaît dans les deux. Sur la carte : les profils cochés et{" "}
+              <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire). La recherche trouve aussi le nom du
+              ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
+              dans la même journée.
             </>,
             <>
               <strong className="text-text">Une seule barre de filtres</strong> : recherche par prénom, nom ou email,
@@ -1070,6 +1101,15 @@ export default function AidePage() {
             "Depuis la journée, tu accèdes aussi au covoiturage, aux essayages liés et aux documents à générer.",
           ]}
         />
+        <Callout>
+          <strong className="text-text">👁️ Aperçu du booking.</strong> Sur une ligne ou une carte de la journée, l&apos;œil
+          ouvre une fenêtre sans quitter la page : le <strong className="text-text">booking du jour</strong> (heure de
+          convocation, fonction, cachet, statut, convocation envoyée, réponse, note, essayage, autres dates), les{" "}
+          <strong className="text-text">envois suivis</strong> avec leur « 👍 Bien reçu », les pièces jointes à la
+          convocation et les <strong className="text-text">échanges sur ce projet</strong> (dont les réponses mail), puis
+          tous ses bookings. <UI>‹</UI>/<UI>›</UI> (ou les flèches du clavier) passent à la personne suivante dans
+          l&apos;ordre du tableau, avec tes filtres.
+        </Callout>
         <Callout>
           <strong className="text-text">Une journée qui ressemble à une autre ?</strong>{" "}
           <UI>📋 Dupliquer la journée</UI> la recopie à une autre date : lieu, message de convocation, besoins, et au

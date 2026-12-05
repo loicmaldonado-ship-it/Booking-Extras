@@ -14,6 +14,7 @@ import { JourChips, type JourCandidature } from "@/components/candidatures/jour-
 import { CarteCandidatures, type DecorCarte } from "@/components/candidatures/carte-candidatures";
 import { TriRapide } from "@/components/candidatures/tri-rapide";
 import { JoursPanneau, type JourPanneau } from "@/components/candidatures/jours-panneau";
+import { getJoursDesCandidatures } from "@/lib/candidatures/actions";
 import { MessageCandidatures } from "@/components/candidatures/message-candidatures";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
@@ -52,7 +53,42 @@ export type CandidatureSummary = {
   age: number | null;
   tournages: number;
   jours: JourCandidature[];
+  // Profils cochés par la personne (« 👫 Couple », « 🎭 Agent de sécurité »…).
+  profils?: string[];
+  // Candidature à deux : le ou la partenaire (sa propre fiche).
+  partenaire?: { id: string; nom: string; portraitUrl: string | null } | null;
 };
+
+// Profils cochés + partenaire, sous le nom (trombi et liste).
+function ProfilsEtPartenaire({ s }: { s: CandidatureSummary | undefined }) {
+  if (!s || ((s.profils ?? []).length === 0 && !s.partenaire)) return null;
+  return (
+    <div className="mt-0.5 flex flex-col gap-1">
+      {(s.profils ?? []).length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {(s.profils ?? []).map((p) => (
+            <span key={p} className="rounded-md border border-border-strong px-1.5 py-0.5 text-[11px] font-medium">
+              {p}
+            </span>
+          ))}
+        </div>
+      )}
+      {s.partenaire && (
+        <Link
+          href={`/figurants/${s.partenaire.id}`}
+          target="_blank"
+          className="flex items-center gap-1.5 self-start rounded-md border border-border-strong px-1.5 py-1 text-xs font-medium hover:border-coral/60"
+          title="Ouvrir la fiche du ou de la partenaire"
+        >
+          <span className="relative h-7 w-6 shrink-0 overflow-hidden rounded bg-ink-raised-2">
+            {s.partenaire.portraitUrl && <Image src={s.partenaire.portraitUrl} alt="" fill sizes="24px" className="object-cover" />}
+          </span>
+          👫 avec {s.partenaire.nom}
+        </Link>
+      )}
+    </div>
+  );
+}
 
 // Met en évidence le texte cherché (sans tenir compte des accents).
 function Surligne({ texte, q }: { texte: string; q: string }) {
@@ -147,6 +183,9 @@ export function CandidaturesTable({
   // Profils cochés au moment d'ouvrir une fenêtre d'action : elle les garde
   // même une fois la sélection vidée par l'envoi, pour afficher le résultat.
   const [figee, setFigee] = useState<Row[]>([]);
+  // Vue Carte : jours des profils cochés, chargés à l'ouverture de « Envoyer en booking » (null = en cours).
+  const [joursCharges, setJoursCharges] = useState<Record<string, JourCandidature[]> | null>(null);
+  const [joursErreur, setJoursErreur] = useState<string | null>(null);
   const [reserveInfo, setReserveInfo] = useState<{ ok: boolean; texte: string } | null>(null);
   const [nouvelleEtiquette, setNouvelleEtiquette] = useState("");
   const [etiquetteInfo, setEtiquetteInfo] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -189,6 +228,14 @@ export function CandidaturesTable({
     setEtiquetteInfo(null);
     setReserveInfo(null);
     setOutil(o);
+    if (o === "envoi" && vue === "carte") {
+      setJoursCharges(null);
+      setJoursErreur(null);
+      getJoursDesCandidatures(annonceId, selection.map((r) => r.id)).then((res) => {
+        if (res.jours) setJoursCharges(res.jours);
+        else setJoursErreur(res.error ?? "Impossible de charger les jours.");
+      });
+    }
   }
 
   function rangerUn(r: Row, ongletId: string) {
@@ -337,13 +384,20 @@ export function CandidaturesTable({
   const meta = (r: Row) =>
     [summaries[r.id]?.age != null && `${summaries[r.id].age} ans`, r.figurants?.ville].filter(Boolean).join(" · ") || "—";
 
+  const joursEnAttente = vue === "carte" && !joursCharges && !joursErreur;
   const panneau = jours.length > 0 && projetId && (
-    <JoursPanneau
-      jours={jours}
-      projetId={projetId}
-      selection={figee.map((r) => ({ id: r.id, nom: nomComplet(r.figurants), jours: summaries[r.id]?.jours ?? [] }))}
-      onEnvoye={apresEnvoi}
-    />
+    joursErreur ? (
+      <p className="text-sm text-danger" role="alert">{joursErreur}</p>
+    ) : joursEnAttente ? (
+      <p className="text-sm text-text-muted" role="status">Chargement des jours…</p>
+    ) : (
+      <JoursPanneau
+        jours={jours}
+        projetId={projetId}
+        selection={figee.map((r) => ({ id: r.id, nom: nomComplet(r.figurants), jours: joursCharges?.[r.id] ?? summaries[r.id]?.jours ?? [] }))}
+        onEnvoye={apresEnvoi}
+      />
+    )
   );
 
   return (
@@ -767,6 +821,7 @@ export function CandidaturesTable({
                         <Surligne texte={r.figurants.email} q={recherche} />
                       </span>
                     )}
+                    <ProfilsEtPartenaire s={s} />
                     <HabitueBadge tournages={s?.tournages ?? 0} className="mt-0.5 self-start" />
                     <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-0.5 self-start" />
                   </div>
@@ -867,6 +922,7 @@ export function CandidaturesTable({
                                 <Surligne texte={r.figurants.email} q={recherche} />
                               </div>
                             )}
+                            <ProfilsEtPartenaire s={s} />
                             <HabitueBadge tournages={s?.tournages ?? 0} className="mt-1 inline-block" />
                             <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-1" />
                                   </div>

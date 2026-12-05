@@ -9,6 +9,8 @@ export type Annonce = {
   date_recherchee: string | null;
   lieu: string | null;
   statut: AnnonceStatut;
+  // Masquée (false) : invisible côté public, lien « pas encore en ligne ». Les nouvelles annonces naissent masquées.
+  en_ligne: boolean;
   description: string | null;
   public_token: string;
   ouverte_mineurs: boolean;
