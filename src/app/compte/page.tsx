@@ -1,5 +1,5 @@
 import { getGuardiansForVerifiedCandidate } from "@/lib/minors/data";
-import { nomComplet } from "@/lib/noms";
+import { formatPrenom } from "@/lib/noms";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
@@ -140,11 +140,11 @@ export default async function CompteCandidatPage({
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 py-10">
       <div>
-        <Logo iconSize={44} />
-        <h1 className="mt-4 text-2xl font-semibold">
-          Bonjour {nomComplet(figurant)}
-        </h1>
-        <p className="mt-1 text-text-muted">Votre espace personnel.</p>
+        <Link href="/" aria-label="Accueil Booking Extras" className="inline-block">
+          <Logo iconSize={44} />
+        </Link>
+        <h1 className="mt-4 text-2xl font-semibold">Bonjour {formatPrenom(figurant.prenom)}</h1>
+        <p className="mt-1 text-text-muted">Ton espace personnel.</p>
       </div>
 
       {bienvenue && (

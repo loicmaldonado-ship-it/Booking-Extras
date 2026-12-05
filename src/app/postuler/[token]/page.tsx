@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
+import { ZoomableImage, type GalleryPhoto } from "@/components/ui/zoomable-image";
 import { PostulerForm, type PhotoDuCompte } from "@/components/candidatures/postuler-form";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
 import type { AnnonceAvecProjet } from "@/lib/annonces/types";
@@ -48,6 +49,7 @@ export default async function PostulerPage({
   const photoUrl = getAnnoncePhotoUrl(supabase, annonce.projets?.annonce_photo_storage_path);
   const datesLabel = formatAnnonceDatesLabel(annonceDates, annonce.date_recherchee);
   const chefNom = ownerNames.get(annonce.projet_id);
+  const galerieAmbiance: GalleryPhoto[] = moodboardPhotos.map((p) => ({ src: p.url, alt: "Photo de l'annonce" }));
 
   let complet = false;
   if (annonce.limite_candidatures !== null) {
@@ -182,9 +184,9 @@ export default async function PostulerPage({
 
       {moodboardPhotos.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {moodboardPhotos.map((p) => (
+          {moodboardPhotos.map((p, i) => (
             <div key={p.id} className="relative aspect-square overflow-hidden rounded-xl bg-ink-raised-2">
-              <Image src={p.url} alt="" fill className="object-cover" />
+              <ZoomableImage src={p.url} alt="Photo de l'annonce" sizes="(min-width: 640px) 33vw, 50vw" gallery={galerieAmbiance} index={i} />
             </div>
           ))}
         </div>
@@ -217,8 +219,8 @@ export default async function PostulerPage({
         </Card>
       )}
 
-      <Link href="/compte/connexion" className="text-center text-sm text-coral hover:underline">
-        Voir toutes les annonces ouvertes / me connecter à mon espace →
+      <Link href={session ? "/compte" : "/compte/connexion"} className="text-center text-sm font-medium text-coral hover:underline">
+        {session ? "Aller à mon espace (mes candidatures et les autres annonces) →" : "Voir toutes les annonces ouvertes / me connecter à mon espace →"}
       </Link>
     </div>
   );

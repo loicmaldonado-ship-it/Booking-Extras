@@ -74,18 +74,19 @@ export function MaFicheForm({
       <Card className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Ma fiche</h2>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            className="px-3 py-1.5"
             onClick={() => {
               setJustSaved(false);
               setEditing(true);
             }}
-            className="text-xs text-coral hover:underline"
           >
             Modifier
-          </button>
+          </Button>
         </div>
-        {justSaved && <p className="text-xs text-turquoise">Vos infos ont bien été mises à jour.</p>}
+        {justSaved && <p className="text-xs text-turquoise">Tes infos ont bien été mises à jour.</p>}
         {missing.length > 0 && (
           <div className="rounded-xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
             <strong>Ta fiche n&apos;est pas complète.</strong> Il manque : {missing.join(", ")}.
@@ -233,7 +234,7 @@ export function MaFicheForm({
           </div>
         </div>
         <p className="text-xs text-text-muted">
-          Une autre info à corriger ? Répondez-nous directement dans la messagerie ci-dessous.
+          Une autre info à corriger ? Écris-nous par email (adresse en bas de page).
         </p>
       </Card>
     );

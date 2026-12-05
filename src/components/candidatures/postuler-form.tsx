@@ -540,7 +540,7 @@ export function PostulerForm({
       )}
       {prefill && (
         <div className="rounded-xl border border-turquoise/40 bg-turquoise/10 px-4 py-3 text-sm text-turquoise">
-          Vos infos sont pré-remplies depuis votre espace. Vérifiez-les et modifiez-les si besoin.
+          Tes infos sont pré-remplies depuis ton espace. Vérifie-les et modifie-les si besoin.
         </div>
       )}
       <Card className="flex flex-col gap-4">
@@ -866,13 +866,13 @@ export function PostulerForm({
       </Button>
 
       <p className="text-center text-xs text-text-muted">
-        {inscription ? "Créer un compte et candidater est" : "Candidater est"} gratuit. Aucun document de paie ne vous sera demandé sur Booking Extras.
+        {inscription ? "Créer un compte et candidater est" : "Candidater est"} gratuit. Aucun document de paie ne te sera demandé sur Booking Extras.
       </p>
 
       <p className="text-center text-xs text-text-muted">
-        Les informations de ce formulaire (dont vos photos) sont destinées à l&apos;équipe de casting Booking Extras
-        pour étudier votre candidature et vous recontacter si votre profil correspond à un tournage. Elles sont
-        conservées 2 ans maximum sans nouveau contact, puis supprimées. Vous pouvez à tout moment demander à les
+        Les informations de ce formulaire (dont tes photos) sont destinées à l&apos;équipe de casting Booking Extras
+        pour étudier ta candidature et te recontacter si ton profil correspond à un tournage. Elles sont
+        conservées 2 ans maximum sans nouveau contact, puis supprimées. Tu peux à tout moment demander à les
         consulter, les corriger ou les supprimer en écrivant à {CONTACT_RGPD_EMAIL}. {MENTION_SUPPORT_PAS_CANDIDATURE}{" "}
         <Link href="/confidentialite" target="_blank" className="text-coral hover:underline">
           En savoir plus →
