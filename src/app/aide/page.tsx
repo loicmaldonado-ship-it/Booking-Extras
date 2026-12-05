@@ -1092,6 +1092,14 @@ export default function AidePage() {
           deux jours).
         </Callout>
         <Callout>
+          <strong className="text-text">Covoiturage sur la carte.</strong> Dans l&apos;onglet Covoiturage, la vue{" "}
+          <UI>🗺️ Carte</UI> place les personnes de la journée d&apos;après leur adresse (repère jaune 🚗 = conducteur·rice,
+          losange noir = le lieu de la journée s&apos;il est reconnu comme une adresse). Coche les voisin·es sur la carte
+          ou dans la liste — ou zoome sur un secteur puis <UI>Sélectionner la zone visible</UI> — choisis le·la
+          conducteur·rice puis <UI>Affecter à cette voiture</UI> : c&apos;est la même organisation que le glisser-déposer.
+          Les adresses sont localisées au premier affichage ; une adresse introuvable n&apos;apparaît pas sur la carte.
+        </Callout>
+        <Callout>
           <strong className="text-text">Onglet Messages.</strong> À gauche, tous les profils de la journée en{" "}
           <UI>🖼️ Trombi</UI> ou <UI>☰ Liste</UI> : statut modifiable directement, pastilles (Proposition,
           Convoc, chaque message d&apos;info), filtres (proposition sans réponse, convocation sans BIEN REÇU,

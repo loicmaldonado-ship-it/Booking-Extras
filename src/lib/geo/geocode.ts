@@ -59,3 +59,12 @@ export async function geocoderLieu(texte: string): Promise<Point | null> {
   const cp = /^\d{5}$/.test(t) ? t : null;
   return (await chercher(t, cp))?.point ?? null;
 }
+
+// Lieu de tournage saisi à la main (« Studio de Boulogne », « 12 rue … ») : on ne garde la position que si l'adresse
+// est bien reconnue, pour ne pas planter un repère au hasard sur la carte.
+export async function geocoderLieuSur(texte: string): Promise<Point | null> {
+  const t = texte.trim();
+  if (!t) return null;
+  const trouve = await chercher(t, /^\d{5}$/.test(t) ? t : null);
+  return trouve && trouve.score >= 0.5 ? trouve.point : null;
+}

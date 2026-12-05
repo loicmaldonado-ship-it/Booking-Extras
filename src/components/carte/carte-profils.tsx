@@ -13,6 +13,8 @@ export type PointCarte = {
   detail?: string;
   // Lien vers la fiche, affiché dans la bulle.
   href?: string;
+  // Repère particulier (covoiturage) : les conducteur·rices ressortent en jaune avec une voiture.
+  conducteur?: boolean;
 };
 
 export type PointFixe = { lat: number; lng: number; titre: string };
@@ -128,11 +130,17 @@ export function CarteProfils({
     groupe.clearLayers();
     for (const p of points) {
       const coche = selection.has(p.id);
-      const icone = L.divIcon({
-        html: `<div data-repere="${p.id}" style="width:18px;height:18px;border-radius:9999px;background:${coche ? "#ff6b57" : "#fff"};border:3px solid ${coche ? "#1a1a1a" : "#ff6b57"};box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
-        className: "",
-        iconSize: [18, 18],
-      });
+      const icone = p.conducteur
+        ? L.divIcon({
+            html: `<div style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;background:${coche ? "#ff6b57" : "#ffd23f"};border:3px solid #1a1a1a;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:13px">🚗</div>`,
+            className: "",
+            iconSize: [26, 26],
+          })
+        : L.divIcon({
+            html: `<div style="width:18px;height:18px;border-radius:9999px;background:${coche ? "#ff6b57" : "#fff"};border:3px solid ${coche ? "#1a1a1a" : "#ff6b57"};box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`,
+            className: "",
+            iconSize: [18, 18],
+          });
       const m = L.marker([p.lat, p.lng], { icon: icone, title: p.titre });
       const bulle = document.createElement("div");
       bulle.style.cssText = "display:flex;flex-direction:column;gap:6px;min-width:150px;color:#111";

@@ -3,6 +3,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
+import { geocoderLieuSur } from "./geocode";
+import type { Point } from "./distance";
 import { COLONNES_GEO, localiserProfils, type ProfilGeo } from "./figurant-geo";
 
 const LOT_MAX = 60;
@@ -27,4 +29,11 @@ export async function localiserLot(
     restants,
     points: profils.map((p) => ({ id: p.id, lat: p.lat, lng: p.lng })),
   };
+}
+
+// Position d'un lieu saisi à la main (lieu de la journée de tournage) pour l'afficher sur la carte.
+export async function localiserLieu(texte: string): Promise<Point | null> {
+  if (!(await getCurrentProfile())) return null;
+  if (typeof texte !== "string" || texte.length > 300) return null;
+  return geocoderLieuSur(texte);
 }

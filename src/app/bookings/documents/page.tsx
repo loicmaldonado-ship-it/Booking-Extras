@@ -34,6 +34,8 @@ import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { completerChoix } from "@/lib/figurants/choix";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { COLONNES_GEO, type ProfilGeo } from "@/lib/geo/figurant-geo";
+import { cleAdresse } from "@/lib/geo/geocode";
 import { isOwner } from "@/lib/auth/owner";
 import { getIndisponibilitesForFigurants } from "@/lib/figurants/disponibilites";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
@@ -275,11 +277,25 @@ const indispoMap = await getIndisponibilitesForFigurants(projet_id, figurantIds)
       return a ? { vote: a.vote, qui: a.visiteur_role ? `${a.visiteur_nom} (${a.visiteur_role})` : a.visiteur_nom, note: a.note } : null;
     })(),
   }));
-  const covoiturageRows: CovoiturageRow[] = rawBookings.map((b) => ({
-    ...b,
-    portraitUrl:
-      photosTrombi.get(b.figurant_id)?.[0]?.url ?? pickPortrait(photosByFigurant.get(b.figurant_id), projet_id)?.url ?? null,
-  }));
+  // Position des adresses pour la carte du covoiturage (calculée à l'ouverture de la carte pour celles qui manquent) :
+  // l'adresse elle-même ne part pas au navigateur, seulement la position.
+  const geoIds = Array.from(new Set(rawBookings.map((b) => b.figurant_id)));
+  const { data: geoRows } = geoIds.length > 0
+    ? await supabase.from("figurants").select(COLONNES_GEO).in("id", geoIds).returns<ProfilGeo[]>()
+    : { data: [] as ProfilGeo[] };
+  const geoParFigurant = new Map((geoRows ?? []).map((g) => [g.id, g]));
+  const covoiturageRows: CovoiturageRow[] = rawBookings.map((b) => {
+    const g = geoParFigurant.get(b.figurant_id);
+    const aLocaliser = !!g && g.geo_cle !== cleAdresse(g);
+    return {
+      ...b,
+      portraitUrl:
+        photosTrombi.get(b.figurant_id)?.[0]?.url ?? pickPortrait(photosByFigurant.get(b.figurant_id), projet_id)?.url ?? null,
+      lat: aLocaliser ? null : (g?.lat ?? null),
+      lng: aLocaliser ? null : (g?.lng ?? null),
+      aLocaliser,
+    };
+  });
 
   const essayageFigurants: BookedFigurant[] = rawBookings
     .filter((b) => b.figurants)
