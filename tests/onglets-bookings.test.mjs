@@ -10,9 +10,9 @@ test('les quatre onglets, « Essayages » reste sa propre page', () => {
   const src = lire('src/components/bookings/onglets-bookings.tsx');
   assert.match(src, /\["journees", "essayages", "reserve", "validation"\]/);
   assert.match(src, /essayages: \{ libelle: "👗 Essayages", href: "\/essayages" \}/);
-  // Onglet actif en couleur pleine, les autres cerclés.
-  assert.match(src, /border-coral bg-coral text-ink/);
-  assert.match(src, /border-border-strong bg-ink/);
+  // Intercalaires sur un trait : onglet ouvert en couleur pleine.
+  assert.match(src, /rounded-t-xl border-2 border-b-0/);
+  assert.match(src, /border-coral bg-coral py-3 text-ink/);
 });
 
 test('un onglet de section non autorisée ne s\'affiche pas', () => {
