@@ -9,6 +9,9 @@ import { distanceKm, formatKm } from "@/lib/geo/distance";
 import { AvatarPortrait } from "@/components/carte/avatar-portrait";
 import type { PointCarte, PointFixe } from "@/components/carte/carte-profils";
 
+// Lignes de la liste affichées d'abord (« Afficher plus » pour la suite).
+const PAR_PAGE = 60;
+
 const CarteProfils = dynamic(() => import("@/components/carte/carte-profils").then((m) => m.CarteProfils), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center text-sm text-text-muted">Chargement de la carte…</div>,
@@ -118,6 +121,9 @@ export function CarteCandidatures({
   const positionnes = useMemo(() => new Set(points.map((p) => p.id)), [points]);
   const sansPosition = lignes.length - points.length;
   const horsRayon = avecPosition.filter((l) => l.horsRayon).map((l) => l.id);
+  // La liste n'affiche que les premières lignes (1200 lignes avec photos ralentissent la page) ; la carte, elle, montre tout le monde.
+  const [affiches, setAffiches] = useState(PAR_PAGE);
+  const liste = avecPosition.slice(0, affiches);
   const pointFixe: PointFixe | null = decor ? { lat: decor.lat, lng: decor.lng, titre: `Décor : ${decor.titre}`, rayonKm: decor.rayonKm } : null;
 
   return (
@@ -145,7 +151,7 @@ export function CarteCandidatures({
       {erreur && <p className="text-sm text-danger">{erreur}</p>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <ul className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto pr-1" aria-label="Candidat·es">
-          {avecPosition.map((l) => (
+          {liste.map((l) => (
             <li
               key={l.id}
               className={cn(
@@ -185,6 +191,14 @@ export function CarteCandidatures({
               )}
             </li>
           ))}
+          {avecPosition.length > liste.length && (
+            <li className="flex flex-col items-center gap-1 py-2">
+              <Button type="button" variant="secondary" onClick={() => setAffiches((n) => n + PAR_PAGE)}>
+                Afficher {Math.min(PAR_PAGE, avecPosition.length - liste.length)} de plus ({avecPosition.length - liste.length} restants)
+              </Button>
+              <span className="text-xs text-text-muted">Tous les profils restent visibles sur la carte.</span>
+            </li>
+          )}
         </ul>
         <div className="h-[70vh] overflow-hidden rounded-xl border border-border-strong">
           <CarteProfils

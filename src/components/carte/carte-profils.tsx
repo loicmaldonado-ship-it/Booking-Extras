@@ -73,11 +73,14 @@ export function CarteProfils({
     fixe: import("leaflet").Marker | null;
     cercle: import("leaflet").Circle | null;
     cadre: string;
+    // Repères dessinés, par id (pour ne redessiner que ceux dont l'état change) et sélection déjà dessinée.
+    reperes: Map<string, { marqueur: import("leaflet").Marker; point: PointCarte }>;
+    dessine: Set<string>;
   } | null>(null);
   // Les rappels les plus récents, lus par les écouteurs Leaflet sans recréer la carte.
-  const rappels = useRef({ onToggle, onZoneChange, points });
+  const rappels = useRef({ onToggle, onZoneChange, points, selection });
   useEffect(() => {
-    rappels.current = { onToggle, onZoneChange, points };
+    rappels.current = { onToggle, onZoneChange, points, selection };
   });
 
   // Création de la carte, une seule fois.
@@ -109,7 +112,7 @@ export function CarteProfils({
         },
       });
       carte.addLayer(groupe);
-      etat.current = { L, carte, groupe, fixe: null, cercle: null, cadre: "" };
+      etat.current = { L, carte, groupe, fixe: null, cercle: null, cadre: "", reperes: new Map(), dessine: new Set() };
       const signalerZone = () => {
         const { onZoneChange: cb, points: pts } = rappels.current;
         if (!cb) return;
@@ -143,59 +146,73 @@ export function CarteProfils({
     };
   }, []);
 
-  // Dessin des repères : à chaque changement de liste ou de sélection.
+  // Icône d'un repère = le portrait en rond (ou les initiales), cerné de la couleur de son état : coché = plein coral,
+  // conducteur·rice = jaune avec une voiture, hors rayon = rouge.
+  function icone(L: typeof import("leaflet"), p: PointCarte, coche: boolean) {
+    const bord = coche ? "#ff6b57" : p.conducteur ? "#ffd23f" : p.alerte ? "#c62828" : "#ffffff";
+    const fond = p.photoUrl ? `background:#ddd url('${p.photoUrl.replace(/'/g, "%27")}') center/cover no-repeat` : `background:${coche ? "#ff6b57" : "#4b4b4b"}`;
+    const coin = coche ? `<span style="position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:9999px;background:#ff6b57;color:#1a1a1a;font-size:11px;font-weight:700;line-height:16px;text-align:center;border:2px solid #1a1a1a">✓</span>` : p.conducteur ? `<span style="position:absolute;right:-6px;bottom:-4px;font-size:14px">🚗</span>` : "";
+    return L.divIcon({
+      html: `<div style="position:relative;width:42px;height:42px"><div style="width:42px;height:42px;border-radius:9999px;${fond};border:3px solid ${bord};box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px">${p.photoUrl ? "" : echapper(initiales(p.titre))}</div>${coin}</div>`,
+      className: "",
+      iconSize: [42, 42],
+    });
+  }
+
+  // Bulle d'un repère, construite à l'ouverture (jamais pour les 1200 d'un coup) avec l'état de sélection du moment.
+  function bulleDe(p: PointCarte): HTMLElement {
+    const coche = rappels.current.selection.has(p.id);
+    const bulle = document.createElement("div");
+    bulle.style.cssText = "display:flex;flex-direction:column;gap:6px;min-width:150px;color:#111";
+    if (p.photoUrl) {
+      const photo = document.createElement("img");
+      photo.src = p.photoUrl;
+      photo.alt = "";
+      photo.loading = "lazy";
+      photo.style.cssText = "width:96px;height:96px;object-fit:cover;border-radius:12px;align-self:center";
+      bulle.appendChild(photo);
+    }
+    const nom = document.createElement(p.href ? "a" : "strong");
+    nom.textContent = p.titre;
+    if (p.href) {
+      (nom as HTMLAnchorElement).href = p.href;
+      (nom as HTMLAnchorElement).target = "_blank";
+      (nom as HTMLAnchorElement).rel = "noreferrer";
+    }
+    nom.style.cssText = "font-weight:600;text-decoration:underline";
+    bulle.appendChild(nom);
+    if (p.detail) {
+      const d = document.createElement("span");
+      d.textContent = p.detail;
+      d.style.cssText = "font-size:12px;color:#555";
+      bulle.appendChild(d);
+    }
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.dataset.carteToggle = p.id;
+    bouton.textContent = coche ? "Retirer de la sélection" : "Sélectionner";
+    bouton.style.cssText = `border-radius:9999px;padding:6px 12px;font-weight:600;font-size:13px;cursor:pointer;border:2px solid #111;background:${coche ? "#fff" : "#ff6b57"};color:#111`;
+    bulle.appendChild(bouton);
+    return bulle;
+  }
+
+  // Dessin des repères : seulement quand la liste change (les cases cochées sont traitées à part, repère par repère).
   useEffect(() => {
     const e = etat.current;
     if (!e) return;
     const { L, carte, groupe } = e;
     groupe.clearLayers();
+    e.reperes = new Map();
+    const marqueurs: import("leaflet").Marker[] = [];
+    const selectionDuMoment = rappels.current.selection;
     for (const p of points) {
-      const coche = selection.has(p.id);
-      // Repère = le portrait en rond (ou les initiales), cerné de la couleur de son état : coché = plein coral,
-      // conducteur·rice = jaune avec une voiture, hors rayon = rouge.
-      const bord = coche ? "#ff6b57" : p.conducteur ? "#ffd23f" : p.alerte ? "#c62828" : "#ffffff";
-      const fond = p.photoUrl ? `background:#ddd url('${p.photoUrl.replace(/'/g, "%27")}') center/cover no-repeat` : `background:${coche ? "#ff6b57" : "#4b4b4b"}`;
-      const coin = coche ? `<span style="position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:9999px;background:#ff6b57;color:#1a1a1a;font-size:11px;font-weight:700;line-height:16px;text-align:center;border:2px solid #1a1a1a">✓</span>` : p.conducteur ? `<span style="position:absolute;right:-6px;bottom:-4px;font-size:14px">🚗</span>` : "";
-      const icone = L.divIcon({
-        html: `<div style="position:relative;width:42px;height:42px"><div style="width:42px;height:42px;border-radius:9999px;${fond};border:3px solid ${bord};box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px">${p.photoUrl ? "" : echapper(initiales(p.titre))}</div>${coin}</div>`,
-        className: "",
-        iconSize: [42, 42],
-      });
-      const m = L.marker([p.lat, p.lng], { icon: icone, title: p.titre });
-      const bulle = document.createElement("div");
-      bulle.style.cssText = "display:flex;flex-direction:column;gap:6px;min-width:150px;color:#111";
-      if (p.photoUrl) {
-        const photo = document.createElement("img");
-        photo.src = p.photoUrl;
-        photo.alt = "";
-        photo.loading = "lazy";
-        photo.style.cssText = "width:96px;height:96px;object-fit:cover;border-radius:12px;align-self:center";
-        bulle.appendChild(photo);
-      }
-      const nom = document.createElement(p.href ? "a" : "strong");
-      nom.textContent = p.titre;
-      if (p.href) {
-        (nom as HTMLAnchorElement).href = p.href;
-        (nom as HTMLAnchorElement).target = "_blank";
-        (nom as HTMLAnchorElement).rel = "noreferrer";
-      }
-      nom.style.cssText = "font-weight:600;text-decoration:underline";
-      bulle.appendChild(nom);
-      if (p.detail) {
-        const d = document.createElement("span");
-        d.textContent = p.detail;
-        d.style.cssText = "font-size:12px;color:#555";
-        bulle.appendChild(d);
-      }
-      const bouton = document.createElement("button");
-      bouton.type = "button";
-      bouton.dataset.carteToggle = p.id;
-      bouton.textContent = coche ? "Retirer de la sélection" : "Sélectionner";
-      bouton.style.cssText = `border-radius:9999px;padding:6px 12px;font-weight:600;font-size:13px;cursor:pointer;border:2px solid #111;background:${coche ? "#fff" : "#ff6b57"};color:#111`;
-      bulle.appendChild(bouton);
-      m.bindPopup(bulle);
-      groupe.addLayer(m);
+      const m = L.marker([p.lat, p.lng], { icon: icone(L, p, selectionDuMoment.has(p.id)), title: p.titre });
+      m.bindPopup(() => bulleDe(p));
+      e.reperes.set(p.id, { marqueur: m, point: p });
+      marqueurs.push(m);
     }
+    e.dessine = new Set(selectionDuMoment);
+    groupe.addLayers(marqueurs);
     // Cadrage sur l'ensemble des repères quand la liste change (pas à chaque case cochée).
     const cadre = points.map((p) => p.id).join(",");
     if (cadre !== e.cadre) {
@@ -208,7 +225,21 @@ export function CarteProfils({
       const b = carte.getBounds();
       cb(points.filter((p) => b.contains([p.lat, p.lng])).map((p) => p.id));
     }
-  }, [points, selection, prete]);
+  }, [points, prete]);
+
+  // Sélection : on ne redessine que les repères cochés ou décochés depuis la dernière fois.
+  useEffect(() => {
+    const e = etat.current;
+    if (!e) return;
+    const changes = new Set<string>();
+    for (const id of selection) if (!e.dessine.has(id)) changes.add(id);
+    for (const id of e.dessine) if (!selection.has(id)) changes.add(id);
+    for (const id of changes) {
+      const r = e.reperes.get(id);
+      if (r) r.marqueur.setIcon(icone(e.L, r.point, selection.has(id)));
+    }
+    e.dessine = new Set(selection);
+  }, [selection, prete]);
 
   // Repère fixe (décor).
   useEffect(() => {

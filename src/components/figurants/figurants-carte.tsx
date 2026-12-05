@@ -14,6 +14,9 @@ import type { PointCarte } from "@/components/carte/carte-profils";
 import { AvatarPortrait } from "@/components/carte/avatar-portrait";
 
 // Leaflet touche à window : la carte n'est chargée que dans le navigateur.
+// Lignes de la liste affichées d'abord (« Afficher plus » pour la suite).
+const PAR_PAGE = 60;
+
 const CarteProfils = dynamic(() => import("@/components/carte/carte-profils").then((m) => m.CarteProfils), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center text-sm text-text-muted">Chargement de la carte…</div>,
@@ -115,7 +118,10 @@ export function FigurantsCarte({
   const idsPositionnes = useMemo(() => new Set(points.map((p) => p.id)), [points]);
   const sansPosition = avecPosition.filter((p) => !idsPositionnes.has(p.id) && !(localisation && p.aLocaliser && !positions.has(p.id)));
   const idsZone = useMemo(() => new Set(zone), [zone]);
-  const liste = seulementZone ? avecPosition.filter((p) => idsZone.has(p.id)) : avecPosition;
+  const listeComplete = seulementZone ? avecPosition.filter((p) => idsZone.has(p.id)) : avecPosition;
+  // La liste n'affiche que les premières lignes (des milliers de lignes avec photos ralentissent la page) ; la carte, elle, montre tout le monde.
+  const [affiches, setAffiches] = useState(PAR_PAGE);
+  const liste = listeComplete.slice(0, affiches);
 
   function basculer(id: string) {
     setSelection((prev) => {
@@ -231,6 +237,14 @@ export function FigurantsCarte({
               </li>
             );
           })}
+          {listeComplete.length > liste.length && (
+            <li className="flex flex-col items-center gap-1 py-2">
+              <Button type="button" variant="secondary" onClick={() => setAffiches((n) => n + PAR_PAGE)}>
+                Afficher {Math.min(PAR_PAGE, listeComplete.length - liste.length)} de plus ({listeComplete.length - liste.length} restants)
+              </Button>
+              <span className="text-xs text-text-muted">Tous les profils restent visibles sur la carte.</span>
+            </li>
+          )}
           {liste.length === 0 && (
             <li className="py-10 text-center text-text-muted">
               {seulementZone ? "Aucun profil dans la zone visible." : criteresActifs ? "Aucun profil ne correspond à ces critères." : "Aucun profil pour l'instant."}
