@@ -522,9 +522,9 @@ export function CovoiturageBoard({
         {selectedIds.size > 0 && (
           <span className="flex items-center gap-2 rounded-full border border-coral/40 bg-coral/10 px-3 py-1 text-xs font-medium text-coral">
             {selectedIds.size} sélectionné·e{selectedIds.size > 1 ? "s" : ""}
-            <button type="button" onClick={() => setSelectedIds(new Set())} className="hover:underline">
+            <Button variant="ghost" taille="petit" type="button" onClick={() => setSelectedIds(new Set())}>
               Désélectionner
-            </button>
+            </Button>
           </span>
         )}
         {selectedIds.size > 0 && (
@@ -576,9 +576,9 @@ export function CovoiturageBoard({
         <div className="flex flex-col gap-2 rounded-xl border border-coral/40 bg-coral/10 px-4 py-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Appliquer cette organisation à une autre journée</span>
-            <button type="button" onClick={() => setCopyOpen(false)} className="text-text hover:text-coral">
+            <Button variant="ghost" taille="petit" type="button" onClick={() => setCopyOpen(false)}>
               Fermer
-            </button>
+            </Button>
           </div>
           <p className="text-xs text-text-muted">
             Copie le rôle (conducteur·rice/passager·ère/PPM/transport en commun), le lieu et les places de cette

@@ -1,6 +1,5 @@
 import { nomComplet } from "@/lib/noms";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -68,12 +67,9 @@ export default async function EssayageDetailPage({
           <div><span className="text-text-muted">Lieu : </span>{lieu ?? "—"}{adresse ? ` — ${adresse}` : ""}</div>
         </div>
         {essayage.date && essayage.essayage_journee_id && (
-          <Link
-            href={`/essayages/journee?projet_id=${essayage.projet_id}&date=${essayage.date}`}
-            className="w-fit rounded-full border border-border-strong px-4 py-1.5 text-sm font-medium text-text hover:border-coral"
-          >
+          <ButtonLink variant="ghost" taille="petit" className="w-fit" href={`/essayages/journee?projet_id=${essayage.projet_id}&date=${essayage.date}`}>
             Ouvrir la journée d&apos;essayage du {formatDateShort(essayage.date)}
-          </Link>
+          </ButtonLink>
         )}
       </Card>
 
@@ -85,12 +81,12 @@ export default async function EssayageDetailPage({
       )}
 
       <div className="flex gap-4 text-sm text-text-muted">
-        <Link href={`/figurants/${essayage.figurants?.id}`} className="hover:text-coral">
+        <ButtonLink variant="ghost" taille="petit" href={`/figurants/${essayage.figurants?.id}`}>
           Voir le profil →
-        </Link>
-        <Link href={`/projets/${essayage.projets?.id}`} className="hover:text-coral">
+        </ButtonLink>
+        <ButtonLink variant="ghost" taille="petit" href={`/projets/${essayage.projets?.id}`}>
           Voir le projet →
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

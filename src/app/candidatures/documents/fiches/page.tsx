@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getFutureBookingsByFigurant, pickFichePhotos } from "@/lib/documents/data";
 import { getCandidaturesPourDocuments, getPhotosDesCandidatures } from "@/lib/candidatures/documents";
@@ -15,6 +14,7 @@ import { sortBookingsFlat, parseDocSort } from "@/lib/documents/sort";
 import { formatDayMonth } from "@/lib/format-date";
 import { requireProjetAccess } from "@/lib/auth/session";
 
+import { ButtonLink } from "@/components/ui/button";
 // Muette par défaut, comme les fiches d'une journée : ni téléphone ni email
 // tant qu'on ne les ajoute pas explicitement.
 const DEFAULT_FIELDS: DocumentField[] = ["fonction", "ville"];
@@ -61,12 +61,11 @@ export default async function CandidaturesFichesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
+      <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
         href={`/candidatures?annonce_id=${annonce_id}`}
-        className="print-hide inline-flex items-center gap-1 text-sm text-text hover:text-coral"
       >
         ← Retour aux candidatures
-      </Link>
+      </ButtonLink>
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">

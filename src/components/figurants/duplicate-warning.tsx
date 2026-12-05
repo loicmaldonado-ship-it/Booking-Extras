@@ -75,13 +75,12 @@ export function DuplicateWarning({
             >
               Garder « {nomComplet(d.figurant)} »
             </Button>
-            <button
+            <Button variant="ghost" taille="petit"
               type="button"
               onClick={() => setDismissed((prev) => new Set([...prev, d.figurant.id]))}
-              className="text-xs text-text hover:text-text"
             >
               Ce n&apos;est pas la même personne
-            </button>
+            </Button>
           </div>
         </Card>
       ))}

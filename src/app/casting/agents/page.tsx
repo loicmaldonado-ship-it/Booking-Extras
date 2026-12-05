@@ -17,6 +17,7 @@ import { equipesModeles } from "@/lib/templates/equipe";
 import { BoiteReceptionAgents } from "@/components/casting/boite-reception-agents";
 import { Handshake } from "lucide-react";
 
+import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 // Importer les photos de toutes les pages d'un agent peut prendre une minute.
 export const maxDuration = 60;
@@ -71,9 +72,9 @@ export default async function AgentsPage() {
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
           Projet actuel
-          <Link href="/casting" className="ml-2 text-coral hover:underline">
+          <ButtonLink variant="ghost" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting">
             ← Retour au casting
-          </Link>
+          </ButtonLink>
         </p>
         <h1 className="flex items-center gap-2 text-3xl font-semibold">
           <Handshake size={28} strokeWidth={1.75} />

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
@@ -15,6 +14,7 @@ import { projetNomPublic } from "@/lib/projets/types";
 import { t, parseLang } from "@/lib/i18n/partage";
 import type { Figurant } from "@/lib/figurants/types";
 
+import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 // Fiches mensuration d'un rôle silhouette / doublure sur le lien réal :
@@ -63,12 +63,11 @@ export default async function PartageCastingFichesMensurationPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
+      <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
         href={`/partage/casting/${token}${lang === "en" ? "?lang=en" : ""}`}
-        className="print-hide inline-flex items-center gap-1 text-sm text-text hover:text-coral"
       >
         ← {nom}
-      </Link>
+      </ButtonLink>
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">
           {t(lang, "fiches_mensuration_titre")} — {role.nom}

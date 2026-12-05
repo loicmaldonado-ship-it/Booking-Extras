@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { ZoomableImage } from "@/components/ui/zoomable-image";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
 import { retirerDeLaReserve } from "@/lib/reserve/actions";
 import { formatDateShort, formatDayMonth } from "@/lib/format-date";
@@ -230,9 +229,9 @@ export function ReservePanel({
                   )}
                   <span className="text-[11px] text-text-muted">En réserve depuis le {formatDateShort(p.miseLe.slice(0, 10))}</span>
                   {p.candidatureId && (
-                    <Link href={`/candidatures/${p.candidatureId}`} className="text-xs font-medium text-coral hover:underline">
+                    <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/candidatures/${p.candidatureId}`}>
                       📄 Voir sa candidature
-                    </Link>
+                    </ButtonLink>
                   )}
                 </div>
               </div>

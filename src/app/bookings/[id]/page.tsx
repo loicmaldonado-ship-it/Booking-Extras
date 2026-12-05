@@ -1,6 +1,5 @@
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -141,12 +140,12 @@ export default async function BookingDetailPage({
       )}
 
       <div className="flex gap-4 text-sm text-text-muted">
-        <Link href={`/figurants/${booking.figurants?.id}`} className="hover:text-coral">
+        <ButtonLink variant="ghost" taille="petit" href={`/figurants/${booking.figurants?.id}`}>
           Voir le figurant →
-        </Link>
-        <Link href={`/projets/${booking.projets?.id}`} className="hover:text-coral">
+        </ButtonLink>
+        <ButtonLink variant="ghost" taille="petit" href={`/projets/${booking.projets?.id}`}>
           Voir le projet →
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

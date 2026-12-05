@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { RESPONSABLE_TRAITEMENT, CONTACT_RGPD_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 
+import { ButtonLink } from "@/components/ui/button";
 export const metadata = {
   title: "Confidentialité — Booking Extras",
 };
@@ -87,9 +87,9 @@ export default function ConfidentialitePage() {
         </p>
       </Card>
 
-      <Link href="/" className="text-sm text-text hover:text-coral">
+      <ButtonLink variant="ghost" taille="petit" className="self-start" href="/">
         ← Retour à l&apos;accueil
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

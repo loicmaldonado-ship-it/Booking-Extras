@@ -19,6 +19,7 @@ import { LIEN_BANDE_DEMO } from "@/lib/figurants/types";
 import { getProjetOwnerNames } from "@/lib/projets/signature";
 import { checkProjetAccess } from "@/lib/auth/session";
 
+import { ButtonLink } from "@/components/ui/button";
 export default async function PostulerPage({
   params,
 }: {
@@ -255,9 +256,9 @@ export default async function PostulerPage({
         </Card>
       )}
 
-      <Link href={session ? "/compte" : "/compte/connexion"} className="text-center text-sm font-medium text-coral hover:underline">
+      <ButtonLink variant="ghost" taille="petit" className="self-center" href={session ? "/compte" : "/compte/connexion"}>
         {session ? "Aller à mon espace (mes candidatures et les autres annonces) →" : "Voir toutes les annonces ouvertes / me connecter à mon espace →"}
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

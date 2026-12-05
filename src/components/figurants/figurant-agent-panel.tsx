@@ -117,9 +117,9 @@ export function FigurantAgentPanel({
         </span>
         <ContactIcons telephone={agentTelephone} email={agentEmail} variant="inline" />
       </div>
-      <button type="button" onClick={() => setEditing(true)} className="text-xs text-coral hover:underline">
+      <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(true)}>
         Modifier
-      </button>
+      </Button>
     </div>
   );
 }

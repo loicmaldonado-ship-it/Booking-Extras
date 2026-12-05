@@ -1,14 +1,14 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMinorPreparation } from "@/lib/drieets/data";
 import { PrintButton } from "@/components/documents/print-button";
+import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 const date = (v: string | null) => v ? v.split("-").reverse().join("/") : "—";
 export default async function MinorPrintPage({ params }: { params: Promise<{ id: string; dossierId: string }> }) {
  const { id, dossierId } = await params;
  const result = await getMinorPreparation(id, dossierId); if (!result) notFound();
  const data = result.data;
- return <div className="flex max-w-4xl flex-col gap-6"><div className="print-hide"><Link href={`/projets/${id}/mineurs`}>← Dossiers mineurs</Link></div><h1 className="text-2xl font-semibold">Préparation du dossier DRIEETS</h1>
+ return <div className="flex max-w-4xl flex-col gap-6"><div className="print-hide"><ButtonLink variant="ghost" taille="petit" href={`/projets/${id}/mineurs`}>← Dossiers mineurs</ButtonLink></div><h1 className="text-2xl font-semibold">Préparation du dossier DRIEETS</h1>
  {result.errors.length > 0 ? <div role="alert" className="rounded-xl border border-danger p-4"><p>La préparation ne peut pas être générée :</p><ul className="list-disc pl-5">{result.errors.map(e => <li key={e}>{e}</li>)}</ul></div> : data && data.age >= 16 ? <p>Selon DEC-03, le dossier DRIEETS concerne les moins de 16 ans. Pour cet adolescent, prépare les autorisations parentales depuis le dossier.</p> : data && <>
  <PrintButton /><article className="minor-print flex flex-col gap-5 rounded-xl bg-white p-8 text-black"><h2 className="text-xl font-semibold">{data.project.nom} — {data.child.prenom} {data.child.nom}</h2><p><strong>{data.complete ? "Pièces requises complètes pour le début de période renseigné" : "PRÉPARATION — dossier incomplet"}</strong></p><p>Ce récapitulatif ne vaut ni décision administrative, ni autorisation signée. Il doit être confronté au modèle demandé par la commission et validé par la production.</p>
  <section><h3 className="font-semibold">Projet et tournage</h3><p>Production : {data.project.societe_production}</p><p>Réalisation : {data.project.realisateur ?? "—"} · Lieu : {data.project.lieu ?? "—"}</p><p>Période : {date(data.dossier.tournage_debut)} au {date(data.dossier.tournage_fin)}</p><p>Commission : {date(data.dossier.commission_date)}</p><p>Fonction prévue : {data.dossier.role_label}</p><p>Conditions de rémunération prévues : {data.dossier.cachet_info}</p></section>

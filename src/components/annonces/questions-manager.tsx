@@ -50,14 +50,13 @@ export function QuestionsManager({
               className="flex items-center justify-between gap-2 rounded-lg border border-border bg-ink px-3 py-2 text-sm"
             >
               <span>{q.label}</span>
-              <button
+              <Button variant="ghost" taille="icone"
                 type="button"
                 onClick={() => removeQuestion(q.id)}
-                className="text-text hover:text-coral"
                 title="Supprimer cette question"
               >
                 ×
-              </button>
+              </Button>
             </div>
           ))}
         </div>

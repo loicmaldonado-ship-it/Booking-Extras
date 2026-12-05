@@ -38,14 +38,13 @@ export function IndemniteListEditor({ initial }: { initial: Item[] }) {
               <span>
                 {ind.label} — <span className="text-turquoise">{ind.montant.toFixed(2)} €</span>
               </span>
-              <button
+              <Button variant="ghost" taille="icone"
                 type="button"
                 onClick={() => remove(i)}
-                className="text-text hover:text-coral"
                 title="Retirer cette indemnité"
               >
                 ×
-              </button>
+              </Button>
             </div>
           ))}
         </div>

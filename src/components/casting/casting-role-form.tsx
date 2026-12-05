@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { AnchorButton, Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { Field, Input, Textarea, Select } from "@/components/ui/field";
 import { BandeauBrouillon, useBrouillon } from "@/components/ui/brouillon";
@@ -193,14 +193,13 @@ export function CastingRoleForm({
             <div key={l} className="flex items-center gap-2">
               <input type="hidden" name="photo_label" value={l} />
               <span className="flex-1 rounded-lg border border-border bg-ink px-3 py-1.5 text-sm">{l}</span>
-              <button
+              <Button variant="ghostDanger" taille="petit"
                 type="button"
                 onClick={() => removeLabel(l)}
                 aria-label={`Retirer la photo demandée : ${l}`}
-                className="text-xs text-text hover:text-danger focus-visible:outline-2 focus-visible:outline-coral"
               >
                 Retirer
-              </button>
+              </Button>
             </div>
           ))}
           <div className="flex items-center gap-2">
@@ -239,14 +238,13 @@ export function CastingRoleForm({
         <div className="flex flex-col gap-1.5">
           {role?.pdf_filename && role.pdf_storage_path && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <a
+              <AnchorButton variant="ghost" taille="petit" className="self-start"
                 href={`/casting/roles/${role.id}/pdf`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-coral underline underline-offset-2 hover:opacity-80"
               >
                 Ouvrir le PDF « {role.pdf_filename} » (nouvel onglet)
-              </a>
+              </AnchorButton>
               <BoutonApercuPdf source={{ url: `/casting/roles/${role.id}/pdf` }} titre={role.pdf_filename} />
               <label className="flex items-center gap-2 text-text-muted">
                 <input type="checkbox" name="remove_pdf" className="accent-coral" />

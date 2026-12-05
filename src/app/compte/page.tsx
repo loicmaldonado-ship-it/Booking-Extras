@@ -26,6 +26,7 @@ import { getProjetOwnerNames } from "@/lib/projets/signature";
 import type { FigurantMessage } from "@/lib/candidats/types";
 import { LIEN_BANDE_DEMO, LIEN_INSTAGRAM, type Figurant, type FigurantPhoto } from "@/lib/figurants/types";
 
+import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 type CandidatureCompte = { id: string; annonce_id: string; created_at: string };
@@ -299,9 +300,9 @@ export default async function CompteCandidatPage({
                     {annonce && annonce.statut !== "ouverte" ? " · Annonce clôturée" : ""}
                   </p>
                   {annonce?.statut === "ouverte" && (
-                    <Link href={`/postuler/${annonce.public_token}`} className="mt-2 inline-block text-sm font-medium text-coral hover:underline">
+                    <ButtonLink variant="ghost" taille="petit" className="mt-2" href={`/postuler/${annonce.public_token}`}>
                       Revoir l&apos;annonce →
-                    </Link>
+                    </ButtonLink>
                   )}
                 </li>
               );

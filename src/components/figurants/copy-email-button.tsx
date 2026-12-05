@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 // Mail (Mac) n'a pas d'URL publique pour ouvrir une recherche pré-remplie —
 // on copie donc l'adresse pour un collage manuel dans la recherche Mail.
 export function CopyEmailButton({ email }: { email: string }) {
@@ -30,13 +31,12 @@ export function CopyEmailButton({ email }: { email: string }) {
   }
 
   return (
-    <button
+    <Button variant="ghost" taille="petit"
       type="button"
       onClick={copy}
       title="Copier pour coller dans la recherche Mail"
-      className="text-xs text-coral hover:underline"
     >
       {copied ? "Copié !" : "Copier (pour Mail)"}
-    </button>
+    </Button>
   );
 }

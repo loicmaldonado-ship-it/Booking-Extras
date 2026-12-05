@@ -52,15 +52,14 @@ export function IndemnitesManager({ projetId, indemnites }: { projetId: string; 
               <span>
                 {ind.label} — <span className="text-turquoise">{ind.montant.toFixed(2)} €</span>
               </span>
-              <button
+              <Button variant="ghost" taille="icone"
                 type="button"
                 onClick={() => remove(ind.id)}
                 disabled={pending}
-                className="text-text hover:text-coral disabled:opacity-60"
                 title="Supprimer cette indemnité"
               >
                 ×
-              </button>
+              </Button>
             </div>
           ))}
         </div>

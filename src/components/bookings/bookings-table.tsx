@@ -1092,8 +1092,8 @@ export function BookingsTable({
           type="button"
           onClick={() => toggleMessagesExpanded(r.id)}
           className={cn(
-            "w-fit text-left text-[10px] font-medium hover:underline",
-            r.reponse_recue ? "text-turquoise" : "text-coral"
+            "w-fit rounded-full border px-2 py-0.5 text-left text-[11px] font-semibold",
+            r.reponse_recue ? "border-turquoise text-turquoise" : "border-border-strong text-coral hover:border-coral"
           )}
         >
           {expanded ? "Masquer les messages" : `${msgs.length} message${msgs.length > 1 ? "s" : ""} ▾`}
@@ -1570,9 +1570,9 @@ export function BookingsTable({
               )}
             </span>
             {replies.length > 0 && (
-              <button type="button" onClick={clearReplies} className="text-xs text-text hover:text-coral">
+              <Button variant="ghost" taille="petit" type="button" onClick={clearReplies}>
                 Effacer la liste
-              </button>
+              </Button>
             )}
           </div>
           {replies.length > 0 && (
@@ -1673,13 +1673,12 @@ export function BookingsTable({
           );
         })}
         {groupDims.length > 0 && (
-          <button
+          <Button variant="ghost" taille="petit"
             type="button"
             onClick={() => setGroupDims([])}
-            className="text-xs text-text hover:text-text hover:underline"
           >
             Réinitialiser
-          </button>
+          </Button>
         )}
       </div>
 
@@ -1749,9 +1748,9 @@ export function BookingsTable({
       {hiddenIds.size > 0 && (
         <div className="flex items-center gap-3 text-xs text-text-muted">
           <span>{hiddenIds.size} masqué{hiddenIds.size > 1 ? "s" : ""}</span>
-          <button type="button" onClick={() => setHiddenIds(new Set())} className="text-coral hover:underline">
+          <Button variant="ghost" taille="petit" type="button" onClick={() => setHiddenIds(new Set())}>
             Tout réafficher
-          </button>
+          </Button>
         </div>
       )}
 
@@ -1761,9 +1760,9 @@ export function BookingsTable({
             {archivedCount} indisponible{archivedCount > 1 ? "s" : ""}/annulé{archivedCount > 1 ? "s" : ""} masqué
             {archivedCount > 1 ? "s" : ""} (contacté{archivedCount > 1 ? "s" : ""} précédemment)
           </span>
-          <button type="button" onClick={() => setShowArchived((v) => !v)} className="text-coral hover:underline">
+          <Button variant="ghost" taille="petit" type="button" onClick={() => setShowArchived((v) => !v)}>
             {showArchived ? "Masquer à nouveau" : "Afficher"}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -2059,26 +2058,24 @@ export function BookingsTable({
                       {convocationDejaEnvoyee.length > 1 ? "seront" : "sera"} pas renvoyé
                       {convocationDejaEnvoyee.length > 1 ? "s" : ""}
                     </span>
-                    <button
+                    <Button variant="ghost" taille="petit"
                       type="button"
                       disabled={pending}
                       onClick={() => reinitialiserConvocation(convocationDejaEnvoyee.map((r) => r.id))}
-                      className="text-coral hover:underline disabled:opacity-60"
                     >
                       Réinitialiser leur envoi
-                    </button>
+                    </Button>
                   </div>
                   {convocationDejaEnvoyee.map((r) => (
                     <div key={r.id} className="flex items-center justify-between gap-2 text-text-muted">
                       <span>{nomComplet(r.figurants)}</span>
-                      <button
+                      <Button variant="ghost" taille="petit"
                         type="button"
                         disabled={pending}
                         onClick={() => reinitialiserConvocation([r.id])}
-                        className="text-coral hover:underline disabled:opacity-60"
                       >
                         Réinitialiser
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -2274,13 +2271,12 @@ export function BookingsTable({
                           {group.label} ({group.rows.length})
                           <span className="normal-case text-text-muted/70">{repondusSuffix(group.rows)}</span>
                         </span>
-                        <button
+                        <Button variant="ghost" taille="petit" className="normal-case tracking-normal"
                           type="button"
                           onClick={() => toggleGroup(group.rows)}
-                          className="normal-case text-coral hover:underline"
                         >
                           {group.rows.every((r) => selected.has(r.id)) ? "Désélectionner" : "Sélectionner le groupe"}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -2310,13 +2306,12 @@ export function BookingsTable({
                     {group.label} ({group.rows.length})
                     <span className="normal-case text-text-muted/70">{repondusSuffix(group.rows)}</span>
                   </h3>
-                  <button
+                  <Button variant="ghost" taille="petit"
                     type="button"
                     onClick={() => toggleGroup(group.rows)}
-                    className="text-xs text-coral hover:underline"
                   >
                     {group.rows.every((r) => selected.has(r.id)) ? "Désélectionner" : "Sélectionner le groupe"}
-                  </button>
+                  </Button>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

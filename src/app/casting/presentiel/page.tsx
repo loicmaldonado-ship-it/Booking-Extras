@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
 import { AjouterJourneesForm } from "@/components/essayages/ajouter-journees-form";
 import { getPresentielJournees } from "@/lib/casting-presentiel/journees";
@@ -53,9 +53,9 @@ export default async function CastingPresentielPage({
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
             Projet actuel
-            <Link href="/casting/presentiel?switch=1" className="ml-2 text-coral hover:underline">
+            <ButtonLink variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting/presentiel?switch=1">
               Changer de projet
-            </Link>
+            </ButtonLink>
           </p>
           <h1 className="flex items-center gap-2 text-3xl font-semibold">
             <Users size={28} strokeWidth={1.75} />

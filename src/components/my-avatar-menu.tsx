@@ -2,7 +2,6 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";
 import { updateMyAvatar } from "@/lib/auth/avatar-actions";
 import { prepareAvatar } from "@/lib/media/prepare-avatar";
@@ -10,6 +9,7 @@ import { ACCEPT_IMAGES } from "@/lib/media/compress-image";
 import { StaffLogoutForm } from "@/components/staff-logout-form";
 import type { CurrentProfile } from "@/lib/auth/session";
 
+import { ButtonLink } from "@/components/ui/button";
 export function MyAvatarMenu({
   profile,
 }: {
@@ -43,13 +43,12 @@ export function MyAvatarMenu({
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col gap-2 rounded-xl border border-border bg-ink-raised-2 p-3 shadow-xl">
-            <Link
+            <ButtonLink variant="ghost" taille="petit"
               href="/mon-compte"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-1 py-1 text-sm font-medium hover:text-coral"
             >
               Mon profil →
-            </Link>
+            </ButtonLink>
             <p className="text-xs text-text-muted">Ta photo de profil</p>
             {(erreurFichier ?? state?.error) && <p className="text-xs text-danger">{erreurFichier ?? state?.error}</p>}
             <button

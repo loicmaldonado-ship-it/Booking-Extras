@@ -1,9 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { requestPasswordReset } from "@/lib/auth/actions";
 
@@ -16,9 +15,9 @@ export function ForgotPasswordForm() {
         <p className="text-sm">
           Si un compte existe avec cet email, un lien pour choisir un nouveau mot de passe vient d&apos;être envoyé.
         </p>
-        <Link href="/login" className="text-sm text-coral hover:underline">
+        <ButtonLink variant="ghost" taille="petit" className="self-start" href="/login">
           ← Retour à la connexion
-        </Link>
+        </ButtonLink>
       </Card>
     );
   }
@@ -36,9 +35,9 @@ export function ForgotPasswordForm() {
         <Button type="submit" disabled={pending} className="mt-2">
           {pending ? "Envoi..." : "Envoyer le lien"}
         </Button>
-        <Link href="/login" className="text-center text-sm text-text hover:underline">
+        <ButtonLink variant="ghost" taille="petit" className="self-center" href="/login">
           ← Retour à la connexion
-        </Link>
+        </ButtonLink>
       </form>
     </Card>
   );

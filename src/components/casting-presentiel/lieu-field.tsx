@@ -38,16 +38,16 @@ export function PresentielLieuField({ journeeId, lieu }: { journeeId: string; li
         <Button type="button" disabled={pending} onClick={save}>
           {pending ? "..." : "OK"}
         </Button>
-        <button type="button" onClick={() => setEditing(false)} className="text-xs text-text hover:text-text">
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(false)}>
           Annuler
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
-    <button type="button" onClick={() => setEditing(true)} className="hover:text-text hover:underline">
+    <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(true)}>
       {lieu ?? "Lieu non renseigné — cliquer pour ajouter"}
-    </button>
+    </Button>
   );
 }

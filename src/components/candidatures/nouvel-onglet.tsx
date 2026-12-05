@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createCandidatureOnglet } from "@/lib/candidatures/actions";
 
+import { Button } from "@/components/ui/button";
 // « ＋ Onglet » au bout du classeur : crée un onglet propre à cette annonce
 // et l'ouvre.
 export function NouvelOnglet({ annonceId, hrefOnglet }: { annonceId: string; hrefOnglet: string }) {
@@ -62,9 +63,9 @@ export function NouvelOnglet({ annonceId, hrefOnglet }: { annonceId: string; hre
       >
         Créer
       </button>
-      <button type="button" onClick={() => setOuvert(false)} className="text-xs text-text-muted hover:text-text">
+      <Button variant="ghost" taille="petit" type="button" onClick={() => setOuvert(false)}>
         Annuler
-      </button>
+      </Button>
       {erreur && <span className="text-xs text-danger">{erreur}</span>}
     </div>
   );

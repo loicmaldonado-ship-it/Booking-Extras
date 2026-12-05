@@ -8,7 +8,7 @@ import { formatDateLong, formatDayMonth } from "@/lib/format-date";
 import { envoyerJourAuTournage } from "@/lib/candidatures/jours";
 import { CACHETS, type Cachet } from "@/lib/candidatures/types";
 import { Input, Select } from "@/components/ui/field";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { statutLabel, statutTone, type BookingStatut } from "@/lib/bookings/types";
 
@@ -115,12 +115,11 @@ export function JoursTournageBar({
               <p className="text-sm text-turquoise">
                 {result.ok} personne{result.ok > 1 ? "s" : ""} ajoutée{result.ok > 1 ? "s" : ""} à la journée
                 {result.deja > 0 && ` (${result.deja} y étai${result.deja > 1 ? "ent" : "t"} déjà)`}.{" "}
-                <Link
+                <ButtonLink variant="ghost" taille="petit"
                   href={`/bookings/documents?projet_id=${projetId}&date=${active.date}`}
-                  className="font-medium underline"
                 >
                   Voir la journée →
-                </Link>
+                </ButtonLink>
               </p>
             ))}
           {aEnvoyer > 0 && (

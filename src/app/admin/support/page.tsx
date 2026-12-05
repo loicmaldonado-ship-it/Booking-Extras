@@ -7,6 +7,7 @@ import { Card, Badge } from "@/components/ui/card";
 import { BackLink } from "@/components/ui/back-link";
 import { formatDateTime } from "@/lib/format-date";
 
+import { Button } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 // Mode support : point d'entrée, à part de la page Admin, pour aller voir
@@ -184,9 +185,9 @@ export default async function SupportPage() {
                         <td className="py-2 pr-4 tabular-nums">{bookingsAVenir.get(p.id) ?? 0}</td>
                         <td className="py-2 text-right">
                           <form action={entrerModeSupport.bind(null, c.id, p.id)}>
-                            <button type="submit" className="text-xs font-medium text-coral hover:underline">
+                            <Button variant="ghost" taille="petit" type="submit">
                               Ouvrir ce projet →
-                            </button>
+                            </Button>
                           </form>
                         </td>
                       </tr>

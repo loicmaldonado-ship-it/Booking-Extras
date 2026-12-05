@@ -68,14 +68,13 @@ export function DatesManager({
               className="flex items-center gap-2 rounded-full border border-border bg-ink px-3 py-1.5 text-sm"
             >
               <span>{formatDateShort(d.date)}</span>
-              <button
+              <Button variant="ghost" taille="icone"
                 type="button"
                 onClick={() => remove(d.id)}
-                className="text-text hover:text-coral"
                 title="Supprimer cette date"
               >
                 ×
-              </button>
+              </Button>
             </div>
           ))}
         </div>

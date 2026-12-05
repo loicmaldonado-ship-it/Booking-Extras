@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getModelesEquipe } from "@/lib/templates/equipe";
 import { Card } from "@/components/ui/card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
 import { PartageCard } from "@/components/partage/partage-card";
 import { compterPropositionsEnAttente } from "@/lib/casting/agents-data";
@@ -169,9 +169,9 @@ export default async function CastingPage({
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
             Projet actuel
-            <a href="/casting?switch=1" className="ml-2 text-coral hover:underline">
+            <AnchorButton variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting?switch=1">
               Changer de projet
-            </a>
+            </AnchorButton>
           </p>
           <h1 className="flex items-center gap-2 text-3xl font-semibold">
             <Video size={28} strokeWidth={1.75} />
@@ -336,9 +336,9 @@ export default async function CastingPage({
         );
       })}
       {entriesFiltered && (
-        <Link href={`/casting?cat=${categorie}`} className="text-sm font-medium text-text hover:text-coral">
+        <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/casting?cat=${categorie}`}>
           Réinitialiser les filtres
-        </Link>
+        </ButtonLink>
       )}
 
         </div>

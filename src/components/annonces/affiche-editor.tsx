@@ -21,6 +21,7 @@ import {
 } from "@/lib/annonces/affiche";
 import { AFFICHE_FONT_CLASS, AFFICHE_FONT_CORPS_CLASS } from "./affiche-fonts";
 
+import { Button } from "@/components/ui/button";
 export type AfficheStyleInitial = {
   couleur: string | null;
   police: string | null;
@@ -137,7 +138,7 @@ export function AfficheEditor({
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Affiche</h2>
         {personnalise && (
-          <button
+          <Button variant="ghost" taille="petit"
             type="button"
             onClick={() => {
               setCouleur(null);
@@ -147,10 +148,9 @@ export function AfficheEditor({
               setCouleurCorps(null);
               setTailleCorps("normal");
             }}
-            className="text-xs text-text hover:text-text hover:underline"
           >
             Revenir au style d&apos;origine
-          </button>
+          </Button>
         )}
       </div>
 
@@ -289,9 +289,9 @@ function AlertePeuLisible({ onCorriger }: { onCorriger: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-yellow/40 bg-yellow/10 px-3 py-2 text-xs text-text">
       Cette couleur risque d&apos;être difficile à lire sur ce fond.
-      <button type="button" onClick={onCorriger} className="font-medium text-coral hover:underline">
+      <Button variant="ghost" taille="petit" type="button" onClick={onCorriger}>
         Remettre en Auto
-      </button>
+      </Button>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import { Card, Badge } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { AnchorButton, ButtonLink } from "@/components/ui/button";
 import { CopyLink } from "@/components/annonces/copy-link";
 import { AvailabilityCalendar } from "@/components/figurants/availability-calendar";
 import { PhotoDropzones } from "@/components/figurants/photo-dropzones";
@@ -274,9 +274,9 @@ export default async function FigurantDetailPage({
             <span className="text-text-muted">Téléphone : </span>
             {figurant.telephone ?? "—"}
             {figurant.telephone && (
-              <a href={smsConversationHref(figurant.telephone)} className="text-xs text-coral hover:underline">
+              <AnchorButton variant="ghost" taille="petit" href={smsConversationHref(figurant.telephone)}>
                 Ouvrir la conversation ↗
-              </a>
+              </AnchorButton>
             )}
           </div>
           <div>

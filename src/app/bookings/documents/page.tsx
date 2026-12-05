@@ -364,21 +364,20 @@ export default async function JourneeDashboardPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="flex flex-wrap gap-x-3 text-xs font-medium uppercase tracking-wide text-text-muted">
-            <Link href="/bookings" className="hover:text-text">
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/bookings">
               ← Bookings
-            </Link>
-            <Link href="/bookings?switch=1" className="text-coral hover:underline">
+            </ButtonLink>
+            <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/bookings?switch=1">
               Changer de projet
-            </Link>
+            </ButtonLink>
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {prevJournee ? (
-              <Link
+              <ButtonLink variant="ghost" taille="petit"
                 href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`}
-                className="text-sm text-text hover:text-coral"
               >
                 ← J{prevJournee.numero} ({formatDateShort(prevJournee.date)})
-              </Link>
+              </ButtonLink>
             ) : (
               <span className="text-sm text-text-muted/30">← Journée précédente</span>
             )}
@@ -386,12 +385,11 @@ export default async function JourneeDashboardPage({
               {projet?.nom} — {formatDateShort(date)}
             </h1>
             {nextJournee ? (
-              <Link
+              <ButtonLink variant="ghost" taille="petit"
                 href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`}
-                className="text-sm text-text hover:text-coral"
               >
                 J{nextJournee.numero} ({formatDateShort(nextJournee.date)}) →
-              </Link>
+              </ButtonLink>
             ) : (
               <span className="text-sm text-text-muted/30">Journée suivante →</span>
             )}
@@ -400,7 +398,7 @@ export default async function JourneeDashboardPage({
             <div role="status" className="mt-3 rounded-xl border border-yellow/50 bg-yellow/10 p-3 text-sm">
               <p className="font-semibold">Âge ou dossier à vérifier avant convocation</p>
               <ul className="mt-1 list-disc pl-5">{unresolvedAgeAlerts.map((message, index) => <li key={index}>{message}</li>)}</ul>
-              <Link className="mt-2 inline-block text-coral underline" href={`/projets/${projet_id}/mineurs`}>Ouvrir les dossiers mineurs</Link>
+              <ButtonLink variant="ghost" taille="petit" className="mt-2" href={`/projets/${projet_id}/mineurs`}>Ouvrir les dossiers mineurs</ButtonLink>
             </div>
           )}
           <div className="mt-2 flex gap-2">
