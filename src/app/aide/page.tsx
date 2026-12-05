@@ -808,8 +808,10 @@ export default function AidePage() {
               <>
                 Depuis le rôle lui-même : <UI>+ Ajouter un profil depuis la base</UI> (tape un nom ; toute la base est
                 cherchée), ou <UI>📋 Ajouter depuis une annonce</UI> : choisis l&apos;annonce du projet, et tu vois chaque
-                candidat·e avec sa photo, son âge, sa ville, sa taille, son poids et son message ; coche (ou{" "}
-                <UI>Tout cocher</UI>) puis <UI>Ajouter</UI>. Ceux déjà dans le rôle sont grisés.
+                candidat·e avec sa photo, son âge, sa ville, sa taille, son poids et son message. Les onglets de
+                Candidatures sont repris (<UI>📥 À trier</UI>, <UI>✅ Retenu</UI>, <UI>🤔 Peut-être</UI>…, <UI>👥 Tous</UI>,{" "}
+                <UI>🚫 OUT</UI>) pour n&apos;afficher que ceux que tu as gardés. Coche (ou <UI>Tout cocher</UI>, qui coche
+                l&apos;onglet ouvert) puis <UI>Ajouter</UI>. Ceux déjà dans le rôle sont grisés.
               </>,
               <>
                 Quelqu&apos;un qui n&apos;est pas dans la base ? Dans le rôle, <UI>⚡ Ajout rapide</UI> : une photo,

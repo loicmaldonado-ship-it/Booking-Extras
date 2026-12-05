@@ -30,6 +30,13 @@ function resume(c: CandidatAnnonce): string {
     .join(" · ");
 }
 
+// Onglet du classeur de Candidatures : « a_trier » (rangé nulle part), « tous » (sauf OUT) ou un onglet précis.
+function dansOnglet(c: { ongletId: string | null }, onglet: string, ongletOut: string | null): boolean {
+  if (onglet === "a_trier") return c.ongletId === null;
+  if (onglet === "tous") return c.ongletId === null || c.ongletId !== ongletOut;
+  return c.ongletId === onglet;
+}
+
 // Ajoute à un rôle des personnes qui ont postulé à une annonce du projet : on choisit l'annonce, on coche, on ajoute.
 export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNom: string }) {
   const router = useRouter();
@@ -38,6 +45,8 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
   const [annonceId, setAnnonceId] = useState("");
   const [coches, setCoches] = useState<Set<string>>(new Set());
   const [recherche, setRecherche] = useState("");
+  // Onglet du classeur de Candidatures : « tous » (sauf OUT), « a_trier » ou l'id d'un onglet.
+  const [onglet, setOnglet] = useState("tous");
   const [erreur, setErreur] = useState<string | null>(null);
   const [bilan, setBilan] = useState<string | null>(null);
   const [portraits, setPortraits] = useState<Record<string, string | null>>({});
@@ -68,12 +77,23 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
   }
 
   const annonce = annonces?.find((a) => a.id === annonceId) ?? null;
+  const ongletOut = annonce?.onglets.find((o) => o.out)?.id ?? null;
+  const tabs = annonce
+    ? [
+        { key: "a_trier", label: "📥 À trier" },
+        ...annonce.onglets.filter((o) => !o.out).map((o) => ({ key: o.id, label: o.label })),
+        { key: "tous", label: "👥 Tous" },
+        ...annonce.onglets.filter((o) => o.out).map((o) => ({ key: o.id, label: o.label })),
+      ]
+    : [];
   const simple = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const visibles = useMemo(() => {
     if (!annonce) return [];
     const q = simple(recherche.trim());
-    return annonce.candidats.filter((c) => !q || simple(`${c.prenom} ${c.nom}`).includes(q) || simple(`${c.nom} ${c.prenom}`).includes(q));
-  }, [annonce, recherche]);
+    return annonce.candidats.filter(
+      (c) => dansOnglet(c, onglet, ongletOut) && (!q || simple(`${c.prenom} ${c.nom}`).includes(q) || simple(`${c.nom} ${c.prenom}`).includes(q))
+    );
+  }, [annonce, recherche, onglet, ongletOut]);
   const affiches = visibles.slice(0, nbAffiches);
   const cochables = visibles.filter((c) => !c.dejaDansRole);
   const toutCoche = cochables.length > 0 && cochables.every((c) => coches.has(c.candidatureId));
@@ -164,6 +184,7 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
                     value={annonceId}
                     onChange={(e) => {
                       setAnnonceId(e.target.value);
+                      setOnglet("tous");
                       setNbAffiches(PAR_PAGE);
                       setCoches(new Set());
                       setBilan(null);
@@ -200,8 +221,39 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
                 )}
               </div>
 
+              {annonce && annonce.candidats.length > 0 && (
+                <nav aria-label="Onglets de Candidatures" className="flex flex-wrap items-end gap-1 border-b-2 border-border">
+                  {tabs.map((t) => {
+                    const actif = onglet === t.key;
+                    return (
+                      <button
+                        key={t.key}
+                        type="button"
+                        aria-pressed={actif}
+                        disabled={pending}
+                        onClick={() => {
+                          setOnglet(t.key);
+                          setNbAffiches(PAR_PAGE);
+                        }}
+                        className={cn(
+                          "-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3 py-1.5 text-sm font-medium transition-colors",
+                          actif ? "border-border border-b-ink bg-ink text-text" : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text"
+                        )}
+                      >
+                        {t.label}
+                        <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2")}>
+                          {annonce.candidats.filter((c) => dansOnglet(c, t.key, ongletOut)).length}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
+
               {annonce && annonce.candidats.length === 0 && <p className="text-sm text-text-muted">Personne n&apos;a encore postulé à cette annonce.</p>}
-              {annonce && annonce.candidats.length > 0 && visibles.length === 0 && <p className="text-sm text-text-muted">Aucun nom ne correspond.</p>}
+              {annonce && annonce.candidats.length > 0 && visibles.length === 0 && (
+                <p className="text-sm text-text-muted">{recherche.trim() ? "Aucun nom ne correspond." : "Personne dans cet onglet."}</p>
+              )}
 
               <ul className="flex max-h-[55vh] flex-col overflow-y-auto rounded-lg border border-border">
                 {affiches.map((c) => (

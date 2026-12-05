@@ -53,3 +53,16 @@ test('casting → booking : le ou la partenaire est booké·e aussi (export Myro
   assert.match(src, /const figurantIds = Array\.from\(new Set\(\[\.\.\.entries\.map\(\(e\) => e\.figurant_id\), \.\.\.partenaires\]\)\)/);
   assert.match(src, /createBookingsFromDropBulk\(figurantIds, role\.projet_id, jours, undefined, fonction\.trim\(\), cachet\)/);
 });
+
+test('« Ajouter depuis une annonce » : onglets de Candidatures (À trier, rangements, Tous sans OUT, OUT)', () => {
+  const actions = lire('src/lib/casting/actions.ts');
+  assert.match(actions, /\.select\("id, figurant_id, annonce_id, onglet_id, message/);
+  assert.match(actions, /ongletId: l\.onglet_id/);
+  assert.match(actions, /onglets: ongletsDe\(a\.id\)/);
+  const ui = lire('src/components/casting/ajout-depuis-annonce.tsx');
+  assert.match(ui, /if \(onglet === "a_trier"\) return c\.ongletId === null;/);
+  assert.match(ui, /if \(onglet === "tous"\) return c\.ongletId === null \|\| c\.ongletId !== ongletOut;/);
+  assert.match(ui, /aria-label="Onglets de Candidatures"/);
+  // « Tout cocher » ne coche que l'onglet ouvert (cochables vient de la liste filtrée).
+  assert.match(ui, /const cochables = visibles\.filter/);
+});
