@@ -17,6 +17,7 @@ import { formatDateShort } from "@/lib/format-date";
 import { CONTACT_RGPD_EMAIL, MENTION_SUPPORT_PAS_CANDIDATURE } from "@/lib/legal/contact";
 import { GENRES, PRONOMS } from "@/lib/figurants/types";
 import type { AnnonceQuestion } from "@/lib/annonces/questions";
+import { emojiProfil, type AnnonceProfil } from "@/lib/annonces/profils-types";
 import type { AnnonceDate } from "@/lib/annonces/dates";
 
 const REQUIRED_PHOTO_SLOTS = [
@@ -154,10 +155,13 @@ function PhotoSlot({
   name,
   label,
   required,
+  sansMesPhotos = false,
 }: {
   name: string;
   label: string;
   required?: boolean;
+  // Emplacement d'une autre personne (partenaire) : pas de choix parmi les photos du compte connecté.
+  sansMesPhotos?: boolean;
 }) {
   const key = useId();
   const photos = useContext(PhotosContext);
@@ -167,7 +171,7 @@ function PhotoSlot({
   const [erreur, setErreur] = useState<string | null>(null);
   const [choixOuvert, setChoixOuvert] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const mesPhotos = photos?.mesPhotos ?? [];
+  const mesPhotos = sansMesPhotos ? [] : (photos?.mesPhotos ?? []);
 
   // Retiré au démontage (photo du véhicule quand on répond « non »).
   useEffect(() => {
@@ -330,7 +334,10 @@ export function PostulerForm({
   demandeMyrole = false,
   myroleObligatoire = false,
   guardians,
+  profils = [],
 }: {
+  // Profils recherchés par l'annonce (« Couple », « Agent de sécurité »…) ; à deux = saisie du ou de la partenaire.
+  profils?: AnnonceProfil[];
   guardians?: GuardiansData;
   mode?: "candidature" | "inscription";
   publicToken?: string;
@@ -384,6 +391,9 @@ export function PostulerForm({
   const [aVehicule, setAVehicule] = useState<boolean | null>(null);
   const [sansAgent, setSansAgent] = useState(false);
   const [sansMyrole, setSansMyrole] = useState(false);
+  const [profilsCoches, setProfilsCoches] = useState<string[]>([]);
+  const avecPartenaire = profils.some((p) => p.a_deux && profilsCoches.includes(p.id));
+  const profilsRef = useRef<HTMLDivElement>(null);
   const today = new Date().toISOString().slice(0, 10);
   const emplacements = useRef(new Map<string, Emplacement>());
   // Une erreur renvoyée par le serveur s'affiche en haut du formulaire : on
@@ -444,6 +454,10 @@ export function PostulerForm({
       const nom = nomDuChamp(el);
       if (!manquants.includes(nom)) manquants.push(nom);
       premier ??= el;
+    }
+    if (!inscription && profils.length > 0 && profilsCoches.length === 0) {
+      manquants.unshift("Le ou les profils pour lesquels tu postules");
+      premier = profilsRef.current;
     }
     const slots = Array.from(emplacements.current.values());
     for (const slot of slots) {
@@ -549,6 +563,41 @@ export function PostulerForm({
         <div className="rounded-xl border border-turquoise/40 bg-turquoise/10 px-4 py-3 text-sm text-turquoise">
           Tes infos sont pré-remplies depuis ton espace. Vérifie-les et modifie-les si besoin.
         </div>
+      )}
+      {!inscription && profils.length > 0 && (
+        <Card className="flex flex-col gap-3">
+          <div ref={profilsRef} tabIndex={-1}>
+            <h2 className="text-lg font-semibold">Je postule pour *</h2>
+            <p className="text-sm text-text-muted">Coche un ou plusieurs profils.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {profils.map((p) => {
+              const coche = profilsCoches.includes(p.id);
+              return (
+                <label
+                  key={p.id}
+                  className={
+                    "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium " +
+                    (coche ? "border-coral bg-coral/15 text-text" : "border-border-strong text-text hover:border-coral/60")
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    name="profil"
+                    value={p.id}
+                    checked={coche}
+                    onChange={(e) =>
+                      setProfilsCoches((avant) => (e.target.checked ? [...avant, p.id] : avant.filter((id) => id !== p.id)))
+                    }
+                    className="h-4 w-4 rounded border-border accent-coral"
+                  />
+                  {emojiProfil(p)} {p.nom}
+                  {p.a_deux && <span className="text-xs font-normal text-text-muted">(à deux)</span>}
+                </label>
+              );
+            })}
+          </div>
+        </Card>
       )}
       <Card className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -764,6 +813,53 @@ export function PostulerForm({
           </div>
         </div>
       </Card>
+
+      {avecPartenaire && (
+        <Card className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-lg font-semibold">Ton ou ta partenaire</h2>
+            <p className="text-sm text-text-muted">
+              Une seule candidature pour vous deux. Ton ou ta partenaire aura son propre compte : on lui envoie un lien par
+              email pour le créer (et compléter sa fiche).
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Prénom" required>
+              <Input name="partenaire_prenom" required maxLength={60} />
+            </Field>
+            <Field label="Nom" required>
+              <Input name="partenaire_nom" required maxLength={60} />
+            </Field>
+            <Field label="Email (le sien, pas le tien)" required>
+              <Input type="email" name="partenaire_email" required />
+            </Field>
+            <Field label="Téléphone" required>
+              <Input type="tel" name="partenaire_telephone" required />
+            </Field>
+            <DateNaissanceField name="partenaire_date_naissance" required />
+            <Field label="Genre" required>
+              <Select name="partenaire_genre" required defaultValue="">
+                <option value="" disabled></option>
+                {GENRES.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Taille (cm)">
+              <Input type="number" name="partenaire_taille_cm" min={50} max={250} />
+            </Field>
+          </div>
+          <div>
+            <span className="mb-1.5 block text-xs font-medium text-text-muted">Ses photos — 2 obligatoires</span>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+              <PhotoSlot name="partenaire_photo_portrait" label="Portrait (partenaire)" required sansMesPhotos />
+              <PhotoSlot name="partenaire_photo_pied" label="En pied (partenaire)" required sansMesPhotos />
+            </div>
+          </div>
+        </Card>
+      )}
 
       {showAgent && (
         <Card className="flex flex-col gap-3">

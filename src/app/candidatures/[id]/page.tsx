@@ -6,7 +6,8 @@ import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { BackLink } from "@/components/ui/back-link";
 import { CandidatureRow } from "@/components/candidatures/candidature-row";
-import { getPhotosByFigurantId, getPhotosParCandidature, pickPortrait } from "@/lib/documents/data";
+import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
+import { emojiProfil } from "@/lib/annonces/profils-types";
 import { ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
 import { projetNomPublic } from "@/lib/projets/types";
 import { formatDateShort, formatDateTime } from "@/lib/format-date";
@@ -87,7 +88,27 @@ export default async function CandidatureDetailPage({
     supabase.from("figurant_liens").select("label, url").eq("figurant_id", f.id),
   ]);
 
-  const duplicates = await findPossibleDuplicates(f.id);
+  const [duplicates, { data: profilsCoches }, { data: lienPartenaire }] = await Promise.all([
+    findPossibleDuplicates(f.id),
+    supabase
+      .from("candidature_profils")
+      .select("annonce_profils(nom, a_deux, ordre)")
+      .eq("candidature_id", id)
+      .returns<{ annonce_profils: { nom: string; a_deux: boolean; ordre: number } | null }[]>(),
+    supabase
+      .from("candidature_partenaires")
+      .select("figurants(id, prenom, nom, email, telephone, date_naissance, genre, taille_cm)")
+      .eq("candidature_id", id)
+      .maybeSingle<{
+        figurants: { id: string; prenom: string; nom: string; email: string | null; telephone: string | null; date_naissance: string | null; genre: string | null; taille_cm: number | null } | null;
+      }>(),
+  ]);
+  const profils = (profilsCoches ?? [])
+    .map((p) => p.annonce_profils)
+    .filter((p): p is NonNullable<typeof p> => !!p)
+    .sort((a, b) => a.ordre - b.ordre);
+  const partenaire = lienPartenaire?.figurants ?? null;
+  const portraitPartenaire = partenaire ? (await getPortraitsByFigurantId([partenaire.id])).get(partenaire.id) ?? null : null;
 
   // Candidature "Rôle" : le booking se fait sur la fiche comédien·ne (pool
   // de qui traite la candidature) plutôt que sur la fiche figurant·e
@@ -183,6 +204,46 @@ export default async function CandidatureDetailPage({
         />
         <p className="text-xs text-text-muted">Reçue le {formatDateShort(candidature.created_at)}</p>
       </Card>
+
+      {(profils.length > 0 || partenaire) && (
+        <Card className="flex flex-col gap-3">
+          {profils.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold">Postule pour :</span>
+              {profils.map((p) => (
+                <span key={p.nom} className="rounded-md border border-border-strong px-2 py-0.5 text-sm font-medium">
+                  {emojiProfil(p)} {p.nom}
+                </span>
+              ))}
+            </div>
+          )}
+          {partenaire && (
+            <div className="flex items-center gap-3 rounded-lg border border-border bg-ink px-3 py-2">
+              <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-md bg-ink-raised-2">
+                {portraitPartenaire && <Image src={portraitPartenaire} alt="" fill className="object-cover" />}
+              </div>
+              <div className="min-w-0 text-sm">
+                <p className="font-semibold">👫 En couple avec {nomComplet(partenaire)}</p>
+                <p className="text-text-muted">
+                  {[
+                    computeAge(partenaire.date_naissance) !== null ? `${computeAge(partenaire.date_naissance)} ans` : null,
+                    partenaire.genre,
+                    partenaire.taille_cm ? `${partenaire.taille_cm} cm` : null,
+                    partenaire.telephone,
+                    partenaire.email,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <p className="text-xs text-text-muted">Envoyer cette candidature en booking envoie aussi le ou la partenaire.</p>
+              </div>
+              <ButtonLink href={`/figurants/${partenaire.id}`} variant="secondary" className="ml-auto shrink-0">
+                Voir sa fiche
+              </ButtonLink>
+            </div>
+          )}
+        </Card>
+      )}
 
       {candidature.message && (
         <Card className="flex flex-col gap-2">

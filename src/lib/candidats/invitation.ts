@@ -32,7 +32,9 @@ export type ResultatInvitation = "envoyee" | "deja_envoyee" | "compte_existant" 
 export async function envoyerInvitationCompte(
   figurantId: string,
   projetId: string | null,
-  retour?: string | null
+  retour?: string | null,
+  // Première phrase du mail (par défaut : ajout à la base par l'équipe ; couple : inscrit·e par son ou sa partenaire).
+  options?: { intro?: string }
 ): Promise<ResultatInvitation> {
   const supabase = createAdminClient();
   const { data: figurant, error: figurantError } = await supabase
@@ -73,7 +75,7 @@ export async function envoyerInvitationCompte(
   const corps = [
     `Bonjour ${formatPrenom(figurant.prenom)},`,
     "",
-    "Notre équipe de casting vous a ajouté·e à sa base de profils.",
+    options?.intro ?? "Notre équipe de casting vous a ajouté·e à sa base de profils.",
     "",
     "Pour recevoir vos dates de tournage, échanger avec nous et postuler à nos prochaines annonces, créez votre compte (gratuit) : il suffit de choisir un mot de passe.",
     lien,
