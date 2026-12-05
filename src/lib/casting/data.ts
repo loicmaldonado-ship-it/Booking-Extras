@@ -2,6 +2,7 @@ import { trierParNom } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import type { CastingRole, CastingEntry, CastingOnglet } from "./types";
+import { partenaireDeLEntree, partenairesDuProjet } from "./partenaires";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Onglet demandé dans l'adresse d'un lien réal : un onglet existant, « aucun » (rôles sans onglet) ou rien (tout). */
@@ -63,8 +64,12 @@ export async function getCastingEntries(projetId: string): Promise<CastingEntry[
     .order("requested_at", { ascending: false })
     .returns<CastingEntry[]>();
 
+  // Couple : nom du ou de la partenaire avec qui la personne a postulé sur ce projet.
+  const couples = data && data.length > 0 ? await partenairesDuProjet(projetId) : null;
+  const entries = (data ?? []).map((e) => ({ ...e, partenaire: couples ? partenaireDeLEntree(couples, e) : null }));
+
   // Règle du site : ordre alphabétique (nom, puis prénom).
-  return trierParNom(data ?? [], (e) => e.figurants);
+  return trierParNom(entries, (e) => e.figurants);
 }
 
 // Signe toutes les vidéos de tous les profils passés en une seule requête

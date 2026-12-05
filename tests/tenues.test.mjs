@@ -99,5 +99,5 @@ test('archivage d\'un projet : photos de tenues et moodboard effacés (fichiers 
   const effacer = data.slice(data.indexOf('export async function effacerPhotosTenues'));
   assert.ok(effacer.indexOf('.remove(') < effacer.indexOf('.delete()'), 'fichiers avant lignes');
   assert.match(effacer, /if \(error\) return \{ error/);
-  assert.match(lire('src/components/projets/archiver-projet-button.tsx'), /photos de tenues et le moodboard du projet seront aussi effacés/);
+  assert.match(lire('src/components/projets/archiver-projet-button.tsx'), /les photos de tenues et le moodboard seront aussi effacés/);
 });

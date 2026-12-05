@@ -204,6 +204,15 @@ export async function deleteProjet(id: string): Promise<{ error: string }> {
 // la candidature). Irréversible : désarchiver ne les restaure pas.
 // BUG-13 : l'archivage est enregistré d'abord (vérifié), puis les profils temporaires sont supprimés. Rejouable sur un
 // projet déjà archivé pour terminer ce nettoyage (bouton « Supprimer les profils temporaires restants »).
+async function effacerMessagesProjet(projetId: string): Promise<{ error?: string }> {
+  const supabase = createAdminClient();
+  const { error: messagesError } = await supabase.from("figurant_messages").delete().eq("projet_id", projetId);
+  if (messagesError) return { error: "les messages du projet n'ont pas pu être effacés." };
+  const { error: envoisError } = await supabase.from("envois").delete().eq("projet_id", projetId);
+  if (envoisError) return { error: "les envois suivis du projet n'ont pas pu être effacés." };
+  return {};
+}
+
 export async function archiverProjet(id: string): Promise<{ error: string }> {
   const refus = await erreurCreatriceProjet(id);
   if (refus) return { error: refus };
@@ -227,6 +236,13 @@ export async function archiverProjet(id: string): Promise<{ error: string }> {
   if (tenues.error) {
     revalidatePath(`/projets/${id}`);
     return { error: `Projet archivé, mais ${tenues.error.charAt(0).toLowerCase()}${tenues.error.slice(1)} ${reprendre}` };
+  }
+  // Messages du projet (chantier 4, 05/12/2026) : espace perso des figurants, historique des fiches, envois suivis de
+  // l'onglet Messages. Le relevé des mails ne lit que les projets en cours : rien n'est réimporté.
+  const messages = await effacerMessagesProjet(id);
+  if (messages.error) {
+    revalidatePath(`/projets/${id}`);
+    return { error: `Projet archivé, mais ${messages.error} ${reprendre}` };
   }
   const { data: temporaires, error: temporairesError } = await supabase
     .from("figurants")

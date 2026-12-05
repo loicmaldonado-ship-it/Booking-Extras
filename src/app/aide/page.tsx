@@ -475,7 +475,8 @@ export default function AidePage() {
               cochée pour deux profils apparaît dans les deux. Sur la carte : les profils cochés et{" "}
               <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire). La recherche trouve aussi le nom du
               ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
-              dans la même journée.
+              dans la même journée. Dans le casting, la fiche montre aussi <UI>👫 avec Prénom NOM</UI>, et la fenêtre{" "}
+              <UI>🎭 Ajouter au casting</UI> liste les couples de ta sélection (seule la personne cochée est ajoutée au rôle).
             </>,
             <>
               <strong className="text-text">Une seule barre de filtres</strong> : recherche par prénom, nom ou email,
@@ -1352,8 +1353,9 @@ export default function AidePage() {
             <>
               Côté figurant·e, l&apos;espace ne sert qu&apos;à consulter et cocher <UI>BIEN REÇU</UI> — pour
               répondre, c&apos;est par email, pas depuis l&apos;appli. Ses messages y sont rangés par projet puis par
-              catégorie, tout replié sauf ce qui reste à cocher (pastille « à cocher »), les projets terminés en
-              bas.
+              catégorie, tout replié sauf ce qui reste à cocher (pastille « à cocher »). À l&apos;archivage d&apos;un
+              projet, tous ses messages sont effacés définitivement (espace perso, historique des fiches et onglet{" "}
+              <UI>💬 Messages</UI>).
             </>,
           ]}
         />

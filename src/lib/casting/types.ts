@@ -155,6 +155,8 @@ export type CastingEntry = {
   medias_masques: string[];
   // Ids des photos qu'on ne veut pas dans les documents du casting.
   photos_exclues_docs: string[];
+  // Couple : « Prénom NOM » du ou de la partenaire avec qui la personne a postulé sur ce projet.
+  partenaire?: string | null;
   figurants: {
     prenom: string;
     nom: string;

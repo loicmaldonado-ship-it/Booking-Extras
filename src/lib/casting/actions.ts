@@ -16,6 +16,7 @@ import { validateCastingBulkStatusRequest } from "./bulk-status";
 import { libellePourNomDeFichier } from "./photos-profil";
 import { decisionReouverture } from "./rouvrir-envoi";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { partenairesDuProjet } from "./partenaires";
 import { trierParNom } from "@/lib/noms";
 import { ageOnDate } from "@/lib/minors/model";
 import { getPhotosByFigurantId, getPhotosParCandidature, pickPortrait } from "@/lib/documents/data";
@@ -380,7 +381,10 @@ export async function listCastingRolesForProjet(
 // tournage déjà calibrée.
 export async function addFigurantsToCastingRole(
   figurantIds: string[],
-  roleId: string
+  roleId: string,
+  // Depuis Candidatures : candidature d'origine de chaque personne, gardée sur l'entrée si elle est sur le même projet
+  // que le rôle (sert notamment à retrouver le ou la partenaire d'un couple).
+  candidatureIdByFigurant?: Record<string, string>
 ): Promise<{ error?: string; ok?: number; deja?: number; echecs?: number }> {
   if (figurantIds.length === 0) return { error: "Aucun profil sélectionné." };
 
@@ -393,11 +397,25 @@ export async function addFigurantsToCastingRole(
   const personError = await checkVisibleFigurants(figurantIds);
   if (personError) return { error: personError };
 
+  const candidatureRetenue = new Map<string, string>();
+  const idsCandidatures = Object.values(candidatureIdByFigurant ?? {}).filter(Boolean).slice(0, 500);
+  if (idsCandidatures.length > 0) {
+    const { data: cands } = await supabase
+      .from("candidatures")
+      .select("id, figurant_id, annonces(projet_id)")
+      .in("id", idsCandidatures)
+      .returns<{ id: string; figurant_id: string; annonces: { projet_id: string } | null }[]>();
+    for (const c of cands ?? []) {
+      if (c.annonces?.projet_id === role.projet_id && candidatureIdByFigurant?.[c.figurant_id] === c.id) candidatureRetenue.set(c.figurant_id, c.id);
+    }
+  }
+
   let ok = 0;
   let deja = 0;
   let echecs = 0;
   for (const figurantId of figurantIds) {
-    const result = await createCastingEntry(roleId, role.projet_id, figurantId, role.mode as CastingMode);
+    const candidatureId = candidatureRetenue.get(figurantId);
+    const result = await createCastingEntry(roleId, role.projet_id, figurantId, role.mode as CastingMode, candidatureId ? { candidatureId } : undefined);
     if (result.error) echecs += 1;
     else if (result.created) ok += 1;
     else deja += 1;
@@ -1266,6 +1284,8 @@ export type CandidatAnnonce = {
   genre: string | null;
   ville: string | null;
   estComedien: boolean;
+  // Candidature à deux : « Prénom NOM » du ou de la partenaire.
+  partenaire: string | null;
 };
 export type AnnonceAvecCandidats = { id: string; titre: string; candidats: CandidatAnnonce[] };
 
@@ -1318,6 +1338,7 @@ export async function listerCandidatsPourRole(roleId: string): Promise<{ error?:
       .returns<LigneCandidat[]>()
   );
   if (error) return { error: "Impossible de charger les candidatures." };
+  const { parCandidature } = await partenairesDuProjet(role.projet_id);
 
   const resultat = annonces.map((a) => ({
     id: a.id,
@@ -1338,6 +1359,7 @@ export async function listerCandidatsPourRole(roleId: string): Promise<{ error?:
           genre: l.figurants!.genre,
           ville: l.figurants!.ville,
           estComedien: l.figurants!.est_comedien,
+          partenaire: parCandidature.get(l.id) ?? null,
         })),
       (c) => c
     ),
