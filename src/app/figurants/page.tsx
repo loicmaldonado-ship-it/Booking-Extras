@@ -11,6 +11,9 @@ import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { computeAge } from "@/lib/documents/fields";
 import { FigurantsTrombiGrid } from "@/components/figurants/figurants-trombi-grid";
+import { FigurantsCarte } from "@/components/figurants/figurants-carte";
+import { cleAdresse } from "@/lib/geo/geocode";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { maySearchProfiles, RECHERCHE_MIN } from "@/lib/figurants/search-required";
 import { hasActiveMensurationFilters, MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS } from "@/lib/figurants/mensuration-filters";
 import { ContactIcons } from "@/components/ui/contact-icons";
@@ -28,6 +31,8 @@ type SearchParams = FigurantFilters & { vue?: string; page?: string; lancee?: st
 const FIGURANTS_PAR_PAGE = 60;
 // Un profil se trouve par nom ou par un ou plusieurs critères.
 const RESULTATS_MAX = 60;
+// Nombre maximal de repères chargés sur la carte.
+const CARTE_MAX = 3000;
 
 export default async function FigurantsPage({
   searchParams,
@@ -37,7 +42,10 @@ export default async function FigurantsPage({
   const params = await searchParams;
   const { vue, page: pageParam, lancee, ...rawFilters } = params;
   const filters = Object.fromEntries(Object.entries(rawFilters).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])) as FigurantFilters;
-  const isTrombi = vue !== "liste";
+  const isCarte = vue === "carte";
+  const isTrombi = vue !== "liste" && !isCarte;
+  // Paramètre de vue à garder dans les liens (la liste et la carte ont le leur ; le trombinoscope est la vue par défaut).
+  const vueParam = isCarte ? "carte" : !isTrombi ? "liste" : null;
   const supabase = createAdminClient();
   const profile = await getCurrentProfile();
   const accessibleIds = profile ? await getAccessibleProjetIds(profile) : null;
@@ -63,12 +71,22 @@ export default async function FigurantsPage({
   const criteresActifs = Boolean(recherche || parCriteres || filters.genre);
   const pageParamNum = libreService ? Math.max(1, Number(pageParam) || 1) : 1;
   const parPage = libreService ? FIGURANTS_PAR_PAGE : RESULTATS_MAX;
-  const { data: figurants, error, count: totalCount } = peutChercher
-    ? await buildFigurantsQuery(supabase, filters, { withCount: true, profile })
-        .range((pageParamNum - 1) * parPage, pageParamNum * parPage - 1)
-        .returns<Figurant[]>()
-    : { data: [] as Figurant[], error: null, count: 0 };
-  const totalPages = libreService ? Math.max(1, Math.ceil((totalCount ?? 0) / FIGURANTS_PAR_PAGE)) : 1;
+  // La carte montre tous les profils qui correspondent (jusqu'à CARTE_MAX), pas une page : la zone visible se choisit
+  // sur la carte. Hors accès complet, la limite des résultats reste celle de la liste.
+  const { data: figurants, error, count: totalCount } = !peutChercher
+    ? { data: [] as Figurant[], error: null, count: 0 }
+    : isCarte && libreService
+      ? await (async () => {
+          const tout = await fetchAll<Figurant>((from, to) =>
+            buildFigurantsQuery(supabase, filters, { profile }).range(from, Math.min(to, CARTE_MAX - 1)).returns<Figurant[]>()
+          );
+          const lignes = tout.data.slice(0, CARTE_MAX);
+          return { data: lignes, error: tout.error, count: lignes.length };
+        })()
+      : await buildFigurantsQuery(supabase, filters, { withCount: true, profile })
+          .range((pageParamNum - 1) * parPage, pageParamNum * parPage - 1)
+          .returns<Figurant[]>();
+  const totalPages = libreService && !isCarte ? Math.max(1, Math.ceil((totalCount ?? 0) / FIGURANTS_PAR_PAGE)) : 1;
   const page = Math.min(totalPages, pageParamNum);
 
   const portraitByFigurant = isTrombi
@@ -77,7 +95,7 @@ export default async function FigurantsPage({
 
   let projetsQuery = supabase.from("projets").select("id, nom").order("nom");
   if (accessibleIds !== null) projetsQuery = projetsQuery.in("id", idsOrNone(accessibleIds));
-  const { data: projets } = isTrombi ? await projetsQuery : { data: [] };
+  const { data: projets } = isTrombi || isCarte ? await projetsQuery : { data: [] };
 
   const query = new URLSearchParams([
     ...Object.entries(filters).filter(([, v]) => v) as [string, string][],
@@ -88,14 +106,14 @@ export default async function FigurantsPage({
   function profilHref(profil: "figurants" | "comediens") {
     const sp = new URLSearchParams(query);
     sp.set("profil", profil);
-    if (!isTrombi) sp.set("vue", "liste");
+    if (vueParam) sp.set("vue", vueParam);
     const qs = sp.toString();
     return `/figurants${qs ? `?${qs}` : ""}`;
   }
 
   function pageHref(p: number) {
     const sp = new URLSearchParams(query);
-    if (!isTrombi) sp.set("vue", "liste");
+    if (vueParam) sp.set("vue", vueParam);
     if (p > 1) sp.set("page", String(p));
     const qs = sp.toString();
     return `/figurants${qs ? `?${qs}` : ""}`;
@@ -199,13 +217,22 @@ export default async function FigurantsPage({
         >
           Trombinoscope
         </Link>
+        <Link
+          href={`/figurants?${query ? `${query}&` : ""}vue=carte`}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+            isCarte ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
+          )}
+        >
+          📍 Carte
+        </Link>
       </div>
 
       <Card>
         <form autoComplete="off" key={query} className="flex flex-col gap-4" method="get">
           {["figurants", "comediens"].includes(filters.profil ?? "") && <input type="hidden" name="profil" value={filters.profil} />}
           <input type="hidden" name="lancee" value="1" />
-          {isTrombi === false && <input type="hidden" name="vue" value="liste" />}
+          {vueParam && <input type="hidden" name="vue" value={vueParam} />}
           <Input aria-label="Nom, prénom ou email" name="q" placeholder="Nom, prénom, email..." defaultValue={params.q} />
           <Input aria-label="Ville" name="ville" placeholder="Ville" defaultValue={params.ville} />
           <Select aria-label="Compte Myrole" name="myrole" defaultValue={params.myrole ?? ""}>
@@ -255,7 +282,7 @@ export default async function FigurantsPage({
           </details>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit">Rechercher</Button>
-            <Link className="text-sm text-text-muted hover:text-text" href={`/figurants${isComediens ? "?profil=comediens" : ""}${!isTrombi ? (isComediens ? "&vue=liste" : "?vue=liste") : ""}`}>Réinitialiser</Link>
+            <Link className="text-sm text-text-muted hover:text-text" href={`/figurants${isComediens ? "?profil=comediens" : ""}${vueParam ? (isComediens ? `&vue=${vueParam}` : `?vue=${vueParam}`) : ""}`}>Réinitialiser</Link>
           </div>
         </form>
       </Card>
@@ -278,7 +305,24 @@ export default async function FigurantsPage({
         </p>
       )}
 
-      {!peutChercher ? null : isTrombi ? (
+      {!peutChercher ? null : isCarte ? (
+        <FigurantsCarte
+          profils={(figurants ?? []).map((f) => ({
+            id: f.id,
+            prenom: f.prenom,
+            nom: f.nom,
+            ville: f.ville,
+            age: computeAge(f.date_naissance),
+            tailleCm: f.taille_cm,
+            poidsKg: f.poids_kg,
+            lat: f.lat ?? null,
+            lng: f.lng ?? null,
+            aLocaliser: (f.geo_cle ?? null) !== cleAdresse(f),
+          }))}
+          projets={projets ?? []}
+          criteresActifs={criteresActifs}
+        />
+      ) : isTrombi ? (
         <FigurantsTrombiGrid
           figurants={(figurants ?? []).map((f) => ({
             id: f.id,

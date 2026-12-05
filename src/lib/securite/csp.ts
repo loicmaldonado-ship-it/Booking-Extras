@@ -28,7 +28,8 @@ export function politiqueContenu(opts: { nonce: string; supabaseUrl?: string; de
     `script-src 'self' 'nonce-${opts.nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${opts.dev ? " 'unsafe-eval'" : ""}`,
     // Attributs style="" de React : 'unsafe-inline' limité aux styles (aucune exécution de code).
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' blob: data:${s}`,
+    // Fonds de carte OpenStreetMap (vue carte) : seules les tuiles de la zone affichée sont demandées.
+    `img-src 'self' blob: data: https://tile.openstreetmap.org${s}`,
     `media-src 'self' blob:${s}`,
     "font-src 'self' data:",
     `connect-src 'self'${s}${supa ? ` ${supa.ws}` : ""}`,
