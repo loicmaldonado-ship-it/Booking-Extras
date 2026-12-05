@@ -10,6 +10,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { CopyLink } from "@/components/annonces/copy-link";
 import { AvailabilityCalendar } from "@/components/figurants/availability-calendar";
 import { PhotoDropzones } from "@/components/figurants/photo-dropzones";
+import { ZoomableImage } from "@/components/ui/zoomable-image";
+import { galleryIndexOfUrl, toGalleryPhotos } from "@/lib/figurants/photo-labels";
+import { computeAge } from "@/lib/documents/fields";
 import { BackLink } from "@/components/ui/back-link";
 import { MessageriePanel } from "@/components/figurants/messagerie-panel";
 import { FigurantAgentPanel } from "@/components/figurants/figurant-agent-panel";
@@ -122,6 +125,11 @@ export default async function FigurantDetailPage({
   const photos = (photosRaw ?? []).map((p) => ({ ...p, url: urlByPhotoPath.get(p.storage_path) ?? undefined }));
 
 
+  // En-tête de la fiche : portrait en premier, au-dessus du nom, et âge à côté du nom.
+  const galerie = toGalleryPhotos(photos.map((p) => ({ url: p.url ?? null, type: p.type })));
+  const portrait = photos.find((p) => p.type === "portrait" && p.url) ?? null;
+  const age = computeAge(figurant.date_naissance);
+
   // Rattache chaque message au projet de son booking (quand il en a un), et
   // prépare un résumé des dates confirmées par projet — affichés ensemble
   // dans la messagerie interne pour donner le contexte sans quitter la page.
@@ -153,10 +161,22 @@ export default async function FigurantDetailPage({
       <BackLink href="/figurants" label="Base Profils" />
 
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold">
+        <div className="flex flex-col gap-3">
+          {portrait?.url && (
+            <div className="relative h-44 w-36 overflow-hidden rounded-2xl bg-ink-raised-2">
+              <ZoomableImage
+                src={portrait.url}
+                alt="Portrait"
+                sizes="144px"
+                gallery={galerie}
+                index={galleryIndexOfUrl(galerie, portrait.url)}
+              />
+            </div>
+          )}
+          <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-3xl font-semibold">
             {figurant.civilite ? `${figurant.civilite} ` : ""}
             {nomComplet(figurant)}
+            {age !== null && age >= 0 && age <= 120 && <span className="text-xl font-normal text-text-muted">· {age} ans</span>}
             {figurant.est_comedien && <Badge tone="coral">Comédien·ne</Badge>}
           </h1>
           <p className="mt-1 text-text-muted">
@@ -290,6 +310,11 @@ export default async function FigurantDetailPage({
       </Card>
 
       <Card className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Photos</h2>
+        <PhotoDropzones figurantId={id} photos={photos} />
+      </Card>
+
+      <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Messagerie interne</h2>
         <p className="text-sm text-text-muted">
           Message direct dans l&apos;espace du·de la figurant·e, sans passer par email ou SMS. Il·elle doit se connecter
@@ -337,11 +362,6 @@ export default async function FigurantDetailPage({
           <div><span className="text-text-muted">Yeux : </span>{figurant.couleur_yeux ?? "—"}</div>
           <div><span className="text-text-muted">Cheveux : </span>{figurant.couleur_cheveux ?? "—"}</div>
         </div>
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Photos</h2>
-        <PhotoDropzones figurantId={id} photos={photos} />
       </Card>
 
       <Card className="flex flex-col gap-3">
