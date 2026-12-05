@@ -146,6 +146,42 @@ export function pickPortrait(photos: FigurantPhotoWithUrl[] | undefined, projetI
   return photos.find((p) => p.type === "portrait") ?? null;
 }
 
+// Portrait (la photo « portrait » la plus récente) de chaque personne, rien d'autre : pour les cartes, qui montrent
+// des centaines de visages sans charger toutes leurs photos. Les ids sont envoyés par paquets (limite de la requête) et
+// seuls les chemins des portraits retenus sont signés, en un seul appel.
+export async function getPortraitsByFigurantId(figurantIds: string[], supabase = createAdminClient()) {
+  const portraits = new Map<string, string>();
+  const ids = Array.from(new Set(figurantIds));
+  if (ids.length === 0) return portraits;
+  const paquets: string[][] = [];
+  for (let i = 0; i < ids.length; i += 150) paquets.push(ids.slice(i, i + 150));
+  const lignes = (
+    await Promise.all(
+      paquets.map(async (paquet) => {
+        const { data } = await supabase
+          .from("figurant_photos")
+          .select("figurant_id, storage_path, created_at")
+          .eq("type", "portrait")
+          .is("casting_entry_id", null)
+          .in("figurant_id", paquet)
+          .order("created_at", { ascending: false })
+          .returns<{ figurant_id: string; storage_path: string; created_at: string }[]>();
+        return data ?? [];
+      })
+    )
+  ).flat();
+  const choisi = new Map<string, string>();
+  for (const l of lignes) if (!choisi.has(l.figurant_id)) choisi.set(l.figurant_id, l.storage_path);
+  const chemins = Array.from(new Set(choisi.values())).sort();
+  const signees = await getCachedSignedUrls("figurant-photos", chemins);
+  const urlParChemin = new Map(signees.map((x) => [x.path, x.signedUrl ?? null]));
+  for (const [id, chemin] of choisi) {
+    const url = urlParChemin.get(chemin);
+    if (url) portraits.set(id, url);
+  }
+  return portraits;
+}
+
 // Cachet et fonction ne vivent que sur les bookings, pas sur les essayages
 // — pour les documents essayage (planning partagé, fiches), on reprend
 // ceux du booking le plus récent de la personne sur ce projet qui les

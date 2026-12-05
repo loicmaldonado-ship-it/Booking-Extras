@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { localiserLieu, localiserLot } from "@/lib/geo/actions";
 import { distanceKm, formatKm } from "@/lib/geo/distance";
 import { suggererRapprochements, type PersonneCovoit, type Suggestion } from "@/lib/geo/rapprochement";
+import { AvatarPortrait } from "@/components/carte/avatar-portrait";
 import type { PointCarte, PointFixe } from "@/components/carte/carte-profils";
 import type { CovoiturageRow } from "@/components/bookings/covoiturage-board";
 
@@ -127,6 +128,7 @@ export function CarteCovoiturage({
           titre: nomComplet(l.r.figurants!),
           detail: [l.r.covoiturage_role ? ROLES[l.r.covoiturage_role] : "Sans covoiturage", l.r.figurants!.ville].filter(Boolean).join(" · "),
           conducteur: l.r.covoiturage_role === "conducteur",
+          photoUrl: l.r.portraitUrl,
         })),
     [lignes]
   );
@@ -316,6 +318,7 @@ export function CarteCovoiturage({
                   onChange={() => onToggle(l.r.figurant_id)}
                   className="h-4 w-4 shrink-0 rounded border-border accent-coral"
                 />
+                <AvatarPortrait url={l.r.portraitUrl} nom={nomComplet(f)} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{nomComplet(f)}</div>
                   <div className="truncate text-xs text-text-muted">

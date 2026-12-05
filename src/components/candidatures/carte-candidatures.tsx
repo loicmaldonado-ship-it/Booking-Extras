@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { localiserLot } from "@/lib/geo/actions";
 import { distanceKm, formatKm } from "@/lib/geo/distance";
+import { AvatarPortrait } from "@/components/carte/avatar-portrait";
 import type { PointCarte, PointFixe } from "@/components/carte/carte-profils";
 
 const CarteProfils = dynamic(() => import("@/components/carte/carte-profils").then((m) => m.CarteProfils), {
@@ -20,6 +21,7 @@ export type LigneCarte = {
   nom: string;
   // « 31 ans · Paris »
   meta: string;
+  portraitUrl: string | null;
   // Position connue (null : adresse non reconnue ou à calculer).
   lat: number | null;
   lng: number | null;
@@ -108,6 +110,7 @@ export function CarteCandidatures({
           titre: l.nom,
           detail: [l.meta, l.km != null ? `${formatKm(l.km)} du décor` : null].filter(Boolean).join(" · "),
           alerte: l.horsRayon,
+          photoUrl: l.portraitUrl,
         })),
     [avecPosition]
   );
@@ -156,6 +159,7 @@ export function CarteCandidatures({
                 onChange={() => onToggle(l.id)}
                 className="h-4 w-4 shrink-0 rounded border-border accent-coral"
               />
+              <AvatarPortrait url={l.portraitUrl} nom={l.nom} />
               <div className="min-w-0 flex-1">
                 <button type="button" onClick={() => onOuvrir(l.id)} className="block max-w-full truncate text-left font-medium hover:text-coral">
                   {l.nom}
