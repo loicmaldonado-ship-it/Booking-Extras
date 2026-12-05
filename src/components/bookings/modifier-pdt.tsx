@@ -131,9 +131,9 @@ export function ModifierPdt({
                     réapparaît en <strong>À REBOOKER</strong> ; les autres journées ne bougent pas.
                   </p>
                 </div>
-                <button type="button" onClick={fermer} className="text-sm text-text hover:text-text">
+                <Button variant="ghost" taille="petit" type="button" onClick={fermer}>
                   Fermer
-                </button>
+                </Button>
               </div>
 
               {bilan ? (

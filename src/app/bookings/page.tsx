@@ -76,9 +76,9 @@ export default async function BookingsPage({
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
             Projet actuel
-            <Link href="/bookings?switch=1" className="ml-2 text-coral hover:underline">
+            <ButtonLink variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/bookings?switch=1">
               Changer de projet
-            </Link>
+            </ButtonLink>
           </p>
           <h1 className="flex items-center gap-2 text-3xl font-semibold">
             <BookOpen size={28} strokeWidth={1.75} />

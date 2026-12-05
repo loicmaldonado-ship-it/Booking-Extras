@@ -12,6 +12,7 @@ import {
 } from "@/lib/notifications/actions";
 import type { AppNotification, CandidatureATrier, NotificationGroup, NotificationType } from "@/lib/notifications/types";
 
+import { Button } from "@/components/ui/button";
 const POLL_INTERVAL_MS = 60_000;
 
 const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; tone: string }> = {
@@ -268,13 +269,12 @@ export function NotificationsBell() {
                         ))}
                         {g.nonLu && (
                           <li>
-                            <button
+                            <Button variant="ghost" taille="petit"
                               type="button"
                               onClick={() => markRead(g.items)}
-                              className="px-1.5 py-1 text-[11px] font-medium text-coral hover:underline"
                             >
                               Marquer ce groupe comme lu
-                            </button>
+                            </Button>
                           </li>
                         )}
                       </ul>

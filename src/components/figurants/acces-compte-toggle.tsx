@@ -40,9 +40,9 @@ export function AccesCompteToggle({
         </span>
         {actif ? (
           peutRevoquer && (
-          <button type="button" onClick={() => toggle(false)} disabled={pending} className="text-xs text-danger hover:underline">
+          <Button variant="ghostDanger" taille="petit" type="button" onClick={() => toggle(false)} disabled={pending}>
             Révoquer
-          </button>
+          </Button>
           )
         ) : (
           <Button type="button" variant="secondary" disabled={pending} onClick={() => toggle(true)}>

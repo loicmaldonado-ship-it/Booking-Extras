@@ -109,13 +109,12 @@ export function MembresList({
                       </Button>
                       {isOpen && (
                         <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-xl border border-border bg-ink-raised p-3 shadow-lg">
-                          <button
+                          <Button variant="ghost" taille="petit" className="mb-2"
                             type="button"
                             onClick={() => setEditing({ profileId, draft: null })}
-                            className="mb-2 text-xs text-coral hover:underline"
                           >
                             Accès complet (tout cocher)
-                          </button>
+                          </Button>
                           <div className="flex flex-col gap-1.5">
                             {APP_SECTIONS.map((s) => (
                               <label key={s.key} className="flex items-center gap-2 text-sm">

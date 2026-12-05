@@ -1,9 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { signIn } from "@/lib/auth/actions";
 
@@ -24,9 +23,9 @@ export function LoginForm({ next }: { next: string }) {
         <Button type="submit" disabled={pending} className="mt-2">
           {pending ? "Connexion..." : "Se connecter"}
         </Button>
-        <Link href="/auth/forgot-password" className="text-center text-sm text-text hover:underline">
+        <ButtonLink variant="ghost" taille="petit" className="self-center" href="/auth/forgot-password">
           Mot de passe oublié ?
-        </Link>
+        </ButtonLink>
       </form>
     </Card>
   );

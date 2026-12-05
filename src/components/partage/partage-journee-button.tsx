@@ -55,9 +55,9 @@ export function PartageJourneeButton({
     <div className="flex flex-col gap-2 rounded-xl border border-border bg-ink-raised px-4 py-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Partager cette journée</h3>
-        <button type="button" onClick={() => setOpen(false)} className="text-xs text-text hover:text-text">
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setOpen(false)}>
           Fermer
-        </button>
+        </Button>
       </div>
 
       {token ? (

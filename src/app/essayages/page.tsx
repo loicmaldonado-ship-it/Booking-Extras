@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
 import { PartageCard } from "@/components/partage/partage-card";
 import { getPartageToken } from "@/lib/partage/actions";
@@ -67,9 +67,9 @@ export default async function EssayagesPage({
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
             Projet actuel
-            <Link href="/essayages?switch=1" className="ml-2 text-coral hover:underline">
+            <ButtonLink variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/essayages?switch=1">
               Changer de projet
-            </Link>
+            </ButtonLink>
           </p>
           <h1 className="flex items-center gap-2 text-3xl font-semibold">
             <Shirt size={28} strokeWidth={1.75} />

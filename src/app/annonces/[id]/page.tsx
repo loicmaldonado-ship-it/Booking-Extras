@@ -190,9 +190,9 @@ export default async function AnnonceDetailPage({
         <DatesManager annonceId={id} dates={dates} disposParCalendrier={annonce.dispos_par_calendrier} />
       </Card>
 
-      <Link href={`/projets/${annonce.projet_id}`} className="text-sm text-text hover:text-coral">
+      <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${annonce.projet_id}`}>
         Voir le projet →
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

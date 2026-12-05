@@ -1,0 +1,38 @@
+// Boutons visibles (demande de Loïc, 05/12/2026) : plus de petits liens en simple texte pour les actions (« Changer de
+// projet », « Annuler », « Modifier », ×…). Tout passe par Button / ButtonLink / AnchorButton (contour, texte franc).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+
+test('le bouton a une taille « petit » et « icône », et un style cerclé rouge pour retirer', () => {
+  const src = lire('src/components/ui/button.tsx');
+  assert.match(src, /petit: "text-xs px-3 py-1 gap-1"/);
+  assert.match(src, /icone: "text-xs h-6 w-6 p-0"/);
+  assert.match(src, /ghostDanger: "[^"]*border border-border-strong[^"]*"/);
+});
+
+test('« Changer de projet » / « Changer d\'annonce » sont de vrais boutons partout', () => {
+  for (const f of [
+    'src/app/bookings/page.tsx',
+    'src/app/bookings/documents/page.tsx',
+    'src/app/essayages/page.tsx',
+    'src/app/casting/page.tsx',
+    'src/app/casting/presentiel/page.tsx',
+    'src/app/candidatures/page.tsx',
+  ]) {
+    const src = lire(f);
+    const m = src.match(/<(\w+)[^>]*>\s*Changer d(?:e projet|&apos;annonce)/);
+    assert.ok(m, f);
+    assert.match(m[1], /^(ButtonLink|AnchorButton)$/, f);
+  }
+});
+
+test('retours de page et boutons ✎ / × : composant bouton', () => {
+  assert.match(lire('src/components/ui/back-link.tsx'), /<ButtonLink variant="ghost" taille="petit"/);
+  assert.match(lire('src/components/documents/back-to-journee.tsx'), /<ButtonLink variant="ghost" taille="petit"/);
+  const besoins = lire('src/components/bookings/besoins-panel.tsx');
+  assert.ok(!/<button[^>]*className="text-text hover:text-coral"/.test(besoins));
+  assert.match(besoins, /variant="ghostDanger" taille="icone"/);
+});

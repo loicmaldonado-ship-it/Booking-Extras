@@ -398,14 +398,13 @@ export function EssayageJourneeTable({
               <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
               <PreviewButton items={previewItems} index={i} />
             </div>
-            <button
+            <Button variant="ghost" taille="petit" className="max-w-full truncate"
               type="button"
               onClick={() => (lieuEditingId === r.id ? setLieuEditingId(null) : openLieuEditor(r))}
-              className="w-full truncate text-[10px] text-text hover:text-coral hover:underline"
               title="Changer le lieu pour cette personne uniquement"
             >
               📍 {r.lieu ?? journeeLieu ?? "Lieu à définir"}
-            </button>
+            </Button>
             {lieuEditingId === r.id && (
               <div className="flex w-full flex-col gap-1.5 rounded-lg border border-coral/40 bg-ink p-2">
                 <input

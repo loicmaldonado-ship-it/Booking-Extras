@@ -16,6 +16,7 @@ import { ApercuReel, type ApercuBloc, type ApercuProfil } from "@/components/cas
 import { cn } from "@/lib/cn";
 import { Eye } from "lucide-react";
 
+import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 const CATEGORIES: CategorieCachet[] = ["role", "silhouette", "doublure"];
@@ -131,9 +132,9 @@ export default async function ApercuReelPage({ searchParams }: { searchParams: P
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
           Projet actuel
-          <Link href="/casting" className="ml-2 text-coral hover:underline">
+          <ButtonLink variant="ghost" taille="petit" className="ml-2 normal-case tracking-normal" href="/casting">
             ← Retour au casting
-          </Link>
+          </ButtonLink>
         </p>
         <h1 className="flex items-center gap-2 text-3xl font-semibold">
           <Eye size={28} strokeWidth={1.75} />

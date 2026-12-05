@@ -34,6 +34,7 @@ import { getNotificationsPanel } from "@/lib/notifications/actions";
 import type { NotificationGroup, NotificationType } from "@/lib/notifications/types";
 import { formatDelai } from "@/lib/format-date";
 
+import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Booking Extras — casting rôles et figuration" };
@@ -211,10 +212,10 @@ export default async function Home() {
             {profile?.nom ? `Bienvenue, ${profile.nom}.` : "Bienvenue sur Booking Extras."}
           </p>
         </div>
-        <Link href="/aide" className="flex items-center gap-1.5 text-sm font-medium text-coral hover:underline">
+        <ButtonLink variant="ghost" taille="petit" href="/aide">
           <BookOpenCheck size={16} strokeWidth={1.75} />
           Prise en main
-        </Link>
+        </ButtonLink>
       </div>
 
       {/* Sur écran étroit, les notifications passent avant les raccourcis (order-last) ; sur grand écran, les raccourcis restent en haut. */}
@@ -283,9 +284,9 @@ export default async function Home() {
               </div>
             )}
             {annoncesCachees > 0 && (
-              <Link href="/annonces" className="text-sm font-medium text-coral hover:underline">
+              <ButtonLink variant="ghost" taille="petit" className="self-start" href="/annonces">
                 Voir les {annoncesCachees} autre{annoncesCachees > 1 ? "s" : ""} annonce{annoncesCachees > 1 ? "s" : ""} →
-              </Link>
+              </ButtonLink>
             )}
           </div>
           <div className="flex flex-col gap-2">
@@ -401,9 +402,9 @@ export default async function Home() {
               </div>
             )}
             {projetsCaches > 0 && (
-              <Link href="/projets" className="text-sm font-medium text-coral hover:underline">
+              <ButtonLink variant="ghost" taille="petit" className="self-start" href="/projets">
                 Voir les {projetsCaches} autre{projetsCaches > 1 ? "s" : ""} projet{projetsCaches > 1 ? "s" : ""} →
-              </Link>
+              </ButtonLink>
             )}
           </div>
         </div>

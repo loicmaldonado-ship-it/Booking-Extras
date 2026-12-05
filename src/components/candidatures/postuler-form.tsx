@@ -5,7 +5,7 @@ import { createContext, startTransition, useActionState, useContext, useEffect, 
 import Image from "@/components/ui/image";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { DateNaissanceField } from "@/components/ui/date-naissance-field";
 import { postulerAnnonce } from "@/lib/candidatures/actions";
@@ -124,9 +124,9 @@ function ChoixMesPhotos({
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-semibold">Mes photos — {titre}</h3>
-          <button ref={closeRef} type="button" onClick={onFermer} className="text-sm text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-coral">
+          <Button variant="ghost" taille="petit" ref={closeRef} type="button" onClick={onFermer}>
             Fermer
-          </button>
+          </Button>
         </div>
         <p className="text-xs text-text-muted">
           Choisis une photo qui correspond à cette annonce (tenue, coupe de cheveux, barbe…).
@@ -272,13 +272,12 @@ function PhotoSlot({
         {required ? " *" : ""}
       </span>
       {mesPhotos.length > 0 && (
-        <button
+        <Button variant="ghost" taille="petit"
           type="button"
           onClick={() => setChoixOuvert(true)}
-          className="text-center text-xs font-medium text-coral hover:underline"
         >
           Mes photos
-        </button>
+        </Button>
       )}
       {erreur && <span id={errorId} role="alert" className="text-center text-xs text-danger">{erreur}</span>}
       {choixOuvert && (
@@ -519,9 +518,9 @@ export function PostulerForm({
             tes infos seront déjà remplies, il ne restera que les photos de l&apos;annonce.
           </p>
         )}
-        <Link href="/compte" className="text-sm font-medium text-coral hover:underline">
+        <ButtonLink variant="ghost" taille="petit" className="self-start" href="/compte">
           Aller à mon espace →
-        </Link>
+        </ButtonLink>
       </Card>
     );
   }

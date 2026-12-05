@@ -9,6 +9,7 @@ import {
 } from "@/lib/candidatures/actions";
 import type { CandidatureOnglet } from "@/lib/candidatures/types";
 
+import { Button } from "@/components/ui/button";
 export const TONE_CLASSES: Record<CandidatureOnglet["couleur"], string> = {
   default: "border-border-strong text-text hover:text-text",
   coral: "border-coral bg-coral/15 text-coral",
@@ -114,12 +115,12 @@ export function OngletPicker({
             placeholder="Ex. Gueules"
             className="w-44 rounded-lg border border-border bg-ink px-2 py-1 text-xs outline-none focus:border-coral"
           />
-          <button type="button" onClick={creer} disabled={pending || !nouveauNom.trim()} className="text-xs text-coral hover:underline">
+          <Button variant="ghost" taille="petit" type="button" onClick={creer} disabled={pending || !nouveauNom.trim()}>
             Créer
-          </button>
-          <button type="button" onClick={() => { setCreating(false); setNouveauNom(""); }} className="text-xs text-text hover:text-text">
+          </Button>
+          <Button variant="ghost" taille="petit" type="button" onClick={() => { setCreating(false); setNouveauNom(""); }}>
             Annuler
-          </button>
+          </Button>
         </div>
       )}
       {error && <p className="text-xs text-danger">{error}</p>}

@@ -110,9 +110,9 @@ function ModeleDeBase({ template }: { template: MessageTemplate }) {
       </div>
       {ouvert && <p className="whitespace-pre-wrap text-sm text-text-muted">{template.corps}</p>}
       {!ouvert && (
-        <button type="button" onClick={() => setOuvert(true)} className="self-start text-xs text-coral hover:underline">
+        <Button variant="ghost" taille="petit" className="self-start" type="button" onClick={() => setOuvert(true)}>
           Voir le message
-        </button>
+        </Button>
       )}
       {message && <p className="text-xs text-turquoise">{message}</p>}
     </Card>

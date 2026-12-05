@@ -135,15 +135,14 @@ export function AddToJourneeBar({
                 className="flex items-center gap-1 rounded-full border border-border bg-ink px-2 py-0.5 text-xs"
               >
                 {d}
-                <button
+                <Button variant="ghost" taille="icone"
                   type="button"
                   disabled={pending}
                   onClick={() => removeDate(d)}
-                  className="text-text hover:text-danger"
                   title="Retirer cette date"
                 >
                   ×
-                </button>
+                </Button>
               </span>
             ))}
           </div>

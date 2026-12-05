@@ -1,5 +1,4 @@
 import { nomComplet, comparerNoms } from "@/lib/noms";
-import Link from "next/link";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,6 +12,7 @@ import { computeAge } from "@/lib/documents/fields";
 import { requireProjetAccess } from "@/lib/auth/session";
 import type { Figurant } from "@/lib/figurants/types";
 
+import { ButtonLink } from "@/components/ui/button";
 // Silhouette et Silhouette parlante partagent le même tableau — les deux
 // concernent le même poste (costume/production), sur tout le projet et
 // pas une seule journée, contrairement aux trombis/fiches quotidiens.
@@ -61,9 +61,9 @@ export default async function SilhouettesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href={backHref} className="print-hide text-sm text-text hover:text-coral">
+      <ButtonLink variant="ghost" taille="petit" className="print-hide self-start" href={backHref}>
         ← Retour
-      </Link>
+      </ButtonLink>
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Tableau silhouette</h1>

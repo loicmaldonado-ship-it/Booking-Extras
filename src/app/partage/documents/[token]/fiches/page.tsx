@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import {
   getConfirmedBookings,
@@ -20,6 +19,7 @@ import { projetNomPublic } from "@/lib/projets/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang, localeFor } from "@/lib/i18n/partage";
 
+import { ButtonLink } from "@/components/ui/button";
 const DEFAULT_FIELDS: DocumentField[] = ["fonction", "telephone", "email", "ville"];
 
 export default async function PartageFichesPage({
@@ -64,12 +64,11 @@ export default async function PartageFichesPage({
   return (
     <div className="flex flex-col gap-4">
       {!share.dateLock && (
-        <Link
+        <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
           href={`/partage/documents/${token}?lang=${lang}`}
-          className="print-hide text-sm text-text hover:text-coral"
         >
           {t(lang, "retour_journees")}
-        </Link>
+        </ButtonLink>
       )}
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">

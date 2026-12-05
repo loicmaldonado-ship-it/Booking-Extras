@@ -385,9 +385,9 @@ export function CastingRolesListe({
             >
               Créer
             </button>
-            <button type="button" onClick={() => setPanneau(null)} className="text-xs text-text-muted hover:text-text">
+            <Button variant="ghost" taille="petit" type="button" onClick={() => setPanneau(null)}>
               Annuler
-            </button>
+            </Button>
           </div>
         ) : (
           <button

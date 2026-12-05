@@ -102,11 +102,11 @@ export function CreneauxPanel({
                   <span className="text-xs text-text-muted">
                     {counts.femmes}F · {counts.hommes}H · {counts.nb}NB
                   </span>
-                  <button type="button" disabled={removePending} onClick={() => startRemove(async () => {
+                  <Button variant="ghost" taille="icone" type="button" disabled={removePending} onClick={() => startRemove(async () => {
                     const result = await removeCreneau(c.id);
                     setRemoveError(result.error ?? null);
                     router.refresh();
-                  })} className="text-text hover:text-coral" title="Supprimer ce créneau">×</button>
+                  })} title="Supprimer ce créneau">×</Button>
                 </div>
               );
             })}
