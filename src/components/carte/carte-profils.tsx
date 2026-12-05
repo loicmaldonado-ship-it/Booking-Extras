@@ -248,5 +248,7 @@ export function CarteProfils({
     if (p) e.carte.setView([p.lat, p.lng], Math.max(e.carte.getZoom(), 14));
   }, [centrer]);
 
-  return <div ref={conteneur} className={className} role="region" aria-label="Carte des profils" />;
+  // « isolate » : les calques de Leaflet (z-index jusqu'à 1000) restent dans leur bloc et passent derrière les fenêtres,
+// menus et bandeaux de la page.
+  return <div ref={conteneur} className={`${className ?? ""} isolate`} role="region" aria-label="Carte des profils" />;
 }
