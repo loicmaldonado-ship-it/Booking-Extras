@@ -28,7 +28,8 @@ import { getJournees } from "@/lib/bookings/journees";
 import { getBesoinsByJournee } from "@/lib/bookings/besoins";
 import { getJourneePartageLien } from "@/lib/partage/actions";
 import { getSiteOrigin } from "@/lib/partage/data";
-import { formatDateShort } from "@/lib/format-date";
+import { formatDateLong, formatDateShort } from "@/lib/format-date";
+import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { getUnreviewedReplies } from "@/lib/email/inbox";
 import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
@@ -364,76 +365,98 @@ export default async function JourneeDashboardPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="flex flex-wrap gap-x-3 text-xs font-medium uppercase tracking-wide text-text-muted">
+      <BandeauProjet
+        surtitre={
+          <>
             <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/bookings">
-              ← Bookings
+              ← Journées de tournage
             </ButtonLink>
             <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/bookings?switch=1">
               Changer de projet
             </ButtonLink>
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            {prevJournee ? (
-              <ButtonLink variant="ghost" taille="petit"
-                href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`}
-              >
-                ← J{prevJournee.numero} ({formatDateShort(prevJournee.date)})
-              </ButtonLink>
-            ) : (
-              <span className="text-sm text-text-muted/30">← Journée précédente</span>
-            )}
-            <h1 className="break-words text-3xl font-semibold">
-              {projet?.nom} — {formatDateShort(date)}
-            </h1>
-            {nextJournee ? (
-              <ButtonLink variant="ghost" taille="petit"
-                href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`}
-              >
-                J{nextJournee.numero} ({formatDateShort(nextJournee.date)}) →
-              </ButtonLink>
-            ) : (
-              <span className="text-sm text-text-muted/30">Journée suivante →</span>
-            )}
-          </div>
-          {unresolvedAgeAlerts.length > 0 && (
-            <div role="status" className="mt-3 rounded-xl border border-yellow/50 bg-yellow/10 p-3 text-sm">
-              <p className="font-semibold">Âge ou dossier à vérifier avant convocation</p>
-              <ul className="mt-1 list-disc pl-5">{unresolvedAgeAlerts.map((message, index) => <li key={index}>{message}</li>)}</ul>
-              <ButtonLink variant="ghost" taille="petit" className="mt-2" href={`/projets/${projet_id}/mineurs`}>Ouvrir les dossiers mineurs</ButtonLink>
-            </div>
-          )}
-          <div className="mt-2 flex gap-2">
-            <Badge tone="turquoise">{confirmes} confirmé·e{confirmes > 1 ? "s" : ""}</Badge>
-            <Badge tone="yellow">{enAttente} en attente</Badge>
-            <Badge>{bookings.length} au total</Badge>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ButtonLink href="/candidatures" variant="secondary">
-            📄 Candidatures
-          </ButtonLink>
-          <ButtonLink href="/casting" variant="secondary">
-            🎬 Casting
-          </ButtonLink>
-          <QuickAddFigurant
-            projetId={projet_id}
-            date={date}
-            figurants={allFigurants ?? []}
-            alreadyBookedIds={figurantIds}
-          />
-          <AjoutRapideBooking projetId={projet_id} date={date} />
-          <ModifierPdt projetId={projet_id} date={date} modeleInitial={projet?.modele_message_pdt || MODELE_PDT_DEFAUT} />
-          {currentJournee && (
-            <DupliquerJournee
+          </>
+        }
+        nom={projet?.nom ?? ""}
+        infos={
+          <>
+            <span className="text-xl font-semibold text-text first-letter:uppercase">
+              {currentJournee ? `J${currentJournee.numero} · ` : ""}
+              {formatDateLong(date)}
+            </span>
+            <span className="flex flex-wrap gap-1.5">
+              <Badge tone="turquoise">{confirmes} confirmé·e{confirmes > 1 ? "s" : ""}</Badge>
+              <Badge tone="yellow">{enAttente} en attente</Badge>
+              <Badge>{bookings.length} au total</Badge>
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <ButtonLink href="/candidatures" variant="secondary">
+              📄 Candidatures
+            </ButtonLink>
+            <ButtonLink href="/casting" variant="secondary">
+              🎬 Casting
+            </ButtonLink>
+            <QuickAddFigurant
               projetId={projet_id}
               date={date}
-              nbProfils={bookings.filter((b) => !["annulé", "indisponible", "a_rebooker"].includes(b.statut)).length}
+              figurants={allFigurants ?? []}
+              alreadyBookedIds={figurantIds}
             />
-          )}
+            <AjoutRapideBooking projetId={projet_id} date={date} />
+            <ModifierPdt projetId={projet_id} date={date} modeleInitial={projet?.modele_message_pdt || MODELE_PDT_DEFAUT} />
+            {currentJournee && (
+              <DupliquerJournee
+                projetId={projet_id}
+                date={date}
+                nbProfils={bookings.filter((b) => !["annulé", "indisponible", "a_rebooker"].includes(b.statut)).length}
+              />
+            )}
+          </>
+        }
+        dessous={
+          <nav aria-label="Journées du projet" className="flex items-end gap-2">
+            {prevJournee ? (
+              <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
+                ← Précédente
+              </ButtonLink>
+            ) : null}
+            {/* Une journée = un onglet (intercalaire) ; la journée ouverte est pleine, posée sur le trait. */}
+            <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto border-b-4 border-coral px-1">
+              {journees.map((j) => (
+                <Link
+                  key={j.id}
+                  href={`/bookings/documents?projet_id=${projet_id}&date=${j.date}`}
+                  aria-current={j.date === date ? "page" : undefined}
+                  className={cn(
+                    "flex shrink-0 flex-col items-center rounded-t-xl border-2 border-b-0 px-4 text-center transition-colors",
+                    j.date === date
+                      ? "border-coral bg-coral py-2.5 text-ink"
+                      : "border-border bg-ink-raised-2 py-1.5 text-text-muted hover:border-coral hover:text-coral"
+                  )}
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-wide">J{j.numero}</span>
+                  <span className="text-sm font-semibold">{formatDateShort(j.date)}</span>
+                </Link>
+              ))}
+            </div>
+            {nextJournee ? (
+              <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`} aria-label={`Journée suivante : J${nextJournee.numero}`}>
+                Suivante →
+              </ButtonLink>
+            ) : null}
+          </nav>
+        }
+      />
+
+      {unresolvedAgeAlerts.length > 0 && (
+        <div role="status" className="rounded-xl border border-yellow/50 bg-yellow/10 p-3 text-sm">
+          <p className="font-semibold">Âge ou dossier à vérifier avant convocation</p>
+          <ul className="mt-1 list-disc pl-5">{unresolvedAgeAlerts.map((message, index) => <li key={index}>{message}</li>)}</ul>
+          <ButtonLink variant="ghost" taille="petit" className="mt-2" href={`/projets/${projet_id}/mineurs`}>Ouvrir les dossiers mineurs</ButtonLink>
         </div>
-      </div>
+      )}
 
       {currentJournee?.pdt_vers && (
         <BandeauJourneeBasculee
@@ -444,24 +467,6 @@ export default async function JourneeDashboardPage({
           restants={bookings.length}
         />
       )}
-
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {journees.map((j) => (
-          <Link
-            key={j.id}
-            href={`/bookings/documents?projet_id=${projet_id}&date=${j.date}`}
-            className={cn(
-              "flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-center transition-colors",
-              j.date === date
-                ? "border-coral bg-coral/15 text-coral"
-                : "border-border-strong text-text hover:border-coral/60 hover:text-text"
-            )}
-          >
-            <span className="text-[10px] font-medium uppercase tracking-wide">J{j.numero}</span>
-            <span className="text-xs font-semibold">{formatDateShort(j.date)}</span>
-          </Link>
-        ))}
-      </div>
 
       <JourneeTabs
         ongletInitial={onglet === "messages" || onglet === "tenues" ? onglet : undefined}

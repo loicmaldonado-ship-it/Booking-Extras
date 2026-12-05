@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
 import { getJournees } from "@/lib/bookings/journees";
 import { deleteJournee } from "@/lib/bookings/actions";
 import { CalendrierJournees } from "@/components/bookings/calendrier-journees";
@@ -11,16 +10,19 @@ import { ProjetPicker } from "@/components/bookings/projet-picker";
 import { JourneeDeleteButton } from "@/components/bookings/journee-delete-button";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { isOwner } from "@/lib/auth/owner";
-import { BookOpen } from "lucide-react";
 import { getLiens } from "@/lib/validation/data";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { LiensValidation } from "@/components/validation/liens-validation";
-import { compterReserve } from "@/lib/reserve/data";
+import { getReserve } from "@/lib/reserve/data";
+import { ReservePanel } from "@/components/bookings/reserve-panel";
+import { EnteteProjet } from "@/components/bookings/entete-projet";
+import { ongletBookings } from "@/components/bookings/onglets-bookings";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = {
   switch?: string;
+  onglet?: string;
 };
 
 export default async function BookingsPage({
@@ -63,50 +65,47 @@ export default async function BookingsPage({
     return <ProjetPicker projets={await accessibleProjets()} />;
   }
 
-  const [journees, liensMes, origin, nbReserve] = await Promise.all([
-    getJournees(currentProjetId),
-    getLiens({ projetId: currentProjetId }),
-    getSiteOrigin(),
-    compterReserve(currentProjetId),
-  ]);
+  const onglet = ongletBookings(params.onglet);
+  const entete = <EnteteProjet projetId={currentProjetId} projet={projet} actif={onglet} />;
+
+  if (onglet === "reserve") {
+    const profils = await getReserve(currentProjetId);
+    return (
+      <div className="flex flex-col gap-6">
+        {entete}
+        <p className="text-sm text-text-muted">
+          {profils.length} profil{profils.length > 1 ? "s" : ""} mis de côté. Clique une photo pour l&apos;agrandir.
+        </p>
+        <ReservePanel profils={profils} projet={{ id: currentProjetId, nom: projet.nom }} />
+      </div>
+    );
+  }
+
+  if (onglet === "validation") {
+    const [liensMes, origin] = await Promise.all([getLiens({ projetId: currentProjetId }), getSiteOrigin()]);
+    return (
+      <div className="flex flex-col gap-6">
+        {entete}
+        <div id="liens-mes">
+          <LiensValidation
+            cible={{ projetId: currentProjetId }}
+            nomParDefaut={`${projet.nom} — validation`}
+            liens={liensMes.liens}
+            origin={origin}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const journees = await getJournees(currentProjetId);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
-            Projet actuel
-            <ButtonLink variant="secondary" taille="petit" className="ml-2 normal-case tracking-normal" href="/bookings?switch=1">
-              Changer de projet
-            </ButtonLink>
-          </p>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold">
-            <BookOpen size={28} strokeWidth={1.75} />
-            {projet.nom}
-          </h1>
-          <p className="mt-1 text-text-muted">
-            {journees.length} journée{journees.length > 1 ? "s" : ""}
-            {projet.lieu ? ` · ${projet.lieu}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink href={`/bookings/resume?projet_id=${currentProjetId}`} variant="secondary">
-            Vue globale du projet
-          </ButtonLink>
-          <ButtonLink href={`/bookings/reserve?projet_id=${currentProjetId}`} variant="secondary">
-            🗄️ Réserve ({nbReserve})
-          </ButtonLink>
-          <ButtonLink href="/candidatures" variant="secondary">
-            📄 Candidatures
-          </ButtonLink>
-          <ButtonLink href="/casting" variant="secondary">
-            🎬 Casting
-          </ButtonLink>
-        </div>
-      </div>
+      {entete}
 
       <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Journées</h2>
+        <h2 className="text-lg font-semibold">Journées de tournage</h2>
         <p className="text-sm text-text-muted">
           Clique une journée pour son tableau de bord : bookings, message, essayage, covoiturage, documents.
         </p>
@@ -154,14 +153,6 @@ export default async function BookingsPage({
         )}
       </Card>
 
-      <div id="liens-mes">
-        <LiensValidation
-          cible={{ projetId: currentProjetId }}
-          nomParDefaut={`${projet.nom} — validation`}
-          liens={liensMes.liens}
-          origin={origin}
-        />
-      </div>
     </div>
   );
 }

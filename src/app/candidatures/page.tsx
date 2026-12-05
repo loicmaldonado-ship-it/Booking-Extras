@@ -8,6 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { classeTitreProjet } from "@/components/projets/polices-titre";
+import { grouperParProjet } from "@/lib/projets/grouper";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
@@ -197,31 +199,37 @@ export default async function CandidaturesPage({
           <p className="mt-1 text-text-muted">Choisis une annonce pour voir les profils qui ont postulé.</p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          {(annonces ?? []).map((a) => (
-            <Link
-              key={a.id}
-              href={`/candidatures?annonce_id=${a.id}`}
-              className="flex aspect-square w-52 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-ink px-3 text-center transition-colors hover:border-coral/60"
-            >
-              <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
-                {projetNomPublic(a.projets)}
+        {(annonces ?? []).length === 0 && <p className="text-sm text-text-muted">Aucune annonce pour l&apos;instant.</p>}
+
+        {grouperParProjet(annonces ?? [], (a) => ({ id: a.projet_id, nom: projetNomPublic(a.projets) })).map((g) => (
+          <section key={g.projetId ?? "sans-projet"} className="flex flex-col gap-3" aria-label={`Annonces du projet ${g.nom}`}>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-border-strong pb-2">
+              <h2 className={classeTitreProjet("moyen")}>{g.nom}</h2>
+              <span className="text-sm text-text-muted">
+                {g.elements.length} annonce{g.elements.length > 1 ? "s" : ""}
               </span>
-              <span className="text-base font-semibold leading-tight">{a.titre}</span>
-              <span className="text-xs text-text-muted">
-                {a.date_recherchee ? formatDateShort(a.date_recherchee) : "Date libre"}
-                {a.lieu ? ` · ${a.lieu}` : ""}
-              </span>
-              <div className="flex gap-1.5">
-                <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>{a.statut}</Badge>
-                <Badge>{countByAnnonce.get(a.id) ?? 0} candidat·e{(countByAnnonce.get(a.id) ?? 0) > 1 ? "s" : ""}</Badge>
-              </div>
-            </Link>
-          ))}
-          {(annonces ?? []).length === 0 && (
-            <p className="text-sm text-text-muted">Aucune annonce pour l&apos;instant.</p>
-          )}
-        </div>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {g.elements.map((a) => (
+                <Link
+                  key={a.id}
+                  href={`/candidatures?annonce_id=${a.id}`}
+                  className="flex aspect-square w-52 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-ink px-3 text-center transition-colors hover:border-coral/60"
+                >
+                  <span className="text-base font-semibold leading-tight">{a.titre}</span>
+                  <span className="text-xs text-text-muted">
+                    {a.date_recherchee ? formatDateShort(a.date_recherchee) : "Date libre"}
+                    {a.lieu ? ` · ${a.lieu}` : ""}
+                  </span>
+                  <div className="flex gap-1.5">
+                    <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>{a.statut}</Badge>
+                    <Badge>{countByAnnonce.get(a.id) ?? 0} candidat·e{(countByAnnonce.get(a.id) ?? 0) > 1 ? "s" : ""}</Badge>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     );
   }

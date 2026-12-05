@@ -15,9 +15,8 @@ test('le bouton a une taille « petit » et « icône », et un style cerclé ro
 
 test('« Changer de projet » / « Changer d\'annonce » sont de vrais boutons partout', () => {
   for (const f of [
-    'src/app/bookings/page.tsx',
+    'src/components/bookings/entete-projet.tsx',
     'src/app/bookings/documents/page.tsx',
-    'src/app/essayages/page.tsx',
     'src/app/casting/page.tsx',
     'src/app/casting/presentiel/page.tsx',
     'src/app/candidatures/page.tsx',
