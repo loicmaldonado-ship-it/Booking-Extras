@@ -462,6 +462,11 @@ export default function AidePage() {
         <Steps
           items={[
             <>
+              <strong className="text-text">En haut de l&apos;annonce</strong> : <UI>🎬 Casting</UI> et{" "}
+              <UI>📋 Bookings</UI> t&apos;emmènent directement au casting ou aux bookings du projet de l&apos;annonce ;{" "}
+              <UI>Changer d&apos;annonce</UI> revient à la liste.
+            </>,
+            <>
               <strong className="text-text">Un onglet par étape du tri</strong> : <UI>📥 À trier</UI> (ouvert par
               défaut), <UI>✅ Retenu</UI>, <UI>🤔 Peut-être</UI>, tes onglets perso, <UI>👥 Tous</UI> et{" "}
               <UI>🚫 OUT</UI>. Chaque onglet affiche son nombre de profils avec les filtres en cours.{" "}
