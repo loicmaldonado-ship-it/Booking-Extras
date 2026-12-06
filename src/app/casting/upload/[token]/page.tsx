@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercu, apercuProjet } from "@/lib/apercu-lien";
 import { formatPrenom } from "@/lib/noms";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,6 +14,23 @@ import { formatDateLong } from "@/lib/format-date";
 // (upload direct vers Supabase Storage depuis le navigateur), donc ça ne
 // devrait jamais approcher cette limite, mais coûte rien à fixer large.
 export const maxDuration = 30;
+
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const { data: entry } = await createAdminClient()
+    .from("casting_entries")
+    .select("casting_roles(nom, projet_id)")
+    .eq("request_token", token)
+    .maybeSingle<{ casting_roles: { nom: string; projet_id: string } | null }>();
+  const role = entry?.casting_roles;
+  if (!role) return apercu({ titre: "Casting — Booking Extras", robots: { index: false, follow: false } });
+  return apercuProjet(role.projet_id, {
+    quoi: `Casting « ${role.nom} »`,
+    description: "Envoie tes photos et vidéos pour ce rôle.",
+    robots: { index: false, follow: false },
+  });
+}
 
 export default async function CastingUploadPage({
   params,

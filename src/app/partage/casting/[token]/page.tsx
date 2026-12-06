@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercuProjet } from "@/lib/apercu-lien";
 import { nomComplet } from "@/lib/noms";
 import { PresencePartage } from "@/components/partage/presence-partage";
 import { resolvePartageToken, getPartageTitreByToken, getCastingDocsVisibilityByToken, getCategorieLienCasting, getReelOptions } from "@/lib/partage/data";
@@ -50,6 +52,13 @@ html body { background: linear-gradient(160deg, #3a2c63 0%, #2f2352 55%, #271c47
 /* Le logo (violet foncé sur fond transparent) disparaîtrait sur ce fond sombre : on l'éclaircit (même violet très pâle que le texte du site). */
 .logo-sombre img { filter: brightness(0) invert(0.93) sepia(0.12) hue-rotate(215deg); }
 `;
+
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const projet = await resolvePartageToken(token, "casting");
+  return apercuProjet(projet?.id, { quoi: "Casting", description: "Les profils proposés pour le casting.", robots: { index: false, follow: false } });
+}
 
 export default async function PartageCastingPage({
   params,

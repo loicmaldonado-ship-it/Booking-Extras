@@ -289,7 +289,8 @@ export default async function FigurantDetailPage({
           </div>
           <div>
             <span className="text-text-muted">Adresse : </span>
-            {figurant.adresse ?? "—"}
+            {/* Adresse complète : rue, puis code postal et ville (demande de Loïc, 06/12/2026 : ils n'apparaissaient pas). */}
+            {[figurant.adresse, [figurant.code_postal, figurant.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "—"}
           </div>
           <div>
             <span className="text-text-muted">Mail utilisé dans Myrole : </span>

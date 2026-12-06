@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercuProjet } from "@/lib/apercu-lien";
 import { createHash } from "crypto";
 import { getLienParToken, getPlanches, getVotesLiens, getCommentaires } from "@/lib/validation/data";
 import { projetNomPublic } from "@/lib/projets/types";
@@ -11,6 +13,13 @@ export const dynamic = "force-dynamic";
 // Empreinte courte de l'identifiant d'appareil : la page reconnaît ses
 // propres votes sans exposer l'identifiant des autres votant·es.
 const cle = (visiteurId: string) => createHash("sha256").update(visiteurId).digest("hex").slice(0, 16);
+
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const lien = await getLienParToken(token);
+  return apercuProjet(lien?.projet_id, { quoi: "Validation des profils", description: lien?.annonces?.titre ?? undefined, robots: { index: false, follow: false } });
+}
 
 export default async function ValidationPage({
   params,
