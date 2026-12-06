@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { Lang } from "@/lib/i18n/partage";
 import { ROLES, ts } from "@/lib/i18n/suivi";
@@ -104,11 +105,11 @@ export function AccueilVisiteur({ inline = false, lang = "fr", focus = !inline }
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {ts(lang, "votre_role")}
-          <select value={role} onChange={(e) => setRole(e.target.value)} className="rounded-lg border border-border-strong bg-ink px-3 py-2">
+          <SelectMenu value={role} onChange={(e) => setRole(e.target.value)} className="rounded-lg border border-border-strong bg-ink px-3 py-2">
             {ROLES[lang].map((r) => (
               <option key={r}>{r}</option>
             ))}
-          </select>
+          </SelectMenu>
         </label>
         <button type="submit" className="rounded-full bg-coral px-4 py-2.5 font-semibold text-ink hover:bg-coral-hover">
           {ts(lang, "continuer")}

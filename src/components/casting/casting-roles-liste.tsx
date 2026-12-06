@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -338,7 +339,7 @@ export function CastingRolesListe({
         <span className="flex-1" />
         <label className="flex items-center gap-2 text-sm">
           Ranger dans
-          <select
+          <SelectMenu
             value={ongletDe(it) ?? ""}
             onChange={(e) => ranger([it.id], e.target.value || null)}
             className="rounded-lg border border-border bg-ink px-3 py-1.5 text-sm outline-none focus:border-coral"
@@ -349,7 +350,7 @@ export function CastingRolesListe({
                 {o.nom}
               </option>
             ))}
-          </select>
+          </SelectMenu>
         </label>
       </div>
       {it.carte}

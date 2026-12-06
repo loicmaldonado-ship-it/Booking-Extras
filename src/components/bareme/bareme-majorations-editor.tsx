@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -133,7 +134,7 @@ function AddMajorationRow({ convention }: { convention: Convention }) {
             aria-label="Libellé de la majoration"
             className="w-40 rounded-lg border border-border bg-ink px-2 py-1.5 text-sm outline-none focus:border-coral"
           />
-          <select
+          <SelectMenu
             name="valeur_type"
             aria-label="Type de valeur"
             defaultValue="pourcentage"
@@ -144,7 +145,7 @@ function AddMajorationRow({ convention }: { convention: Convention }) {
                 {t.label}
               </option>
             ))}
-          </select>
+          </SelectMenu>
           <input
             type="number"
             step="0.1"

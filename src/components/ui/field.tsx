@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { Children, cloneElement, isValidElement, useId, type ComponentProps, type ReactElement } from "react";
 
 const fieldBase =
@@ -23,8 +24,9 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cn(fieldBase, "min-h-24 resize-y", className)} {...props} />;
 }
 
-export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(fieldBase, className)} {...props} />;
+// Menu déroulant au style du site (voir menu-choix.tsx), avec les mêmes <option> que le menu natif.
+export function Select({ className, ...props }: ComponentProps<typeof SelectMenu>) {
+  return <SelectMenu className={cn(fieldBase, className)} {...props} />;
 }
 
 export function Field({

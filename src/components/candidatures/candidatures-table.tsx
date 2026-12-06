@@ -741,11 +741,6 @@ export function CandidaturesTable({
                               {r.portraitUrl && (
                                 <Image src={r.portraitUrl} alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
                               )}
-                              {message && (
-                                <span className="absolute bottom-2 right-2 rounded-full bg-ink/85 px-2 py-1 text-xs font-medium text-text shadow" aria-hidden>
-                                  💬 Message
-                                </span>
-                              )}
                             </Link>
                             <div
                               className={cn(
@@ -753,20 +748,22 @@ export function CandidaturesTable({
                                 retourne ? "pointer-events-auto" : "pointer-events-none [@media(hover:hover)]:group-hover:pointer-events-auto"
                               )}
                             >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">💬 Message</p>
+                              <p className="-mt-1 flex h-10 shrink-0 items-center justify-center px-10 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+                                💬 Message
+                              </p>
                               {message ? (
-                                <p className="min-h-0 flex-1 overflow-y-auto whitespace-pre-line pr-1 text-[15px] leading-relaxed text-text">
+                                <p className="min-h-0 flex-1 overflow-y-auto whitespace-pre-line break-words pr-1 text-sm leading-relaxed text-text">
                                   {message}
                                 </p>
                               ) : (
                                 <p className="flex-1 text-sm italic text-text-muted">Pas de message.</p>
                               )}
                               {(s?.questions ?? []).length > 0 && (
-                                <div className="flex flex-col gap-0.5 border-t border-border pt-1.5">
+                                <div className="flex max-h-[45%] shrink-0 flex-col gap-1 overflow-y-auto border-t border-border pt-1.5">
                                   {(s?.questions ?? []).map((q, i) => (
-                                    <div key={i} className="flex items-center justify-between gap-2 text-xs">
-                                      <span className="truncate text-text-muted">{q.label}</span>
-                                      <b className={q.reponse ? "text-turquoise" : "text-danger"}>{q.reponse ? "Oui" : "Non"}</b>
+                                    <div key={i} className="flex items-start justify-between gap-2 text-xs leading-snug">
+                                      <span className="min-w-0 break-words text-text-muted">{q.label}</span>
+                                      <b className={cn("shrink-0", q.reponse ? "text-turquoise" : "text-danger")}>{q.reponse ? "Oui" : "Non"}</b>
                                     </div>
                                   ))}
                                 </div>

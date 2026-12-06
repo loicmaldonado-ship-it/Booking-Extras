@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
 import { paquets } from "@/lib/paquets";
 import { PhotosTrombiPicker } from "@/components/bookings/photos-trombi-picker";
@@ -431,7 +432,7 @@ function FonctionSelect({
   }
 
   return (
-    <select
+    <SelectMenu
       value={option ?? value ?? ""}
       disabled={disabled}
       className={className}
@@ -461,7 +462,7 @@ function FonctionSelect({
         </optgroup>
       )}
       <option value={NOUVELLE_FONCTION}>➕ Nouvelle fonction…</option>
-    </select>
+    </SelectMenu>
   );
 }
 
@@ -1248,7 +1249,7 @@ export function BookingsTable({
           />
         </td>
         <td className="px-6 py-4 align-middle">
-          <select
+          <SelectMenu
             value={r.cachet ?? ""}
             disabled={pending}
             className={fieldClass}
@@ -1260,7 +1261,7 @@ export function BookingsTable({
                 {c}
               </option>
             ))}
-          </select>
+          </SelectMenu>
         </td>
         <td className="px-6 py-4 align-middle">
           <MenuStatut
@@ -1460,7 +1461,7 @@ export function BookingsTable({
           className={cn(fieldClass, "text-center")}
           onChange={(fonction) => updateRow(r.id, { fonction })}
         />
-        <select
+        <SelectMenu
           value={r.cachet ?? ""}
           disabled={pending}
           className={cn(fieldClass, "text-center")}
@@ -1472,7 +1473,7 @@ export function BookingsTable({
               {c}
             </option>
           ))}
-        </select>
+        </SelectMenu>
         <input
           type="time"
           defaultValue={r.heure_convocation ? r.heure_convocation.slice(0, 5) : ""}
@@ -1832,7 +1833,7 @@ export function BookingsTable({
           <span className="text-sm">{selected.size} sélectionné·e{selected.size > 1 ? "s" : ""}</span>
           <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-border bg-ink/40 px-3 py-2">
             <span className="text-xs text-text-muted">Modifier :</span>
-            <select
+            <SelectMenu
               value={bulkStatut}
               onChange={(e) => setBulkStatut(e.target.value)}
               disabled={pending}
@@ -1844,7 +1845,7 @@ export function BookingsTable({
                   {s.label}
                 </option>
               ))}
-            </select>
+            </SelectMenu>
             <FonctionSelect
               value={bulkFonction || null}
               besoins={fonctionsBesoins}
@@ -1854,7 +1855,7 @@ export function BookingsTable({
               className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
               onChange={(fonction) => setBulkFonction(fonction ?? "")}
             />
-            <select
+            <SelectMenu
               value={bulkCachet}
               onChange={(e) => setBulkCachet(e.target.value)}
               disabled={pending}
@@ -1866,7 +1867,7 @@ export function BookingsTable({
                   {c}
                 </option>
               ))}
-            </select>
+            </SelectMenu>
             <input
               type="time"
               value={bulkHeure}
@@ -1885,7 +1886,7 @@ export function BookingsTable({
           </div>
           {bulkError && <p role="alert" className="w-full text-xs text-danger">{bulkError}</p>}
           {(projetIndemnites.length > 0 || baremeMajorations.length > 0) && (
-            <select
+            <SelectMenu
               onChange={(e) => {
                 const [kind, id] = e.target.value.split(":");
                 if (kind === "indemnite") applyBulkIndemnite(id);
@@ -1917,7 +1918,7 @@ export function BookingsTable({
                   ))}
                 </optgroup>
               )}
-            </select>
+            </SelectMenu>
           )}
           <Button type="button" variant="secondary" disabled={pending || sendPending} onClick={openConvocationConfirm}>
             📨 Convocation

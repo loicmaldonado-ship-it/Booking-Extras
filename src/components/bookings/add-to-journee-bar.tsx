@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { FonctionsDatalist } from "@/components/projets/fonctions-datalist";
 import { useState, useTransition, useRef, useEffect, useId } from "react";
 import { useRouter } from "next/navigation";
@@ -91,7 +92,7 @@ export function AddToJourneeBar({
     <div className="flex flex-wrap items-end gap-3">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${fieldId}-projet`} className="text-xs text-text-muted">Projet</label>
-        <select
+        <SelectMenu
           id={`${fieldId}-projet`}
           value={projetId}
           onChange={(e) => setProjetId(e.target.value)}
@@ -106,7 +107,7 @@ export function AddToJourneeBar({
               {p.nom}
             </option>
           ))}
-        </select>
+        </SelectMenu>
       </div>
       <div className="relative flex flex-col gap-1" ref={popoverRef}>
         <label className="text-xs text-text-muted">
@@ -164,7 +165,7 @@ export function AddToJourneeBar({
       </div>
       <div className="flex flex-col gap-1">
 <label htmlFor={`${fieldId}-cachet`} className="text-xs text-text-muted">Cachet <span className="text-danger">*</span></label>
-        <select
+        <SelectMenu
           id={`${fieldId}-cachet`}
           value={cachet}
           onChange={(e) => setCachet(e.target.value as Cachet | "")}
@@ -179,7 +180,7 @@ export function AddToJourneeBar({
               {c}
             </option>
           ))}
-        </select>
+        </SelectMenu>
       </div>
       <Button
         type="button"

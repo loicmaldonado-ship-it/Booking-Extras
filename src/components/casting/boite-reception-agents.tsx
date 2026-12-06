@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -420,7 +421,7 @@ export function BoiteReceptionAgents({
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="flex items-center gap-2 text-sm">
                         <span className="font-medium">Rôle :</span>
-                        <select
+                        <SelectMenu
                           value={roleChoisi}
                           disabled={pending}
                           onChange={(e) => setRolesChoisis((prev) => ({ ...prev, [p.id]: e.target.value }))}
@@ -433,7 +434,7 @@ export function BoiteReceptionAgents({
                               {r.id === p.roleId ? " (visé par l'agent)" : ""}
                             </option>
                           ))}
-                        </select>
+                        </SelectMenu>
                       </label>
                       <Button type="button" disabled={pending} onClick={() => traiter(p, true)}>
                         {autreRole ? `Ajouter à « ${nomRoleChoisi} »` : "Ajouter au rôle"}

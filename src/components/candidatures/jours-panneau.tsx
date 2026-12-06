@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
@@ -191,7 +192,7 @@ export function JoursPanneau({
                   <span>
                     Cachet <span className="text-danger">*</span>
                   </span>
-                  <select value={cachet} onChange={(e) => setCachet(e.target.value as Cachet | "")} className={champ}>
+                  <SelectMenu value={cachet} onChange={(e) => setCachet(e.target.value as Cachet | "")} className={champ}>
                     <option value="" disabled>
                       Choisir…
                     </option>
@@ -200,7 +201,7 @@ export function JoursPanneau({
                         {c}
                       </option>
                     ))}
-                  </select>
+                  </SelectMenu>
                 </label>
                 <div className="flex justify-end gap-2">
                   <button

@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -199,7 +200,7 @@ export function EnvoiAgents({
         <div className="flex flex-wrap items-center gap-2">
           {modeles.length > 0 && (
             <>
-              <select
+              <SelectMenu
                 aria-label="Réutiliser un message déjà envoyé"
                 value={modeleId}
                 onChange={(e) => {
@@ -218,7 +219,7 @@ export function EnvoiAgents({
                     {m.nom}
                   </option>
                 ))}
-              </select>
+              </SelectMenu>
               {modeleId && (
                 <Button
                   type="button"

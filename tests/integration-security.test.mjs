@@ -59,7 +59,7 @@ test('test-mode blocks push and SMS relay before reading recipients', async () =
 });
 
 test('Field associates its label with generated or explicit input IDs', () => {
-  const {Field,Input,Select} = load('src/components/ui/field.tsx', {'@/lib/cn':{cn:(...x)=>x.filter(Boolean).join(' ')}});
+  const {Field,Input,Select} = load('src/components/ui/field.tsx', {'@/lib/cn':{cn:(...x)=>x.filter(Boolean).join(' ')}, '@/components/ui/menu-choix':{SelectMenu:(p)=>React.createElement('button',{id:p.id})}});
   for (const control of [React.createElement(Input,{name:'email'}),React.createElement(Select,{id:'fixed'})]) {
     const html=renderToStaticMarkup(React.createElement(Field,{label:'Coordonnées'},control));
     const labelId=html.match(/for="([^"]+)"/)[1];
