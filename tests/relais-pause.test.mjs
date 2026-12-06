@@ -100,18 +100,17 @@ test('quelques échecs isolés (moins de 3 de suite) : aucune pause', { skip: !s
 
 const SCHEMA_CHATDB = 'CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT); CREATE TABLE message (ROWID INTEGER PRIMARY KEY AUTOINCREMENT, handle_id INTEGER, is_from_me INTEGER, service TEXT, error INTEGER DEFAULT 0, is_sent INTEGER DEFAULT 0, is_delivered INTEGER DEFAULT 0, date INTEGER DEFAULT 0, text TEXT, guid TEXT);';
 
-// iMessage « envoyé » mais jamais « Distribué » (numéro encore inscrit à iMessage, personne passée sur un autre
-// téléphone) : le relais le renvoie en SMS. Un iMessage distribué, lui, ne part qu'une fois.
-test('iMessage jamais « Distribué » : renvoyé en SMS ; iMessage distribué : un seul envoi', { skip: !sousMac, timeout: 60000 }, async () => {
+// Relais avec une fausse base chat.db : 3 numéros inconnus de Messages. Faux Messages : chaque envoi ajoute une ligne
+// « partie » ; l'iMessage du 1er numéro n'est jamais « Distribué », tout le reste l'est.
+async function lancerAvecChatdb({ delaiMs, env = {} }) {
   const m = monter({ echecsAvantReprise: 0 });
   const base = path.join(m.racine, 'chat.db');
   const sql = (req) => spawnSync('sqlite3', [base, req]);
   sql(SCHEMA_CHATDB);
-  // Numéros inconnus de Messages : iMessage essayé d'abord.
   for (const n of [1, 2, 3]) sql(`INSERT INTO handle (id) VALUES ('+3360000000${n}');`);
   writeFileSync(path.join(m.dossier, 'config'), 'SITE="http://site.test"\nCLE="cle-de-test-0123456789"\nMODE="sms"\nDELAI_MIN=0\nDELAI_MAX=0\nTEST=""\n');
   const envois = path.join(m.racine, 'envois.log');
-  // Faux Messages : l'iMessage du 1er numéro part (is_sent) sans jamais être distribué ; les autres sont distribués.
+  writeFileSync(envois, '');
   writeFileSync(path.join(m.bin, 'osascript'), `#!/bin/bash
 case "$*" in
   *envoyer.applescript*)
@@ -127,17 +126,34 @@ esac
   chmodSync(path.join(m.bin, 'osascript'), 0o755);
   const sortie = [];
   const fils = spawn('/bin/bash', [path.resolve('public/relais-textos/relais.sh')], {
-    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: base, BOOKING_SANS_REMISE: '1', BOOKING_ATTENTE_DISTRIBUE: '2' },
+    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: base, BOOKING_SANS_REMISE: '1', BOOKING_ATTENTE_DISTRIBUE: '2', ...env },
   });
   fils.stdout.on('data', (d) => sortie.push(String(d))); fils.stderr.on('data', (d) => sortie.push(String(d)));
-  await new Promise((r) => setTimeout(r, 30000));
+  await new Promise((r) => setTimeout(r, delaiMs));
   fils.kill('SIGKILL');
-  const journal = sortie.join('');
-  const parNumero = readFileSync(envois, 'utf8').split('\n').filter(Boolean);
+  return {
+    journal: sortie.join(''),
+    parNumero: readFileSync(envois, 'utf8').split('\n').filter(Boolean),
+    resultats: readFileSync(m.journalSite, 'utf8').split('\n').filter((l) => l.startsWith('resultat')),
+  };
+}
+
+// Par défaut (06/12/2026) : tout en SMS, iMessage jamais essayé — un iMessage peut être « Distribué » sur un vieil
+// appareil lié au numéro sans que la personne le reçoive.
+test('par défaut : chaque texto part directement en SMS, jamais en iMessage', { skip: !sousMac, timeout: 60000 }, async () => {
+  const { journal, parNumero, resultats } = await lancerAvecChatdb({ delaiMs: 12000 });
+  assert.ok(parNumero.length >= 2, journal);
+  assert.ok(parNumero.every((l) => l.endsWith(' sms-seul')), parNumero.join('\n'));
+  assert.match(resultats[0], /"id":"t1".*"ok":true/, resultats[0]);
+});
+
+// IMESSAGE=1 (ancien fonctionnement) : iMessage « envoyé » mais jamais « Distribué » → renvoyé en SMS ; un iMessage
+// distribué ne part qu'une fois.
+test('IMESSAGE=1 : iMessage jamais « Distribué » renvoyé en SMS ; iMessage distribué : un seul envoi', { skip: !sousMac, timeout: 60000 }, async () => {
+  const { journal, parNumero, resultats } = await lancerAvecChatdb({ delaiMs: 30000, env: { BOOKING_IMESSAGE: '1' } });
   assert.deepEqual(parNumero.filter((l) => l.startsWith('+33600000001')), ['+33600000001 imessage-seul', '+33600000001 sms-seul'], journal);
   assert.deepEqual(parNumero.filter((l) => l.startsWith('+33600000002')), ['+33600000002 imessage-seul'], journal);
   assert.match(journal, /jamais « Distribué » pour \+33600000001/);
-  const resultats = readFileSync(m.journalSite, 'utf8').split('\n').filter((l) => l.startsWith('resultat'));
   assert.match(resultats[0], /"id":"t1".*"ok":true/, resultats[0]);
 });
 

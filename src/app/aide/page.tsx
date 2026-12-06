@@ -1423,14 +1423,13 @@ export default function AidePage() {
                 Ensuite, dans un message de journée (convocation, message libre) ou de casting :{" "}
                 <UI>📱 En textos</UI> → <UI>Depuis mon iPhone</UI> (site ouvert sur l&apos;iPhone) ou{" "}
                 <UI>Depuis mon Mac</UI> (le Mac allumé les envoie un par un, toutes les 8 à 15 secondes, avec Messages).
-                Avec l&apos;<UI>Accès complet au disque</UI> (voir ci-dessous), chaque texto part d&apos;abord en{" "}
-                <strong className="text-text">iMessage</strong> (directement du Mac, instantané pour les iPhone), puis
-                en <strong className="text-text">SMS</strong> par ton iPhone si la personne n&apos;a pas iMessage, ou si
-                l&apos;iMessage n&apos;est pas « Distribué » au bout d&apos;1 min 30 (numéro encore inscrit à iMessage alors
-                que la personne a changé de téléphone : la bulle reste bleue mais n&apos;arrive jamais). Le relais
-                s&apos;en souvient (historique de Messages) : un numéro sans iMessage reçoit directement un SMS les fois
-                suivantes, une seule bulle « Non distribué » de ton côté la première fois (la personne, elle, ne reçoit
-                que le SMS). Un SMS{" "}
+                Chaque texto part en <strong className="text-text">SMS</strong> par ton iPhone (Transfert de SMS) : un
+                SMS arrive sur n&apos;importe quel téléphone. Le relais n&apos;utilise plus iMessage, qui peut afficher
+                « Distribué » alors que la personne n&apos;a rien reçu (message arrivé sur un ancien iPhone ou un iPad encore
+                lié à son numéro). <strong className="text-text">Si tous les SMS du Mac passent en « Non distribué »</strong>,
+                c&apos;est le Transfert de SMS qui a lâché : sur l&apos;iPhone, <UI>Réglages → Messages → Transfert de SMS</UI>,
+                désactive puis réactive ton Mac. Avec l&apos;<UI>Accès complet au disque</UI> (voir ci-dessous), chaque SMS est
+                vérifié. Un SMS{" "}
                 « Non distribué » n&apos;est <strong className="text-text">jamais renvoyé tout seul</strong> : c&apos;est
                 parfois le Mac qui se trompe (l&apos;iPhone répond trop tard alors que le SMS est parti) et un renvoi
                 enverrait le texto en double. Il est signalé <UI>À vérifier</UI> : ouvre la conversation sur ton iPhone,

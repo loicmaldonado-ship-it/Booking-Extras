@@ -5,10 +5,9 @@
 # envois pour ne pas être pris pour du spam. Remonte aussi au site les
 # réponses reçues dans Messages, uniquement de la part des numéros à qui le
 # site a écrit (il faut autoriser l'« Accès complet au disque »). Avec cet
-# accès, chaque texto part d'abord en iMessage, puis en SMS par l'iPhone si
-# la personne n'a pas iMessage ou si l'iMessage n'est pas « Distribué » au
-# bout de 1 min 30 ; le SMS est vérifié, et s'il finit « Non distribué » il
-# est signalé « à vérifier », sans renvoi automatique.
+# accès, chaque texto part en SMS par l'iPhone (Transfert de SMS) et il est
+# vérifié ; s'il finit « Non distribué » il est signalé « à vérifier », sans
+# renvoi automatique. iMessage n'est plus utilisé (voir IMESSAGE plus bas).
 DOSSIER="${BOOKING_RELAIS_DOSSIER:-$HOME/Library/Application Support/BookingExtrasRelais}"
 source "$DOSSIER/config"   # SITE, CLE, MODE, DELAI_MIN, DELAI_MAX, TEST
 TMP="$DOSSIER/reponse.json"
@@ -122,7 +121,12 @@ etat_distribution() {
   echo "$dernier"
 }
 
-# Un iMessage « envoyé » n'est pas forcément reçu : si le numéro est encore inscrit à iMessage alors que la personne a
+# Tout en SMS par défaut (choix de Loïc, 06/12/2026) : un iMessage peut s'afficher « Distribué » sans que la personne
+# l'ait reçu (arrivé sur un ancien iPhone ou un iPad encore lié à son numéro). Le SMS, lui, arrive sur n'importe quel
+# téléphone. IMESSAGE=1 dans le fichier « config » remet l'ancien fonctionnement (iMessage d'abord).
+IMESSAGE="${IMESSAGE:-${BOOKING_IMESSAGE:-0}}"
+
+# Avec IMESSAGE=1 — un iMessage « envoyé » n'est pas forcément reçu : si le numéro est encore inscrit à iMessage alors que la personne a
 # changé de téléphone ou coupé iMessage, la bulle reste bleue, sans erreur, mais jamais « Distribué ». On attend donc
 # « Distribué » jusqu'à ATTENTE_DISTRIBUE × 5 s (1 min 30 par défaut) ; sinon le texto repart en SMS.
 ATTENTE_DISTRIBUE="${ATTENTE_DISTRIBUE:-${BOOKING_ATTENTE_DISTRIBUE:-18}}"
@@ -186,7 +190,7 @@ envoyer_avec_verification() {
     erreur="$sortie"
     return 1
   fi
-  if [ "$(service_prefere "$tel")" = "imessage" ]; then
+  if [ "$IMESSAGE" = "1" ] && [ "$(service_prefere "$tel")" = "imessage" ]; then
     local avant_imessage
     avant_imessage=$(dernier_message)
     etat=$(essai_envoi "$tel" "$texte" imessage-seul 6)
