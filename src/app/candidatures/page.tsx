@@ -48,6 +48,8 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = {
   annonce_id?: string;
+  // Venant du Casting (bouton « 📥 Candidatures ») : seulement les annonces de ce projet ; une seule → ouverte directement.
+  projet_id?: string;
   onglet_id?: string;
   // Profil recherché (« Couple », « Agent de sécurité »…) : rangée d'onglets au-dessus du classeur.
   profil?: string;
@@ -194,16 +196,30 @@ export default async function CandidaturesPage({
   }
 
   if (!params.annonce_id) {
+    const duProjet = params.projet_id ? (annonces ?? []).filter((a) => a.projet_id === params.projet_id) : null;
+    if (duProjet && duProjet.length === 1) redirect(`/candidatures?annonce_id=${duProjet[0].id}`);
+    const listees = duProjet ?? annonces ?? [];
     return (
       <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold"><FileText size={28} strokeWidth={1.75} />Candidatures</h1>
-          <p className="mt-1 text-text-muted">Choisis une annonce pour voir les profils qui ont postulé.</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="flex items-center gap-2 text-3xl font-semibold"><FileText size={28} strokeWidth={1.75} />Candidatures</h1>
+            <p className="mt-1 text-text-muted">Choisis une annonce pour voir les profils qui ont postulé.</p>
+          </div>
+          {duProjet && (
+            <ButtonLink href="/candidatures" variant="secondary" taille="petit">
+              Voir les annonces de tous les projets
+            </ButtonLink>
+          )}
         </div>
 
-        {(annonces ?? []).length === 0 && <p className="text-sm text-text-muted">Aucune annonce pour l&apos;instant.</p>}
+        {listees.length === 0 && (
+          <p className="text-sm text-text-muted">
+            {duProjet ? "Aucune annonce sur ce projet pour l'instant." : "Aucune annonce pour l'instant."}
+          </p>
+        )}
 
-        {grouperParProjet(annonces ?? [], (a) => ({ id: a.projet_id, nom: projetNomPublic(a.projets) })).map((g) => (
+        {grouperParProjet(listees, (a) => ({ id: a.projet_id, nom: projetNomPublic(a.projets) })).map((g) => (
           <section key={g.projetId ?? "sans-projet"} className="flex flex-col gap-3" aria-label={`Annonces du projet ${g.nom}`}>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-border-strong pb-2">
               <h2 className={classeTitreProjet("moyen")}>{g.nom}</h2>

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "@/components/ui/image";
 import { ZoomableImage, ZoomButton } from "@/components/ui/zoomable-image";
-import { StatusSelect } from "@/components/ui/status-select";
+import { MenuStatut } from "@/components/ui/menu-statut";
 import { Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -1263,18 +1263,13 @@ export function BookingsTable({
           </select>
         </td>
         <td className="px-6 py-4 align-middle">
-          <StatusSelect
-            tone={STATUTS.find((s) => s.value === r.statut)?.tone ?? "default"}
+          <MenuStatut
             value={r.statut}
+            options={STATUTS}
             disabled={pending}
-            onChange={(e) => updateRow(r.id, { statut: e.target.value as BookingStatut })}
-          >
-            {STATUTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </StatusSelect>
+            onChange={(statut) => updateRow(r.id, { statut })}
+            label={`Statut de ${r.figurants ? nomComplet(r.figurants) : "ce profil"}`}
+          />
           {rowError?.id === r.id && <p className="mt-1 text-xs text-danger">{rowError.message}</p>}
         </td>
         <td className="px-6 py-4 align-middle">
@@ -1488,19 +1483,13 @@ export function BookingsTable({
             if (value !== r.heure_convocation) updateRow(r.id, { heure_convocation: value });
           }}
         />
-        <StatusSelect
-          tone={STATUTS.find((s) => s.value === r.statut)?.tone ?? "default"}
+        <MenuStatut
           value={r.statut}
+          options={STATUTS}
           disabled={pending}
-          onChange={(e) => updateRow(r.id, { statut: e.target.value as BookingStatut })}
-          className="w-full"
-        >
-          {STATUTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </StatusSelect>
+          onChange={(statut) => updateRow(r.id, { statut })}
+          label={`Statut de ${r.figurants ? nomComplet(r.figurants) : "ce profil"}`}
+        />
         <NotesBooking r={r} disabled={pending} onSave={(notes) => updateRow(r.id, { notes })} />
         {r.figurants && (
           <button

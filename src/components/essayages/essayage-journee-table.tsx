@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
 import Link from "next/link";
-import { StatusSelect } from "@/components/ui/status-select";
+import { MenuStatut } from "@/components/ui/menu-statut";
 import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { ZoomButton } from "@/components/ui/zoomable-image";
@@ -447,20 +447,13 @@ export function EssayageJourneeTable({
                 />
               </label>
             )}
-            <StatusSelect
-              aria-label={`Statut d'essayage : ${r.figurants ? nomComplet(r.figurants) : "profil"}`}
-              tone={STATUT_TONE[r.statut]}
+            <MenuStatut
+              label={`Statut d'essayage de ${r.figurants ? nomComplet(r.figurants) : "ce profil"}`}
               value={r.statut}
+              options={ESSAYAGE_STATUTS.map((s) => ({ value: s, label: s, tone: STATUT_TONE[s] }))}
               disabled={pending}
-              onChange={(e) => setStatut(r.id, e.target.value as EssayageStatut)}
-              className="w-full"
-            >
-              {ESSAYAGE_STATUTS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </StatusSelect>
+              onChange={(statut) => setStatut(r.id, statut)}
+            />
             <label
               className={cn(
                 "flex w-fit items-center gap-1.5 text-xs font-medium",
