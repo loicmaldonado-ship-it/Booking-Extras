@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -156,7 +157,7 @@ export function AjoutRapideBooking({ projetId, date }: { projetId: string; date:
                 <span>
                   Cachet <span className="text-danger">*</span>
                 </span>
-                <select
+                <SelectMenu
                   value={cachet}
                   onChange={(e) => setCachet(e.target.value as Cachet | "")}
                   disabled={pending}
@@ -170,7 +171,7 @@ export function AjoutRapideBooking({ projetId, date }: { projetId: string; date:
                       {c}
                     </option>
                   ))}
-                </select>
+                </SelectMenu>
               </label>
               <p className="text-xs text-text-muted sm:col-span-2">Gardés pour toutes les personnes de la série.</p>
             </div>

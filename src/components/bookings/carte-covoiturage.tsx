@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet } from "@/lib/noms";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -181,7 +182,7 @@ export function CarteCovoiturage({
           <h3 className="text-sm font-semibold">🤝 Rapprochements proposés</h3>
           <label className="flex items-center gap-1.5 text-xs text-text-muted">
             Distance max entre voisin·es
-            <select
+            <SelectMenu
               value={rayonKm}
               onChange={(e) => setRayonKm(Number(e.target.value))}
               className="rounded-lg border border-border-strong bg-ink px-2 py-1 text-xs text-text outline-none focus:border-coral"
@@ -191,7 +192,7 @@ export function CarteCovoiturage({
                   {k} km
                 </option>
               ))}
-            </select>
+            </SelectMenu>
           </label>
           <span className="flex-1" />
           {sures > 1 && (
@@ -224,7 +225,7 @@ export function CarteCovoiturage({
                     )}
                   </span>
                   {sg.type === "groupe" && (
-                    <select
+                    <SelectMenu
                       aria-label="Qui conduit"
                       value={conducteurDuGroupe(sg)}
                       onChange={(e) => setConducteurGroupe((prev) => ({ ...prev, [sg.ids.join(",")]: e.target.value }))}
@@ -235,7 +236,7 @@ export function CarteCovoiturage({
                           {nom(id)} conduit
                         </option>
                       ))}
-                    </select>
+                    </SelectMenu>
                   )}
                   <Button type="button" variant="ghost" onClick={() => onSelectMany(sg.type === "voiture" ? [sg.conducteurId, ...idsSg] : idsSg)}>
                     Cocher
@@ -259,7 +260,7 @@ export function CarteCovoiturage({
         </Button>
         {selectedIds.size > 0 && (
           <>
-            <select
+            <SelectMenu
               aria-label="Conducteur·rice"
               value={conducteurChoisi}
               onChange={(e) => setConducteurChoisi(e.target.value)}
@@ -272,7 +273,7 @@ export function CarteCovoiturage({
                   {c.covoiturage_lieu_depart ? ` · ${c.covoiturage_lieu_depart}` : ""}
                 </option>
               ))}
-            </select>
+            </SelectMenu>
             <Button
               type="button"
               disabled={!conducteurChoisi || pending}

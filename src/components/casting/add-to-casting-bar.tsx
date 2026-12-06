@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export function AddToCastingBar({
     <div className="flex flex-wrap items-end gap-3">
       <div className="flex flex-col gap-1">
         <label className="text-xs text-text-muted">Projet</label>
-        <select
+        <SelectMenu
           value={projetId}
           onChange={(e) => {
             setProjetId(e.target.value);
@@ -83,11 +84,11 @@ export function AddToCastingBar({
               {p.nom}
             </option>
           ))}
-        </select>
+        </SelectMenu>
       </div>
       <div className="flex flex-col gap-1">
         <label className="text-xs text-text-muted">Rôle</label>
-        <select
+        <SelectMenu
           value={roleId}
           onChange={(e) => setRoleId(e.target.value)}
           disabled={pending || rolesLoading || roles.length === 0}
@@ -101,7 +102,7 @@ export function AddToCastingBar({
               {r.nom} ({CATEGORIE_CACHET_LABELS[r.categorie_cachet]})
             </option>
           ))}
-        </select>
+        </SelectMenu>
       </div>
       <Button type="button" disabled={pending || rolesLoading || !roleId} onClick={submit}>
         {pending ? "Envoi..." : "Ajouter au casting"}

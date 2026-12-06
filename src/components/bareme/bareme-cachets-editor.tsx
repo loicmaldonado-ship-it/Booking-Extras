@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ function AddCachetRow({ convention, availableCachets }: { convention: Convention
       <td colSpan={3} className="px-6 py-3">
         <form ref={formRef} action={formAction} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="convention" value={convention} />
-          <select
+          <SelectMenu
             name="cachet"
             aria-label="Cachet"
             required
@@ -116,7 +117,7 @@ function AddCachetRow({ convention, availableCachets }: { convention: Convention
                 {c}
               </option>
             ))}
-          </select>
+          </SelectMenu>
           <input
             type="number"
             step="0.5"

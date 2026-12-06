@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -180,7 +181,7 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-xs text-text-muted">
                   Annonce
-                  <select
+                  <SelectMenu
                     value={annonceId}
                     onChange={(e) => {
                       setAnnonceId(e.target.value);
@@ -197,7 +198,7 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
                         {a.titre} ({a.candidats.length})
                       </option>
                     ))}
-                  </select>
+                  </SelectMenu>
                 </label>
                 <input
                   value={recherche}

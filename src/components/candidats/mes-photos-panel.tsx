@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
@@ -115,7 +116,7 @@ export function MesPhotosPanel({ photos }: { photos: PhotoWithUrl[] }) {
         <p className="text-xs text-text-muted">Maximum {MAX_PHOTOS_PAR_FIGURANT} photos atteint.</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <SelectMenu
             aria-label="Type de photo"
             value={type}
             onChange={(e) => setType(e.target.value as PhotoType)}
@@ -126,7 +127,7 @@ export function MesPhotosPanel({ photos }: { photos: PhotoWithUrl[] }) {
             <option value="selfie">Selfie (date du jour)</option>
             <option value="vehicule">Véhicule</option>
             <option value="autre">Autre</option>
-          </select>
+          </SelectMenu>
           <Button type="button" variant="ghost" disabled={busy} onClick={() => inputRef.current?.click()}>
             {busy ? "Envoi..." : "+ Ajouter une photo"}
           </Button>

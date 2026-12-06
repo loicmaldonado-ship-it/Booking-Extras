@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet } from "@/lib/noms";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -634,7 +635,7 @@ function DeplacerProfil({
         roles && (
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Nouveau rôle</span>
-            <select
+            <SelectMenu
               value={cible}
               onChange={(e) => setCible(e.target.value)}
               disabled={pending}
@@ -646,7 +647,7 @@ function DeplacerProfil({
                   {r.nom}
                 </option>
               ))}
-            </select>
+            </SelectMenu>
           </label>
         )
       )}

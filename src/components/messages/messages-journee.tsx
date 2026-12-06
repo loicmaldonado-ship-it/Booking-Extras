@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
@@ -354,7 +355,7 @@ function ProfilsJournee({
   function selectStatut(r: Row) {
     const tone = statutTone(r.statut);
     return (
-      <select
+      <SelectMenu
         value={r.statut}
         disabled={pending}
         onClick={(e) => e.stopPropagation()}
@@ -370,7 +371,7 @@ function ProfilsJournee({
             {s.label}
           </option>
         ))}
-      </select>
+      </SelectMenu>
     );
   }
 
@@ -863,7 +864,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
     <section className={cn("flex flex-col gap-2 rounded-xl border-t-4 bg-ink-raised p-3", texto ? "border-t-[#2563eb]" : "border-t-coral")}>
       <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{texto ? "Écrire un texto" : "Écrire un mail"}</span>
       {templates.length > 0 && !verrouille && (
-        <select
+        <SelectMenu
           value=""
           onChange={(e) => {
             const t = templates.find((x) => x.id === e.target.value);
@@ -883,7 +884,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
               {nomModele(t)}
             </option>
           ))}
-        </select>
+        </SelectMenu>
       )}
       <PiecesDuMessage pieces={pieces} onRetirer={verrouille ? undefined : (id) => setRetirees((r) => [...r, id])} />
       <label className="flex flex-col gap-1 text-xs font-medium">
@@ -1236,7 +1237,7 @@ function FicheProfil({
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="font-semibold">{nomComplet(r.figurants)}</span>
           <span className="text-xs text-text-muted">{r.fonction ?? "Sans fonction"}</span>
-          <select
+          <SelectMenu
             value={r.statut}
             disabled={pending}
             onChange={(e) => maj(r.id, { statut: e.target.value as BookingStatut })}
@@ -1248,7 +1249,7 @@ function FicheProfil({
                 {s.label}
               </option>
             ))}
-          </select>
+          </SelectMenu>
         </div>
       </div>
       <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} variant="inline" />

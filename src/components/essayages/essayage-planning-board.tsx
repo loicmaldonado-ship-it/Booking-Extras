@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet } from "@/lib/noms";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -62,7 +63,7 @@ export function EssayagePlanningBoard({
         <span className="w-full break-words text-xs font-medium">
           {r.figurants ? nomComplet(r.figurants) : "—"}
         </span>
-        <select
+        <SelectMenu
           aria-label={`Créneau : ${r.figurants ? nomComplet(r.figurants) : "profil"}`}
           value={r.creneau_id ?? ""}
           disabled={pending}
@@ -71,7 +72,7 @@ export function EssayagePlanningBoard({
         >
           <option value="">Sans créneau</option>
           {creneaux.map((c) => <option key={c.id} value={c.id}>{heureLabel(c.heure_debut)}–{heureLabel(c.heure_fin)}</option>)}
-        </select>
+        </SelectMenu>
       </div>
     );
   }

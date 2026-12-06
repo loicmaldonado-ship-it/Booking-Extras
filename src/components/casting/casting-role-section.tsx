@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import type { GalleryPhoto } from "@/components/ui/zoomable-image";
 import { useEffect, useState, useTransition } from "react";
@@ -694,7 +695,7 @@ export function CastingRoleSection({
           {entries.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-medium text-text-muted">Voir :</span>
-              <select
+              <SelectMenu
                 value={filtreActif ?? ""}
                 onChange={(e) => setStatutFiltre((e.target.value || null) as BookingStatut | null)}
                 aria-label="Voir un statut"
@@ -709,7 +710,7 @@ export function CastingRoleSection({
                     {g.label} ({g.entries.length})
                   </option>
                 ))}
-              </select>
+              </SelectMenu>
               {filtreActif && (
                 <button
                   type="button"
@@ -754,12 +755,12 @@ export function CastingRoleSection({
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">{g.entries.map(carte)}</div>
+              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">{g.entries.map(carte)}</div>
             </section>
           );
         })
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">{visibles.map(carte)}</div>
+        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">{visibles.map(carte)}</div>
       )}
       {entries.length === 0 && <p className="text-sm text-text-muted">Aucun profil dans ce rôle pour l&apos;instant.</p>}
 

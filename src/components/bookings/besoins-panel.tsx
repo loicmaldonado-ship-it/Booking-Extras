@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
@@ -334,7 +335,7 @@ export function BesoinsPanel({
           <div className="flex flex-col gap-1">
             <label className="text-xs text-text-muted">Fonction</label>
             {proposees.length > 0 && (
-              <select
+              <SelectMenu
                 key={besoins.length}
                 name={nouvelle ? undefined : "fonction"}
                 defaultValue=""
@@ -352,7 +353,7 @@ export function BesoinsPanel({
                   </option>
                 ))}
                 <option value={NOUVELLE}>➕ Nouvelle fonction…</option>
-              </select>
+              </SelectMenu>
             )}
             {nouvelle && (
               <input

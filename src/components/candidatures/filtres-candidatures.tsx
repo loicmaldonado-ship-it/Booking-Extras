@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
@@ -127,7 +128,7 @@ export function FiltresCandidatures({
           ))}
         </div>
 
-        <select
+        <SelectMenu
           aria-label="Âge"
           value={age}
           onChange={(e) => {
@@ -147,10 +148,10 @@ export function FiltresCandidatures({
               Âge : {ageMin || "…"}–{ageMax || "…"}
             </option>
           )}
-        </select>
+        </SelectMenu>
 
         {dates.length > 0 && (
-          <select
+          <SelectMenu
             aria-label="Disponible le"
             value={dispo}
             onChange={(e) => aller({ dispo: e.target.value || null })}
@@ -163,11 +164,11 @@ export function FiltresCandidatures({
               </option>
             ))}
             {dispo === "plusieurs" && <option value="plusieurs">Dispo : plusieurs dates</option>}
-          </select>
+          </SelectMenu>
         )}
 
         {etiquettes.length > 0 && (
-          <select
+          <SelectMenu
             aria-label="Étiquette"
             value={etiquette}
             onChange={(e) => aller({ etiquette: e.target.value || null })}
@@ -180,11 +181,11 @@ export function FiltresCandidatures({
               </option>
             ))}
             {etiquette === "plusieurs" && <option value="plusieurs">🏷️ Plusieurs étiquettes</option>}
-          </select>
+          </SelectMenu>
         )}
 
         {questions.length > 0 && (
-          <select
+          <SelectMenu
             aria-label="Question"
             value={question}
             onChange={(e) => {
@@ -202,7 +203,7 @@ export function FiltresCandidatures({
                 {qu.label} : non
               </option>,
             ])}
-          </select>
+          </SelectMenu>
         )}
 
         <button

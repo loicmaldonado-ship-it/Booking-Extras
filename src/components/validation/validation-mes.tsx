@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Image from "@/components/ui/image";
 import { useRouter } from "next/navigation";
@@ -416,7 +417,7 @@ export function ValidationMes({
         )}
         {!apercu && moi && (
           <div className="flex flex-col gap-2">
-            <select
+            <SelectMenu
               value={comProfil}
               onChange={(e) => setComProfil(e.target.value)}
               aria-label={ts(lang, "a_propos")}
@@ -428,7 +429,7 @@ export function ValidationMes({
                   {ts(lang, "a_propos")} {p.nom}
                 </option>
               ))}
-            </select>
+            </SelectMenu>
             <div className="flex gap-2">
               <textarea
                 value={com}

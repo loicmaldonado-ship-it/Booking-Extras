@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
 import { useMemo, useState, useTransition, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -413,7 +414,7 @@ export function CovoiturageBoard({
           <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
         </div>
 
-        <select
+        <SelectMenu
           value={r.covoiturage_role ?? ""}
           disabled={pending}
           onChange={(e) => setRole(r, e.target.value as CovoiturageRole | "")}
@@ -425,7 +426,7 @@ export function CovoiturageBoard({
               {role.label}
             </option>
           ))}
-        </select>
+        </SelectMenu>
 
         {r.covoiturage_role === "conducteur" && (
           <>
@@ -456,7 +457,7 @@ export function CovoiturageBoard({
         )}
 
         {r.covoiturage_role === "passager" && (
-          <select
+          <SelectMenu
             value={r.covoiturage_conducteur_id ?? ""}
             disabled={pending}
             onChange={(e) => update(r.id, { covoiturage_conducteur_id: e.target.value || null })}
@@ -471,7 +472,7 @@ export function CovoiturageBoard({
                   {c.covoiturage_lieu_depart ? ` · ${c.covoiturage_lieu_depart}` : ""}
                 </option>
               ))}
-          </select>
+          </SelectMenu>
         )}
 
         {(r.covoiturage_role === "conducteur" ||
@@ -528,7 +529,7 @@ export function CovoiturageBoard({
           </span>
         )}
         {selectedIds.size > 0 && (
-          <select
+          <SelectMenu
             value=""
             disabled={pending}
             onChange={(e) => {
@@ -543,7 +544,7 @@ export function CovoiturageBoard({
             <option value="conducteur">Chauffeur·se</option>
             <option value="ppm">PPM</option>
             <option value="transport_commun">Transport en commun</option>
-          </select>
+          </SelectMenu>
         )}
         {autresDates.length > 0 && (
           <Button
@@ -586,7 +587,7 @@ export function CovoiturageBoard({
             touché·es.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <SelectMenu
               value={copyDate}
               onChange={(e) => setCopyDate(e.target.value)}
               className={`${fieldClass} w-40`}
@@ -596,7 +597,7 @@ export function CovoiturageBoard({
                   {formatDateShort(d)}
                 </option>
               ))}
-            </select>
+            </SelectMenu>
             <Button type="button" disabled={pending || !copyDate} onClick={applyCopy}>
               {pending ? "Application..." : "Appliquer"}
             </Button>
