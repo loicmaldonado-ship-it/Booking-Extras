@@ -50,6 +50,7 @@ export default async function ProjetDetailPage({
             <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/projets">
               ← Projets
             </ButtonLink>
+            🗂️ Fiche projet
             {projet.confidentiel && <Badge tone="coral">Confidentiel</Badge>}
             {projet.archive && (
               <Badge title={projet.archive_le ? `Archivé le ${formatDateShort(projet.archive_le)}` : undefined}>

@@ -61,7 +61,7 @@ export async function EnteteProjet({
       police={police}
       surtitre={
         <>
-          Projet
+          {actif === "essayages" ? "👗 Essayages" : "📋 Bookings"}
           {projet.confidentiel && <Badge tone="yellow">Confidentiel</Badge>}
         </>
       }

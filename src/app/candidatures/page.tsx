@@ -850,9 +850,7 @@ export default async function CandidaturesPage({
     <BandeauProjet
       surtitre={
         <>
-          <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/candidatures">
-            ← Candidatures
-          </ButtonLink>
+          📥 Candidatures
           <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/candidatures">
             Changer d&apos;annonce
           </ButtonLink>

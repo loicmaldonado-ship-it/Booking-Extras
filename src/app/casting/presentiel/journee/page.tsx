@@ -117,6 +117,7 @@ export default async function CastingPresentielJourneePage({
             <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting/presentiel">
               ← Casting présentiel
             </ButtonLink>
+            📅 Journée de casting
             <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/casting">
               🎬 Casting
             </ButtonLink>
