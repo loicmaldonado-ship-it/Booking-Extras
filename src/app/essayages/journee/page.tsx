@@ -90,9 +90,12 @@ export default async function EssayageJourneePage({
     <div className="flex flex-col gap-6">
       <BandeauProjet
         surtitre={
-          <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/essayages">
-            ← Essayages
-          </ButtonLink>
+          <>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/essayages">
+              ← Essayages
+            </ButtonLink>
+            👗 Journée d&apos;essayage
+          </>
         }
         nom={projet?.nom ?? ""}
         infos={

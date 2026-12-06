@@ -371,6 +371,7 @@ export default async function JourneeDashboardPage({
             <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/bookings">
               ← Journées de tournage
             </ButtonLink>
+            📋 Journée de tournage
             <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/bookings?switch=1">
               Changer de projet
             </ButtonLink>
