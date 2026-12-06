@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
 import { Badge } from "@/components/ui/card";
-import { ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
+import { BoutonGalerie, ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
 import { cn } from "@/lib/cn";
 import { t, DEFAULT_LANG, type Lang } from "@/lib/i18n/partage";
 import { dateHeure, ts } from "@/lib/i18n/suivi";
@@ -20,6 +20,8 @@ export type CastingRealEntryItem = {
   nom: string;
   // Couple : « Prénom NOM » du ou de la partenaire avec qui la personne a postulé.
   partenaire?: string | null;
+  // Ses photos (sa fiche), ouvertes par « 📷 Photos de … ».
+  partenairePhotos?: { label: string; url: string }[];
   portraitUrl: string | null;
   valide: boolean;
   // Rôle (et sa date) affichés sur le profil dans la section « Profils
@@ -35,6 +37,20 @@ export type CastingRealEntryItem = {
   mensurations: { cle: "mens_taille" | "mens_poids" | "mens_pointure" | "mens_veste" | "mens_pantalon"; valeur: string }[];
   reponses: ReponseCasting[];
 };
+
+// Couple : bouton qui ouvre toutes les photos du ou de la partenaire (demande de Loïc, 06/12/2026).
+function PhotosPartenaire({ item, lang }: { item: CastingRealEntryItem; lang: Lang }) {
+  const photos = item.partenairePhotos ?? [];
+  if (!item.partenaire || photos.length === 0) return null;
+  return (
+    <BoutonGalerie
+      photos={photos.map((p) => ({ src: p.url, alt: p.label }))}
+      className="self-start rounded-full border-2 border-border-strong px-2.5 py-1 text-sm font-medium hover:border-coral/60"
+    >
+      {t(lang, "photos_de", { nom: item.partenaire.split(" ")[0] })} ({photos.length})
+    </BoutonGalerie>
+  );
+}
 
 const AVIS: { valeur: Avis; cle: "oui" | "avis_peut_etre" | "non"; symbole: string; actif: string }[] = [
   { valeur: "oui", cle: "oui", symbole: "✓", actif: "border-turquoise bg-turquoise text-ink" },
@@ -354,6 +370,7 @@ function CastingRealMediaModal({
                 {t(lang, "en_couple_avec")} {item.partenaire}
               </span>
             )}
+            <PhotosPartenaire item={item} lang={lang} />
             <div className="flex flex-wrap gap-1.5">
               {(item.role ?? roleLabel) && <Badge>{item.role ?? roleLabel}</Badge>}
               {item.roleDate && <Badge>{item.roleDate}</Badge>}

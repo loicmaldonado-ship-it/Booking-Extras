@@ -851,6 +851,20 @@ export function PostulerForm({
             </Field>
           </div>
           <div>
+            <span className="mb-1.5 block text-xs font-medium text-text-muted">Son adresse de résidence</span>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Field label="Rue et numéro" required>
+                <Input name="partenaire_adresse" required maxLength={200} />
+              </Field>
+              <Field label="Code postal" required>
+                <Input name="partenaire_code_postal" required maxLength={10} />
+              </Field>
+              <Field label="Ville" required>
+                <Input name="partenaire_ville" required maxLength={80} />
+              </Field>
+            </div>
+          </div>
+          <div>
             <span className="mb-1.5 block text-xs font-medium text-text-muted">Ses photos — 2 obligatoires</span>
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
               <PhotoSlot name="partenaire_photo_portrait" label="Portrait (partenaire)" required sansMesPhotos />

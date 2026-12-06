@@ -23,6 +23,9 @@ export type PartenaireSaisi = {
   date_naissance: string;
   genre: string;
   taille_cm: number | null;
+  adresse: string;
+  code_postal: string;
+  ville: string;
 };
 
 const champ = (fd: FormData, k: string, max = 120) => String(fd.get(k) ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -40,9 +43,16 @@ export async function lirePartenaire(
     date_naissance: champ(formData, "partenaire_date_naissance", 10),
     genre: champ(formData, "partenaire_genre", 20),
     taille_cm: Number(champ(formData, "partenaire_taille_cm", 4)) || null,
+    adresse: champ(formData, "partenaire_adresse", 200),
+    code_postal: champ(formData, "partenaire_code_postal", 10),
+    ville: champ(formData, "partenaire_ville", 80),
   };
   if (!p.prenom || !p.nom || !p.email || !p.telephone || !p.date_naissance || !p.genre) {
     return { error: "Complète les infos de ton ou ta partenaire (prénom, nom, email, téléphone, date de naissance, genre)." };
+  }
+  // Adresse obligatoire (demande de Loïc, 06/12/2026 : une partenaire sans ville, impossible à caser au covoiturage).
+  if (!p.adresse || !p.code_postal || !p.ville) {
+    return { error: "Complète l'adresse de ton ou ta partenaire (rue, code postal et ville)." };
   }
   if (!EMAIL_RE.test(p.email)) return { error: "L'email de ton ou ta partenaire n'est pas valide." };
   if (p.email === emailCandidat.trim().toLowerCase()) {
@@ -63,7 +73,8 @@ export async function lirePartenaire(
 }
 
 // Fiche du ou de la partenaire : reprise par email (fiches comédien·nes exclues), sinon créée. `creee` : à supprimer si
-// la suite échoue.
+// la suite échoue. Une fiche reprise n'est jamais modifiée, sauf pour remplir son adresse si elle est VIDE (rue, code
+// postal, ville) : rien de ce qui y est déjà n'est écrasé depuis ce formulaire public.
 export async function ficheDuPartenaire(
   p: PartenaireSaisi,
   candidatId: string
@@ -71,7 +82,7 @@ export async function ficheDuPartenaire(
   const supabase = createAdminClient();
   const { data: existante, error: lectureError } = await supabase
     .from("figurants")
-    .select("id")
+    .select("id, adresse, code_postal, ville")
     .ilike("email", p.email.replace(/[\\%_]/g, "\\$&"))
     .eq("est_comedien", false)
     .limit(1)
@@ -79,6 +90,16 @@ export async function ficheDuPartenaire(
   if (lectureError) return { error: "Impossible de vérifier la fiche de ton ou ta partenaire. Réessaie." };
   if (existante) {
     if (existante.id === candidatId) return { error: "Ton ou ta partenaire doit avoir sa propre adresse email." };
+    const aCompleter = {
+      ...(existante.adresse ? {} : { adresse: p.adresse }),
+      ...(existante.code_postal ? {} : { code_postal: p.code_postal }),
+      ...(existante.ville ? {} : { ville: p.ville }),
+    };
+    if (Object.keys(aCompleter).length > 0) {
+      // Échec sans gravité : la candidature passe, l'équipe complètera la fiche.
+      const { error: majError } = await supabase.from("figurants").update(aCompleter).eq("id", existante.id);
+      if (majError) console.error("[ficheDuPartenaire] adresse", majError.message);
+    }
     return { id: existante.id, creee: false };
   }
   const { data: creee, error } = await supabase
@@ -91,6 +112,9 @@ export async function ficheDuPartenaire(
       date_naissance: p.date_naissance,
       genre: p.genre,
       taille_cm: p.taille_cm,
+      adresse: p.adresse,
+      code_postal: p.code_postal,
+      ville: p.ville,
       confirme: false,
       acces_compte: false,
       temporaire: false,
@@ -105,7 +129,7 @@ export async function ficheDuPartenaire(
 }
 
 // Photos du ou de la partenaire : sur SA fiche (pas dans les photos de la candidature, qui sont celles de la personne
-// qui postule). Seulement pour une fiche créée ici : une fiche existante garde ses photos.
+// qui postule). Pour une fiche créée ici, ou une fiche existante qui n'a encore AUCUNE photo (sinon elle garde les siennes).
 export async function photosDuPartenaire(figurantId: string, formData: FormData): Promise<{ error?: string }> {
   const supabase = createAdminClient();
   for (const { champ: nom, type } of PHOTOS_PARTENAIRE) {

@@ -400,10 +400,12 @@ export default function AidePage() {
               <strong className="text-text">Profils recherchés</strong> (facultatif) : sur la page de l&apos;annonce,
               ajoute par exemple <UI>Couple</UI> et <UI>Agent de sécurité</UI>. La personne coche le ou les profils pour
               lesquels elle postule (plusieurs possibles). Un profil coché <UI>À deux (couple)</UI> lui fait saisir
-              aussi son ou sa partenaire (nom, email, téléphone, date de naissance, genre, 2 photos) :{" "}
+              aussi son ou sa partenaire (nom, email, téléphone, date de naissance, genre,{" "}
+              <strong className="text-text">adresse avec code postal et ville</strong>, 2 photos — tout obligatoire) :{" "}
               <strong className="text-text">une seule candidature, deux fiches</strong>. Le ou la partenaire reçoit
               par email le lien <UI>Crée ton compte</UI> ; si son email est déjà connu, sa fiche existante est reprise
-              sans être modifiée.
+              sans être modifiée (seule une adresse vide y est complétée, et ses photos ajoutées si elle n&apos;en avait
+              aucune).
             </>,
             <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel
@@ -478,9 +480,11 @@ export default function AidePage() {
               sécurité), une rangée au-dessus du classeur filtre par profil (<UI>Tous les profils</UI>,{" "}
               <UI>👫 Couple</UI>…) avec son nombre ; le tri par onglet se fait dans chaque profil. Une candidature
               cochée pour deux profils apparaît dans les deux. Sur la carte : les profils cochés et{" "}
-              <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire). La recherche trouve aussi le nom du
+              <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire) et <UI>📷 Ses photos</UI> (toutes ses
+              photos en grand). La recherche trouve aussi le nom du
               ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
-              dans la même journée. Dans le casting, la fiche montre aussi <UI>👫 avec Prénom NOM</UI>, et la fenêtre{" "}
+              dans la même journée. Dans le casting, la fiche montre aussi <UI>👫 avec Prénom NOM</UI> et{" "}
+              <UI>📷 Photos de Prénom</UI> (aussi sur le lien réal, dans la fiche ouverte du profil), et la fenêtre{" "}
               <UI>🎭 Ajouter au casting</UI> liste les couples de ta sélection (seule la personne cochée est ajoutée au rôle). Le
               lien réal l&apos;affiche aussi, et <UI>Envoyer en booking</UI> depuis le casting booke les deux (mêmes jours,
               fonction et cachet) : chacun·e est dans l&apos;export Myrole avec sa fiche de paie.

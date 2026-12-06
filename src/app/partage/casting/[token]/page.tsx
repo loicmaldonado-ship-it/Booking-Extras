@@ -129,7 +129,10 @@ export default async function PartageCastingPage({
   const suiteOnglet = ongletChoisi ? `?onglet=${ongletChoisi}` : "";
 
   const entryIds = visibleEntries.map((e) => e.id);
-  const figurantIds = visibleEntries.map((e) => e.figurant_id);
+  // + les partenaires des couples : le·la réal voit aussi ses photos (« 📷 Photos de … »).
+  const figurantIds = [
+    ...new Set([...visibleEntries.map((e) => e.figurant_id), ...visibleEntries.flatMap((e) => (e.partenaire_id ? [e.partenaire_id] : []))]),
+  ];
   const [photosByFigurant, videoPairsByEntry, entryPhotosByEntry] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCastingVideoUrlPairsByEntries(
@@ -171,6 +174,7 @@ export default async function PartageCastingPage({
     id: entry.id,
     nom: nomComplet(entry.figurants).trim(),
     partenaire: entry.partenaire ?? null,
+    partenairePhotos: entry.partenaire_id ? photosDuProfil(photosByFigurant.get(entry.partenaire_id), projet.id, lang) : [],
     valide: entry.statut === "valide",
     role: avecRole ? role.nom : null,
     roleDate: avecRole ? dateDuRole(role) : null,

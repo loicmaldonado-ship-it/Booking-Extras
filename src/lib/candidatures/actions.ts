@@ -520,9 +520,12 @@ export async function postulerAnnonce(
   if (partenaire) {
     const fiche = await ficheDuPartenaire(partenaire, figurantId);
     if ("error" in fiche) return annulerCandidature(fiche.error);
-    if (fiche.creee) {
+    const { count: photosExistantes } = fiche.creee
+      ? { count: 0 }
+      : await supabase.from("figurant_photos").select("id", { count: "exact", head: true }).eq("figurant_id", fiche.id);
+    if (fiche.creee || photosExistantes === 0) {
       const photos = await photosDuPartenaire(fiche.id, formData);
-      if (photos.error) return annulerCandidature(photos.error, fiche.id);
+      if (photos.error) return annulerCandidature(photos.error, fiche.creee ? fiche.id : undefined);
     }
     const { error: lienError } = await supabase
       .from("candidature_partenaires")
