@@ -1425,7 +1425,9 @@ export default function AidePage() {
                 <UI>Depuis mon Mac</UI> (le Mac allumé les envoie un par un, toutes les 8 à 15 secondes, avec Messages).
                 Avec l&apos;<UI>Accès complet au disque</UI> (voir ci-dessous), chaque texto part d&apos;abord en{" "}
                 <strong className="text-text">iMessage</strong> (directement du Mac, instantané pour les iPhone), puis
-                en <strong className="text-text">SMS</strong> par ton iPhone si la personne n&apos;a pas iMessage. Le relais
+                en <strong className="text-text">SMS</strong> par ton iPhone si la personne n&apos;a pas iMessage, ou si
+                l&apos;iMessage n&apos;est pas « Distribué » au bout d&apos;1 min 30 (numéro encore inscrit à iMessage alors
+                que la personne a changé de téléphone : la bulle reste bleue mais n&apos;arrive jamais). Le relais
                 s&apos;en souvient (historique de Messages) : un numéro sans iMessage reçoit directement un SMS les fois
                 suivantes, une seule bulle « Non distribué » de ton côté la première fois (la personne, elle, ne reçoit
                 que le SMS). Un SMS{" "}
