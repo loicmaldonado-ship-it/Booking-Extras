@@ -32,6 +32,7 @@ import {
   type MensurationFilters,
 } from "@/lib/figurants/mensuration-filters";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
+import { hasSectionAccess } from "@/lib/auth/sections";
 import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, getPortraitsParCandidature, pickPortrait } from "@/lib/documents/data";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { computeAge } from "@/lib/documents/fields";
@@ -866,11 +867,20 @@ export default async function CandidaturesPage({
       }
       actions={
         annonce?.projet_id && (
-          <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
-            <Button type="submit" variant="secondary">
-              📋 Bookings
-            </Button>
-          </form>
+          <>
+            {hasSectionAccess(profile, "/casting") && (
+              <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
+                <Button type="submit" variant="secondary">
+                  🎬 Casting
+                </Button>
+              </form>
+            )}
+            <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
+              <Button type="submit" variant="secondary">
+                📋 Bookings
+              </Button>
+            </form>
+          </>
         )
       }
     />
