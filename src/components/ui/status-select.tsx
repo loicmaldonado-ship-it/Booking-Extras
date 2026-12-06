@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import type { SelectHTMLAttributes } from "react";
 
-const TONE_CLASSES: Record<string, string> = {
+export const TONE_CLASSES: Record<string, string> = {
   default: "bg-ink-raised-2 text-text-muted",
   coral: "bg-coral/15 text-coral",
   turquoise: "bg-turquoise/15 text-turquoise",

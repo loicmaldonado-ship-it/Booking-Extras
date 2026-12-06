@@ -18,7 +18,7 @@ import { getJoursDesCandidatures } from "@/lib/candidatures/actions";
 import { MessageCandidatures } from "@/components/candidatures/message-candidatures";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -29,6 +29,7 @@ import { creerEtiquette, setEtiquettesBulk, type Etiquette } from "@/lib/candida
 import { mettreCandidaturesEnReserve } from "@/lib/reserve/actions";
 import { emojiOnglet, ongletsRapides, sansAccent } from "@/lib/candidatures/onglets-affichage";
 import type { Cachet, CandidatureOnglet } from "@/lib/candidatures/types";
+import { CaseSelection } from "@/components/ui/case-selection";
 
 export type Row = {
   id: string;
@@ -403,30 +404,53 @@ export function CandidaturesTable({
   return (
     <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
       {projetId && <FonctionsDatalist id={`fonctions-projet-${projetId}`} projetId={projetId} />}
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        {/* Barre de sélection : ranger plusieurs profils d'un coup. */}
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-ink-raised px-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            {selectableIds.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelected(tousCoches ? new Set() : new Set(selectableIds))}
-                className="rounded-full border border-border-strong px-3 py-1.5 text-xs font-medium hover:border-coral/60"
-              >
-                {tousCoches ? "Tout décocher" : "Tout cocher"} ({selectableIds.length})
-              </button>
-            )}
-            {selected.size > 0 ? (
-              <>
-                <b className="text-sm">
-                  {selected.size} sélectionné{selected.size > 1 ? "s" : ""}
+      {/* Place sous la liste pour que la fenêtre d'actions flottante ne cache pas les dernières cartes. */}
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-3", selected.size > 0 && "pb-56")}>
+        {/* Barre du haut : tout cocher et tri un par un. Les actions sur la sélection sont dans la fenêtre flottante en
+            bas de l'écran (comme dans Casting), toujours visible tant que des profils sont cochés. */}
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-ink-raised px-3 py-2.5">
+          {selectableIds.length > 0 && (
+            <Button type="button" variant="secondary" taille="petit" onClick={() => setSelected(tousCoches ? new Set() : new Set(selectableIds))}>
+              {tousCoches ? "Tout décocher" : "Tout cocher"} ({selectableIds.length})
+            </Button>
+          )}
+          <span className="text-sm text-text-muted">
+            {selected.size > 0
+              ? `${selected.size} sélectionné${selected.size > 1 ? "·es" : "·e"} : les actions sont en bas de l'écran.`
+              : "Coche des profils (case en haut à gauche de la photo) pour les ranger, leur écrire ou les envoyer en booking, ou change la place d'un profil depuis sa carte (📍)."}
+          </span>
+          <span className="flex-1" />
+          {triIds.length > 0 && (
+            <Button
+              type="button"
+              taille="petit"
+              onClick={() => {
+                setTriStart(null);
+                setTriOpen(true);
+              }}
+            >
+              ⚡ Trier un par un ({triIds.length})
+            </Button>
+          )}
+        </div>
+
+        {selected.size > 0 && (
+          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+            <div
+              role="region"
+              aria-label="Actions sur la sélection"
+              className="pointer-events-auto flex max-h-[50vh] w-full max-w-5xl flex-col gap-2.5 overflow-y-auto rounded-2xl border-2 border-text bg-ink px-4 py-3 shadow-xl"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <b className="text-base">
+                  {selected.size} sélectionné{selected.size > 1 ? "·es" : "·e"}
                 </b>
-                <span className="text-xs text-text-muted">Ranger dans :</span>
+                <span className="text-sm text-text-muted">Ranger dans :</span>
                 <button
                   type="button"
                   disabled={bulkPending}
                   onClick={() => rangerSelection(null)}
-                  className="rounded-full border border-border-strong px-2.5 py-1 text-xs font-medium hover:border-coral/60"
+                  className="rounded-full border-2 border-border-strong px-3 py-1.5 text-sm font-medium hover:border-text"
                 >
                   📥 À trier
                 </button>
@@ -436,98 +460,57 @@ export function CandidaturesTable({
                     type="button"
                     disabled={bulkPending}
                     onClick={() => rangerSelection(o.id)}
-                    className={cn("rounded-full border px-2.5 py-1 text-xs font-medium transition-colors", TONE_CLASSES[o.couleur])}
+                    className={cn("rounded-full border-2 px-3 py-1.5 text-sm font-medium transition-colors", TONE_CLASSES[o.couleur])}
                   >
                     {emojiOnglet(o)} {o.nom}
                   </button>
                 ))}
-              </>
-            ) : (
-              <span className="text-xs text-text-muted">
-                Coche des profils pour les ranger, les étiqueter ou les envoyer en booking, ou change la place d&apos;un
-                profil depuis sa carte (📍).
-              </span>
-            )}
-            <span className="flex-1" />
-            {triIds.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setTriStart(null);
-                  setTriOpen(true);
-                }}
-                className="rounded-full bg-coral px-3 py-1.5 text-xs font-semibold text-ink hover:bg-coral-hover"
-              >
-                ⚡ Trier un par un ({triIds.length})
-              </button>
-            )}
-          </div>
-          {selected.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
-              <a
-                href={`/candidatures/documents/trombis?annonce_id=${encodeURIComponent(annonceId)}&ids=${selection.map((r) => r.id).join(",")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border border-border-strong px-3 py-1.5 text-xs font-medium hover:border-coral/60"
-              >
-                🖼️ Trombi ({selection.length})
-              </a>
-              <a
-                href={`/candidatures/documents/fiches?annonce_id=${encodeURIComponent(annonceId)}&ids=${selection.map((r) => r.id).join(",")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border border-border-strong px-3 py-1.5 text-xs font-medium hover:border-coral/60"
-              >
-                📏 Fiches mensuration ({selection.length})
-              </a>
-              {jours.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => ouvrir("envoi")}
-                  className="rounded-full border-2 border-turquoise px-3 py-1.5 text-xs font-semibold text-turquoise hover:bg-turquoise/10"
+                <span className="flex-1" />
+                <Button type="button" variant="ghost" onClick={() => setSelected(new Set())}>
+                  Annuler
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+                {jours.length > 0 && (
+                  <Button type="button" variant="turquoise" onClick={() => ouvrir("envoi")}>
+                    📋 Envoyer en booking
+                  </Button>
+                )}
+                <Button type="button" variant="secondary" onClick={() => setEcrireA(selection)}>
+                  💬 Message
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => ouvrir("casting")}>
+                  🎭 Ajouter au casting
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => ouvrir("etiquettes")}>
+                  🏷️ Étiqueter
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => ouvrir("reserve")}>
+                  🗄️ Mettre en réserve
+                </Button>
+                <AnchorButton
+                  variant="secondary"
+                  href={`/candidatures/documents/trombis?annonce_id=${encodeURIComponent(annonceId)}&ids=${selection.map((r) => r.id).join(",")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  📋 Envoyer en booking ({selection.length})
-                </button>
-              )}
-              {(
-                [
-                  ["etiquettes", `🏷️ Étiqueter (${selection.length})`],
-                  ["reserve", `🗄️ Mettre en réserve (${selection.length})`],
-                ] as const
-              ).map(([o, label]) => (
-                <button
-                  key={o}
-                  type="button"
-                  onClick={() => ouvrir(o)}
-                  className="rounded-full border border-border-strong px-3 py-1.5 text-xs font-medium hover:border-coral/60"
+                  🖼️ Trombi
+                </AnchorButton>
+                <AnchorButton
+                  variant="secondary"
+                  href={`/candidatures/documents/fiches?annonce_id=${encodeURIComponent(annonceId)}&ids=${selection.map((r) => r.id).join(",")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  {label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setEcrireA(selection)}
-                className="rounded-full border border-border-strong px-3 py-1.5 text-xs font-medium hover:border-coral/60"
-              >
-                💬 Message ({selection.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => ouvrir("casting")}
-                className="rounded-full border border-border-strong px-3 py-1.5 text-xs font-medium hover:border-coral/60"
-              >
-                🎭 Ajouter au casting
-              </button>
-              <button
-                type="button"
-                onClick={() => ouvrir("journee")}
-                className="rounded-full border border-border-strong px-3 py-1.5 text-xs font-medium hover:border-coral/60"
-              >
-                📋 Envoyer en booking sur une autre date
-              </button>
+                  📏 Fiches mensuration
+                </AnchorButton>
+                <Button type="button" variant="secondary" onClick={() => ouvrir("journee")}>
+                  📋 Booking sur une autre date
+                </Button>
+              </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {outil === "reserve" && (
           <Modale titre="🗄️ Mettre en réserve" sousTitre={`${figee.length} profil${figee.length > 1 ? "s" : ""}`} onClose={() => setOutil(null)} bloquee={bulkPending}>
@@ -697,7 +680,7 @@ export function CandidaturesTable({
             }}
           />
         ) : vue === "trombi" ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))]">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
             {rows.map((r) => {
               const s = summaries[r.id];
               const coche = selected.has(r.id);
@@ -710,24 +693,17 @@ export function CandidaturesTable({
                     enCours.has(r.id) && "opacity-50"
                   )}
                 >
-                  <button
-                    type="button"
+                  <CaseSelection
+                    coche={coche}
                     disabled={!r.figurants?.id}
-                    onClick={() => setSelected((prev) => bascule(prev, r.id))}
-                    aria-pressed={coche}
-                    aria-label={`Sélectionner ${nomComplet(r.figurants)}`}
-                    className={cn(
-                      "absolute left-4 top-4 z-10 flex h-7 w-7 items-center justify-center rounded-md border-2 text-sm font-bold shadow",
-                      coche ? "border-coral bg-coral text-ink" : "border-white/80 bg-ink/70 text-transparent hover:text-white/70"
-                    )}
-                  >
-                    ✓
-                  </button>
+                    onToggle={() => setSelected((prev) => bascule(prev, r.id))}
+                    nom={nomComplet(r.figurants)}
+                  />
                   {previewIndex.has(r.id) && (
                     <PreviewButton
                       items={previewItems}
                       index={previewIndex.get(r.id)!}
-                      className="absolute right-4 top-4 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-ink/80 text-xs hover:bg-ink"
+                      className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-text bg-white text-base shadow-md hover:bg-ink"
                     />
                   )}
                   {/* La photo se retourne (survol à la souris, ou bouton
@@ -753,7 +729,7 @@ export function CandidaturesTable({
                               className="absolute inset-0 overflow-hidden rounded-lg bg-ink-raised-2 [backface-visibility:hidden]"
                             >
                               {r.portraitUrl && (
-                                <Image src={r.portraitUrl} alt="" fill sizes="(max-width: 640px) 50vw, 240px" className="object-cover" />
+                                <Image src={r.portraitUrl} alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
                               )}
                               {message && (
                                 <span className="absolute bottom-2 right-2 rounded-full bg-ink/85 px-2 py-1 text-xs font-medium text-text shadow" aria-hidden>
@@ -815,7 +791,7 @@ export function CandidaturesTable({
                       <Link
                         href={`/candidatures/${r.id}`}
                         onClick={(e) => openFiche(e, r.id)}
-                        className="min-w-0 break-words text-sm font-semibold leading-tight hover:text-coral"
+                        className="min-w-0 break-words text-base font-semibold leading-tight hover:text-coral"
                       >
                         <Surligne texte={r.figurants ? nomComplet(r.figurants) : "—"} q={recherche} />
                       </Link>
@@ -831,7 +807,7 @@ export function CandidaturesTable({
                         </button>
                       )}
                     </div>
-                    <span className="text-xs text-text-muted">{meta(r)}</span>
+                    <span className="text-sm text-text-muted">{meta(r)}</span>
                     {recherche && r.figurants?.email && (
                       <span className="truncate text-xs text-text-muted">
                         <Surligne texte={r.figurants.email} q={recherche} />

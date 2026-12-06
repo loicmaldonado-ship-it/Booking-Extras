@@ -47,6 +47,7 @@ export function TriRapide({
   const [error, setError] = useState<string | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
   const requested = useRef(new Set<string>());
+  const dernierGlisse = useRef(0);
 
   // 0 = "À trier", puis 1..9 dans l'ordre des onglets (OUT toujours dernier).
   // Les journées ont leurs propres touches (a, z, e…), voir plus bas.
@@ -272,6 +273,16 @@ export function TriRapide({
                 <div className="mx-auto grid max-w-6xl gap-6 p-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-6">
                   <div className="flex flex-col gap-3">
                     <div
+                      onWheel={(e) => {
+                        // Glissé horizontal du trackpad (ou molette latérale) = photo suivante/précédente.
+                        // Le défilement vertical reste celui de la fenêtre.
+                        const n = data!.photos.length;
+                        if (n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 12) return;
+                        const maintenant = Date.now();
+                        if (maintenant - dernierGlisse.current < 350) return;
+                        dernierGlisse.current = maintenant;
+                        setPhotoIndex((p) => (p + (e.deltaX > 0 ? 1 : n - 1)) % n);
+                      }}
                       className={cn(
                         "relative h-[34vh] overflow-hidden rounded-2xl bg-ink-raised-2",
                         popup ? "md:h-[48vh]" : "md:h-[62vh]"
@@ -290,6 +301,31 @@ export function TriRapide({
                       ) : (
                         <p className="flex h-full items-center justify-center text-sm text-text-muted">Pas de photo</p>
                       )}
+                      {data!.photos.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setPhotoIndex((p) => (p - 1 + data!.photos.length) % data!.photos.length)}
+                            className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-text bg-white text-2xl font-bold text-text shadow-md hover:bg-ink-raised-2"
+                            aria-label="Photo précédente"
+                            title="Photo précédente (↑)"
+                          >
+                            ‹
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPhotoIndex((p) => (p + 1) % data!.photos.length)}
+                            className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-text bg-white text-2xl font-bold text-text shadow-md hover:bg-ink-raised-2"
+                            aria-label="Photo suivante"
+                            title="Photo suivante (↓)"
+                          >
+                            ›
+                          </button>
+                          <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-text bg-white px-3 py-0.5 text-sm font-semibold text-text shadow">
+                            {photoIndex + 1} / {data!.photos.length}
+                          </span>
+                        </>
+                      )}
                     </div>
                     {data!.photos.length > 1 && (
                       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -297,6 +333,9 @@ export function TriRapide({
                           <button
                             key={p.url}
                             type="button"
+                            // Survoler une vignette l'affiche en grand : on passe les photos d'un geste de souris.
+                            onMouseEnter={() => setPhotoIndex(i)}
+                            onFocus={() => setPhotoIndex(i)}
                             onClick={() => setPhotoIndex(i)}
                             className={cn(
                               "relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2",

@@ -4,7 +4,7 @@ import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
-import { StatusSelect } from "@/components/ui/status-select";
+import { MenuStatut } from "@/components/ui/menu-statut";
 import { Select, Input } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { Button } from "@/components/ui/button";
@@ -213,19 +213,14 @@ export function PresentielJourneeTable({
             ) : (
               r.casting_roles && <div className="text-[10px] text-coral">{r.casting_roles.nom}</div>
             )}
-            <StatusSelect
-              aria-label={`Statut du casting : ${r.figurants ? nomComplet(r.figurants) : "profil"}`}
-              value={r.statut}
+            <MenuStatut
+              label={`Statut du casting de ${r.figurants ? nomComplet(r.figurants) : "ce profil"}`}
+              value={r.statut as BookingStatut}
+              options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
               tone={statutTone(r.statut)}
               disabled={pending}
-              onChange={(e) => changeStatut(r.id, e.target.value as BookingStatut)}
-            >
-              {CASTING_STATUTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </StatusSelect>
+              onChange={(statut) => changeStatut(r.id, statut)}
+            />
             <div className="flex items-center gap-1">
               <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
               <PreviewButton items={previewItems} index={i} />

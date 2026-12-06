@@ -44,5 +44,5 @@ test('Annonces et Candidatures : rangées par projet (A→Z), « Sans projet » 
   const g = mod.grouperParProjet(annonces, (a) => ({ id: a.p, nom: a.nom }));
   assert.deepEqual(g.map((x) => x.nom), ['animaux', 'Écran noir', 'Terrae Motus', 'Sans projet']);
   assert.deepEqual(g[2].elements.map((a) => a.id), [1, 4]);
-  for (const f of ['src/app/annonces/page.tsx', 'src/app/candidatures/page.tsx']) assert.match(lire(f), /grouperParProjet\(annonces \?\? \[\]/, f);
+  for (const f of ['src/app/annonces/page.tsx', 'src/app/candidatures/page.tsx']) assert.match(lire(f), /grouperParProjet\((annonces \?\? \[\]|listees)/, f);
 });

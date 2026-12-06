@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
+import { BoutonGalerie, ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
+import { CaseSelection } from "@/components/ui/case-selection";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
 import { EntryNotesField } from "@/components/casting/entry-notes-field";
@@ -39,7 +40,7 @@ import {
 import { Modale } from "@/components/ui/modale";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { updateFigurantAgent } from "@/lib/figurants/actions";
-import { StatusSelect } from "@/components/ui/status-select";
+import { MenuStatut } from "@/components/ui/menu-statut";
 import { statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, type CastingEntry, type CastingMode } from "@/lib/casting/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
@@ -958,46 +959,77 @@ export function CastingEntryManageCard({
   }
 
   const gallery: GalleryPhoto[] = photos.map((p) => ({ src: p.url, alt: p.label }));
+  // Toutes ses photos, sans doublon : la vignette d'abord, puis celles envoyées pour ce rôle, puis celles de son profil
+  // et ses essayages du projet.
+  const toutesLesPhotos: GalleryPhoto[] = Array.from(
+    new Map(
+      [
+        ...(portraitUrl ? [{ src: portraitUrl, alt: nomComplet(entry.figurants) }] : []),
+        ...photos.map((p) => ({ src: p.url, alt: p.label })),
+        ...photosVignette.map((p) => ({ src: p.url, alt: p.label })),
+      ].map(
+        (p) => [p.src, p] as const
+      )
+    ).values()
+  );
   // Une photo principale par libellé du rôle ; toutes les autres (doublons de libellé, photos ajoutées) en supplément.
   const { principales: photoByLabel, supplementaires: extraPhotos } = repartirPhotos(photos, photoLabels);
 
   return (
-    <div className="relative flex w-full max-w-xs flex-col gap-2 rounded-xl border border-border bg-ink-raised p-3">
-      {onToggleSelect && (
-        <input
-          type="checkbox"
-          checked={!!selected}
-          onChange={onToggleSelect}
-          className="absolute left-4 top-4 z-10 h-4 w-4 rounded border-border accent-coral"
-        />
+    <div
+      className={cn(
+        "relative flex w-full flex-col gap-2.5 rounded-xl border-2 p-3 transition-colors",
+        selected ? "border-coral bg-coral/10" : "border-border bg-ink-raised"
       )}
+    >
+      {onToggleSelect && <CaseSelection coche={!!selected} onToggle={onToggleSelect} nom={nomComplet(entry.figurants)} />}
+      {/* Grande photo (la vignette du rôle) : un clic ouvre toutes ses photos en grand — celles envoyées pour le rôle
+          et celles de son profil, comme sur le lien réal. */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-ink-raised-2">
+        {portraitUrl ? (
+          <BoutonGalerie
+            photos={toutesLesPhotos}
+            className="absolute inset-0 cursor-zoom-in"
+            title="Voir toutes ses photos en grand"
+          >
+            <Image src={portraitUrl} alt={`Photo de ${nomComplet(entry.figurants)}`} fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
+          </BoutonGalerie>
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center text-sm text-text-muted">Pas de photo</span>
+        )}
+        {entry.statut === "valide" && (
+          <span className="absolute bottom-2 left-2 rounded-full border-2 border-text bg-white px-2.5 py-1 text-xs font-bold text-text shadow">
+            ✓ Validé
+          </span>
+        )}
+        {toutesLesPhotos.length > 0 && (
+          <BoutonGalerie
+            photos={toutesLesPhotos}
+            className="absolute bottom-2 right-2 rounded-full border-2 border-text bg-white px-2.5 py-1 text-xs font-semibold text-text shadow hover:bg-ink"
+            title="Toutes ses photos : envoyées pour le rôle et celles de son profil"
+          >
+            📷 {toutesLesPhotos.length} photo{toutesLesPhotos.length > 1 ? "s" : ""}
+          </BoutonGalerie>
+        )}
+      </div>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-3 text-left"
+        aria-expanded={open}
+        className="flex items-start justify-between gap-2 text-left"
+        title={open ? "Replier les vidéos et photos du rôle" : "Déplier les vidéos et photos du rôle"}
       >
-        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-ink-raised-2">
-          {portraitUrl && <Image src={portraitUrl} alt="" fill sizes="64px" className="object-cover" />}
-          {entry.statut === "valide" && (
-            <span
-              className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-turquoise text-xs text-ink"
-              title="Validé"
-            >
-              ✓
-            </span>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col gap-1">
-          <span className="text-sm font-medium">
-            {nomComplet(entry.figurants)}
-          </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="break-words text-base font-semibold leading-tight">{nomComplet(entry.figurants)}</span>
           {entry.partenaire && (
-            <span className="text-xs font-medium text-text-muted" title="A postulé en couple sur ce projet">
+            <span className="text-sm font-medium text-text-muted" title="A postulé en couple sur ce projet">
               👫 avec {entry.partenaire}
             </span>
           )}
-        </div>
-        <span className="text-text-muted">{open ? "▾" : "▸"}</span>
+        </span>
+        <span className="shrink-0 rounded-full border border-border-strong px-2 py-0.5 text-xs font-medium">
+          {open ? "▾ Replier" : "▸ Vidéos / photos"}
+        </span>
       </button>
       {ficheMensu && entry.statut === "valide" && (
         <ButtonLink
@@ -1017,7 +1049,7 @@ export function CastingEntryManageCard({
               key={`${a.nom}-${a.role}`}
               title={`${a.nom}${a.role ? ` (${a.role})` : ""} : ${AVIS_LIBELLES[a.avis]}`}
               className={cn(
-                "rounded-full px-2 py-0.5 text-[11px] font-semibold text-white",
+                "rounded-full px-2.5 py-1 text-xs font-semibold text-white",
                 a.avis === "oui" ? "bg-turquoise" : a.avis === "non" ? "bg-danger" : "bg-yellow"
               )}
             >
@@ -1025,14 +1057,14 @@ export function CastingEntryManageCard({
             </span>
           ))}
           {commentairesReel > 0 && (
-            <span className="rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium" title="Voir dans le fil du lien réal (💬)">
+            <span className="rounded-full border border-border-strong px-2.5 py-1 text-xs font-medium" title="Voir dans le fil du lien réal (💬)">
               💬 {commentairesReel}
             </span>
           )}
         </div>
       )}
       {dateLimiteEnvoi && !entry.submitted_at && (
-        <p className={cn("text-xs", dateLimiteEnvoi < todayIso ? "font-medium text-danger" : "text-text-muted")}>
+        <p className={cn("text-sm", dateLimiteEnvoi < todayIso ? "font-medium text-danger" : "text-text-muted")}>
           {dateLimiteEnvoi < todayIso ? "Envoi clos depuis le " : "Envoi avant le "}
           {formatDateLong(dateLimiteEnvoi)}
         </p>
@@ -1045,7 +1077,7 @@ export function CastingEntryManageCard({
             disabled={modePending}
             onClick={() => changeMode(m)}
             className={cn(
-              "flex-1 rounded-full border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-60",
+              "flex-1 rounded-full border-2 px-2 py-1.5 text-sm font-medium transition-colors disabled:opacity-60",
               entry.mode === m
                 ? m === "presentiel"
                   ? "border-coral bg-coral/15 text-coral"
@@ -1065,7 +1097,7 @@ export function CastingEntryManageCard({
           onClick={() => changeVisible(true)}
           title="Visible sur le lien de partage réal"
           className={cn(
-            "flex-1 rounded-full border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-60",
+            "flex-1 rounded-full border-2 px-2 py-1.5 text-sm font-medium transition-colors disabled:opacity-60",
             entry.visible_partage ? "border-turquoise bg-turquoise/15 text-turquoise" : "border-border-strong text-text hover:text-text"
           )}
         >
@@ -1077,33 +1109,29 @@ export function CastingEntryManageCard({
           onClick={() => changeVisible(false)}
           title="Masqué du lien de partage réal"
           className={cn(
-            "flex-1 rounded-full border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-60",
+            "flex-1 rounded-full border-2 px-2 py-1.5 text-sm font-medium transition-colors disabled:opacity-60",
             !entry.visible_partage ? "border-danger bg-danger/15 text-danger" : "border-border-strong text-text hover:text-text"
           )}
         >
           🙈 Invisible
         </button>
       </div>
-      <StatusSelect
-        value={entry.statut}
+      <MenuStatut
+        value={entry.statut as BookingStatut}
+        options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
         tone={statutTone(entry.statut)}
         disabled={statutPending}
-        onChange={(e) => changeStatut(e.target.value as BookingStatut)}
-      >
-        {CASTING_STATUTS.map((s) => (
-          <option key={s.value} value={s.value}>
-            {s.label}
-          </option>
-        ))}
-      </StatusSelect>
-      <div className="flex items-center gap-1">
+        onChange={changeStatut}
+        label={`Statut de ${entry.figurants ? nomComplet(entry.figurants) : "ce profil"}`}
+      />
+      <div className="flex flex-wrap items-center gap-1.5">
         <ContactIcons telephone={entry.figurants?.telephone} email={entry.figurants?.email} variant="inline" />
         {previewItems && previewIndex !== undefined && <PreviewButton items={previewItems} index={previewIndex} />}
         <button
           type="button"
           onClick={() => setEditOpen(true)}
           title="Modifier la fiche du profil"
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-border-strong bg-ink text-xs text-text hover:border-coral/60 hover:text-text"
+          className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border-strong bg-ink text-sm text-text hover:border-text"
         >
           ✏️
         </button>
@@ -1111,7 +1139,7 @@ export function CastingEntryManageCard({
           type="button"
           onClick={() => setVignetteOpen(true)}
           title="Choisir la photo de la vignette"
-          className="flex h-6 w-6 items-center justify-center rounded-full border border-border-strong bg-ink text-xs text-text hover:border-coral/60 hover:text-text"
+          className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border-strong bg-ink text-sm text-text hover:border-text"
         >
           🖼️
         </button>

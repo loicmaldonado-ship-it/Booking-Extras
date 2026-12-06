@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
 
@@ -176,6 +176,42 @@ export function ZoomableImage({
         aria-label="Agrandir la photo"
       >
         <Image src={src} alt={alt} fill sizes={sizes} className={imgClassName} />
+      </button>
+      {open && <LightboxPortal photos={photos} index={current} onIndexChange={setCurrent} onClose={close} />}
+    </>
+  );
+}
+
+// Bouton libellé (« 📷 Toutes les photos (5) »…) qui ouvre la visionneuse sur une liste de photos, à la position
+// `index` ; ← → pour passer de l'une à l'autre.
+export function BoutonGalerie({
+  photos,
+  index = 0,
+  className,
+  children,
+  title,
+}: {
+  photos: GalleryPhoto[];
+  index?: number;
+  className?: string;
+  children: ReactNode;
+  title?: string;
+}) {
+  const { open, current, setCurrent, show, close } = useLightbox(index);
+  if (photos.length === 0) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          show();
+        }}
+        className={className}
+        title={title}
+      >
+        {children}
       </button>
       {open && <LightboxPortal photos={photos} index={current} onIndexChange={setCurrent} onClose={close} />}
     </>

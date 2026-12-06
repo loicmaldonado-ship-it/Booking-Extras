@@ -31,6 +31,7 @@ import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { completerChoix } from "@/lib/figurants/choix";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { isOwner } from "@/lib/auth/owner";
+import { hasSectionAccess } from "@/lib/auth/sections";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import Link from "next/link";
@@ -263,6 +264,11 @@ export default async function CastingPage({
           >
             📇 Base casting
           </ButtonLink>
+          {hasSectionAccess(profile, "/candidatures") && (
+            <ButtonLink href={`/candidatures?projet_id=${currentProjetId}`} variant="secondary">
+              📥 Candidatures
+            </ButtonLink>
+          )}
           <form action={setCurrentProjet.bind(null, currentProjetId, "/bookings")}>
             <Button type="submit" variant="secondary">
               📋 Bookings

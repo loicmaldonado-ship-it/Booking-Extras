@@ -505,14 +505,20 @@ export default function AidePage() {
               <UI>💬 Lire le message</UI> (iPad, téléphone) : elle se retourne et montre le{" "}
               <strong className="text-text">message de candidature</strong> en entier (il défile s&apos;il est long) et
               les réponses aux questions. <UI>↩ Revoir la photo</UI> la remet à l&apos;endroit. En vue <UI>☰ Liste</UI>, le message a sa colonne. Sous la photo, <UI>✅</UI> <UI>🤔</UI> <UI>🚫</UI> rangent la personne d&apos;un clic
-              (re-cliquer la remet à trier). Coche plusieurs cartes pour les ranger d&apos;un coup dans n&apos;importe
-              quel onglet, les ajouter au casting ou les envoyer dans une autre journée.
+              (re-cliquer la remet à trier). La <strong className="text-text">grande case ✓</strong> en haut à gauche de
+              la photo coche la carte : dès qu&apos;un profil est coché, une{" "}
+              <strong className="text-text">fenêtre d&apos;actions reste fixée en bas de l&apos;écran</strong> (même en
+              descendant dans la liste) pour ranger d&apos;un coup dans n&apos;importe quel onglet, envoyer en booking,
+              écrire, ajouter au casting, étiqueter, mettre en réserve, sortir un trombi ou des fiches mensuration.{" "}
+              <UI>Annuler</UI> décoche tout.
             </>,
             <>
               <UI>⚡ Trier un par un</UI> : chaque personne s&apos;affiche en grand (photos, message en entier, dispos,
               réponses) et tu la ranges d&apos;un clic ou d&apos;une touche (<UI>1</UI> Retenu, <UI>2</UI> Peut-être…{" "}
               <UI>0</UI> la remet à trier), puis la suivante arrive toute seule. <UI>←</UI> <UI>→</UI> pour naviguer,{" "}
-              <UI>↑</UI> <UI>↓</UI> pour les photos, <UI>Échap</UI> pour fermer. Un clic sur le nom ou la photo
+              <UI>↑</UI> <UI>↓</UI> pour les photos, <UI>Échap</UI> pour fermer. Les photos défilent aussi à la
+              souris : <strong className="text-text">survole les vignettes</strong> sous la grande photo, ou utilise
+              ses flèches <UI>‹</UI> <UI>›</UI> (ou un glissé à deux doigts sur le trackpad). Un clic sur le nom ou la photo
               d&apos;une carte ouvre cette même vue sur elle (Cmd/Ctrl-clic ouvre sa page détaillée).
             </>,
             <>
@@ -629,6 +635,11 @@ export default function AidePage() {
           <Steps
             items={[
               <>
+                En haut de la page, <UI>📥 Candidatures</UI> ouvre les candidatures des annonces du projet (directement
+                l&apos;annonce s&apos;il n&apos;y en a qu&apos;une ; <UI>Voir les annonces de tous les projets</UI> pour
+                élargir).
+              </>,
+              <>
                 Les rôles s&apos;affichent en <strong className="text-text">cartes</strong> (nom, état, initiales des
                 profils). Clique sur une carte pour ouvrir le rôle en grand — <UI>Retour aux cartes</UI> et les flèches ‹ ›
                 te ramènent à la grille ou passent au rôle voisin.
@@ -681,7 +692,12 @@ export default function AidePage() {
           <UI>Ranger par</UI> permet de revenir à l&apos;<UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
           <UI>Voir</UI> est un menu déroulant : il ne garde que les profils du statut choisi (<UI>Tout afficher</UI> pour revenir). <strong className="text-text">Les 13 statuts restent
           disponibles</strong> : un statut où personne n&apos;est ne s&apos;affiche pas (mais il reste dans le menu <UI>Voir</UI>), et le statut
-          d&apos;un profil se change depuis sa carte. <UI>Sélectionner le groupe</UI> coche d&apos;un coup tous les
+          d&apos;un profil se change depuis sa carte. Chaque carte de profil montre sa photo en grand : un clic dessus,
+          ou sur <UI>📷 N photos</UI>, ouvre <strong className="text-text">toutes ses photos</strong> (celles envoyées
+          pour le rôle, son profil et ses essayages du projet), <UI>←</UI> <UI>→</UI> pour passer de l&apos;une à
+          l&apos;autre. La grande case ✓ en haut à gauche de la photo la coche, et le menu du statut s&apos;ouvre sur
+          la liste des statuts (celui en cours marqué ✓).{" "}
+          <UI>Sélectionner le groupe</UI> coche d&apos;un coup tous les
           profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut. <UI>Retirer du rôle</UI> demande confirmation : il efface définitivement les photos, vidéos et notes de la personne pour ce rôle (sa fiche reste dans la base). Pour la garder sans l&apos;afficher, change plutôt son statut.
         </Callout>
         <Callout>
