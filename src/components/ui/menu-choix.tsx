@@ -150,7 +150,7 @@ export function MenuChoix<V extends string>({
         aria-controls={ouvert ? listeId : undefined}
         aria-label={label ? `${label} : ${courant?.label || "aucun"}` : undefined}
         className={cn(
-          "flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60",
+          "flex min-w-0 max-w-full items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60",
           tonBouton !== undefined && cn("rounded-full border-2 border-text/15 px-3.5 py-1.5 text-sm font-medium", couleurTon(tonBouton)),
           className
         )}
@@ -320,6 +320,7 @@ export function SelectMenu({
         defaultValue={defaultValue}
         disabled={disabled}
         aria-hidden
+        aria-label={ariaLabel ?? props.name ?? "Choix"}
         tabIndex={-1}
         className="sr-only"
         onChange={(e) => {

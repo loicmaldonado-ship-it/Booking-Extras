@@ -113,3 +113,9 @@ h1, h2, h3, h4 {
     animation: none;
   }
 }
+
+/* Un <fieldset> prend par défaut la largeur de son contenu le plus long (min-inline-size: min-content) : avec les
+   menus déroulants du site (texte sur une ligne), il débordait de l'écran sur téléphone. */
+fieldset {
+  min-inline-size: 0;
+}
