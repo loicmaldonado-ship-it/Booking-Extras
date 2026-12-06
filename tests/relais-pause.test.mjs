@@ -98,6 +98,49 @@ test('quelques échecs isolés (moins de 3 de suite) : aucune pause', { skip: !s
   assert.ok(resultats.filter((l) => /"ok":true/.test(l)).length >= 5);
 });
 
+const SCHEMA_CHATDB = 'CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT); CREATE TABLE message (ROWID INTEGER PRIMARY KEY AUTOINCREMENT, handle_id INTEGER, is_from_me INTEGER, service TEXT, error INTEGER DEFAULT 0, is_sent INTEGER DEFAULT 0, is_delivered INTEGER DEFAULT 0, date INTEGER DEFAULT 0, text TEXT, guid TEXT);';
+
+// iMessage « envoyé » mais jamais « Distribué » (numéro encore inscrit à iMessage, personne passée sur un autre
+// téléphone) : le relais le renvoie en SMS. Un iMessage distribué, lui, ne part qu'une fois.
+test('iMessage jamais « Distribué » : renvoyé en SMS ; iMessage distribué : un seul envoi', { skip: !sousMac, timeout: 60000 }, async () => {
+  const m = monter({ echecsAvantReprise: 0 });
+  const base = path.join(m.racine, 'chat.db');
+  const sql = (req) => spawnSync('sqlite3', [base, req]);
+  sql(SCHEMA_CHATDB);
+  // Numéros inconnus de Messages : iMessage essayé d'abord.
+  for (const n of [1, 2, 3]) sql(`INSERT INTO handle (id) VALUES ('+3360000000${n}');`);
+  writeFileSync(path.join(m.dossier, 'config'), 'SITE="http://site.test"\nCLE="cle-de-test-0123456789"\nMODE="sms"\nDELAI_MIN=0\nDELAI_MAX=0\nTEST=""\n');
+  const envois = path.join(m.racine, 'envois.log');
+  // Faux Messages : l'iMessage du 1er numéro part (is_sent) sans jamais être distribué ; les autres sont distribués.
+  writeFileSync(path.join(m.bin, 'osascript'), `#!/bin/bash
+case "$*" in
+  *envoyer.applescript*)
+    tel="$2"; mode="$4"; echo "$tel $mode" >> "${envois}"
+    h=$(sqlite3 "${base}" "SELECT ROWID FROM handle WHERE id='$tel'")
+    if [ "$mode" = "imessage-seul" ]; then service=iMessage; else service=SMS; fi
+    if [ "$tel" = "+33600000001" ] && [ "$service" = "iMessage" ]; then livre=0; else livre=1; fi
+    sqlite3 "${base}" "INSERT INTO message (handle_id, is_from_me, service, error, is_sent, is_delivered, date) VALUES ($h, 1, '$service', 0, 1, $livre, (strftime('%s','now') - 978307200) * 1000000000)"
+    echo ok; exit 0 ;;
+  *) exec /usr/bin/osascript "$@" ;;
+esac
+`);
+  chmodSync(path.join(m.bin, 'osascript'), 0o755);
+  const sortie = [];
+  const fils = spawn('/bin/bash', [path.resolve('public/relais-textos/relais.sh')], {
+    env: { ...process.env, PATH: `${m.bin}:${process.env.PATH}`, BOOKING_RELAIS_DOSSIER: m.dossier, BOOKING_PAUSE_SECONDES: '1', BOOKING_SEUIL_PAUSE: '3', BOOKING_CHAT_DB: base, BOOKING_SANS_REMISE: '1', BOOKING_ATTENTE_DISTRIBUE: '2' },
+  });
+  fils.stdout.on('data', (d) => sortie.push(String(d))); fils.stderr.on('data', (d) => sortie.push(String(d)));
+  await new Promise((r) => setTimeout(r, 30000));
+  fils.kill('SIGKILL');
+  const journal = sortie.join('');
+  const parNumero = readFileSync(envois, 'utf8').split('\n').filter(Boolean);
+  assert.deepEqual(parNumero.filter((l) => l.startsWith('+33600000001')), ['+33600000001 imessage-seul', '+33600000001 sms-seul'], journal);
+  assert.deepEqual(parNumero.filter((l) => l.startsWith('+33600000002')), ['+33600000002 imessage-seul'], journal);
+  assert.match(journal, /jamais « Distribué » pour \+33600000001/);
+  const resultats = readFileSync(m.journalSite, 'utf8').split('\n').filter((l) => l.startsWith('resultat'));
+  assert.match(resultats[0], /"id":"t1".*"ok":true/, resultats[0]);
+});
+
 // SMS « Non distribué » : le Mac se trompe parfois (l'iPhone répond trop tard alors que le SMS est parti). Un renvoi
 // automatique enverrait le texto en double : un seul essai, signalé « à vérifier ». Faux Messages : chaque envoi
 // ajoute une ligne « erreur 4 » dans une fausse base chat.db.
@@ -105,7 +148,7 @@ test('SMS « Non distribué » : un seul envoi (pas de doublon), signalé « à 
   const m = monter({ echecsAvantReprise: 0 });
   const base = path.join(m.racine, 'chat.db');
   const sql = (req) => spawnSync('sqlite3', [base, req]);
-  sql('CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT); CREATE TABLE message (ROWID INTEGER PRIMARY KEY AUTOINCREMENT, handle_id INTEGER, is_from_me INTEGER, service TEXT, error INTEGER DEFAULT 0, is_sent INTEGER DEFAULT 0, date INTEGER DEFAULT 0, text TEXT, guid TEXT);');
+  sql(SCHEMA_CHATDB);
   // Les deux premiers numéros sont connus « sans iMessage » (dernier message reçu en SMS) : le relais passe direct au SMS.
   for (const n of [1, 2, 3]) sql(`INSERT INTO handle (id) VALUES ('+3360000000${n}'); INSERT INTO message (handle_id, is_from_me, service, date) VALUES (${n}, 0, 'SMS', (strftime('%s','now') - 978307200) * 1000000000);`);
   writeFileSync(path.join(m.dossier, 'config'), 'SITE="http://site.test"\nCLE="cle-de-test-0123456789"\nMODE="sms"\nDELAI_MIN=0\nDELAI_MAX=0\nTEST=""\n');

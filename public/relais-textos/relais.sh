@@ -6,8 +6,9 @@
 # réponses reçues dans Messages, uniquement de la part des numéros à qui le
 # site a écrit (il faut autoriser l'« Accès complet au disque »). Avec cet
 # accès, chaque texto part d'abord en iMessage, puis en SMS par l'iPhone si
-# la personne n'a pas iMessage, et il est vérifié ; s'il finit
-# « Non distribué » (signalé « à vérifier », sans renvoi automatique).
+# la personne n'a pas iMessage ou si l'iMessage n'est pas « Distribué » au
+# bout de 1 min 30 ; le SMS est vérifié, et s'il finit « Non distribué » il
+# est signalé « à vérifier », sans renvoi automatique.
 DOSSIER="${BOOKING_RELAIS_DOSSIER:-$HOME/Library/Application Support/BookingExtrasRelais}"
 source "$DOSSIER/config"   # SITE, CLE, MODE, DELAI_MIN, DELAI_MAX, TEST
 TMP="$DOSSIER/reponse.json"
@@ -121,6 +122,22 @@ etat_distribution() {
   echo "$dernier"
 }
 
+# Un iMessage « envoyé » n'est pas forcément reçu : si le numéro est encore inscrit à iMessage alors que la personne a
+# changé de téléphone ou coupé iMessage, la bulle reste bleue, sans erreur, mais jamais « Distribué ». On attend donc
+# « Distribué » jusqu'à ATTENTE_DISTRIBUE × 5 s (1 min 30 par défaut) ; sinon le texto repart en SMS.
+ATTENTE_DISTRIBUE="${ATTENTE_DISTRIBUE:-${BOOKING_ATTENTE_DISTRIBUE:-18}}"
+imessage_distribue() {
+  local tel="$1" avant="$2" tours="$3" t ligne livre code
+  for ((t = 0; t < tours; t++)); do
+    ligne=$(sqlite3 "file:$CHATDB?mode=ro" "SELECT m.is_delivered || '|' || m.error FROM message m JOIN handle h ON h.ROWID = m.handle_id WHERE m.is_from_me = 1 AND m.ROWID > ${avant:-0} AND h.id = '$tel' AND m.service = 'iMessage' ORDER BY m.ROWID DESC LIMIT 1" 2> /dev/null)
+    IFS='|' read -r livre code <<< "$ligne"
+    [ -n "$code" ] && [ "$code" != "0" ] && return 1
+    [ "$livre" = "1" ] && return 0
+    sleep 5
+  done
+  return 1
+}
+
 dernier_message() {
   sqlite3 "file:$CHATDB?mode=ro" "SELECT COALESCE(MAX(ROWID),0) FROM message" 2> /dev/null || echo 0
 }
@@ -137,17 +154,19 @@ essai_envoi() {
 }
 
 # iMessage ou SMS pour ce numéro, d'après l'historique de Messages (90 jours) :
-# dernier iMessage refusé → « sms » ; iMessage passé ou reçu → « imessage » ;
-# message reçu en SMS / RCS → « sms » ; inconnu → « imessage » (essayé
-# d'abord). Les SMS qu'on a envoyés ne comptent pas (l'ancien relais forçait
-# le SMS, même pour les iPhone).
+# dernier iMessage refusé, ou jamais « Distribué » au bout de 10 min → « sms » ;
+# iMessage distribué ou reçu → « imessage » ; message reçu en SMS / RCS → « sms » ;
+# inconnu → « imessage » (essayé d'abord). Les SMS qu'on a envoyés ne comptent
+# pas (l'ancien relais forçait le SMS, même pour les iPhone).
 service_prefere() {
-  local tel="$1" ligne service moi code envoye
-  ligne=$(sqlite3 "file:$CHATDB?mode=ro" "SELECT m.service || '|' || m.is_from_me || '|' || m.error || '|' || m.is_sent FROM message m JOIN handle h ON h.ROWID = m.handle_id WHERE h.id = '$tel' AND m.date > (strftime('%s','now') - 978307200 - 90*86400) * 1000000000 AND (m.service = 'iMessage' OR m.is_from_me = 0) ORDER BY m.ROWID DESC LIMIT 1" 2> /dev/null)
+  local tel="$1" ligne service moi code envoye livre vieux
+  ligne=$(sqlite3 "file:$CHATDB?mode=ro" "SELECT m.service || '|' || m.is_from_me || '|' || m.error || '|' || m.is_sent || '|' || m.is_delivered || '|' || (m.date < (strftime('%s','now') - 978307200 - 600) * 1000000000) FROM message m JOIN handle h ON h.ROWID = m.handle_id WHERE h.id = '$tel' AND m.date > (strftime('%s','now') - 978307200 - 90*86400) * 1000000000 AND (m.service = 'iMessage' OR m.is_from_me = 0) ORDER BY m.ROWID DESC LIMIT 1" 2> /dev/null)
   [ -z "$ligne" ] && { echo imessage; return; }
-  IFS='|' read -r service moi code envoye <<< "$ligne"
+  IFS='|' read -r service moi code envoye livre vieux <<< "$ligne"
   if [ "$service" = "iMessage" ]; then
-    if [ "$moi" = "1" ] && [ "${code:-0}" != "0" ]; then echo sms; else echo imessage; fi
+    if [ "$moi" = "1" ] && [ "${code:-0}" != "0" ]; then echo sms
+    elif [ "$moi" = "1" ] && [ "$livre" != "1" ] && [ "$vieux" = "1" ]; then echo sms
+    else echo imessage; fi
   else
     echo sms
   fi
@@ -168,11 +187,17 @@ envoyer_avec_verification() {
     return 1
   fi
   if [ "$(service_prefere "$tel")" = "imessage" ]; then
+    local avant_imessage
+    avant_imessage=$(dernier_message)
     etat=$(essai_envoi "$tel" "$texte" imessage-seul 6)
     case "$etat" in
-      ok*) journal "Envoyé à $tel ($etat)"; return 0 ;;
+      ok*)
+        if imessage_distribue "$tel" "$avant_imessage" "$ATTENTE_DISTRIBUE"; then
+          journal "Envoyé à $tel ($etat, distribué)"; return 0
+        fi
+        journal "iMessage parti mais jamais « Distribué » pour $tel (téléphone changé ou iMessage coupé ?), passage en SMS" ;;
+      *) journal "iMessage impossible pour $tel ($etat), passage en SMS" ;;
     esac
-    journal "iMessage impossible pour $tel ($etat), passage en SMS"
   fi
   # Un seul essai SMS. « Non distribué » vient du Mac, qui attend la réponse de l'iPhone (Transfert de SMS) :
   # si l'iPhone répond trop tard, le Mac affiche un échec alors que le SMS est parti. Renvoyer enverrait
