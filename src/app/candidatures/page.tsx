@@ -43,6 +43,7 @@ import { emojiProfil } from "@/lib/annonces/profils-types";
 import { getAnnonceDates } from "@/lib/annonces/data";
 import { getProjetSignaturesOrOwnerNames } from "@/lib/projets/signature";
 import { FileText } from "lucide-react";
+import { galeriePartenaire } from "@/lib/candidatures/galerie-partenaire";
 
 export const dynamic = "force-dynamic";
 
@@ -655,10 +656,11 @@ export default async function CandidaturesPage({
 
   // Couple : le ou la partenaire (sa fiche, son portrait) sur la carte de la candidature.
   const partenairesPage = pageCandidatures.map((c) => partenaireParCandidature.get(c.id)).filter((p): p is NonNullable<typeof p> => !!p);
-  const portraitsPartenaires =
+  // Toutes ses photos (pas seulement le portrait) : « 📷 Ses photos » sur la carte (demande de Loïc, 06/12/2026).
+  const photosPartenaires =
     vue !== "carte" && partenairesPage.length > 0
-      ? await getPortraitsByFigurantId(partenairesPage.map((p) => p.id))
-      : new Map<string, string>();
+      ? await getPhotosByFigurantId(partenairesPage.map((p) => p.id))
+      : (new Map() as Awaited<ReturnType<typeof getPhotosByFigurantId>>);
 
   const summaries: Record<string, CandidatureSummary> = {};
   for (const c of pageCandidatures) {
@@ -668,7 +670,12 @@ export default async function CandidaturesPage({
         .filter((p) => profilsParCandidature.get(c.id)?.has(p.id))
         .map((p) => `${emojiProfil(p)} ${p.nom}`),
       partenaire: partenaire
-        ? { id: partenaire.id, nom: nomComplet(partenaire), portraitUrl: portraitsPartenaires.get(partenaire.id) ?? null }
+        ? {
+            id: partenaire.id,
+            nom: nomComplet(partenaire),
+            portraitUrl: pickPortrait(photosPartenaires.get(partenaire.id), annonce?.projet_id)?.url ?? null,
+            photos: galeriePartenaire(photosPartenaires.get(partenaire.id), annonce?.projet_id),
+          }
         : null,
       alerteDistance: alertesDistance.get(c.id) ?? null,
       questions: [],

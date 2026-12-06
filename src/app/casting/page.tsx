@@ -32,6 +32,7 @@ import { completerChoix } from "@/lib/figurants/choix";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { isOwner } from "@/lib/auth/owner";
 import { hasSectionAccess } from "@/lib/auth/sections";
+import { galeriePartenaire } from "@/lib/candidatures/galerie-partenaire";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import Link from "next/link";
@@ -140,7 +141,10 @@ export default async function CastingPage({
   const entriesFiltered = params.mode || params.statut;
   const totalCategorie = comptes[categorie].profils;
 
-  const figurantIds = filteredEntries.map((e) => e.figurant_id);
+  // + les partenaires des couples, pour « 📷 Ses photos » sur la carte.
+  const figurantIds = [
+    ...new Set([...filteredEntries.map((e) => e.figurant_id), ...filteredEntries.flatMap((e) => (e.partenaire_id ? [e.partenaire_id] : []))]),
+  ];
   const entryIds = filteredEntries.map((e) => e.id);
   const [photosByFigurant, videoPairsByEntry, entryPhotosByEntry] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
@@ -156,6 +160,11 @@ export default async function CastingPage({
     filteredEntries.map((e) => [e.id, photosPourVignette(e, photosByFigurant.get(e.figurant_id), currentProjetId)])
   );
   const videoUrlsByEntry = new Map(filteredEntries.map((e) => [e.id, videoPairsByEntry.get(e.id) ?? []]));
+  const photosPartenaireByEntry = new Map(
+    filteredEntries
+      .filter((e) => e.partenaire_id)
+      .map((e) => [e.id, galeriePartenaire(photosByFigurant.get(e.partenaire_id!), currentProjetId)])
+  );
 
   const entriesByRole = new Map<string, typeof filteredEntries>();
   for (const e of filteredEntries) {
@@ -391,6 +400,7 @@ export default async function CastingPage({
                 entries={entriesByRole.get(role.id) ?? []}
                 vignetteByEntry={vignetteByEntry}
                 photosVignetteByEntry={photosVignetteByEntry}
+                photosPartenaireByEntry={photosPartenaireByEntry}
                 videoUrlsByEntry={videoUrlsByEntry}
                 entryPhotosByEntry={entryPhotosByEntry}
                 allFigurants={allFigurants ?? []}

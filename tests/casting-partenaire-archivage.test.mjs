@@ -17,7 +17,8 @@ test('les couples du projet sont lus dans les deux sens', () => {
 });
 
 test('le casting affiche « 👫 avec … » : fiche, ajout depuis une annonce, fenêtre de Candidatures', () => {
-  assert.match(lire('src/lib/casting/data.ts'), /partenaire: couples \? partenaireDeLEntree\(couples, e\)\?\.nom \?\? null : null/);
+  assert.match(lire('src/lib/casting/data.ts'), /const p = couples \? partenaireDeLEntree\(couples, e\) : null;/);
+  assert.match(lire('src/lib/casting/data.ts'), /partenaire: p\?\.nom \?\? null/);
   assert.match(lire('src/components/casting/casting-entry-manage-card.tsx'), /👫 avec \{entry\.partenaire\}/);
   assert.match(lire('src/lib/casting/actions.ts'), /partenaire: parCandidature\.get\(l\.id\)\?\.nom \?\? null/);
   assert.match(lire('src/components/casting/ajout-depuis-annonce.tsx'), /👫 avec \{c\.partenaire\}/);

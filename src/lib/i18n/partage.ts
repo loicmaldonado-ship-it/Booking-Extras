@@ -100,6 +100,7 @@ const DICT = {
   profils_valides: { fr: "Profils validés", en: "Approved profiles" },
   a_valider: { fr: "À valider", en: "Pending approval" },
   en_couple_avec: { fr: "👫 En couple avec", en: "👫 Couple with" },
+  photos_de: { fr: "📷 Photos de {nom}", en: "📷 {nom}'s photos" },
   fermer: { fr: "Fermer", en: "Close" },
   profil_precedent: { fr: "Profil précédent", en: "Previous profile" },
   profil_suivant: { fr: "Profil suivant", en: "Next profile" },

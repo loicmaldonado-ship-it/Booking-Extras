@@ -1,6 +1,7 @@
 "use client";
 
 import { nomComplet, formatPrenom } from "@/lib/noms";
+import type { GalleryPhoto } from "@/components/ui/zoomable-image";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
@@ -77,6 +78,7 @@ export function CastingRoleSection({
   entries,
   vignetteByEntry,
   photosVignetteByEntry,
+  photosPartenaireByEntry,
   videoUrlsByEntry,
   entryPhotosByEntry,
   allFigurants,
@@ -96,6 +98,7 @@ export function CastingRoleSection({
   entries: CastingEntry[];
   vignetteByEntry: Map<string, string | null>;
   photosVignetteByEntry: Map<string, PhotoVignette[]>;
+  photosPartenaireByEntry?: Map<string, GalleryPhoto[]>;
   videoUrlsByEntry: Map<string, { path: string; url: string; label: string }[]>;
   entryPhotosByEntry: Map<string, CastingEntryPhoto[]>;
   allFigurants: { id: string; prenom: string; nom: string; est_comedien?: boolean }[];
@@ -237,6 +240,7 @@ export function CastingRoleSection({
       entry={entry}
       portraitUrl={vignetteByEntry.get(entry.id) ?? null}
       photosVignette={photosVignetteByEntry.get(entry.id) ?? []}
+      photosPartenaire={photosPartenaireByEntry?.get(entry.id) ?? []}
       videoUrls={videoUrlsByEntry.get(entry.id) ?? []}
       photoLabels={role.photo_labels}
       photos={entryPhotosByEntry.get(entry.id) ?? []}

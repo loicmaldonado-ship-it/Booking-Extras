@@ -30,6 +30,7 @@ import { mettreCandidaturesEnReserve } from "@/lib/reserve/actions";
 import { emojiOnglet, ongletsRapides, sansAccent } from "@/lib/candidatures/onglets-affichage";
 import type { Cachet, CandidatureOnglet } from "@/lib/candidatures/types";
 import { CaseSelection } from "@/components/ui/case-selection";
+import { BoutonGalerie, type GalleryPhoto } from "@/components/ui/zoomable-image";
 
 export type Row = {
   id: string;
@@ -57,7 +58,7 @@ export type CandidatureSummary = {
   // Profils cochés par la personne (« 👫 Couple », « 🎭 Agent de sécurité »…).
   profils?: string[];
   // Candidature à deux : le ou la partenaire (sa propre fiche).
-  partenaire?: { id: string; nom: string; portraitUrl: string | null } | null;
+  partenaire?: { id: string; nom: string; portraitUrl: string | null; photos?: GalleryPhoto[] } | null;
 };
 
 // Profils cochés + partenaire, sous le nom (trombi et liste).
@@ -86,6 +87,15 @@ function ProfilsEtPartenaire({ s }: { s: CandidatureSummary | undefined }) {
           </span>
           👫 avec {s.partenaire.nom}
         </Link>
+      )}
+      {s.partenaire && (s.partenaire.photos ?? []).length > 0 && (
+        <BoutonGalerie
+          photos={s.partenaire.photos ?? []}
+          className="self-start rounded-md border-2 border-border-strong px-2 py-1 text-xs font-semibold hover:border-coral/60"
+          title={`Voir toutes les photos de ${s.partenaire.nom}`}
+        >
+          📷 Ses photos ({(s.partenaire.photos ?? []).length})
+        </BoutonGalerie>
       )}
     </div>
   );

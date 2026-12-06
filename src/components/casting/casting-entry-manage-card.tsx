@@ -872,6 +872,7 @@ export function CastingEntryManageCard({
   entry,
   portraitUrl,
   photosVignette = [],
+  photosPartenaire = [],
   videoUrls,
   photoLabels,
   photos,
@@ -888,6 +889,8 @@ export function CastingEntryManageCard({
   entry: CastingEntry;
   portraitUrl: string | null;
   photosVignette?: PhotoVignette[];
+  // Couple : photos du ou de la partenaire (sa fiche).
+  photosPartenaire?: GalleryPhoto[];
   videoUrls: { url: string; path: string; label: string }[];
   photoLabels: string[];
   photos: CastingEntryPhoto[];
@@ -1031,6 +1034,15 @@ export function CastingEntryManageCard({
           {open ? "▾ Replier" : "▸ Vidéos / photos"}
         </span>
       </button>
+      {entry.partenaire && photosPartenaire.length > 0 && (
+        <BoutonGalerie
+          photos={photosPartenaire}
+          className="self-start rounded-full border-2 border-border-strong px-2.5 py-1 text-sm font-medium hover:border-coral/60"
+          title={`Voir toutes les photos de ${entry.partenaire}`}
+        >
+          📷 Photos de {entry.partenaire.split(" ")[0]} ({photosPartenaire.length})
+        </BoutonGalerie>
+      )}
       {ficheMensu && entry.statut === "valide" && (
         <ButtonLink
           href={`/casting/fiche-mensu/${entry.id}`}

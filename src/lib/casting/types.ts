@@ -157,6 +157,8 @@ export type CastingEntry = {
   photos_exclues_docs: string[];
   // Couple : « Prénom NOM » du ou de la partenaire avec qui la personne a postulé sur ce projet.
   partenaire?: string | null;
+  // Sa fiche (id), pour montrer ses photos à côté (« 📷 Ses photos »).
+  partenaire_id?: string | null;
   figurants: {
     prenom: string;
     nom: string;
