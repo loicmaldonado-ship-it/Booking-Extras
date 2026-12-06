@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercuProjet } from "@/lib/apercu-lien";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/ui/card";
@@ -7,6 +9,20 @@ import { formatPrenom } from "@/lib/noms";
 import { BienRecuBouton } from "@/components/messages/bien-recu-bouton";
 
 export const dynamic = "force-dynamic";
+
+
+// Aperçu du lien : le message et son projet. Ne coche rien (le « Bien reçu » se fait d'un clic sur la page).
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const { data: ligne } = /^[0-9a-f-]{36}$/i.test(token)
+    ? await createAdminClient()
+        .from("envoi_destinataires")
+        .select("envois(titre, projet_id)")
+        .eq("token", token)
+        .maybeSingle<{ envois: { titre: string; projet_id: string | null } | null }>()
+    : { data: null };
+  return apercuProjet(ligne?.envois?.projet_id, { quoi: ligne?.envois?.titre ?? "Message", robots: { index: false, follow: false } });
+}
 
 // Lien « 👍 Bien reçu » ajouté aux messages d'info (onglet Messages d'une
 // journée) : la personne confirme la réception en un clic, sans compte.

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercuProjet } from "@/lib/apercu-lien";
 import { nomComplet } from "@/lib/noms";
 import { PresencePartage } from "@/components/partage/presence-partage";
 import { Fragment } from "react";
@@ -23,6 +25,13 @@ import { t, tCachet, tStatut, parseLang } from "@/lib/i18n/partage";
 const COLUMN_COUNT = 9;
 
 export const dynamic = "force-dynamic";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const projet = await resolvePartageToken(token, "essayages");
+  return apercuProjet(projet?.id, { quoi: "Essayages", description: "Le planning et les fiches des essayages.", robots: { index: false, follow: false } });
+}
 
 export default async function PartageEssayagesPage({
   params,

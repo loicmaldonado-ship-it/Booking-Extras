@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercuProjet } from "@/lib/apercu-lien";
 import Link from "next/link";
 import { PresencePartage } from "@/components/partage/presence-partage";
 import { Card, Badge } from "@/components/ui/card";
@@ -10,6 +12,13 @@ import { projetNomPublic } from "@/lib/projets/types";
 import { t, parseLang } from "@/lib/i18n/partage";
 
 export const dynamic = "force-dynamic";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const share = await resolveDocumentsShareToken(token);
+  return apercuProjet(share?.projet.id, { quoi: "Documents de tournage", description: "Trombis et fiches du tournage.", robots: { index: false, follow: false } });
+}
 
 export default async function PartageDocumentsPage({
   params,

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercu, apercuProjet } from "@/lib/apercu-lien";
 import { getGuardiansForVerifiedCandidate } from "@/lib/minors/data";
 import Image from "@/components/ui/image";
 import Link from "next/link";
@@ -20,6 +22,21 @@ import { getProjetOwnerNames } from "@/lib/projets/signature";
 import { checkProjetAccess } from "@/lib/auth/session";
 
 import { ButtonLink } from "@/components/ui/button";
+
+// Aperçu du lien (WhatsApp, iMessage…) : l'annonce et son projet plutôt que le site en général.
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const { data: a } = await createAdminClient()
+    .from("annonces")
+    .select("titre, projet_id, en_ligne")
+    .eq("public_token", token)
+    .maybeSingle<{ titre: string; projet_id: string; en_ligne: boolean | null }>();
+  if (!a) return apercu({ titre: "Annonce introuvable — Booking Extras" });
+  // Annonce masquée : rien ne doit filtrer, pas même le titre.
+  if (a.en_ligne === false) return apercu({ titre: "Annonce bientôt en ligne — Booking Extras" });
+  return apercuProjet(a.projet_id, { quoi: a.titre, description: "Annonce de casting : ouvre le lien pour voir les détails et candidater." });
+}
+
 export default async function PostulerPage({
   params,
 }: {

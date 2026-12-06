@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { apercu, apercuProjet } from "@/lib/apercu-lien";
 import { nomComplet } from "@/lib/noms";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,6 +14,20 @@ import { PostulerCastingSansCompte } from "@/components/casting/postuler-casting
 import { echapperMotif } from "@/lib/texte/motif";
 
 export const dynamic = "force-dynamic";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const { data: role } = /^[0-9a-f-]{36}$/i.test(token)
+    ? await createAdminClient()
+        .from("casting_roles")
+        .select("nom, projet_id")
+        .eq("public_token", token)
+        .maybeSingle<{ nom: string; projet_id: string }>()
+    : { data: null };
+  if (!role) return apercu({ titre: "Casting — Booking Extras" });
+  return apercuProjet(role.projet_id, { quoi: `Casting « ${role.nom} »`, description: "Envoie tes photos et vidéos pour ce rôle." });
+}
 
 // Lien rapide de casting (un par rôle) : à envoyer à plusieurs personnes.
 // Chacune se connecte ou crée son compte, puis envoie les photos / vidéos
