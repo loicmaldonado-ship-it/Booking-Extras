@@ -27,7 +27,7 @@ export function BandeauProjet({
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-ink px-5 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <div className="flex min-w-0 flex-col gap-1.5">
           {surtitre && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-2xl font-bold uppercase tracking-wide text-coral sm:text-3xl">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-2xl font-bold uppercase tracking-wide text-text sm:text-3xl">
               {surtitre}
             </div>
           )}

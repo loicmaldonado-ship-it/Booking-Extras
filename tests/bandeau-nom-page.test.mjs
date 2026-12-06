@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
-test('surtitre en gros, en couleur', () => {
-  assert.match(lire('src/components/projets/bandeau-projet.tsx'), /text-2xl font-bold uppercase tracking-wide text-coral sm:text-3xl/);
+test('surtitre en gros, en noir (lisible pour tout le monde, Mathieu est daltonien)', () => {
+  assert.match(lire('src/components/projets/bandeau-projet.tsx'), /text-2xl font-bold uppercase tracking-wide text-text sm:text-3xl/);
 });
 
 test('chaque page nomme où on est', () => {
