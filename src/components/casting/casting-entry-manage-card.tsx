@@ -882,6 +882,7 @@ export function CastingEntryManageCard({
   dateLimiteEnvoi,
   avisReel = [],
   commentairesReel = 0,
+  ficheMensu = false,
 }: {
   entry: CastingEntry;
   portraitUrl: string | null;
@@ -898,6 +899,8 @@ export function CastingEntryManageCard({
   // Ce que les réal ont répondu sur le lien réal.
   avisReel?: AvisReel[];
   commentairesReel?: number;
+  // Silhouettes et doublures : bouton « Fiche mensu » (mensurations + contact) sur les profils validés.
+  ficheMensu?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -996,6 +999,17 @@ export function CastingEntryManageCard({
         </div>
         <span className="text-text-muted">{open ? "▾" : "▸"}</span>
       </button>
+      {ficheMensu && entry.statut === "valide" && (
+        <ButtonLink
+          href={`/casting/fiche-mensu/${entry.id}`}
+          variant="secondary"
+          taille="petit"
+          className="self-start"
+          title="Mensurations et contact, en PDF ou en texte à copier"
+        >
+          📏 Fiche mensu
+        </ButtonLink>
+      )}
       {(avisReel.length > 0 || commentairesReel > 0) && (
         <div className="flex flex-wrap gap-1.5" aria-label="Retour du·de la réal">
           {avisReel.map((a) => (

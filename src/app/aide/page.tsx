@@ -972,6 +972,12 @@ export default function AidePage() {
           dans <UI>Partager au réal</UI>, en haut à droite de la page.
         </Callout>
         <Callout>
+          <strong className="text-text">📏 Fiche mensu (silhouettes et doublures).</strong> Sur un profil{" "}
+          <UI>Validé</UI> d&apos;une silhouette ou d&apos;une doublure, le bouton <UI>📏 Fiche mensu</UI> ouvre sa fiche :
+          rôle, téléphone, email, âge, mensurations et photos. <UI>Télécharger le PDF</UI> pour la joindre, ou{" "}
+          <UI>📋 Copier le texte</UI> pour la coller directement dans un mail ou un message.
+        </Callout>
+        <Callout>
           <strong className="text-text">📅 Présentiel.</strong> Pour organiser une session de casting en
           présentiel plutôt que par vidéo : renseigne le <strong className="text-text">lieu</strong> de la
           journée (clique dessus, en haut de la page). Les flèches de part et d&apos;autre de la date, en haut,
