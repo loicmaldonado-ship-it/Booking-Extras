@@ -245,6 +245,7 @@ export function CastingRoleSection({
       previewItems={previewItems}
       previewIndex={ordreAffiche.indexOf(entry)}
       showAgent={role.categorie_cachet === "role"}
+      ficheMensu={role.categorie_cachet !== "role"}
       dateLimiteEnvoi={role.date_limite_envoi}
       avisReel={avisReelByEntry[entry.id] ?? []}
       commentairesReel={commentairesReelByEntry[entry.id] ?? 0}

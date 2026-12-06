@@ -7,7 +7,7 @@ import { t, DEFAULT_LANG, type Lang } from "@/lib/i18n/partage";
 
 export type FieldRow = [string, string | null];
 
-function mensurationRows(f: Figurant, lang: Lang): FieldRow[] {
+export function mensurationRows(f: Figurant, lang: Lang = DEFAULT_LANG): FieldRow[] {
   return [
     [t(lang, "hauteur"), f.taille_cm ? `${f.taille_cm} cm` : null],
     [t(lang, "poids"), f.poids_kg ? `${f.poids_kg} kg` : null],
