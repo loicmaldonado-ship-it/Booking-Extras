@@ -4,7 +4,6 @@ import { consumePublicSignupAttempt, MESSAGE_LIMITE_PUBLIQUE } from "@/lib/candi
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentFigurant } from "@/lib/candidats/session";
-import { findOrCreateComedienTwin, reprendrePhotosSurJumeau } from "@/lib/figurants/comedien-twin";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { sendEmail } from "@/lib/email/send";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
@@ -43,24 +42,10 @@ export async function rejoindreCasting(token: string): Promise<{ error?: string 
     .maybeSingle();
   if (!figurant) return { error: "Compte introuvable." };
 
-  // Rôle « cachet rôle » : comme quand la cheffe envoie un profil, la
-  // personne rejoint (ou crée) sa fiche comédien·ne dans le pool de la
-  // cheffe du projet ; sa fiche figurant·e n'est pas modifiée.
-  let figurantId = session.id;
-  if (role.categorie_cachet === "role" && role.projets?.owner_id) {
-    const { data: owner } = await supabase
-      .from("profiles")
-      .select("id, comedien_pool_id")
-      .eq("id", role.projets.owner_id)
-      .maybeSingle();
-    const twinId = await findOrCreateComedienTwin(
-      figurant,
-      owner ? { id: owner.id, comedienPoolId: owner.comedien_pool_id } : null
-    );
-    if (twinId) {
-      figurantId = twinId;
-      await reprendrePhotosSurJumeau(session.id, twinId);
-    }
+  // Rôle « cachet rôle » : la personne reste sur sa fiche, cochée « aussi comédien·ne » (07/12/2026).
+  const figurantId = session.id;
+  if (role.categorie_cachet === "role") {
+    await supabase.from("figurants").update({ aussi_comedien: true }).eq("id", figurantId).eq("aussi_comedien", false);
   }
 
   const { data: existante } = await supabase

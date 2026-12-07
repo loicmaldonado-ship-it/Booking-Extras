@@ -80,6 +80,7 @@ function buildFigurantPayload(fd: FormData) {
       .filter(Boolean),
     notes_internes: str(fd, "notes_internes"),
     est_comedien: fd.get("est_comedien") === "on",
+    aussi_comedien: fd.get("aussi_comedien") === "on",
     agent_nom: str(fd, "agent_nom"),
     agent_email: str(fd, "agent_email"),
     agent_telephone: str(fd, "agent_telephone"),

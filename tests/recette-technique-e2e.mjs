@@ -126,7 +126,8 @@ try {
   const entry = one(`select e.id from casting_entries e join figurants f on f.id=e.figurant_id where e.role_id='${role}' and f.nom='${M}Fig';`);
   const cat = one(`select categorie_cachet from casting_roles where id='${role}';`);
   check("MET-07", "Profil ajouté au rôle de casting", entry.length > 0, castRes.result);
-  if (cat === "role") check("MET-07", "Rôle à cachet rôle : fiche comédien·ne jumelle, fiche figurante d'origine inchangée", one(`select count(*) from casting_entries e join figurants f on f.id=e.figurant_id where e.role_id='${role}' and f.id<>'${fig}' and f.est_comedien;`) === "1" && one(`select est_comedien::text from figurants where id='${fig}';`) === "false");
+  // Depuis le 07/12/2026 : plus de fiche jumelle, la personne reste sur sa fiche, cochée « aussi comédien·ne ».
+  if (cat === "role") check("MET-07", "Rôle à cachet rôle : même fiche, cochée aussi comédien·ne, toujours figurante", one(`select count(*) from casting_entries e where e.role_id='${role}' and e.figurant_id='${fig}';`) === "1" && one(`select (aussi_comedien and not est_comedien)::text from figurants where id='${fig}';`) === "true");
   if (entry) { await call(pc, "src/lib/casting/actions.ts", "updateCastingEntryStatut", [entry, "confirmé"]); check("MET-07", "Statut de casting mis à jour", one(`select statut from casting_entries where id='${entry}';`) === "confirmé"); }
 
   // MET-10 / COM-01 : invitation d'une assistante (email capturé) puis révocation

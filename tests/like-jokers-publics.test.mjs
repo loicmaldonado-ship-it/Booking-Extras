@@ -20,7 +20,6 @@ const PUBLICS = [
   "src/lib/candidatures/actions.ts", // postulerAnnonce (public)
   "src/lib/candidats/inscription.ts", // inscription publique
   "src/lib/candidats/actions.ts", // lien magique, connexion
-  "src/lib/figurants/comedien-twin.ts", // rejoindre un casting connecté·e (email du compte candidat)
   "src/lib/casting/rejoindre-actions.ts", // casting sans compte
   "src/app/casting/rejoindre/[token]/page.tsx",
 ];
