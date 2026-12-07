@@ -480,11 +480,13 @@ export default function AidePage() {
               sécurité), une rangée au-dessus du classeur filtre par profil (<UI>Tous les profils</UI>,{" "}
               <UI>👫 Couple</UI>…) avec son nombre ; le tri par onglet se fait dans chaque profil. Une candidature
               cochée pour deux profils apparaît dans les deux. Sur la carte : les profils cochés et{" "}
-              <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire) et <UI>📷 Ses photos</UI> (toutes ses
+              <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire) et <UI>📷 Photos de Prénom</UI> (toutes ses
               photos en grand). La recherche trouve aussi le nom du
               ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
               dans la même journée. Dans le casting, la fiche montre aussi <UI>👫 avec Prénom NOM</UI> et{" "}
-              <UI>📷 Photos de Prénom</UI> (aussi sur le lien réal, dans la fiche ouverte du profil), et la fenêtre{" "}
+              <UI>📷 Photos de Prénom</UI>. Sur le lien réal, la vignette montre les deux portraits côte à côte et la fiche
+              ouverte montre les photos des deux ; dans <UI>👁️ Aperçu du lien</UI>, les photos du ou de la partenaire
+              ont aussi leur <UI>✕ Retirer du lien</UI>. La fenêtre{" "}
               <UI>🎭 Ajouter au casting</UI> liste les couples de ta sélection (seule la personne cochée est ajoutée au rôle). Le
               lien réal l&apos;affiche aussi, et <UI>Envoyer en booking</UI> depuis le casting booke les deux (mêmes jours,
               fonction et cachet) : chacun·e est dans l&apos;export Myrole avec sa fiche de paie.
@@ -508,7 +510,8 @@ export default function AidePage() {
               Sur chaque carte : âge, ville, badge <UI>Habitué·e</UI> et dates. Passe la souris sur la photo, ou touche{" "}
               <UI>💬 Lire le message</UI> (iPad, téléphone) : elle se retourne et montre le{" "}
               <strong className="text-text">message de candidature</strong> en entier (il défile s&apos;il est long) et
-              les réponses aux questions. <UI>↩ Revoir la photo</UI> la remet à l&apos;endroit. En vue <UI>☰ Liste</UI>, le message a sa colonne. Sous la photo, <UI>✅</UI> <UI>🤔</UI> <UI>🚫</UI> rangent la personne d&apos;un clic
+              les réponses aux questions. <UI>↩ Revoir la photo</UI> la remet à l&apos;endroit. À côté, <UI>📷 Ses photos</UI>{" "}
+              ouvre en grand toutes les photos de la personne (celles de sa candidature et de sa fiche) ; aussi en vue Liste. En vue <UI>☰ Liste</UI>, le message a sa colonne. Sous la photo, <UI>✅</UI> <UI>🤔</UI> <UI>🚫</UI> rangent la personne d&apos;un clic
               (re-cliquer la remet à trier). La <strong className="text-text">case blanche</strong> en haut à gauche de
               la photo coche la carte (vide tant que la carte n&apos;est pas cochée, pleine et noire une fois cochée) : dès qu&apos;un profil est coché, une{" "}
               <strong className="text-text">fenêtre d&apos;actions reste fixée en bas de l&apos;écran</strong> (même en

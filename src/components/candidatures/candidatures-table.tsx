@@ -45,6 +45,8 @@ export type Row = {
   } | null;
   portraitUrl: string | null;
   photos?: { url: string | null; type: PhotoType }[];
+  // Toutes ses photos (candidature + fiche), pour « 📷 Ses photos ».
+  galerie?: GalleryPhoto[];
 };
 
 export type CandidatureSummary = {
@@ -94,10 +96,26 @@ function ProfilsEtPartenaire({ s }: { s: CandidatureSummary | undefined }) {
           className="self-start rounded-md border-2 border-border-strong px-2 py-1 text-xs font-semibold hover:border-coral/60"
           title={`Voir toutes les photos de ${s.partenaire.nom}`}
         >
-          📷 Ses photos ({(s.partenaire.photos ?? []).length})
+          📷 Photos de {s.partenaire.nom.split(" ")[0]} ({(s.partenaire.photos ?? []).length})
         </BoutonGalerie>
       )}
     </div>
+  );
+}
+
+// « 📷 Ses photos (N) » : toutes les photos de la personne (envoyées avec la candidature + sa fiche), en grand.
+function BoutonPhotos({ r, className }: { r: Row; className?: string }) {
+  const photos = r.galerie ?? [];
+  if (photos.length === 0) return null;
+  const nom = nomComplet(r.figurants);
+  return (
+    <BoutonGalerie
+      photos={photos}
+      className={cn("whitespace-nowrap border-2 border-border-strong text-xs font-semibold hover:border-coral/60", className)}
+      title={`Voir toutes les photos de ${nom}`}
+    >
+      📷 Ses photos ({photos.length})
+    </BoutonGalerie>
   );
 }
 
@@ -777,18 +795,23 @@ export function CandidaturesTable({
                             </div>
                           </div>
                         </div>
-                        {aLire && (
-                          <button
-                            type="button"
-                            onClick={() => setRetournes((prev) => bascule(prev, r.id))}
-                            aria-pressed={retourne}
-                            className={cn(
-                              "rounded-lg border px-2 py-1.5 text-xs font-medium",
-                              retourne ? "border-coral bg-coral/15 text-coral" : "border-border-strong hover:border-coral/60"
+                        {(aLire || (r.galerie ?? []).length > 0) && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {aLire && (
+                              <button
+                                type="button"
+                                onClick={() => setRetournes((prev) => bascule(prev, r.id))}
+                                aria-pressed={retourne}
+                                className={cn(
+                                  "flex-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-medium",
+                                  retourne ? "border-coral bg-coral/15 text-coral" : "border-border-strong hover:border-coral/60"
+                                )}
+                              >
+                                {retourne ? "↩ Revoir la photo" : message ? "💬 Lire le message" : "Voir les réponses"}
+                              </button>
                             )}
-                          >
-                            {retourne ? "↩ Revoir la photo" : message ? "💬 Lire le message" : "Voir les réponses"}
-                          </button>
+                            <BoutonPhotos r={r} className="flex-1 rounded-lg px-2 py-1.5" />
+                          </div>
                         )}
                       </>
                     );
@@ -914,6 +937,7 @@ export function CandidaturesTable({
                                   💬
                                 </button>
                               )}
+                              <BoutonPhotos r={r} className="rounded-full px-2 py-0.5" />
                               {previewIndex.has(r.id) && <PreviewButton items={previewItems} index={previewIndex.get(r.id)!} />}
                             </div>
                             {r.figurants?.email && (

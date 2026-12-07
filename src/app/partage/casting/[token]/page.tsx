@@ -12,7 +12,7 @@ import {
   getCastingVideoUrlPairsByEntries,
   getCastingEntryPhotos,
 } from "@/lib/casting/data";
-import { getPhotosByFigurantId } from "@/lib/documents/data";
+import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { Badge } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { CastingRealEntryCard, type CastingRealEntryItem } from "@/components/casting/casting-real-entry-card";
@@ -172,6 +172,12 @@ export default async function PartageCastingPage({
     return [...pourLeRole, ...photosDuProfil(photosByFigurant.get(entry.figurant_id), projet.id, l).filter((p) => !dejaVues.has(p.url))];
   };
 
+  const portraitPartenaire = (entry: (typeof visibleEntries)[number]) => {
+    if (!entry.partenaire_id) return null;
+    const p = pickPortrait(photosByFigurant.get(entry.partenaire_id), projet.id);
+    return p && !masquesDe.get(entry.id)!.has(clePhotoReel(p.id)) ? p.url : null;
+  };
+
   // Un profil du lien, avec seulement ce que l'équipe a choisi de montrer.
   // Dans la section « Profils validés » (avecRole), le rôle et sa date
   // s'affichent sur chaque profil.
@@ -183,7 +189,12 @@ export default async function PartageCastingPage({
     id: entry.id,
     nom: nomComplet(entry.figurants).trim(),
     partenaire: entry.partenaire ?? null,
-    partenairePhotos: entry.partenaire_id ? photosDuProfil(photosByFigurant.get(entry.partenaire_id), projet.id, lang) : [],
+    // Retirées du lien depuis l'aperçu : ni dans ses photos, ni sur la vignette.
+    partenairePhotos: entry.partenaire_id
+      ? photosDuProfil(photosByFigurant.get(entry.partenaire_id), projet.id, lang).filter((p) => !masquesDe.get(entry.id)!.has(clePhotoReel(p.id)))
+      : [],
+    // Sa photo à côté de celle du profil, sur la vignette du lien (demande de Loïc, 07/12/2026).
+    partenairePortraitUrl: portraitPartenaire(entry),
     valide: entry.statut === "valide",
     role: avecRole ? role.nom : null,
     roleDate: avecRole ? dateDuRole(role) : null,

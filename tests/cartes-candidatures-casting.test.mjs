@@ -73,9 +73,12 @@ test('Casting : le statut se choisit dans un menu au style du site (plus le menu
   assert.doesNotMatch(carteCasting, /<StatusSelect/);
 });
 
-test('cartes moins larges qu\'au premier jet (Candidatures 15rem, Casting 13rem)', () => {
+test('cartes : Candidatures 15rem ; Casting plus larges, photo sur le côté (07/12)', () => {
   assert.match(table, /minmax\(15rem,1fr\)/);
-  assert.match(lire('src/components/casting/casting-role-section.tsx'), /minmax\(13rem,1fr\)/);
+  assert.match(lire('src/components/casting/casting-role-section.tsx'), /minmax\(28rem,1fr\)/);
+  const carte = lire('src/components/casting/casting-entry-manage-card.tsx');
+  assert.match(carte, /min-\[480px\]:grid-cols-\[38%_minmax\(0,1fr\)\]/);
+  assert.match(carte, /min-\[480px\]:col-span-2/);
 });
 
 test('le menu de statut au style du site remplace le menu du Mac partout (Casting, Bookings, Essayages, Présentiel)', () => {

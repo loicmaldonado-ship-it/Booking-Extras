@@ -982,14 +982,15 @@ export function CastingEntryManageCard({
   return (
     <div
       className={cn(
-        "relative flex w-full flex-col gap-2.5 rounded-xl border-2 p-3 transition-colors",
+        // Photo à gauche, réglages principaux à droite, le reste sur toute la largeur en dessous : pas de vide sous la photo.
+        "relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-[480px]:grid-cols-[38%_minmax(0,1fr)]",
         selected ? "border-coral bg-coral/10" : "border-border bg-ink-raised"
       )}
     >
       {onToggleSelect && <CaseSelection coche={!!selected} onToggle={onToggleSelect} nom={nomComplet(entry.figurants)} />}
       {/* Grande photo (la vignette du rôle) : un clic ouvre toutes ses photos en grand — celles envoyées pour le rôle
           et celles de son profil, comme sur le lien réal. */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-ink-raised-2">
+      <div className="relative aspect-[4/5] w-full self-start overflow-hidden rounded-lg bg-ink-raised-2">
         {portraitUrl ? (
           <BoutonGalerie
             photos={toutesLesPhotos}
@@ -1016,6 +1017,7 @@ export function CastingEntryManageCard({
           </BoutonGalerie>
         )}
       </div>
+      <div className="flex min-w-0 flex-col gap-2.5">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -1166,6 +1168,9 @@ export function CastingEntryManageCard({
           />
         )}
       </div>
+      </div>
+      {/* Sur toute la largeur de la carte, sous la photo (demande de Loïc, 07/12/2026). */}
+      <div className="flex min-w-0 flex-col gap-2.5 min-[480px]:col-span-2">
       {showAgent && (
         <AgentSection
           figurantId={entry.figurant_id}
@@ -1256,6 +1261,7 @@ export function CastingEntryManageCard({
           onClose={() => setDeplacerOpen(false)}
         />
       )}
+      </div>
     </div>
   );
 }

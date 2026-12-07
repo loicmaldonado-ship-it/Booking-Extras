@@ -17,6 +17,8 @@ export type ApercuMedia = {
   photoId?: string;
   docsExclue?: boolean;
   pourDocs?: boolean;
+  // Couple : photo du ou de la partenaire (pas de choix « documents » pour elle).
+  partenaire?: boolean;
 };
 
 export type ApercuProfil = {
@@ -26,6 +28,9 @@ export type ApercuProfil = {
   infos: string[];
   reponses: string[];
   portrait: string | null;
+  // Couple : « Prénom NOM » du ou de la partenaire et son portrait.
+  partenaire?: string | null;
+  portraitPartenaire?: string | null;
   medias: ApercuMedia[];
 };
 
@@ -125,6 +130,10 @@ export function ApercuReel({ blocs }: { blocs: ApercuBloc[] }) {
                         Pas de photo
                       </div>
                     )}
+                    {p.portraitPartenaire && (
+                      // eslint-disable-next-line @next/next/no-img-element -- URL signée du stockage
+                      <img src={p.portraitPartenaire} alt="" className="-ml-2 h-20 w-16 shrink-0 rounded-lg object-cover" />
+                    )}
                     <div className="flex min-w-0 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{p.nom}</span>
@@ -137,6 +146,7 @@ export function ApercuReel({ blocs }: { blocs: ApercuBloc[] }) {
                           {p.valide ? "Validé·e" : "À valider"}
                         </span>
                       </div>
+                      {p.partenaire && <p className="text-sm font-medium">👫 En couple avec {p.partenaire}</p>}
                       {p.infos.length > 0 && <p className="text-xs text-text-muted">{p.infos.join(" · ")}</p>}
                       {p.reponses.length > 0 && <p className="text-xs text-text-muted">{p.reponses.join(" · ")}</p>}
                     </div>
@@ -184,7 +194,7 @@ export function ApercuReel({ blocs }: { blocs: ApercuBloc[] }) {
                             >
                               {masque ? "↩ Remettre" : "✕ Retirer du lien"}
                             </button>
-                            {m.type === "photo" && (
+                            {m.type === "photo" && !m.partenaire && (
                               <button
                                 type="button"
                                 onClick={() => basculerDocs(p.id, m)}

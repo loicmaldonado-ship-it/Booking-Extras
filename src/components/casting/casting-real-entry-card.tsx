@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
 import { Badge } from "@/components/ui/card";
-import { BoutonGalerie, ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
+import { ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
 import { cn } from "@/lib/cn";
 import { t, DEFAULT_LANG, type Lang } from "@/lib/i18n/partage";
 import { dateHeure, ts } from "@/lib/i18n/suivi";
@@ -22,6 +22,8 @@ export type CastingRealEntryItem = {
   partenaire?: string | null;
   // Ses photos (sa fiche), ouvertes par « 📷 Photos de … ».
   partenairePhotos?: { label: string; url: string }[];
+  // Son portrait, à côté de celui du profil sur la vignette.
+  partenairePortraitUrl?: string | null;
   portraitUrl: string | null;
   valide: boolean;
   // Rôle (et sa date) affichés sur le profil dans la section « Profils
@@ -37,20 +39,6 @@ export type CastingRealEntryItem = {
   mensurations: { cle: "mens_taille" | "mens_poids" | "mens_pointure" | "mens_veste" | "mens_pantalon"; valeur: string }[];
   reponses: ReponseCasting[];
 };
-
-// Couple : bouton qui ouvre toutes les photos du ou de la partenaire (demande de Loïc, 06/12/2026).
-function PhotosPartenaire({ item, lang }: { item: CastingRealEntryItem; lang: Lang }) {
-  const photos = item.partenairePhotos ?? [];
-  if (!item.partenaire || photos.length === 0) return null;
-  return (
-    <BoutonGalerie
-      photos={photos.map((p) => ({ src: p.url, alt: p.label }))}
-      className="self-start rounded-full border-2 border-border-strong px-2.5 py-1 text-sm font-medium hover:border-coral/60"
-    >
-      {t(lang, "photos_de", { nom: item.partenaire.split(" ")[0] })} ({photos.length})
-    </BoutonGalerie>
-  );
-}
 
 const AVIS: { valeur: Avis; cle: "oui" | "avis_peut_etre" | "non"; symbole: string; actif: string }[] = [
   { valeur: "oui", cle: "oui", symbole: "✓", actif: "border-turquoise bg-turquoise text-ink" },
@@ -220,6 +208,8 @@ function CastingRealMediaModal({
   const hasMultiple = items.length > 1;
   const item = items[index] ?? items[0];
   const gallery: GalleryPhoto[] = (item?.photos ?? []).map((p) => ({ src: p.url, alt: p.label }));
+  const photosPartenaire = item?.partenairePhotos ?? [];
+  const galleryPartenaire: GalleryPhoto[] = photosPartenaire.map((p) => ({ src: p.url, alt: p.label }));
 
   // Essai affiché (le premier à l'ouverture), réinitialisé à chaque changement
   // de profil, pendant le rendu (pas dans un effet). Le profil s'ouvre sans
@@ -370,7 +360,6 @@ function CastingRealMediaModal({
                 {t(lang, "en_couple_avec")} {item.partenaire}
               </span>
             )}
-            <PhotosPartenaire item={item} lang={lang} />
             <div className="flex flex-wrap gap-1.5">
               {(item.role ?? roleLabel) && <Badge>{item.role ?? roleLabel}</Badge>}
               {item.roleDate && <Badge>{item.roleDate}</Badge>}
@@ -487,17 +476,38 @@ function CastingRealMediaModal({
           </div>
         )}
 
-        {item.photos.length > 0 && (
-          <div className="grid min-w-0 grid-cols-3 gap-2 sm:grid-cols-5 [grid-area:photos]">
-            {item.photos.map((p, i) => (
-              <div key={p.url} className="relative flex flex-col gap-1">
-                <div className="relative aspect-square overflow-hidden rounded-lg bg-ink-raised-2">
-                  <Image src={p.url} alt={p.label} fill sizes="(min-width: 640px) 120px, 25vw" className="object-cover" />
-                  <ZoomButton src={p.url} alt={p.label} gallery={gallery} index={i} />
-                </div>
-                <span className="text-center text-[11px] text-text-muted">{p.label}</span>
+        {(item.photos.length > 0 || photosPartenaire.length > 0) && (
+          <div className="flex min-w-0 flex-col gap-3 [grid-area:photos]">
+            {item.photos.length > 0 && (
+              <div className="grid min-w-0 grid-cols-3 gap-2 sm:grid-cols-5">
+                {item.photos.map((p, i) => (
+                  <div key={p.url} className="relative flex flex-col gap-1">
+                    <div className="relative aspect-square overflow-hidden rounded-lg bg-ink-raised-2">
+                      <Image src={p.url} alt={p.label} fill sizes="(min-width: 640px) 120px, 25vw" className="object-cover" />
+                      <ZoomButton src={p.url} alt={p.label} gallery={gallery} index={i} />
+                    </div>
+                    <span className="text-center text-[11px] text-text-muted">{p.label}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
+            {/* Couple : les photos des deux, celles du ou de la partenaire juste en dessous (demande de Loïc, 07/12/2026). */}
+            {item.partenaire && photosPartenaire.length > 0 && (
+              <div className="flex min-w-0 flex-col gap-2 border-t border-border pt-3">
+                <span className="text-sm font-semibold">{t(lang, "photos_de", { nom: item.partenaire })}</span>
+                <div className="grid min-w-0 grid-cols-3 gap-2 sm:grid-cols-5">
+                  {photosPartenaire.map((p, i) => (
+                    <div key={p.url} className="relative flex flex-col gap-1">
+                      <div className="relative aspect-square overflow-hidden rounded-lg bg-ink-raised-2">
+                        <Image src={p.url} alt={p.label} fill sizes="(min-width: 640px) 120px, 25vw" className="object-cover" />
+                        <ZoomButton src={p.url} alt={p.label} gallery={galleryPartenaire} index={i} />
+                      </div>
+                      <span className="text-center text-[11px] text-text-muted">{p.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -546,7 +556,8 @@ export function CastingRealEntryCard({
   const [current, setCurrent] = useState(index);
   const item = items[index];
   if (!item) return null;
-  const hasMedia = item.videoUrls.length > 0 || item.photos.length > 0;
+  const hasMedia = item.videoUrls.length > 0 || item.photos.length > 0 || (item.partenairePhotos ?? []).length > 0;
+  const duo = !!item.partenaire && !!item.partenairePortraitUrl && !!item.portraitUrl;
   // La fiche s'ouvre aussi sans vidéo/photo dès qu'il y a des infos à lire.
   const peutOuvrir = hasMedia || item.reponses.length > 0 || item.age !== null || item.mensurations.length > 0 || !!item.ville;
   const monAvis = reel?.mesAvis[item.id] ?? null;
@@ -572,7 +583,20 @@ export function CastingRealEntryCard({
               alt=""
               fill
               sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw"
-              className="object-cover transition-transform duration-200 group-hover:scale-105"
+              className={cn(
+                "object-cover",
+                duo ? "!left-0 !w-1/2" : "transition-transform duration-200 group-hover:scale-105"
+              )}
+            />
+          )}
+          {/* Couple : les deux portraits côte à côte. */}
+          {duo && (
+            <Image
+              src={item.partenairePortraitUrl!}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 140px, (min-width: 640px) 17vw, 25vw"
+              className="!left-1/2 !w-1/2 border-l-2 border-ink object-cover"
             />
           )}
           {monAvis && (
