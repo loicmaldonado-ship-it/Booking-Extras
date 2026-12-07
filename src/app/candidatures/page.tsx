@@ -606,6 +606,7 @@ export default async function CandidaturesPage({
   ]);
   const photosDe = (c: (typeof pageCandidatures)[number]) =>
     photosParCandidature.get(c.id) ?? (c.figurants ? portraitByFigurant.get(c.figurants.id) : undefined);
+  const sansDoublon = <T extends { id: string }>(photos: T[]) => Array.from(new Map(photos.map((p) => [p.id, p])).values());
 
   const candidatureIds = pageCandidatures.map((c) => c.id);
   const [{ data: reponsesRaw }, tournagesPage] = await Promise.all([
@@ -729,6 +730,9 @@ export default async function CandidaturesPage({
       : c.annonces,
     portraitUrl: vue === "carte" ? (portraitsCandidature.get(c.id) ?? (c.figurants ? (portraitsFiche.get(c.figurants.id) ?? null) : null)) : (pickPortrait(photosDe(c))?.url ?? null),
     photos: photosDe(c) ?? [],
+    // « 📷 Ses photos » sur chaque carte (demande de Loïc, 07/12/2026) : celles envoyées avec la candidature + toutes
+    // celles de sa fiche, sans doublon (ni les photos d'essayage d'autres projets).
+    galerie: vue === "carte" ? [] : galeriePartenaire(sansDoublon([...(photosParCandidature.get(c.id) ?? []), ...(c.figurants ? (portraitByFigurant.get(c.figurants.id) ?? []) : [])]), c.annonces?.projet_id),
   }));
 
   // Adresse de la page avec quelques paramètres changés (les autres
