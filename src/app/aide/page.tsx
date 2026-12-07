@@ -212,10 +212,11 @@ export default function AidePage() {
                 (sur mobile) te déconnecter. <UI>Mon profil</UI> dans ce menu ouvre ta fiche membre.
               </>,
               <>
-                <strong className="text-text">Session d&apos;1 heure.</strong> Par sécurité, tu es déconnecté·e une
-                heure après ta connexion. 5 minutes avant, un bandeau te prévient ; à l&apos;expiration, une fenêtre
-                te demande seulement ton mot de passe : tu restes sur la page et rien de ce que tu as écrit n&apos;est
-                perdu. <UI>Me reconnecter</UI> dès l&apos;avertissement te redonne une heure complète.
+                <strong className="text-text">1 heure sans activité.</strong> Par sécurité, tu es déconnecté·e
+                après une heure sans rien faire sur le site (aucun clic, aucune frappe, aucun défilement) ; tant que
+                tu travailles, ta session reste ouverte. 5 minutes avant, un bandeau te prévient : un clic n&apos;importe
+                où (ou <UI>Je suis là</UI>) la garde ouverte. À l&apos;expiration, une fenêtre te demande seulement ton
+                mot de passe : tu restes sur la page et rien de ce que tu as écrit n&apos;est perdu.
               </>,
             ]}
           />

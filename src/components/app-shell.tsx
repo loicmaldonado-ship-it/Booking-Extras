@@ -81,12 +81,10 @@ export function AppShell({
   children,
   profile,
   supportChef,
-  debutSession = null,
 }: {
   children: React.ReactNode;
   profile: CurrentProfile | null;
   supportChef?: { id: string; nom: string } | null;
-  debutSession?: number | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -279,7 +277,7 @@ export function AppShell({
           <MemoireSections utilisateur={profile.id} sections={hrefsMenu} />
         </Suspense>
       )}
-      {profile && <ReconnexionSession email={profile.email} debut={debutSession} />}
+      {profile && <ReconnexionSession email={profile.email} />}
       <main className="flex-1 px-6 py-8 md:px-10 md:py-10 print:p-0">{children}</main>
     </div>
   );
