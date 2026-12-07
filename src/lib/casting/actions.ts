@@ -6,7 +6,7 @@ import { checkVisibleFigurants } from "@/lib/figurants/access";
 import { validateImageUpload, validatePdfUpload } from "@/lib/media/validate-upload";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
-import { findOrCreateComedienTwin } from "@/lib/figurants/comedien-twin";
+import { findOrCreateComedienTwin, reprendrePhotosSurJumeau } from "@/lib/figurants/comedien-twin";
 import { supprimerFichierPhotoSiOrphelin } from "@/lib/figurants/photos-fichiers";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import type { CategorieCachet, CastingMode } from "./types";
@@ -313,7 +313,10 @@ async function createCastingEntry(
   if (role?.categorie_cachet === "role" && !figurant.est_comedien) {
     const profile = await getCurrentProfile();
     const twinId = await findOrCreateComedienTwin(figurant, profile);
-    if (twinId) targetFigurantId = twinId;
+    if (twinId) {
+      targetFigurantId = twinId;
+      await reprendrePhotosSurJumeau(figurantId, twinId);
+    }
   }
 
   const { data: existing } = await supabase
