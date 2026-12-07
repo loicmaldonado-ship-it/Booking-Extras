@@ -8,6 +8,8 @@ import { getSiteOrigin } from "@/lib/partage/data";
 import { sendEmail } from "@/lib/email/send";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { ficheAvecCompteParEmail } from "@/lib/figurants/fiche-compte";
+import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
+import { cleEquipeProjet } from "@/lib/bareme/equipe";
 
 // Lien rapide de casting : la personne connectée rejoint le rôle (sa fiche
 // casting se crée si besoin) puis arrive sur la page d'envoi des photos /
@@ -46,7 +48,7 @@ export async function rejoindreCasting(token: string): Promise<{ error?: string 
   // Rôle « cachet rôle » : la personne reste sur sa fiche, cochée « aussi comédien·ne » (07/12/2026).
   const figurantId = session.id;
   if (role.categorie_cachet === "role") {
-    await supabase.from("figurants").update({ aussi_comedien: true }).eq("id", figurantId).eq("aussi_comedien", false);
+    await marquerComedienEquipe(supabase, figurantId, await cleEquipeProjet(supabase, role.projet_id));
   }
 
   const { data: existante } = await supabase
@@ -94,12 +96,13 @@ export async function postulerCastingSansCompte(
   const supabase = createAdminClient();
   const { data: role } = await supabase
     .from("casting_roles")
-    .select("id, projet_id, mode, lien_public_actif, date_limite_envoi, projets(owner_id)")
+    .select("id, projet_id, mode, categorie_cachet, lien_public_actif, date_limite_envoi, projets(owner_id)")
     .eq("public_token", token)
     .maybeSingle<{
       id: string;
       projet_id: string;
       mode: "selftape" | "presentiel";
+      categorie_cachet: string | null;
       lien_public_actif: boolean;
       date_limite_envoi: string | null;
       projets: { owner_id: string | null } | null;
@@ -118,9 +121,11 @@ export async function postulerCastingSansCompte(
   let existanteQuery = supabase.from("figurants").select("id, prenom").eq("est_comedien", true)
     .ilike("email", email.replace(/[\\%_]/g, "\\$&"));
   existanteQuery = poolId ? existanteQuery.eq("comedien_pool_id", poolId) : existanteQuery.is("comedien_pool_id", null);
-  // A déjà un compte avec cet email : c'est sa fiche qui est reprise (cochée « aussi comédien·ne »), jamais une
-  // seconde fiche dans la base privée. Même traitement qu'une fiche existante : le lien part à son adresse.
-  const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
+  // A déjà un compte avec cet email (que l'équipe voit) : c'est sa fiche qui est reprise, jamais une seconde fiche
+  // dans la base privée ; pour un « cachet rôle », elle devient comédien·ne privée de l'équipe. Même traitement
+  // qu'une fiche existante : le lien part à son adresse.
+  const ficheCompte = await ficheAvecCompteParEmail(supabase, email, poolId);
+  if (ficheCompte && role.categorie_cachet === "role") await marquerComedienEquipe(supabase, ficheCompte.id, poolId);
   const { data: existante } = ficheCompte ? { data: ficheCompte } : await existanteQuery.maybeSingle();
 
   let figurantId: string;

@@ -319,7 +319,10 @@ export default function AidePage() {
           toujours séparés — bascule d&apos;un clic en haut de la page. Coche <UI>Comédien·ne</UI> sur un profil
           pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration. Un·e figurant·e qui joue aussi
           des rôles garde sa fiche (compte, photos) : <UI>Figurant·e et aussi comédien·ne</UI> la montre dans les deux.
-          C&apos;est coché tout seul quand tu l&apos;envoies vers un rôle depuis les candidatures.
+          C&apos;est coché tout seul quand tu l&apos;envoies vers un rôle depuis les candidatures. Coché, son profil
+          devient <strong className="text-text">privé à ton équipe</strong> : les autres équipes ne le voient plus
+          dans la base commune (ni fiche, ni coordonnées, ni agent), sauf si la personne est déjà liée à un de leurs
+          projets (candidature, booking, casting).
         </Callout>
         <Callout>
           <strong className="text-text">Fiche incomplète.</strong> Depuis son espace, le·la figurant·e voit

@@ -50,16 +50,18 @@ export function buildFigurantsQuery(
   // noieraient les filtres pensés pour la figuration (mensurations,
   // véhicule...), et inversement.
   // Onglet Comédien·nes : les fiches comédien·nes (base privée de chaque chef·fe, voir comedien-privacy.ts) + les
-  // figurant·es cochées « aussi comédien·ne » (base partagée, 07/12/2026). Onglet Figurant·es : toujours partagé.
+  // figurant·es avec compte que l'équipe a castées comme comédien·nes (equipes_comedien, 07/12/2026).
+  // Onglet Figurant·es : la base commune, sans les fiches privées d'une autre équipe.
+  const pool = comedienPoolClause(options?.profile ?? null) ? comedienPoolIdFor(options?.profile ?? null) : null;
   if (params.profil === "comediens") {
-    const pool = comedienPoolClause(options?.profile ?? null) ? comedienPoolIdFor(options?.profile ?? null) : null;
     query = query.or(
       pool
-        ? `and(est_comedien.eq.true,comedien_pool_id.eq.${pool}),and(est_comedien.eq.false,aussi_comedien.eq.true,acces_compte.eq.true)`
-        : "est_comedien.eq.true,and(aussi_comedien.eq.true,acces_compte.eq.true)"
+        ? `and(est_comedien.eq.true,comedien_pool_id.eq.${pool}),and(est_comedien.eq.false,acces_compte.eq.true,equipes_comedien.cs.{${pool}})`
+        : "est_comedien.eq.true,and(est_comedien.eq.false,acces_compte.eq.true,equipes_comedien.not.is.null)"
     );
   } else {
     query = query.eq("est_comedien", false);
+    if (pool) query = query.or(`equipes_comedien.is.null,equipes_comedien.cs.{${pool}}`);
   }
 
   const searchFilter = buildProfileSearchFilter(params.q);

@@ -75,18 +75,23 @@ export function FigurantForm({
           />
           Comédien·ne
         </label>
-        {/* Fiche de figurant·e (avec compte) qui joue aussi des rôles : reste figurant·e, apparaît aussi dans les
-            comédien·nes. Coché tout seul quand on l'envoie vers un rôle depuis les candidatures. */}
+        {/* Fiche de figurant·e (avec compte) que ton équipe caste aussi comme comédien·ne : elle devient privée à
+            ton équipe (les autres équipes ne la voient plus dans la base commune). Coché tout seul quand on
+            l'envoie vers un « cachet rôle ». */}
         {!estComedien && (
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              name="aussi_comedien"
-              defaultChecked={figurant?.aussi_comedien ?? false}
-              className="h-4 w-4 rounded border-border accent-coral"
-            />
-            Figurant·e et aussi comédien·ne
-          </label>
+          <div className="flex flex-col gap-0.5">
+            <input type="hidden" name="aussi_comedien_present" value="1" />
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                name="aussi_comedien"
+                defaultChecked={figurant?.comedien_de_mon_equipe ?? false}
+                className="h-4 w-4 rounded border-border accent-coral"
+              />
+              Figurant·e et aussi comédien·ne
+            </label>
+            <p className="pl-6 text-xs text-text-muted">Cochée, la fiche devient privée à ton équipe : les autres équipes ne la voient plus.</p>
+          </div>
         )}
         <p className="text-xs text-text-muted">
           Seul le nom est obligatoire — pratique pour créer vite un profil depuis un book ou une fiche d&apos;agence,

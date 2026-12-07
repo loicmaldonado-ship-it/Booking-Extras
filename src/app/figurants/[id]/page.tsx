@@ -1,5 +1,6 @@
 import { nomComplet } from "@/lib/noms";
 import { notFound } from "next/navigation";
+import { comedienPoolIdFor, estComedienDeLEquipe } from "@/lib/figurants/comedien-privacy";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -216,8 +217,8 @@ export default async function FigurantDetailPage({
             {nomComplet(figurant)}
             {age !== null && age >= 0 && age <= 120 && <span className="text-xl font-normal text-text-muted">· {age} ans</span>}
             {figurant.est_comedien && <Badge tone="coral">Comédien·ne</Badge>}
-            {/* Figurant·e qui joue aussi des rôles : les deux (07/12/2026). */}
-            {!figurant.est_comedien && figurant.aussi_comedien && (
+            {/* Figurant·e que l'équipe caste aussi comme comédien·ne : les deux (07/12/2026). Seule cette équipe le voit. */}
+            {(estComedienDeLEquipe(figurant, comedienPoolIdFor(profile)) || (profile.isOwner && !figurant.est_comedien && (figurant.equipes_comedien ?? []).length > 0)) && (
               <>
                 <Badge>Figurant·e</Badge>
                 <Badge tone="coral">Comédien·ne</Badge>

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkVisibleFigurants } from "@/lib/figurants/access";
+import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
+import { cleEquipeProjet } from "@/lib/bareme/equipe";
 import { validateImageUpload, validatePdfUpload } from "@/lib/media/validate-upload";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
@@ -307,8 +309,9 @@ async function createCastingEntry(
   // Rôle "cachet rôle" : la personne reste sur SA fiche (compte, photos, disponibilités), cochée « aussi
   // comédien·ne » — plus de deuxième fiche comédien·ne sans compte ni photos (demande de Loïc, 07/12/2026).
   const targetFigurantId = figurantId;
+  // Elle devient privée à l'équipe du projet : les autres équipes ne la voient plus dans la base commune.
   if (role?.categorie_cachet === "role" && !figurant.est_comedien) {
-    await supabase.from("figurants").update({ aussi_comedien: true }).eq("id", figurantId).eq("aussi_comedien", false);
+    await marquerComedienEquipe(supabase, figurantId, await cleEquipeProjet(supabase, projetId));
   }
 
   const { data: existing } = await supabase

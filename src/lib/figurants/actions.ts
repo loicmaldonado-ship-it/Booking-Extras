@@ -10,6 +10,7 @@ import { countFigurantPhotos, insertFigurantPhoto, MAX_PHOTOS_PAR_FIGURANT } fro
 import { upsertAgent } from "@/lib/agents/upsert";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
+import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
 import type { Civilite, Genre, PhotoType, Pronom } from "./types";
 
 // All functions in this module are Server Actions and can be called without
@@ -80,7 +81,6 @@ function buildFigurantPayload(fd: FormData) {
       .filter(Boolean),
     notes_internes: str(fd, "notes_internes"),
     est_comedien: fd.get("est_comedien") === "on",
-    aussi_comedien: fd.get("aussi_comedien") === "on",
     agent_nom: str(fd, "agent_nom"),
     agent_email: str(fd, "agent_email"),
     agent_telephone: str(fd, "agent_telephone"),
@@ -264,6 +264,11 @@ async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ err
       revalidatePath(`/figurants/${id}`);
       return { error: "La fiche a été enregistrée, mais le répertoire des agents n'a pas pu être mis à jour. Les liens n'ont pas encore été enregistrés. Réessaie l'enregistrement." };
     }
+  }
+
+  // Case « Figurant·e et aussi comédien·ne » : la fiche devient (ou n'est plus) privée à l'équipe de qui modifie.
+  if (!payload.est_comedien && formData.get("aussi_comedien_present") === "1") {
+    await marquerComedienEquipe(supabase, id, comedienPoolIdFor(actor), formData.get("aussi_comedien") === "on");
   }
 
   const liensError = await handleLiens(formData, id);
