@@ -216,6 +216,13 @@ export default async function FigurantDetailPage({
             {nomComplet(figurant)}
             {age !== null && age >= 0 && age <= 120 && <span className="text-xl font-normal text-text-muted">· {age} ans</span>}
             {figurant.est_comedien && <Badge tone="coral">Comédien·ne</Badge>}
+            {/* Figurant·e qui joue aussi des rôles : les deux (07/12/2026). */}
+            {!figurant.est_comedien && figurant.aussi_comedien && (
+              <>
+                <Badge>Figurant·e</Badge>
+                <Badge tone="coral">Comédien·ne</Badge>
+              </>
+            )}
           </h1>
           <p className="mt-1 text-text-muted">
             {figurant.ville ?? "Ville non renseignée"}

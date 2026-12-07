@@ -1,6 +1,6 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS, type MensurationFilters } from "@/lib/figurants/mensuration-filters";
-import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
+import { comedienPoolClause, comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { buildProfileSearchFilter } from "./search-filter";
 import type { CurrentProfile } from "@/lib/auth/session";
 
@@ -49,14 +49,17 @@ export function buildFigurantsQuery(
   // comédien·nes ont souvent des fiches minimales (juste le nom) qui
   // noieraient les filtres pensés pour la figuration (mensurations,
   // véhicule...), et inversement.
-  query = query.eq("est_comedien", params.profil === "comediens");
-
-  // Base comédien·nes personnelle par chef·fe (sauf groupe partagé) — voir
-  // comedien-privacy.ts. Sans effet sur l'onglet Figurant·es, toujours
-  // partagé.
+  // Onglet Comédien·nes : les fiches comédien·nes (base privée de chaque chef·fe, voir comedien-privacy.ts) + les
+  // figurant·es cochées « aussi comédien·ne » (base partagée, 07/12/2026). Onglet Figurant·es : toujours partagé.
   if (params.profil === "comediens") {
-    const clause = comedienPoolClause(options?.profile ?? null);
-    if (clause) query = query.or(clause);
+    const pool = comedienPoolClause(options?.profile ?? null) ? comedienPoolIdFor(options?.profile ?? null) : null;
+    query = query.or(
+      pool
+        ? `and(est_comedien.eq.true,comedien_pool_id.eq.${pool}),and(est_comedien.eq.false,aussi_comedien.eq.true,acces_compte.eq.true)`
+        : "est_comedien.eq.true,and(aussi_comedien.eq.true,acces_compte.eq.true)"
+    );
+  } else {
+    query = query.eq("est_comedien", false);
   }
 
   const searchFilter = buildProfileSearchFilter(params.q);

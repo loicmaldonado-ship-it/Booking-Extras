@@ -6,7 +6,6 @@ import { checkVisibleFigurants } from "@/lib/figurants/access";
 import { validateImageUpload, validatePdfUpload } from "@/lib/media/validate-upload";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
-import { findOrCreateComedienTwin, reprendrePhotosSurJumeau } from "@/lib/figurants/comedien-twin";
 import { supprimerFichierPhotoSiOrphelin } from "@/lib/figurants/photos-fichiers";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import type { CategorieCachet, CastingMode } from "./types";
@@ -305,18 +304,11 @@ async function createCastingEntry(
   // passe par l'agent, ou l'info arrive plus tard) — pas de blocage ici.
   if (!figurant.email && !figurant.est_comedien) return { error: "Ce profil n'a pas d'email renseigné." };
 
-  // Rôle "cachet rôle" : le profil envoyé rejoint (ou crée) sa fiche
-  // comédien·ne dans le pool de qui l'envoie, plutôt que de rester rattaché
-  // à sa fiche figurant·e générale — voir comedien-twin.ts. Sa fiche
-  // figurant·e d'origine n'est jamais modifiée.
-  let targetFigurantId = figurantId;
+  // Rôle "cachet rôle" : la personne reste sur SA fiche (compte, photos, disponibilités), cochée « aussi
+  // comédien·ne » — plus de deuxième fiche comédien·ne sans compte ni photos (demande de Loïc, 07/12/2026).
+  const targetFigurantId = figurantId;
   if (role?.categorie_cachet === "role" && !figurant.est_comedien) {
-    const profile = await getCurrentProfile();
-    const twinId = await findOrCreateComedienTwin(figurant, profile);
-    if (twinId) {
-      targetFigurantId = twinId;
-      await reprendrePhotosSurJumeau(figurantId, twinId);
-    }
+    await supabase.from("figurants").update({ aussi_comedien: true }).eq("id", figurantId).eq("aussi_comedien", false);
   }
 
   const { data: existing } = await supabase

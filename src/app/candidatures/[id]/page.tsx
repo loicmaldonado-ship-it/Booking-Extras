@@ -15,9 +15,8 @@ import { computeAge } from "@/lib/documents/fields";
 import type { Cachet } from "@/lib/candidatures/types";
 import { getOngletsForAnnonce } from "@/lib/candidatures/onglets";
 import { LIEN_BANDE_DEMO, LIEN_INSTAGRAM, type Figurant } from "@/lib/figurants/types";
-import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
+import { requireProjetAccess } from "@/lib/auth/session";
 import { findPossibleDuplicates } from "@/lib/figurants/duplicates";
-import { findOrCreateComedienTwin } from "@/lib/figurants/comedien-twin";
 import { DuplicateWarning } from "@/components/figurants/duplicate-warning";
 import { SendEspacePersoButton } from "@/components/figurants/send-espace-perso-button";
 import { aCreeSonCompte } from "@/lib/candidats/mot-de-passe";
@@ -110,19 +109,9 @@ export default async function CandidatureDetailPage({
   const partenaire = lienPartenaire?.figurants ?? null;
   const portraitPartenaire = partenaire ? (await getPortraitsByFigurantId([partenaire.id])).get(partenaire.id) ?? null : null;
 
-  // Candidature "Rôle" : le booking se fait sur la fiche comédien·ne (pool
-  // de qui traite la candidature) plutôt que sur la fiche figurant·e
-  // générale rattachée à la candidature — voir comedien-twin.ts. La fiche
-  // figurant·e (espace perso, disponibilités) n'est jamais touchée.
-  let bookingFigurantId = f.id;
-  if (candidature.cachet_assigne === "Rôle" && !lienBooking) {
-    const profile = await getCurrentProfile();
-    const twinId = await findOrCreateComedienTwin(
-      { prenom: f.prenom, nom: f.nom, email: f.email, telephone: f.telephone, genre: f.genre },
-      profile
-    );
-    if (twinId) bookingFigurantId = twinId;
-  }
+  // Candidature "Rôle" : le booking se fait sur sa propre fiche (plus de deuxième fiche comédien·ne sans compte ni
+  // photos depuis le 07/12/2026) ; elle est cochée « aussi comédien·ne » à l'envoi en casting.
+  const bookingFigurantId = f.id;
 
   const lienBandeDemo = (liens ?? []).find((l) => l.label === LIEN_BANDE_DEMO)?.url ?? null;
   const lienInstagram = (liens ?? []).find((l) => l.label === LIEN_INSTAGRAM)?.url ?? null;

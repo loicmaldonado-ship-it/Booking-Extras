@@ -317,7 +317,9 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">Profil : Figurant·es / Comédien·nes.</strong> Les deux pools sont
           toujours séparés — bascule d&apos;un clic en haut de la page. Coche <UI>Comédien·ne</UI> sur un profil
-          pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration.
+          pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration. Un·e figurant·e qui joue aussi
+          des rôles garde sa fiche (compte, photos) : <UI>Figurant·e et aussi comédien·ne</UI> la montre dans les deux.
+          C&apos;est coché tout seul quand tu l&apos;envoies vers un rôle depuis les candidatures.
         </Callout>
         <Callout>
           <strong className="text-text">Fiche incomplète.</strong> Depuis son espace, le·la figurant·e voit
