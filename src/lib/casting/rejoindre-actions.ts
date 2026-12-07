@@ -7,6 +7,7 @@ import { getCurrentFigurant } from "@/lib/candidats/session";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { sendEmail } from "@/lib/email/send";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
+import { ficheAvecCompteParEmail } from "@/lib/figurants/fiche-compte";
 
 // Lien rapide de casting : la personne connectée rejoint le rôle (sa fiche
 // casting se crée si besoin) puis arrive sur la page d'envoi des photos /
@@ -117,7 +118,10 @@ export async function postulerCastingSansCompte(
   let existanteQuery = supabase.from("figurants").select("id, prenom").eq("est_comedien", true)
     .ilike("email", email.replace(/[\\%_]/g, "\\$&"));
   existanteQuery = poolId ? existanteQuery.eq("comedien_pool_id", poolId) : existanteQuery.is("comedien_pool_id", null);
-  const { data: existante } = await existanteQuery.maybeSingle();
+  // A déjà un compte avec cet email : c'est sa fiche qui est reprise (cochée « aussi comédien·ne »), jamais une
+  // seconde fiche dans la base privée. Même traitement qu'une fiche existante : le lien part à son adresse.
+  const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
+  const { data: existante } = ficheCompte ? { data: ficheCompte } : await existanteQuery.maybeSingle();
 
   let figurantId: string;
   let ficheExistante = false;

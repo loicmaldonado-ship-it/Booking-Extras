@@ -35,3 +35,23 @@ test('archivage d\'un projet : les fichiers des profils temporaires repris sur u
   assert.match(src, /\.neq\("figurant_id", figurant\.id\)/);
   assert.match(src, /const aEffacer = chemins\.filter\(\(c\) => !gardes\.has\(c\)\)/);
 });
+
+test('garde-fou : la base refuse une fiche comédien·ne qui porte l\'email d\'une fiche avec compte', () => {
+  const m = lire('supabase/migrations/20261207000002_garde_fou_fiche_comedien.sql');
+  assert.match(m, /before insert or update of email, est_comedien on public\.figurants/);
+  assert.match(m, /f\.acces_compte and not f\.est_comedien and lower\(f\.email\) = lower\(btrim\(new\.email\)\)/);
+  assert.match(m, /new\.email is not distinct from old\.email and new\.est_comedien is not distinct from old\.est_comedien/);
+  assert.match(m, /security definer/);
+});
+
+test('ajout rapide et lien public : un email avec compte reprend la fiche avec compte (aussi comédien·ne)', () => {
+  const f = lire('src/lib/figurants/fiche-compte.ts');
+  assert.match(f, /\.eq\("acces_compte", true\)\s*\.eq\("est_comedien", false\)/);
+  assert.match(f, /update\(\{ aussi_comedien: true \}\)/);
+  const rapide = lire('src/lib/casting/ajout-rapide-actions.ts');
+  assert.match(rapide, /const ficheCompte = await ficheAvecCompteParEmail\(supabase, email\);/);
+  assert.match(rapide, /if \(!ficheCompte && photo instanceof File/);
+  const rejoindre = lire('src/lib/casting/rejoindre-actions.ts');
+  assert.match(rejoindre, /const ficheCompte = await ficheAvecCompteParEmail\(supabase, email\);/);
+  assert.match(rejoindre, /ficheCompte \? \{ data: ficheCompte \} : await existanteQuery\.maybeSingle\(\)/);
+});
