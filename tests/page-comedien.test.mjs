@@ -105,3 +105,20 @@ test('vérification du nom : à défaut, « Prénom Nom » cité dans le texte d
   assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ texte: 'MARTIN Léa — dispo' }), 'https://exemple.fr/'), true);
   assert.equal(lib.nomSurLaPage('Léa', 'MARTIN', page({ texte: 'Léa Marie Martin' }), 'https://exemple.fr/'), true);
 });
+
+test('sites Wix (agence Virtuoz) : photo géante et vignettes ramenées à une seule adresse en 1800 px', () => {
+  const id = 'c704e6_4d0f6906768b4a56af8bf8c46c36b930~mv2.jpeg';
+  const html = `<html><head><title>Elsa.L</title></head><body><h1>Elsa Lellouch</h1>
+    <img src="https://static.wixstatic.com/media/${id}/v1/fill/w_6000,h_9000,al_c,q_90/${id}">
+    <img src="https://static.wixstatic.com/media/${id}/v1/fill/w_147,h_221,al_c,q_80/${id}">
+    <img src="https://static.wixstatic.com/media/c704e6_7d4a27315cd54fd09c7f80deb1976632~mv2.png/v1/fill/w_77,h_99,al_c,q_85/x.png">
+    <img src="https://exemple.fr/photo.jpg"></body></html>`;
+  const p = lib.analyserPage(html, 'https://www.virtuozagency.fr/acting/elsa.l');
+  assert.deepEqual(p.images, [
+    `https://static.wixstatic.com/media/${id}/v1/fit/w_1800,h_1800,q_90/${id}`,
+    'https://static.wixstatic.com/media/c704e6_7d4a27315cd54fd09c7f80deb1976632~mv2.png/v1/fit/w_1800,h_1800,q_90/c704e6_7d4a27315cd54fd09c7f80deb1976632~mv2.png',
+    'https://exemple.fr/photo.jpg',
+  ]);
+  assert.equal(lib.imageWixTailleUtile(new URL('https://static.wixstatic.com/shapes/abc.svg')), null);
+  assert.equal(lib.imageWixTailleUtile(new URL('https://autre.fr/media/a.jpg')), null);
+});
