@@ -4,8 +4,10 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('migration : colonne aussi_comedien (est_comedien et la visibilité ne changent pas)', () => {
-  assert.match(lire('supabase/migrations/20261207000001_figurant_aussi_comedien.sql'), /add column if not exists aussi_comedien boolean not null default false/);
+test('migration : aussi_comedien remplacée par equipes_comedien, rattrapée puis supprimée', () => {
+  const m = lire('supabase/migrations/20261207000004_supprimer_aussi_comedien.sql');
+  assert.ok(m.indexOf('set equipes_comedien') < m.indexOf('drop column if exists aussi_comedien'));
+  assert.match(m, /f\.aussi_comedien and not f\.est_comedien and f\.equipes_comedien is null/);
 });
 
 test('envoi vers un rôle : la personne reste sur SA fiche, cochée aussi comédien·ne (plus de deuxième fiche)', () => {
