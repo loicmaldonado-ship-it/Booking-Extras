@@ -54,6 +54,28 @@ begin begin
  perform set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000a551","role":"authenticated"}',true);
  assert not public.staff_session_is_current(),'JWT sans session accepté';
  reset role;
+ -- 1 h SANS ACTIVITÉ (20261207000005) : une session ouverte il y a 2 h mais active il y a 10 min reste valide.
+ insert into auth.sessions(id,user_id,created_at,updated_at) values
+ ('00000000-0000-4000-8000-00000000b204','00000000-0000-4000-8000-00000000a551',now()-interval '2 hours',now()),
+ ('00000000-0000-4000-8000-00000000b205','00000000-0000-4000-8000-00000000a551',now()-interval '2 hours',now());
+ insert into public.staff_sessions_activite(session_id,user_id,derniere_activite) values
+ ('00000000-0000-4000-8000-00000000b204','00000000-0000-4000-8000-00000000a551',now()-interval '10 minutes'),
+ ('00000000-0000-4000-8000-00000000b205','00000000-0000-4000-8000-00000000a551',now()-interval '70 minutes');
+ perform set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000a551","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000b204"}',true);
+ set local role authenticated;
+ assert public.staff_session_is_current(),'Session active (10 min) refusée';
+ assert public.marquer_activite_staff(),'Activité non signalée';
+ begin
+  perform count(*) from public.staff_sessions_activite;
+  raise exception using errcode='ZX003',message='Table d''activité lisible par authenticated';
+ exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000a551","role":"authenticated","session_id":"00000000-0000-4000-8000-00000000b205"}',true);
+ assert not public.staff_session_is_current(),'Session inactive depuis 70 min acceptée';
+ assert not public.marquer_activite_staff(),'Session coupée ranimée par une activité';
+ assert not public.staff_session_is_current(),'Session coupée valide après signalement';
+ reset role;
+ assert (select derniere_activite > now()-interval '1 minute' from public.staff_sessions_activite where session_id='00000000-0000-4000-8000-00000000b204'),'Activité non enregistrée';
+ assert not has_function_privilege('anon','public.marquer_activite_staff()','execute'),'anon peut signaler une activité';
  raise exception using errcode='ZX001',message='Rollback fixtures';
 exception when sqlstate 'ZX001' then raise notice 'PASS anti-abus IP/compte, rotation IP/emails, reset fenêtre, révocation sessions/liens, durée et identité session staff; fixtures annulées';
 end; end $test$;

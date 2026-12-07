@@ -152,10 +152,17 @@ try {
   await st.context().clearCookies();
   await st.goto(BASE + "/login"); await st.fill("input[type=email]", "assistante.test@test-chat-charge.fr"); await st.fill("input[type=password]", "booking-test");
   await Promise.all([st.waitForURL((u) => !u.pathname.startsWith("/login")), st.locator("form button[type=submit]").first().click()]);
-  // Expiration par durée (1 h, contrôlée en base par staff_session_is_current) : session vieillie de 2 h.
-  sql("update auth.sessions set created_at = now() - interval '2 hours' where user_id='00000000-0000-4000-8000-00000000a551';");
+  // Expiration après 1 h SANS ACTIVITÉ (contrôlée en base par staff_session_is_current) : la page signale l'activité
+  // au chargement ; on attend la fin de ce signalement avant de vieillir la session.
+  await st.waitForLoadState("networkidle");
+  sql("update auth.sessions set created_at = now() - interval '2 hours' where user_id='00000000-0000-4000-8000-00000000a551'; insert into public.staff_sessions_activite(session_id,user_id,derniere_activite) select id,user_id,now()-interval '10 minutes' from auth.sessions where user_id='00000000-0000-4000-8000-00000000a551' on conflict (session_id) do update set derniere_activite=excluded.derniere_activite;");
+  const rActive = await st.request.get(BASE + "/projets", { maxRedirects: 0 });
+  check("Session équipe ouverte depuis 2 h mais active il y a 10 min : acceptée", rActive.status() === 200, rActive.status());
+  sql("update public.staff_sessions_activite set derniere_activite = now() - interval '70 minutes' where user_id='00000000-0000-4000-8000-00000000a551';");
   const rOld = await st.request.get(BASE + "/projets", { maxRedirects: 0 });
-  check("Session équipe de plus d'1 h : page protégée refusée", rOld.status() >= 300 && rOld.status() < 400, rOld.status());
+  check("Session équipe sans activité depuis plus d'1 h : page protégée refusée", rOld.status() >= 300 && rOld.status() < 400, rOld.status());
+  const rRanimer = await st.request.post(BASE + "/api/session", { maxRedirects: 0, headers: { origin: BASE } });
+  check("Activité signalée sur une session coupée : refusée", rRanimer.status() !== 204, rRanimer.status());
   await st.context().clearCookies();
   await st.goto(BASE + "/login"); await st.fill("input[type=email]", "assistante.test@test-chat-charge.fr"); await st.fill("input[type=password]", "booking-test");
   await Promise.all([st.waitForURL((u) => !u.pathname.startsWith("/login")), st.locator("form button[type=submit]").first().click()]);
