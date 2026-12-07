@@ -4,7 +4,7 @@ import { consumePublicSignupAttempt, MESSAGE_LIMITE_PUBLIQUE } from "@/lib/candi
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentFigurant } from "@/lib/candidats/session";
-import { findOrCreateComedienTwin } from "@/lib/figurants/comedien-twin";
+import { findOrCreateComedienTwin, reprendrePhotosSurJumeau } from "@/lib/figurants/comedien-twin";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { sendEmail } from "@/lib/email/send";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
@@ -57,7 +57,10 @@ export async function rejoindreCasting(token: string): Promise<{ error?: string 
       figurant,
       owner ? { id: owner.id, comedienPoolId: owner.comedien_pool_id } : null
     );
-    if (twinId) figurantId = twinId;
+    if (twinId) {
+      figurantId = twinId;
+      await reprendrePhotosSurJumeau(session.id, twinId);
+    }
   }
 
   const { data: existante } = await supabase

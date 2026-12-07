@@ -262,7 +262,16 @@ export async function archiverProjet(id: string): Promise<{ error: string }> {
       .eq("figurant_id", figurant.id);
     if (photosError) { echecs += 1; continue; }
     if (photos && photos.length > 0) {
-      await supabase.storage.from("figurant-photos").remove(photos.map((p) => p.storage_path));
+      // Un fichier repris sur une autre fiche (fiche comédien·ne du casting) reste au stockage pour elle.
+      const chemins = photos.map((p) => p.storage_path);
+      const { data: partages } = await supabase
+        .from("figurant_photos")
+        .select("storage_path")
+        .in("storage_path", chemins)
+        .neq("figurant_id", figurant.id);
+      const gardes = new Set((partages ?? []).map((p) => p.storage_path));
+      const aEffacer = chemins.filter((c) => !gardes.has(c));
+      if (aEffacer.length > 0) await supabase.storage.from("figurant-photos").remove(aEffacer);
     }
     const { error: deleteError } = await supabase.from("figurants").delete().eq("id", figurant.id);
     if (deleteError) echecs += 1;
