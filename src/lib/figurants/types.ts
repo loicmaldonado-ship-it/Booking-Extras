@@ -64,9 +64,11 @@ export type Figurant = {
   created_at: string;
   updated_at: string;
   est_comedien: boolean;
-  // Figurant·e qui joue aussi des rôles : sa fiche (compte, photos) reste dans la base partagée et apparaît aussi
-  // dans l'onglet Comédien·nes. Différent de est_comedien (fiche comédien·ne privée d'une équipe).
-  aussi_comedien?: boolean;
+  // Figurant·e avec compte castée comme comédien·ne : équipes qui l'ont castée (sa fiche leur devient privée,
+  // 07/12/2026). Différent de est_comedien (fiche comédien·ne sans compte, base privée d'une équipe).
+  // Jamais envoyé au navigateur : seulement `comedien_de_mon_equipe`, calculé côté serveur.
+  equipes_comedien?: string[] | null;
+  comedien_de_mon_equipe?: boolean;
   // Venu·e par un lien de casting sans compte (base privée de la cheffe).
   cree_via_casting: boolean;
   agent_nom: string | null;

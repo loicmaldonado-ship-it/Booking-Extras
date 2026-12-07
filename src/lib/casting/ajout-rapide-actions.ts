@@ -6,6 +6,8 @@ import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { insertFigurantPhoto } from "@/lib/figurants/photos";
 import { ficheAvecCompteParEmail } from "@/lib/figurants/fiche-compte";
+import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
+import { cleEquipeProjet } from "@/lib/bareme/equipe";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,7 +21,7 @@ export async function ajoutRapideCasting(
   formData: FormData
 ): Promise<{ error?: string; success?: boolean; nom?: string }> {
   const supabase = createAdminClient();
-  const { data: role } = await supabase.from("casting_roles").select("projet_id, mode").eq("id", roleId).maybeSingle();
+  const { data: role } = await supabase.from("casting_roles").select("projet_id, mode, categorie_cachet").eq("id", roleId).maybeSingle();
   if (!role) return { error: "Rôle introuvable." };
   const accessError = await checkProjetAccess(role.projet_id);
   if (accessError) return { error: accessError };
@@ -36,9 +38,12 @@ export async function ajoutRapideCasting(
 
   const poolId = comedienPoolIdFor(await getCurrentProfile());
 
-  // A déjà un compte (même email) : on reprend sa fiche, cochée « aussi comédien·ne », sans y ajouter de photo
-  // (ses photos sont celles de son compte). Sinon, déjà dans la base casting (même email) : on reprend la fiche.
-  const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
+  // A déjà un compte (même email) que l'équipe voit : on reprend sa fiche, sans y ajouter de photo (ses photos sont
+  // celles de son compte) ; pour un « cachet rôle », elle devient comédien·ne privée de l'équipe du projet.
+  // Sinon, déjà dans la base casting (même email) : on reprend la fiche.
+  const equipe = await cleEquipeProjet(supabase, role.projet_id);
+  const ficheCompte = await ficheAvecCompteParEmail(supabase, email, equipe);
+  if (ficheCompte && role.categorie_cachet === "role") await marquerComedienEquipe(supabase, ficheCompte.id, equipe);
   let figurantId: string | null = ficheCompte?.id ?? null;
   if (email && !figurantId) {
     let q = supabase

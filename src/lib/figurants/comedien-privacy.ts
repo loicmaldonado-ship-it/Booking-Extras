@@ -13,9 +13,18 @@ export function comedienPoolIdFor(profile: Pick<CurrentProfile, "id" | "comedien
 // pool) apparaîtraient dans les listes/pickers. Retourne null pour le
 // compte propriétaire (voit tout) ou sans profil — rien à filtrer.
 // Une fiche comédienne sans pool est réservée au propriétaire, qui peut
-// corriger son rattachement. Les profils ordinaires restent partagés après activation.
+// corriger son rattachement. Les profils ordinaires restent partagés après activation,
+// sauf ceux qu'une autre équipe a castés comme comédien·nes (equipes_comedien, 07/12/2026) : privés à cette équipe.
 export function comedienPoolClause(profile: CurrentProfile | null): string | null {
   if (!profile || profile.isOwner) return null;
   const poolId = comedienPoolIdFor(profile);
-  return `est_comedien.eq.false,comedien_pool_id.eq.${poolId}`;
+  return `and(est_comedien.eq.false,or(equipes_comedien.is.null,equipes_comedien.cs.{${poolId}})),comedien_pool_id.eq.${poolId}`;
+}
+
+// Fiche castée comme comédien·ne par cette équipe (badge, onglet Comédien·nes, case de la fiche).
+export function estComedienDeLEquipe(
+  figurant: { est_comedien?: boolean | null; equipes_comedien?: string[] | null },
+  equipeId: string | null
+): boolean {
+  return !figurant.est_comedien && !!equipeId && (figurant.equipes_comedien ?? []).includes(equipeId);
 }
