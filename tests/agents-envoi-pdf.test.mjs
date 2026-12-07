@@ -244,6 +244,23 @@ test('photos pour toustes : chaque page est lue, les mauvais noms laissés de c�
   assert.match(res.resultats[3].message, /refuse l'accès/);
 });
 
+test('photos pour toustes : « Importer quand même » force seulement les propositions choisies', async () => {
+  const lignes = [
+    { ...PROP, id: 'p1', prenom: 'Léa', nom: 'Martin', lien_page: 'https://exemple.fr/lea' },
+    { ...PROP, id: 'p2', prenom: 'Tom', nom: 'Durand', lien_page: 'https://exemple.fr/tom' },
+  ];
+  const h = harness({
+    proposition: { id: 'lien1', projet_id: 'proj' },
+    propositions: lignes,
+    page: (u) => (u.endsWith('/lea') ? pageDe('Léa Martin', ['https://exemple.fr/lea.jpg']) : pageDe('Agence Étoile', ['https://exemple.fr/tom.jpg'])),
+    photosTelechargeables: ['https://exemple.fr/lea.jpg', 'https://exemple.fr/tom.jpg'],
+  });
+  const res = await h.actions.importerPhotosDeLAgent('lien1', ['p2']);
+  assert.deepEqual(res.resultats.map((r) => [r.propositionId, r.etat, r.ajoutees]), [['p2', 'ok', 1]]);
+  assert.equal(h.televerses.length, 1);
+  assert.match(h.televerses[0], /p2|tom/i);
+});
+
 test('photos pour toustes : aucun lien de page, message clair', async () => {
   const h = harness({ proposition: { id: 'lien1', projet_id: 'proj' }, propositions: [] });
   assert.match((await h.actions.importerPhotosDeLAgent('lien1')).error, /n'a de lien/);
