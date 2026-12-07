@@ -6,7 +6,7 @@ import { getCurrentProjetId } from "@/lib/projet-context";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { isOwner } from "@/lib/auth/owner";
 import { getCastingRoles, getCastingEntries, getCastingVideoUrlPairsByEntries, getCastingEntryPhotos } from "@/lib/casting/data";
-import { getPhotosByFigurantId } from "@/lib/documents/data";
+import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { getReelOptions, type OptionsReel } from "@/lib/partage/data";
 import { computeAge } from "@/lib/documents/fields";
 import { nomComplet } from "@/lib/noms";
@@ -64,7 +64,8 @@ export default async function ApercuReelPage({ searchParams }: { searchParams: P
   const entriesVisibles = entries.filter((e) => e.visible_partage && idsRoles.has(e.role_id));
 
   const [photosByFigurant, videoPairs, entryPhotos] = await Promise.all([
-    getPhotosByFigurantId(entriesVisibles.map((e) => e.figurant_id)),
+    // + les partenaires des couples : leurs photos vont aussi sur le lien.
+    getPhotosByFigurantId([...new Set(entriesVisibles.flatMap((e) => (e.partenaire_id ? [e.figurant_id, e.partenaire_id] : [e.figurant_id])))]),
     getCastingVideoUrlPairsByEntries(
       entriesVisibles.map((e) => ({ id: e.id, video_storage_paths: e.video_storage_paths, video_labels: e.video_labels }))
     ),
@@ -89,9 +90,15 @@ export default async function ApercuReelPage({ searchParams }: { searchParams: P
     // Photo qui apparaît dans les documents du lien (liste artistique, fiches rôles, distribution).
     const photoDocs = photoDocument(entry, photosByFigurant.get(entry.figurant_id), projetId, true);
     const exclues = new Set(entry.photos_exclues_docs ?? []);
+    // Couple : les photos du ou de la partenaire, à retirer ou remettre comme les autres (demande de Loïc, 07/12/2026).
+    const prenomPartenaire = entry.partenaire?.split(" ")[0] ?? "";
+    const photosPartenaire = entry.partenaire_id ? photosDuProfil(photosByFigurant.get(entry.partenaire_id), projetId, "fr") : [];
+    const portraitPartenaire = entry.partenaire_id ? pickPortrait(photosByFigurant.get(entry.partenaire_id), projetId) : null;
     return {
       id: entry.id,
       nom: nomComplet(entry.figurants).trim(),
+      partenaire: entry.partenaire ?? null,
+      portraitPartenaire: portraitPartenaire && !masques.has(clePhotoReel(portraitPartenaire.id)) ? portraitPartenaire.url : null,
       valide: entry.statut === "valide",
       infos,
       reponses: options.reponses ? (entry.reponses ?? []).map((r) => `${r.question} : ${r.reponse === "oui" ? "oui" : "non"}`) : [],
@@ -113,6 +120,14 @@ export default async function ApercuReelPage({ searchParams }: { searchParams: P
           photoId: p.id,
           docsExclue: exclues.has(p.id),
           pourDocs: photoDocs?.id === p.id,
+        })),
+        ...photosPartenaire.map((p) => ({
+          cle: clePhotoReel(p.id),
+          type: "photo" as const,
+          url: p.url,
+          label: `${prenomPartenaire} · ${p.label}`,
+          masque: masques.has(clePhotoReel(p.id)),
+          partenaire: true,
         })),
       ],
     };

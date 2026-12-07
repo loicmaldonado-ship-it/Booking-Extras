@@ -755,12 +755,12 @@ export function CastingRoleSection({
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">{g.entries.map(carte)}</div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(28rem,1fr))]">{g.entries.map(carte)}</div>
             </section>
           );
         })
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">{visibles.map(carte)}</div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(28rem,1fr))]">{visibles.map(carte)}</div>
       )}
       {entries.length === 0 && <p className="text-sm text-text-muted">Aucun profil dans ce rôle pour l&apos;instant.</p>}
 

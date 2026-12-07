@@ -484,7 +484,9 @@ export default function AidePage() {
               photos en grand). La recherche trouve aussi le nom du
               ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
               dans la même journée. Dans le casting, la fiche montre aussi <UI>👫 avec Prénom NOM</UI> et{" "}
-              <UI>📷 Photos de Prénom</UI> (aussi sur le lien réal, dans la fiche ouverte du profil), et la fenêtre{" "}
+              <UI>📷 Photos de Prénom</UI>. Sur le lien réal, la vignette montre les deux portraits côte à côte et la fiche
+              ouverte montre les photos des deux ; dans <UI>👁️ Aperçu du lien</UI>, les photos du ou de la partenaire
+              ont aussi leur <UI>✕ Retirer du lien</UI>. La fenêtre{" "}
               <UI>🎭 Ajouter au casting</UI> liste les couples de ta sélection (seule la personne cochée est ajoutée au rôle). Le
               lien réal l&apos;affiche aussi, et <UI>Envoyer en booking</UI> depuis le casting booke les deux (mêmes jours,
               fonction et cachet) : chacun·e est dans l&apos;export Myrole avec sa fiche de paie.
