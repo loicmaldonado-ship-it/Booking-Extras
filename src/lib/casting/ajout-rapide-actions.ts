@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { insertFigurantPhoto } from "@/lib/figurants/photos";
+import { ficheAvecCompteParEmail } from "@/lib/figurants/fiche-compte";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,9 +36,11 @@ export async function ajoutRapideCasting(
 
   const poolId = comedienPoolIdFor(await getCurrentProfile());
 
-  // Déjà dans la base casting (même email) : on reprend la fiche.
-  let figurantId: string | null = null;
-  if (email) {
+  // A déjà un compte (même email) : on reprend sa fiche, cochée « aussi comédien·ne », sans y ajouter de photo
+  // (ses photos sont celles de son compte). Sinon, déjà dans la base casting (même email) : on reprend la fiche.
+  const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
+  let figurantId: string | null = ficheCompte?.id ?? null;
+  if (email && !figurantId) {
     let q = supabase
       .from("figurants")
       .select("id")
@@ -66,7 +69,7 @@ export async function ajoutRapideCasting(
     figurantId = creee.id;
   }
 
-  if (photo instanceof File && photo.size > 0) {
+  if (!ficheCompte && photo instanceof File && photo.size > 0) {
     const res = await insertFigurantPhoto(supabase, figurantId!, "portrait", photo);
     if (res.error) return { error: `Profil créé, mais la photo n'a pas pu être enregistrée : ${res.error}` };
   }
