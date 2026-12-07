@@ -157,16 +157,21 @@ export function BoiteReceptionAgents({
     });
   }
 
-  function importerPourTous(lienId: string) {
+  // `forcerIds` : « Importer quand même » sur les lignes où le nom n'a pas été trouvé ; leurs nouveaux résultats
+  // remplacent les anciens dans la liste, le reste ne bouge pas.
+  function importerPourTous(lienId: string, forcerIds?: string[]) {
     setErreur(null);
     setMessage(null);
-    setLot(null);
+    if (!forcerIds) setLot(null);
     setLotEnCours(true);
     startTransition(async () => {
-      const res = await importerPhotosDeLAgent(lienId);
+      const res = await importerPhotosDeLAgent(lienId, forcerIds);
       setLotEnCours(false);
       if (res.error) setErreur(res.error);
-      else setLot(res.resultats ?? null);
+      else if (forcerIds) {
+        const nouveaux = new Map((res.resultats ?? []).map((r) => [r.propositionId, r]));
+        setLot((prev) => (prev ?? []).map((r) => nouveaux.get(r.propositionId) ?? r));
+      } else setLot(res.resultats ?? null);
       router.refresh();
     });
   }
@@ -258,21 +263,49 @@ export function BoiteReceptionAgents({
                 </Button>
                 <span className="text-xs text-text-muted">
                   Importe les photos de la page de chacun·e ({enAttente.filter((p) => p.lienPage).length} avec un lien). Le nom est vérifié sur chaque page :
-                  si ce n&apos;est pas le bon, rien n&apos;est importé.
+                  s&apos;il n&apos;y est pas, rien n&apos;est importé, mais tu peux cliquer sur « Importer quand même ».
                 </span>
               </div>
               {lot && (
                 <ul className="flex flex-col gap-1 text-sm">
                   {lot.map((r) => (
-                    <li key={r.propositionId} className="flex flex-wrap items-baseline gap-x-2">
+                    <li key={r.propositionId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={r.etat === "ok" ? "font-semibold text-turquoise" : r.etat === "vide" ? "font-semibold text-text-muted" : "font-semibold text-danger"}>
                         {r.etat === "ok" ? "✓" : r.etat === "vide" ? "–" : "⚠️"}
                       </span>
                       <span className="font-medium">{r.nom}</span>
                       <span className="text-text-muted">{r.message}</span>
+                      {r.etat === "nom" && (
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => importerPourTous(agentCourant.id, [r.propositionId])}
+                          className="rounded-full border-2 border-border-strong px-3 py-0.5 text-xs font-semibold hover:border-coral disabled:opacity-50"
+                        >
+                          Importer quand même
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
+              )}
+              {lot && lot.filter((r) => r.etat === "nom").length > 1 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      importerPourTous(
+                        agentCourant.id,
+                        lot.filter((r) => r.etat === "nom").map((r) => r.propositionId)
+                      )
+                    }
+                    className="rounded-full border-2 border-border-strong px-3 py-1 text-xs font-semibold hover:border-coral disabled:opacity-50"
+                  >
+                    Tout importer quand même ({lot.filter((r) => r.etat === "nom").length})
+                  </button>
+                  <span className="text-xs text-text-muted">Si tu as vérifié que ce sont les bonnes pages. Tu pourras retirer une photo avec ✕.</span>
+                </div>
               )}
             </div>
           )}

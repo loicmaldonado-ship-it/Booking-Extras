@@ -621,7 +621,11 @@ const BUDGET_LOT_MS = 50_000;
 // Toutes les propositions en attente d'un agent qui ont un lien de page. Le nom est vérifié pour chacune : celles dont
 // le nom ne figure pas sur la page sont laissées de côté (tu peux les forcer une par une). Quelques pages à la fois,
 // dans une limite de temps : ce qui n'a pas pu être lu est signalé, il suffit de relancer.
-export async function importerPhotosDeLAgent(lienId: string): Promise<{ error?: string; resultats?: ResultatPhotosAgent[] }> {
+// `forcerIds` (bouton « Importer quand même ») : seulement ces propositions-là, importées même si le nom n'est pas
+// trouvé sur la page — c'est toi qui as vérifié que ce sont les bonnes photos.
+export async function importerPhotosDeLAgent(lienId: string, forcerIds?: string[]): Promise<{ error?: string; resultats?: ResultatPhotosAgent[] }> {
+  const aForcer = new Set(Array.isArray(forcerIds) ? forcerIds : []);
+  const forcer = aForcer.size > 0;
   const supabase = createAdminClient();
   const { data: lien } = await supabase.from("casting_agents").select("id, projet_id").eq("id", lienId).maybeSingle<{ id: string; projet_id: string }>();
   if (!lien) return { error: "Agent introuvable." };
@@ -635,7 +639,7 @@ export async function importerPhotosDeLAgent(lienId: string): Promise<{ error?: 
     .not("lien_page", "is", null)
     .order("created_at")
     .returns<LignePropositionPage[]>();
-  const lignes = data ?? [];
+  const lignes = forcer ? (data ?? []).filter((p) => aForcer.has(p.id)) : (data ?? []);
   if (lignes.length === 0) return { error: "Aucune proposition en attente de cet agent n'a de lien vers une page." };
 
   const fin = Date.now() + BUDGET_LOT_MS;
@@ -644,12 +648,12 @@ export async function importerPhotosDeLAgent(lienId: string): Promise<{ error?: 
   async function ouvrier() {
     while (suivant < lignes.length && Date.now() < fin) {
       const i = suivant++;
-      const res = await importerPourProposition(lignes[i], false, fin);
+      const res = await importerPourProposition(lignes[i], forcer, fin);
       const r = resultats[i];
       if (res.error) Object.assign(r, { etat: "erreur", message: res.error });
-      else if (res.apercu && !res.apercu.nomVerifie) Object.assign(r, { etat: "nom", message: `Son nom ne figure pas sur la page${res.apercu.titre ? ` (« ${res.apercu.titre} »)` : ""} : rien importé.` });
+      else if (res.apercu && !res.apercu.nomVerifie && !forcer) Object.assign(r, { etat: "nom", message: `Son nom ne figure pas sur la page${res.apercu.titre ? ` (« ${res.apercu.titre} »)` : ""} : rien importé.` });
       else if (res.apercu && res.apercu.ajoutees > 0) Object.assign(r, { etat: "ok", ajoutees: res.apercu.ajoutees, message: `${res.apercu.ajoutees} photo${res.apercu.ajoutees > 1 ? "s" : ""} importée${res.apercu.ajoutees > 1 ? "s" : ""}.` });
-      else Object.assign(r, { etat: "vide", message: "Nom vérifié, mais aucune nouvelle photo trouvée sur la page." });
+      else Object.assign(r, { etat: "vide", message: res.apercu?.nomVerifie ? "Nom vérifié, mais aucune nouvelle photo trouvée sur la page." : "Aucune nouvelle photo trouvée sur la page." });
     }
   }
   await Promise.all(Array.from({ length: Math.min(SIMULTANES, lignes.length) }, ouvrier));
