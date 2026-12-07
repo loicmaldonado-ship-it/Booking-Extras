@@ -47,7 +47,7 @@ export default async function PostulerPage({
 
   const { data: annonce } = await supabase
     .from("annonces")
-    .select("*, projets(nom, confidentiel, nom_code, signature, annonce_photo_storage_path)")
+    .select("*, projets(nom, confidentiel, nom_code, annonce_photo_storage_path)")
     .eq("public_token", token)
     .single<AnnonceAvecProjet>();
 
@@ -241,10 +241,6 @@ export default async function PostulerPage({
             </div>
           ))}
         </div>
-      )}
-
-      {annonce.projets?.signature && (
-        <p className="whitespace-pre-wrap text-sm text-text-muted">{annonce.projets.signature}</p>
       )}
 
       {annonce.statut === "ouverte" && !complet ? (
