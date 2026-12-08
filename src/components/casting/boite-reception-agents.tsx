@@ -36,6 +36,8 @@ export type PropositionRecue = {
   lienBandeDemo: string | null;
   note: string | null;
   photos: { chemin: string; url: string }[];
+  // Fiche dès la proposition (08/12/2026) : la personne est déjà dans le rôle du Casting.
+  dansLeCasting: boolean;
   creeLe: string;
   traiteLe: string | null;
 };
@@ -116,6 +118,14 @@ export function BoiteReceptionAgents({
     setMessage(null);
     const roleId = rolesChoisis[p.id] ?? p.roleId;
     const roleNom = roles.find((r) => r.id === roleId)?.nom ?? p.roleNom;
+    if (
+      !accepter &&
+      p.dansLeCasting &&
+      !window.confirm(
+        `Refuser ${nomProfil(p)} ?\n\nLe profil sera retiré de « ${p.roleNom} » dans le Casting, avec les photos de cette proposition (sa fiche aussi si elle n'a servi qu'à ça). Ça ne se rattrape pas.`
+      )
+    )
+      return;
     startTransition(async () => {
       const res = accepter ? await accepterProposition(p.id, roleId) : await refuserProposition(p.id);
       if (res.error) setErreur(res.error);
@@ -470,12 +480,24 @@ export function BoiteReceptionAgents({
                         </SelectMenu>
                       </label>
                       <Button type="button" disabled={pending} onClick={() => traiter(p, true)}>
-                        {autreRole ? `Ajouter à « ${nomRoleChoisi} »` : "Ajouter au rôle"}
+                        {p.dansLeCasting
+                          ? autreRole
+                            ? `✓ Retenir et déplacer dans « ${nomRoleChoisi} »`
+                            : "✓ Retenir"
+                          : autreRole
+                            ? `Ajouter à « ${nomRoleChoisi} »`
+                            : "Ajouter au rôle"}
                       </Button>
                       <Button type="button" variant="ghost" disabled={pending} onClick={() => traiter(p, false)}>
-                        Refuser
+                        {p.dansLeCasting ? "Refuser (retirer du rôle)" : "Refuser"}
                       </Button>
                     </div>
+                    {p.dansLeCasting && (
+                      <p className="text-xs text-text-muted">
+                        Déjà dans le Casting, dans « {p.roleNom} » (fiche sans coordonnées, avec celles de l&apos;agent). Les photos
+                        importées de sa page vont aussi sur sa fiche.
+                      </p>
+                    )}
                   </Card>
                 );
               })}

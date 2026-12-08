@@ -63,6 +63,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
     './agents-modeles': { enregistrerModeleAgent: async (o) => { modelesEnregistres.push(o); } },
     './page-comedien': { nomSurLaPage: realNom, lirePage: async (u) => { pagesLues.push(u); return typeof page === 'function' ? page(u) : page; }, telechargerPhoto: async (u) => (photosTelechargeables.includes(u) ? Buffer.from('jpeg') : null) },
     './agents-mail': mailExports,
+    './agents-fiche': { lireProposition: async () => null, ficheDepuisProposition: async () => ({}), recopierPhotosSurFiche: async () => ({ ajoutees: 0 }), retirerProfilDeProposition: async () => {} },
     './agents-pdf': {
       pdfDesRolesOuverts: async (id) => { appelsPdf.push(id); return pdfsOuverts; },
       chargerPdfPourMail: async (liste) => { appelsPdf.push(liste.length); return pdf; },

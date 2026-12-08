@@ -783,9 +783,13 @@ export default function AidePage() {
                 notification te prévient.
               </>,
               <>
-                Les propositions arrivent d&apos;abord dans <UI>Propositions à traiter</UI> : <UI>Ajouter au rôle</UI> crée (ou reprend)
-                la fiche dans ta base privée, avec les photos, les liens, l&apos;agent et ses notes, et met le profil dans le rôle
-                (invisible du réal tant que tu ne le rends pas visible). <UI>Refuser</UI> efface les photos reçues.
+                Dès que l&apos;agent envoie un profil, la personne <strong className="text-text">apparaît tout de suite dans le rôle du Casting</strong>{" "}
+                (statut Proposé) : une fiche de ta base privée sans coordonnées personnelles, avec celles de l&apos;agent, ses
+                photos, sa bande démo et la page de l&apos;agence (invisible du réal tant que tu ne la rends pas visible). La
+                proposition reste aussi dans <UI>Propositions à traiter</UI>, pour le suivi : <UI>✓ Retenir</UI> la confirme
+                (et la déplace si tu choisis un autre rôle) ; <UI>Refuser (retirer du rôle)</UI> la retire du Casting, avec ses
+                photos (après confirmation). Les photos importées de sa page vont directement sur sa fiche. Les propositions
+                plus anciennes, arrivées avant ce changement, gardent <UI>Ajouter au rôle</UI>.
                 Les propositions sont rangées par <strong className="text-text">onglets, un par agent</strong> (avec le nombre à traiter),
                 puis par <strong className="text-text">sous-onglets de rôle</strong> (un par rôle visé, plus <UI>Déjà traitées</UI>). Le menu <UI>Rôle</UI> de chaque proposition permet de la mettre dans{" "}
                 <strong className="text-text">un autre rôle</strong> que celui visé par l&apos;agent. Le sous-onglet <UI>Déjà traitées</UI> garde la
@@ -948,7 +952,11 @@ export default function AidePage() {
           <UI>+ Ajouter un agent</UI> apparaît sous chaque profil pour garder ses coordonnées à portée de main
           (agence comprise). En tapant son nom, les agents déjà rentrés une fois (sur n&apos;importe quelle
           fiche) apparaissent en suggestion — cliquer dessus remplit agence, email et téléphone d&apos;un coup.
-          La base complète (Admin → Base Agents) reste réservée au compte propriétaire.
+          La base complète (Admin → Base Agents) reste réservée au compte propriétaire. Dès qu&apos;un profil a un
+          agent (par exemple envoyé depuis le lien agent), le bloc <UI>🎭 Agent</UI> s&apos;affiche quel que soit le
+          rôle (silhouette, doublure…) ; s&apos;il n&apos;a pas de coordonnées personnelles, 📞 💬 ✉️ sur la carte
+          appellent ou écrivent directement à l&apos;agent (marqué <UI>🎭 Agent</UI>). Sa bande démo et la page de
+          l&apos;agence s&apos;ouvrent depuis la carte : <UI>🎬 Bande démo ↗</UI> et <UI>🌐 Page agence ↗</UI>.
         </Callout>
         <Callout>
           <strong className="text-text">👁️ Visible / 🙈 Invisible.</strong> Un profil qui a envoyé sa vidéo
