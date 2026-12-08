@@ -1034,8 +1034,7 @@ export default function AidePage() {
           <strong className="text-text">convocation</strong> : {"{lieu}"} et {"{horaire}"} sont remplis
           automatiquement par profil (lieu de la journée, créneau assigné). Pour un profil qui a un agent, le
           mail part avec l&apos;agent en copie, ou à l&apos;agent seul s&apos;il n&apos;y a pas de contact direct
-          (c&apos;est indiqué à côté du nom) ; <UI>📱 En textos</UI> envoie le même message par texto, et
-          l&apos;agent reçoit le sien en plus. Exporte le{" "}
+          (c&apos;est indiqué à côté du nom). Exporte le{" "}
           <UI>Planning (PDF)</UI> en mode <UI>Liste</UI> (photo, nom, rôle, téléphone, statut) ou{" "}
           <UI>Trombi</UI> (photos plus grandes, groupées par créneau). Le rôle de chaque profil se modifie
           directement depuis la journée, et depuis la page Casting, sélectionne des profils dans un rôle puis{" "}

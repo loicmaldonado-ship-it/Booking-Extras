@@ -21,8 +21,7 @@ import {
 } from "@/lib/casting-presentiel/actions";
 import { EntryNotesField } from "@/components/casting/entry-notes-field";
 import { recordCastingMessage } from "@/lib/casting/actions";
-import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
-import { joignableParMail, mentionMail, destinatairesTexto } from "@/lib/casting-presentiel/destinataires-agent";
+import { joignableParMail, mentionMail } from "@/lib/casting-presentiel/destinataires-agent";
 import { defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
 import { CASTING_STATUTS } from "@/lib/casting/types";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
@@ -316,18 +315,6 @@ export function PresentielJourneeTable({
                 <Button type="button" variant="ghost" onClick={() => setConvocationOuverte(false)}>
                   Fermer
                 </Button>
-                <EnvoyerTextos
-                  libelle={`📱 En textos (${selected.size})`}
-                  disabled={!message.trim()}
-                  destinataires={rows
-                    .filter((r) => selected.has(r.id) && r.figurants)
-                    .flatMap((r) =>
-                      destinatairesTexto(r.figurants, substituteTokens(message, tokensFor(r)), {
-                        figurantId: r.figurant_id,
-                        projetId: projetId ?? null,
-                      }),
-                    )}
-                />
                 <Button type="button" disabled={!message.trim()} onClick={sendToAll}>
                   Envoyer à tous
                 </Button>
