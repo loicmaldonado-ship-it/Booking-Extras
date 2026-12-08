@@ -297,7 +297,10 @@ export function nomSurLaPage(prenom: string, nom: string, page: Pick<PageComedie
 /** Lit la page et en tire le titre, la description et les adresses des photos. */
 export async function lirePage(url: string): Promise<{ page?: PageComedien; urlFinale?: string; error?: string }> {
   const rep = await telecharger(url, MAX_OCTETS_PAGE, "text/html,application/xhtml+xml");
-  if ("error" in rep) return { error: rep.error };
+  if ("error" in rep) {
+    if (rep.error === "Fichier trop volumineux.") return { error: "Cette page est trop lourde pour être lue : colle plutôt la page du comédien ou de la comédienne." };
+    return { error: rep.error };
+  }
   if (rep.type && !rep.type.includes("html")) return { error: "Ce lien ne mène pas à une page web." };
   return { page: analyserPage(rep.octets.toString("utf8"), rep.urlFinale), urlFinale: rep.urlFinale };
 }

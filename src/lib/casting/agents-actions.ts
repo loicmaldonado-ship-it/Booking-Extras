@@ -5,7 +5,15 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
-import { ficheDepuisProposition, lireProposition, recopierPhotosSurFiche, retirerProfilDeProposition, type RoleCible } from "./agents-fiche";
+import {
+  cheminsSurFiche,
+  ficheDepuisProposition,
+  idPhotoSurFiche,
+  lireProposition,
+  recopierPhotosSurFiche,
+  retirerProfilDeProposition,
+  type RoleCible,
+} from "./agents-fiche";
 import { sendEmail } from "@/lib/email/send";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
@@ -16,6 +24,7 @@ import { composerMailAgent, composerRetourAgent } from "./agents-mail";
 import { enregistrerModeleAgent } from "./agents-modeles";
 import { chargerPdfPourMail, pdfDesRolesOuverts } from "./agents-pdf";
 import { lirePage, nomSurLaPage, telechargerPhoto } from "./page-comedien";
+import { lienPropre } from "./lien-page";
 
 // Lien spécial agent — côté équipe : créer les liens (un par agent), ouvrir des
 // rôles aux agents, traiter les propositions reçues. Chaque action revérifie
@@ -220,7 +229,8 @@ export async function accepterProposition(propositionId: string, roleId?: string
   // Photos : celles qui ne sont pas encore sur la fiche y sont recopiées ; ensuite on n'en garde plus de copie.
   const recopie = await recopierPhotosSurFiche(supabase, p.id);
   const fin = await lireProposition(supabase, p.id);
-  const toutes = (fin?.photos ?? []).every((c) => (fin?.photos_sur_fiche ?? []).includes(c));
+  const surFiche = cheminsSurFiche(fin?.photos_sur_fiche);
+  const toutes = (fin?.photos ?? []).every((c) => surFiche.has(c));
   await supabase
     .from("casting_propositions_agents")
     .update({
@@ -442,15 +452,29 @@ export type ApercuPage = {
   nomVerifie: boolean;
 };
 
-type LignePropositionPage = { id: string; projet_id: string; prenom: string; nom: string; lien_page: string | null; photos: string[]; statut: string };
+type LignePropositionPage = {
+  id: string;
+  projet_id: string;
+  prenom: string;
+  nom: string;
+  lien_page: string | null;
+  photos: string[];
+  statut: string;
+  entry_id: string | null;
+};
+
+// En attente, ou déjà retenue (la personne est dans le Casting : les photos vont sur sa fiche).
+function pagePeutEtreImportee(p: { statut: string; entry_id: string | null }): boolean {
+  return p.statut === "en_attente" || (p.statut === "acceptee" && !!p.entry_id);
+}
 
 // Lit la page de comédien·ne de la proposition et en importe les photos, qui s'ajoutent à celles de la proposition.
 // On vérifie d'abord que le nom de la personne figure sur la page : sinon rien n'est importé (sauf `forcer`), pour ne
 // pas mettre la photo d'une autre personne. Les photos suivent le chemin de celles de l'agent : reprises sur le profil
 // à l'acceptation, effacées au refus. Relancer ne crée pas de doublons.
 async function importerPourProposition(p: LignePropositionPage, forcer: boolean, delaiFinMs: number): Promise<{ error?: string; apercu?: ApercuPage }> {
-  if (p.statut !== "en_attente") return { error: "Cette proposition a déjà été traitée." };
-  if (!p.lien_page) return { error: "L'agent n'a pas donné de lien vers une page." };
+  if (!pagePeutEtreImportee(p)) return { error: p.statut === "refusee" ? "Cette proposition a été refusée." : "Ce profil n'est plus dans le Casting." };
+  if (!p.lien_page) return { error: "L'agent n'a pas donné de lien vers une page : ajoute-le à la main." };
 
   const { page, urlFinale, error } = await lirePage(p.lien_page);
   if (error || !page) return { error: error ?? "Page illisible." };
@@ -471,7 +495,7 @@ async function importerPourProposition(p: LignePropositionPage, forcer: boolean,
     apercu.ajoutees++;
   }
   if (apercu.ajoutees > 0) {
-    const { error: majError } = await supabase.from("casting_propositions_agents").update({ photos }).eq("id", p.id).eq("statut", "en_attente");
+    const { error: majError } = await supabase.from("casting_propositions_agents").update({ photos }).eq("id", p.id).neq("statut", "refusee");
     if (majError) {
       await supabase.storage.from(BUCKET).remove(photos.slice(p.photos.length));
       return { error: "Photos non enregistrées, réessaie." };
@@ -482,7 +506,7 @@ async function importerPourProposition(p: LignePropositionPage, forcer: boolean,
   return { apercu };
 }
 
-const COLONNES_PAGE = "id, projet_id, prenom, nom, lien_page, photos, statut";
+const COLONNES_PAGE = "id, projet_id, prenom, nom, lien_page, photos, statut, entry_id";
 
 // Une proposition. `forcer` : importer même si le nom ne figure pas sur la page (après ta confirmation).
 export async function importerPhotosDePage(propositionId: string, forcer = false): Promise<{ error?: string; apercu?: ApercuPage }> {
@@ -494,6 +518,49 @@ export async function importerPhotosDePage(propositionId: string, forcer = false
   const res = await importerPourProposition(p, forcer, Date.now() + BUDGET_MS);
   revalidatePath("/casting/agents");
   return res;
+}
+
+// L'agent s'est trompé de lien (ou n'en a pas mis) : le bon lien, saisi à la main, remplace le sien — sur la
+// proposition et sur la fiche (lien « Page comédien·ne » de la carte Casting) — puis ses photos sont importées comme
+// d'habitude (nom vérifié sur la page, sinon « Importer quand même »).
+export async function corrigerLienPage(propositionId: string, lienSaisi: string, forcer = false): Promise<{ error?: string; apercu?: ApercuPage; lien?: string }> {
+  const lien = lienPropre(String(lienSaisi ?? ""));
+  if (!lien) return { error: "Colle l'adresse de sa page." };
+  if (lien === "invalide") return { error: "Ce n'est pas une adresse web (ex. https://agence.fr/comedien)." };
+  const supabase = createAdminClient();
+  const { data: p } = await supabase.from("casting_propositions_agents").select(COLONNES_PAGE).eq("id", propositionId).maybeSingle<LignePropositionPage>();
+  if (!p) return { error: "Proposition introuvable." };
+  const accessError = await checkProjetAccess(p.projet_id);
+  if (accessError) return { error: accessError };
+  if (!pagePeutEtreImportee(p)) return { error: p.statut === "refusee" ? "Cette proposition a été refusée." : "Ce profil n'est plus dans le Casting." };
+
+  // Le lien ne remplace celui de l'agent qu'une fois la page confirmée (son nom y figure, ou « Importer quand même ») :
+  // une page collée par erreur ne change rien.
+  const res = await importerPourProposition({ ...p, lien_page: lien }, forcer, Date.now() + BUDGET_MS);
+  const erreurLien = !res.error && res.apercu && (res.apercu.nomVerifie || forcer) ? await enregistrerLienPage(supabase, p, lien) : null;
+  revalidatePath("/casting/agents");
+  revalidatePath("/casting");
+  return erreurLien ? { ...res, error: erreurLien, lien } : { ...res, lien };
+}
+
+// Le bon lien remplace celui de l'agent : sur la proposition, et sur la fiche (lien « Page comédien·ne » de la carte).
+async function enregistrerLienPage(supabase: ReturnType<typeof createAdminClient>, p: LignePropositionPage, lien: string): Promise<string | null> {
+  if (lien === p.lien_page) return null;
+  const { error } = await supabase.from("casting_propositions_agents").update({ lien_page: lien }).eq("id", p.id);
+  if (error) return "Photos importées, mais le lien n'a pas été enregistré : réessaie.";
+  if (!p.entry_id) return null;
+  const { data: entree } = await supabase.from("casting_entries").select("figurant_id").eq("id", p.entry_id).maybeSingle<{ figurant_id: string }>();
+  if (!entree) return null;
+  const { data: liens } = await supabase.from("figurant_liens").select("id, url").eq("figurant_id", entree.figurant_id).returns<{ id: string; url: string }[]>();
+  const ancien = p.lien_page ? (liens ?? []).find((l) => l.url === p.lien_page) : undefined;
+  if ((liens ?? []).some((l) => l.url === lien)) {
+    if (ancien) await supabase.from("figurant_liens").delete().eq("id", ancien.id);
+  } else if (ancien) {
+    await supabase.from("figurant_liens").update({ url: lien, label: "Page comédien·ne" }).eq("id", ancien.id);
+  } else {
+    await supabase.from("figurant_liens").insert({ figurant_id: entree.figurant_id, label: "Page comédien·ne", url: lien });
+  }
+  return null;
 }
 
 export type ResultatPhotosAgent = { propositionId: string; nom: string; etat: "ok" | "vide" | "nom" | "erreur" | "non_traitee"; ajoutees: number; message: string };
@@ -549,9 +616,9 @@ export async function retirerPhotoProposition(propositionId: string, chemin: str
   const supabase = createAdminClient();
   const { data: p } = await supabase
     .from("casting_propositions_agents")
-    .select("projet_id, photos, statut")
+    .select("projet_id, photos, photos_sur_fiche, statut")
     .eq("id", propositionId)
-    .maybeSingle<{ projet_id: string; photos: string[]; statut: string }>();
+    .maybeSingle<{ projet_id: string; photos: string[]; photos_sur_fiche: string[] | null; statut: string }>();
   if (!p) return { error: "Proposition introuvable." };
   const accessError = await checkProjetAccess(p.projet_id);
   if (accessError) return { error: accessError };
@@ -559,10 +626,23 @@ export async function retirerPhotoProposition(propositionId: string, chemin: str
   if (!p.photos.includes(chemin)) return {};
   const { error } = await supabase
     .from("casting_propositions_agents")
-    .update({ photos: p.photos.filter((c) => c !== chemin) })
+    .update({
+      photos: p.photos.filter((c) => c !== chemin),
+      photos_sur_fiche: (p.photos_sur_fiche ?? []).filter((s) => s.split("#")[0] !== chemin),
+    })
     .eq("id", propositionId);
   if (error) return { error: "Suppression impossible. Réessaie." };
   await supabase.storage.from(BUCKET).remove([chemin]);
+  // Fiche dès la proposition : la copie de cette photo sur sa fiche part avec.
+  const idFiche = idPhotoSurFiche(p.photos_sur_fiche, chemin);
+  if (idFiche) {
+    const { data: photo } = await supabase.from("figurant_photos").select("storage_path").eq("id", idFiche).maybeSingle<{ storage_path: string }>();
+    if (photo) {
+      await supabase.from("figurant_photos").delete().eq("id", idFiche);
+      await supabase.storage.from("figurant-photos").remove([photo.storage_path]);
+    }
+    revalidatePath("/casting");
+  }
   revalidatePath("/casting/agents");
   return {};
 }

@@ -13,6 +13,7 @@ import {
   envoyerRetourAgent,
   importerPhotosDePage,
   importerPhotosDeLAgent,
+  corrigerLienPage,
   majAgent,
   retirerPhotoProposition,
   type ApercuPage,
@@ -423,6 +424,7 @@ export function BoiteReceptionAgents({
                         </a>
                       )}
                     </div>
+                    <LienPageManuel p={p} />
                     {apercus[p.id] && (
                       <div className="flex flex-col gap-1 rounded-lg border border-border-strong px-3 py-2 text-sm">
                         {(apercus[p.id].titre || apercus[p.id].site) && (
@@ -518,6 +520,7 @@ export function BoiteReceptionAgents({
                       {ongletEffectif === TOUS ? ` · ${p.agentNom}` : ""}
                       {p.traiteLe ? ` · ${jour(p.traiteLe)}` : ""}
                     </span>
+                    {p.statut === "acceptee" && p.dansLeCasting && <LienPageManuel p={p} />}
                   </li>
                 ))}
               </ul>
@@ -610,5 +613,127 @@ function RetourAgent({
         {resultat && <p className={cn("text-sm font-medium", resultat.ok ? "text-turquoise" : "text-danger")}>{resultat.texte}</p>}
       </div>
     </details>
+  );
+}
+
+// L'agent s'est trompé de lien (ou n'en a pas mis) : on colle la bonne page à la main, elle remplace la sienne (sur la
+// proposition et sur la fiche) et ses photos descendent sur la fiche, comme avec « Importer les photos de sa page ».
+function LienPageManuel({ p }: { p: PropositionRecue }) {
+  const router = useRouter();
+  const [ouvert, setOuvert] = useState(false);
+  const [lien, setLien] = useState(p.lienPage ?? "");
+  const [pending, demarrer] = useTransition();
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [apercu, setApercu] = useState<ApercuPage | null>(null);
+
+  function importer(forcer: boolean) {
+    setErreur(null);
+    demarrer(async () => {
+      const res = await corrigerLienPage(p.id, lien, forcer);
+      if (res.error) setErreur(res.error);
+      else if (res.apercu) setApercu(res.apercu);
+      if (res.lien) setLien(res.lien);
+      router.refresh();
+    });
+  }
+
+  if (!ouvert) {
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => setOuvert(true)}
+          className="rounded-full border-2 border-border-strong px-3 py-1 text-xs font-semibold hover:border-coral"
+        >
+          {p.lienPage ? "✏️ Mauvais lien ? Coller la bonne page" : "🔗 Ajouter sa page (pour ses photos)"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-2 rounded-lg border-2 border-border-strong px-3 py-2 text-sm">
+      <label className="flex flex-col gap-1">
+        <span className="text-xs font-semibold">Adresse de sa page (site de l&apos;agence, book en ligne…)</span>
+        <input
+          type="url"
+          inputMode="url"
+          value={lien}
+          onChange={(e) => {
+            setLien(e.target.value);
+            setApercu(null);
+          }}
+          placeholder="https://agence.fr/comedien"
+          className="w-full rounded-lg border border-border-strong bg-ink px-3 py-1.5 text-sm outline-none focus:border-coral"
+        />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={pending || !lien.trim()}
+          onClick={() => importer(false)}
+          className="rounded-full border-2 border-coral bg-coral px-3 py-1 text-xs font-semibold text-ink disabled:opacity-50"
+        >
+          {pending ? "Lecture de la page…" : "📥 Enregistrer et importer ses photos"}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            setOuvert(false);
+            setErreur(null);
+            setApercu(null);
+            setLien(p.lienPage ?? "");
+          }}
+          className="rounded-full border-2 border-border-strong px-3 py-1 text-xs font-semibold"
+        >
+          Fermer
+        </button>
+      </div>
+      <p className="text-xs text-text-muted">
+        Le lien remplace celui de l&apos;agent, ici et sur sa fiche (carte du Casting). Les photos vont sur sa fiche ; une
+        photo qui ne va pas se retire avec ✕.
+      </p>
+      {erreur && <p role="alert" className="text-xs font-semibold text-danger">{erreur}</p>}
+      {apercu && (
+        <div className="flex flex-col gap-1 text-xs">
+          {(apercu.titre || apercu.site) && (
+            <p className="font-semibold">
+              {apercu.titre}
+              {apercu.site ? <span className="font-normal text-text-muted"> · {apercu.site}</span> : null}
+            </p>
+          )}
+          {apercu.nomVerifie ? (
+            <p className="font-medium text-turquoise">✓ Son nom figure bien sur la page.</p>
+          ) : (
+            <>
+              <p className="font-semibold text-danger">
+                ⚠️ Son nom ne figure pas sur cette page : rien n&apos;a été importé. Ouvre la page pour vérifier que c&apos;est la bonne personne.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <a href={lien} target="_blank" rel="noreferrer noopener" className="font-medium text-coral hover:underline">
+                  Ouvrir la page
+                </a>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => importer(true)}
+                  className="rounded-full border-2 border-danger px-3 py-1 font-semibold text-danger hover:bg-danger hover:text-white disabled:opacity-50"
+                >
+                  Importer quand même
+                </button>
+              </div>
+            </>
+          )}
+          {(apercu.nomVerifie || apercu.ajoutees > 0) && (
+            <p className={apercu.ajoutees > 0 ? "font-medium text-turquoise" : "text-text-muted"}>
+              {apercu.ajoutees > 0
+                ? `${apercu.ajoutees} photo${apercu.ajoutees > 1 ? "s" : ""} importée${apercu.ajoutees > 1 ? "s" : ""} sur sa fiche.`
+                : "Aucune nouvelle photo trouvée sur cette page (certains sites les chargent après coup ou bloquent les robots)."}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

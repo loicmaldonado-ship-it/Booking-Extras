@@ -157,6 +157,17 @@ export async function ficheDepuisProposition(
  * par l'agent ou importées de sa page). Les fichiers de la proposition restent jusqu'à la décision (aperçu dans la
  * boîte de réception) ; `photos_sur_fiche` évite tout doublon.
  */
+// `photos_sur_fiche` : « chemin » de la proposition, suivi depuis le 08/12 de « #id » de la photo créée sur la fiche
+// (pour retirer aussi cette copie quand la photo est retirée de la proposition).
+export function cheminsSurFiche(liste: string[] | null | undefined): Set<string> {
+  return new Set((liste ?? []).map((s) => s.split("#")[0]));
+}
+
+export function idPhotoSurFiche(liste: string[] | null | undefined, chemin: string): string | null {
+  const ligne = (liste ?? []).find((s) => s.split("#")[0] === chemin);
+  return ligne?.split("#")[1] || null;
+}
+
 export async function recopierPhotosSurFiche(supabase: Admin, propositionId: string): Promise<{ error?: string; ajoutees: number }> {
   const p = await lireProposition(supabase, propositionId);
   if (!p?.entry_id) return { ajoutees: 0 };
@@ -168,10 +179,11 @@ export async function recopierPhotosSurFiche(supabase: Admin, propositionId: str
   if (!entree) return { ajoutees: 0 };
   const etiquettes = entree.casting_roles?.photo_labels ?? [];
   const faites = [...(p.photos_sur_fiche ?? [])];
+  const deja = cheminsSurFiche(faites);
   let ajoutees = 0;
   let erreur = false;
   for (const chemin of p.photos) {
-    if (faites.includes(chemin)) continue;
+    if (deja.has(chemin)) continue;
     const { data: blob } = await supabase.storage.from(BUCKET).download(chemin);
     if (!blob) {
       erreur = true;
@@ -188,7 +200,7 @@ export async function recopierPhotosSurFiche(supabase: Admin, propositionId: str
       erreur = true;
       continue;
     }
-    faites.push(chemin);
+    faites.push(res.id ? `${chemin}#${res.id}` : chemin);
     ajoutees++;
   }
   if (ajoutees > 0) await supabase.from("casting_propositions_agents").update({ photos_sur_fiche: faites }).eq("id", p.id);

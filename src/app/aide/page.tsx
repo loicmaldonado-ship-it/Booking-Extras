@@ -803,6 +803,11 @@ export default function AidePage() {
                 <UI>📥 Photos pour toustes</UI> fait la même chose pour toutes ses propositions qui ont un lien de page, et dit pour chacune ce
                 qui s&apos;est passé ; quand le nom n&apos;a pas été trouvé mais que ce sont les bonnes photos, clique sur{" "}
                 <UI>Importer quand même</UI> sur sa ligne, ou <UI>Tout importer quand même</UI> pour toutes ces lignes d&apos;un coup. Certains sites bloquent les robots ou chargent leurs photos après coup : dans ce cas, ouvre la page avec le lien.
+                L&apos;agent s&apos;est trompé de lien, ou n&apos;en a pas mis ? <UI>✏️ Mauvais lien ? Coller la bonne page</UI> (ou{" "}
+                <UI>🔗 Ajouter sa page</UI>) : colle l&apos;adresse, puis <UI>📥 Enregistrer et importer ses photos</UI>. Les photos vont sur
+                sa fiche, avec la même vérification du nom, et ce lien remplace celui de l&apos;agent (aussi sur la carte du Casting) — seulement
+                si la page est confirmée : une page collée par erreur ne change rien. Ça marche aussi pour un profil déjà retenu, depuis{" "}
+                <UI>Déjà traitées</UI>. Une photo retirée avec <UI>✕</UI> disparaît aussi de sa fiche.
               </>,
             ]}
           />
