@@ -1009,7 +1009,10 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">📏 Fiche mensu (silhouettes et doublures).</strong> Sur un profil{" "}
           <UI>Validé</UI> d&apos;une silhouette ou d&apos;une doublure, le bouton <UI>📏 Fiche mensu</UI> ouvre sa fiche :
-          rôle, téléphone, email, âge, mensurations et photos. <UI>Télécharger le PDF</UI> pour la joindre, ou{" "}
+          rôle, téléphone, email, âge, mensurations et photos. Par défaut : un portrait, une photo en pied et un selfie
+          (les plus récents, jamais la photo du véhicule). <UI>🖼️ Choisir les photos</UI> pour en mettre d&apos;autres :
+          clique jusqu&apos;à 3 photos, dans l&apos;ordre voulu ; <UI>↺ Remettre par défaut</UI> annule. Même chose sur la
+          fiche mensuration ouverte depuis un profil. <UI>Télécharger le PDF</UI> pour la joindre, ou{" "}
           <UI>📋 Copier le texte</UI> pour la coller directement dans un mail ou un message.
         </Callout>
         <Callout>

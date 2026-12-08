@@ -1,6 +1,13 @@
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getFutureBookingsByFigurant, getPhotosByFigurantId, pickFichePhotos } from "@/lib/documents/data";
+import {
+  getFutureBookingsByFigurant,
+  getPhotosByFigurantId,
+  idsPhotosChoisies,
+  photosChoisissablesFiche,
+  photosFicheMensu,
+} from "@/lib/documents/data";
+import { ChoixPhotosFiche } from "@/components/documents/choix-photos-fiche";
 import { computeAge } from "@/lib/documents/fields";
 import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
@@ -11,10 +18,13 @@ import type { Figurant } from "@/lib/figurants/types";
 
 export default async function FigurantFichePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ photos?: string }>;
 }) {
   const { id } = await params;
+  const choix = idsPhotosChoisies((await searchParams).photos);
   const supabase = await createServerSupabaseClient();
 
   const { data: figurant } = await supabase
@@ -30,7 +40,8 @@ export default async function FigurantFichePage({
     getPhotosByFigurantId([id], supabase),
     getFutureBookingsByFigurant([id], today, supabase),
   ]);
-  const photos = pickFichePhotos(photosByFigurant.get(id));
+  const photos = photosFicheMensu(photosByFigurant.get(id), undefined, choix);
+  const possibles = photosChoisissablesFiche(photosByFigurant.get(id));
   const age = computeAge(figurant.date_naissance);
 
   const coordonnees = [
@@ -54,6 +65,12 @@ export default async function FigurantFichePage({
           <PrintButton />
         </div>
       </div>
+
+      <ChoixPhotosFiche
+        photos={possibles.map((p) => ({ id: p.id, url: p.url, type: p.type }))}
+        surLaFiche={photos.map((p) => p.id)}
+        choixManuel={photos.length > 0 && choix.length > 0}
+      />
 
       <PrintSheet orientation="landscape">
         <MensurationSheet

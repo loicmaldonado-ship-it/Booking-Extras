@@ -298,13 +298,49 @@ export async function getProjetBookingDatesByFigurant(projetId: string, figurant
 export function pickFichePhotos(photos: FigurantPhotoWithUrl[] | undefined, projetId?: string) {
   if (!photos) return [];
   // Les photos "en tenue" d'un autre projet ne concernent pas ce document.
-  const relevant = photos.filter((p) => p.type !== "tenue" || p.projet_id === projetId);
+  // La photo du véhicule n'est jamais une photo de la personne : jamais sur une fiche (Baclet, 08/12/2026 : sa
+  // voiture sortait en tête de sa fiche mensu).
+  const relevant = photos.filter((p) => p.type !== "vehicule" && (p.type !== "tenue" || p.projet_id === projetId));
   const tenue = projetId ? relevant.filter((p) => p.type === "tenue") : [];
-  const order: FigurantPhoto["type"][] = ["portrait", "pied", "autre", "selfie"];
+  const order: FigurantPhoto["type"][] = ["portrait", "pied", "autre", "selfie", "casting"];
+  // Un type absent de la liste passe après les autres (indexOf -1 le mettait en tête).
+  const rang = (t: FigurantPhoto["type"]) => (order.includes(t) ? order.indexOf(t) : order.length);
   const others = relevant
     .filter((p) => p.type !== "tenue")
-    .sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+    .sort((a, b) => rang(a.type) - rang(b.type));
   return [...tenue, ...others].slice(0, 3);
+}
+
+/** `?photos=id1,id2,id3` de l'adresse de la fiche mensu → identifiants (3 au plus, format UUID seulement). */
+export function idsPhotosChoisies(param: string | undefined): string[] {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return Array.from(new Set((param ?? "").split(",").map((s) => s.trim()).filter((s) => uuid.test(s)))).slice(0, 3);
+}
+
+/** Photos qu'on peut mettre sur une fiche mensu : toutes celles de la personne, sauf la tenue d'un autre projet. */
+export function photosChoisissablesFiche(photos: FigurantPhotoWithUrl[] | undefined, projetId?: string) {
+  return (photos ?? []).filter((p) => p.type !== "tenue" || p.projet_id === projetId);
+}
+
+/**
+ * Fiche mensu (08/12/2026, demande de Loïc) : par défaut UN portrait, UNE photo en pied, UN selfie (les plus récents),
+ * complétés si l'un manque par la tenue du projet puis les autres photos — jamais le véhicule par défaut. `choix` :
+ * les photos choisies à la main (3 au plus, dans l'ordre du choix), y compris le véhicule si on le veut vraiment.
+ */
+export function photosFicheMensu(photos: FigurantPhotoWithUrl[] | undefined, projetId?: string, choix: string[] = []) {
+  const possibles = photosChoisissablesFiche(photos, projetId);
+  const choisies = choix.map((id) => possibles.find((p) => p.id === id)).filter((p): p is FigurantPhotoWithUrl => !!p);
+  if (choisies.length > 0) return choisies.slice(0, 3);
+  const recentes = possibles
+    .filter((p) => p.type !== "vehicule")
+    .sort((a, b) => (b.prise_le ?? b.created_at).localeCompare(a.prise_le ?? a.created_at));
+  const parDefaut = (["portrait", "pied", "selfie"] as const)
+    .map((t) => recentes.find((p) => p.type === t))
+    .filter((p): p is FigurantPhotoWithUrl => !!p);
+  const ordreComplement: FigurantPhoto["type"][] = ["tenue", "portrait", "pied", "selfie", "autre", "casting"];
+  const rang = (t: FigurantPhoto["type"]) => (ordreComplement.includes(t) ? ordreComplement.indexOf(t) : ordreComplement.length);
+  const complement = recentes.filter((p) => !parDefaut.includes(p)).sort((a, b) => rang(a.type) - rang(b.type));
+  return [...parDefaut, ...complement].slice(0, 3);
 }
 
 // Photos propres à chaque candidature (candidature_photos) : envoyées pour

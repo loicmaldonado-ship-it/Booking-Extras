@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireProjetAccess } from "@/lib/auth/session";
-import { getPhotosByFigurantId, pickFichePhotos } from "@/lib/documents/data";
+import { getPhotosByFigurantId, idsPhotosChoisies, photosChoisissablesFiche, photosFicheMensu } from "@/lib/documents/data";
+import { ChoixPhotosFiche } from "@/components/documents/choix-photos-fiche";
 import { computeAge } from "@/lib/documents/fields";
 import { PrintSheet } from "@/components/documents/print-sheet";
 import { PrintButton } from "@/components/documents/print-button";
@@ -18,8 +19,15 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Fiche mensurations + contact d'un profil validé en silhouette ou doublure : à envoyer vite (PDF ou texte copié).
-export default async function FicheMensuCastingPage({ params }: { params: Promise<{ entryId: string }> }) {
+export default async function FicheMensuCastingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ entryId: string }>;
+  searchParams: Promise<{ photos?: string }>;
+}) {
   const { entryId } = await params;
+  const choix = idsPhotosChoisies((await searchParams).photos);
   if (!UUID.test(entryId)) notFound();
   const supabase = createAdminClient();
   const { data: entry } = await supabase
@@ -39,7 +47,9 @@ export default async function FicheMensuCastingPage({ params }: { params: Promis
 
   const { data: figurant } = await supabase.from("figurants").select("*").eq("id", entry.figurant_id).maybeSingle<Figurant>();
   if (!figurant) notFound();
-  const photos = pickFichePhotos((await getPhotosByFigurantId([figurant.id], supabase)).get(figurant.id), entry.projet_id);
+  const toutes = (await getPhotosByFigurantId([figurant.id], supabase)).get(figurant.id);
+  const photos = photosFicheMensu(toutes, entry.projet_id, choix);
+  const possibles = photosChoisissablesFiche(toutes, entry.projet_id);
 
   const role = `${CATEGORIE_CACHET_LABELS[entry.casting_roles.categorie_cachet]} « ${entry.casting_roles.nom} »`;
   const age = computeAge(figurant.date_naissance);
@@ -75,6 +85,12 @@ export default async function FicheMensuCastingPage({ params }: { params: Promis
           <PrintButton />
         </div>
       </div>
+
+      <ChoixPhotosFiche
+        photos={possibles.map((p) => ({ id: p.id, url: p.url, type: p.type }))}
+        surLaFiche={photos.map((p) => p.id)}
+        choixManuel={photos.length > 0 && choix.length > 0}
+      />
 
       <PrintSheet orientation="landscape">
         <MensurationSheet
