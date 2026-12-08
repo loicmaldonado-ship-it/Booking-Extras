@@ -41,7 +41,9 @@ const nextConfig: NextConfig = {
   },
   // ffmpeg (allègement des vidéos du casting après l'envoi) : binaire du
   // paquet npm, laissé tel quel et embarqué dans les fonctions concernées.
-  serverExternalPackages: ["ffmpeg-static"],
+  // exceljs (export Excel) : chargé tel quel par Node, pas empaqueté — son unzipper (0.12.5, forcé pour une faille)
+  // cite un module Amazon S3 facultatif, jamais utilisé ici, que l'empaquetage cherchait à résoudre (build en échec).
+  serverExternalPackages: ["ffmpeg-static", "exceljs"],
   // Les polices de l'affiche sont lues avec readFile au moment du rendu :
   // à embarquer explicitement dans la fonction serveur.
   outputFileTracingIncludes: {
