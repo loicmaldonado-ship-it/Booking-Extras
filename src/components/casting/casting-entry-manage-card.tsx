@@ -869,6 +869,20 @@ function AgentSection({
   );
 }
 
+// Liens de la fiche montrés sur la carte : seulement http(s), bande démo d'abord, sans doublon.
+export function liensPourCarte(liens: { label: string; url: string }[] | undefined) {
+  const vus = new Set<string>();
+  return (liens ?? [])
+    .filter((l) => /^https?:\/\//i.test(l.url) && !vus.has(l.url) && vus.add(l.url))
+    .sort((a, b) => Number(b.label === "Bande démo") - Number(a.label === "Bande démo"));
+}
+
+function libelleLien(label: string) {
+  if (label === "Bande démo") return "🎬 Bande démo";
+  if (label === "Page comédien·ne") return "🌐 Page agence";
+  return `🔗 ${label}`;
+}
+
 export function CastingEntryManageCard({
   entry,
   portraitUrl,
@@ -917,6 +931,14 @@ export function CastingEntryManageCard({
   const [modePending, startModeTransition] = useTransition();
   const [visiblePending, startVisibleTransition] = useTransition();
   const todayIso = new Date().toISOString().slice(0, 10);
+
+  // Profil envoyé par un agent (08/12/2026, demande de Loïc) : sans coordonnées personnelles, 📞 💬 ✉️ appellent
+  // l'agent ; le bloc agent s'affiche dès qu'un agent est connu, quel que soit le rôle ; la bande démo et la page de
+  // l'agence sont sur la carte, sans ouvrir la fiche.
+  const f = entry.figurants;
+  const aUnAgent = !!(f?.agent_nom || f?.agent_email || f?.agent_telephone);
+  const contactParAgent = !f?.telephone && !f?.email && !!(f?.agent_telephone || f?.agent_email);
+  const liensFiche = liensPourCarte(f?.figurant_liens);
 
   function removeEntry() {
     // Retirer efface aussi ce que la personne a envoyé pour ce rôle : on demande avant, en disant quoi.
@@ -1140,7 +1162,14 @@ export function CastingEntryManageCard({
         label={`Statut de ${entry.figurants ? nomComplet(entry.figurants) : "ce profil"}`}
       />
       <div className="flex flex-wrap items-center gap-1.5">
-        <ContactIcons telephone={entry.figurants?.telephone} email={entry.figurants?.email} variant="inline" />
+        {contactParAgent ? (
+          <span className="inline-flex items-center gap-1" title="Pas de coordonnées personnelles : on passe par son agent">
+            <ContactIcons telephone={f?.agent_telephone} email={f?.agent_email} variant="inline" />
+            <span className="text-xs font-medium">🎭 Agent</span>
+          </span>
+        ) : (
+          <ContactIcons telephone={f?.telephone} email={f?.email} variant="inline" />
+        )}
         {previewItems && previewIndex !== undefined && <PreviewButton items={previewItems} index={previewIndex} />}
         <button
           type="button"
@@ -1171,7 +1200,23 @@ export function CastingEntryManageCard({
       </div>
       {/* Sur toute la largeur de la carte, sous la photo (demande de Loïc, 07/12/2026). */}
       <div className="flex min-w-0 flex-col gap-2.5 min-[480px]:col-span-2">
-      {showAgent && (
+      {liensFiche.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {liensFiche.map((l) => (
+            <a
+              key={l.url}
+              href={l.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={l.url}
+              className="inline-flex items-center gap-1 rounded-full border border-border-strong bg-ink px-3 py-1 text-xs font-semibold text-text hover:border-text"
+            >
+              {libelleLien(l.label)} ↗
+            </a>
+          ))}
+        </div>
+      )}
+      {(showAgent || aUnAgent) && (
         <AgentSection
           figurantId={entry.figurant_id}
           agentNom={entry.figurants?.agent_nom ?? null}

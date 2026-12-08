@@ -185,5 +185,7 @@ export type CastingEntry = {
     pointure: number | null;
     veste: string | null;
     pantalon: string | null;
+    // Liens de la fiche (bande démo, page de l'agence…), montrés sur la carte du Casting.
+    figurant_liens?: { label: string; url: string }[];
   } | null;
 };

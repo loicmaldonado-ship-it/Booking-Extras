@@ -948,7 +948,11 @@ export default function AidePage() {
           <UI>+ Ajouter un agent</UI> apparaît sous chaque profil pour garder ses coordonnées à portée de main
           (agence comprise). En tapant son nom, les agents déjà rentrés une fois (sur n&apos;importe quelle
           fiche) apparaissent en suggestion — cliquer dessus remplit agence, email et téléphone d&apos;un coup.
-          La base complète (Admin → Base Agents) reste réservée au compte propriétaire.
+          La base complète (Admin → Base Agents) reste réservée au compte propriétaire. Dès qu&apos;un profil a un
+          agent (par exemple envoyé depuis le lien agent), le bloc <UI>🎭 Agent</UI> s&apos;affiche quel que soit le
+          rôle (silhouette, doublure…) ; s&apos;il n&apos;a pas de coordonnées personnelles, 📞 💬 ✉️ sur la carte
+          appellent ou écrivent directement à l&apos;agent (marqué <UI>🎭 Agent</UI>). Sa bande démo et la page de
+          l&apos;agence s&apos;ouvrent depuis la carte : <UI>🎬 Bande démo ↗</UI> et <UI>🌐 Page agence ↗</UI>.
         </Callout>
         <Callout>
           <strong className="text-text">👁️ Visible / 🙈 Invisible.</strong> Un profil qui a envoyé sa vidéo
