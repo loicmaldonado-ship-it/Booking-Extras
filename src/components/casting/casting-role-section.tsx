@@ -88,6 +88,7 @@ export function CastingRoleSection({
   presentielAssignments,
   avisReelByEntry,
   commentairesReelByEntry,
+  origineByEntry,
   position,
   defaultOpen = false,
 }: {
@@ -109,6 +110,8 @@ export function CastingRoleSection({
   // Retour du·de la réal (lien réal) par profil.
   avisReelByEntry: Record<string, AvisReel[]>;
   commentairesReelByEntry: Record<string, number>;
+  // D'où vient le profil : « 🤝 Proposé·e par … », « ➕ Ajouté·e par … ».
+  origineByEntry?: Record<string, string>;
   // Position 1-indexée dans l'ordre d'affichage actuel du projet — pas
   // juste role.ordre brut (qui peut être décalé/non contigu) : ce que le
   // champ numéro doit montrer et permettre de changer directement.
@@ -254,6 +257,7 @@ export function CastingRoleSection({
       dateLimiteEnvoi={role.date_limite_envoi}
       avisReel={avisReelByEntry[entry.id] ?? []}
       commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
+      origine={origineByEntry?.[entry.id] ?? null}
     />
   );
 

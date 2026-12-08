@@ -24,6 +24,12 @@ export type PresentielEntry = {
   reponse_recue_le?: string | null;
   reponse_token?: string;
   statutCasting?: string | null;
+  // D'où vient le profil (08/12/2026) : son arrivée au Casting (agent, lien du rôle, ajouté·e par…), puis qui l'a mis·e
+  // sur la journée.
+  created_at?: string | null;
+  mis_par?: { prenom: string | null; nom: string | null } | null;
+  origineCasting?: string | null;
+  misAuPresentiel?: string | null;
   portraitUrl: string | null;
   photos?: { url: string | null; type: PhotoType }[];
 };

@@ -322,6 +322,8 @@ async function createCastingEntry(
     .maybeSingle();
   if (existing) return { created: false };
 
+  // Qui l'a ajouté·e (Mathieu, Loïc…) : affiché sur la carte du Casting (demande de Loïc, 08/12/2026).
+  const auteur = await getCurrentProfile();
   const { error } = await supabase.from("casting_entries").insert({
     projet_id: projetId,
     role_id: roleId,
@@ -329,6 +331,8 @@ async function createCastingEntry(
     mode: entryMode,
     booking_id: opts?.bookingId ?? null,
     candidature_id: opts?.candidatureId ?? null,
+    origine: "equipe",
+    ajoute_par: auteur?.id ?? null,
   });
   if (error) return { error: error.message };
 
