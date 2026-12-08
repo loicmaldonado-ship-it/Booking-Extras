@@ -341,6 +341,12 @@ export function PresentielJourneeTable({
             <div className="text-sm font-medium">
               {r.figurants ? nomComplet(r.figurants) : "—"}
             </div>
+            {(r.origineCasting || r.misAuPresentiel) && (
+              <div className="flex w-full flex-col gap-0.5 text-left text-xs text-text-muted">
+                {r.origineCasting && <p>{r.origineCasting}</p>}
+                {r.misAuPresentiel && <p>{r.misAuPresentiel}</p>}
+              </div>
+            )}
             {roles.length > 0 ? (
               <Select
                 aria-label={`Rôle : ${r.figurants ? nomComplet(r.figurants) : "profil"}`}

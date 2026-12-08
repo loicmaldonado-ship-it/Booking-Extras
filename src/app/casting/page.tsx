@@ -12,6 +12,7 @@ import { CastingDocsVisibilityToggle } from "@/components/casting/casting-docs-v
 import { CastingReelOptions } from "@/components/casting/casting-reel-options";
 import { getReelOptions } from "@/lib/partage/data";
 import { getRetourReel } from "@/lib/casting/reel-data";
+import { getOriginesEntrees } from "@/lib/casting/origine-data";
 import {
   getCastingRoles,
   getCastingOnglets,
@@ -146,12 +147,13 @@ export default async function CastingPage({
     ...new Set([...filteredEntries.map((e) => e.figurant_id), ...filteredEntries.flatMap((e) => (e.partenaire_id ? [e.partenaire_id] : []))]),
   ];
   const entryIds = filteredEntries.map((e) => e.id);
-  const [photosByFigurant, videoPairsByEntry, entryPhotosByEntry] = await Promise.all([
+  const [photosByFigurant, videoPairsByEntry, entryPhotosByEntry, origineByEntry] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCastingVideoUrlPairsByEntries(
       filteredEntries.map((e) => ({ id: e.id, video_storage_paths: e.video_storage_paths, video_labels: e.video_labels }))
     ),
     getCastingEntryPhotos(entryIds),
+    getOriginesEntrees(entryIds),
   ]);
   const vignetteByEntry = new Map(
     filteredEntries.map((e) => [e.id, vignetteCasting(e, photosByFigurant.get(e.figurant_id), currentProjetId)])
@@ -409,6 +411,7 @@ export default async function CastingPage({
                 presentielAssignments={presentielAssignments.get(role.id) ?? new Map()}
                 avisReelByEntry={retourReel.avisParEntry}
                 commentairesReelByEntry={retourReel.commentairesParEntry}
+                origineByEntry={origineByEntry}
                 position={i + 1}
                 defaultOpen
               />

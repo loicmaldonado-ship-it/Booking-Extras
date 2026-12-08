@@ -88,7 +88,10 @@ export async function ajoutRapideCasting(
   if (!entree) {
     const { error } = await supabase
       .from("casting_entries")
-      .insert({ projet_id: role.projet_id, role_id: roleId, figurant_id: figurantId, mode: role.mode });
+      .insert({
+        projet_id: role.projet_id, role_id: roleId, figurant_id: figurantId, mode: role.mode,
+        origine: "ajout_rapide", ajoute_par: (await getCurrentProfile())?.id ?? null,
+      });
     if (error) return { error: error.message };
   }
 

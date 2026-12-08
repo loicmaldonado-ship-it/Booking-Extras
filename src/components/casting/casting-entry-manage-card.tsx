@@ -900,6 +900,7 @@ export function CastingEntryManageCard({
   avisReel = [],
   commentairesReel = 0,
   ficheMensu = false,
+  origine = null,
 }: {
   entry: CastingEntry;
   portraitUrl: string | null;
@@ -920,6 +921,8 @@ export function CastingEntryManageCard({
   commentairesReel?: number;
   // Silhouettes et doublures : bouton « Fiche mensu » (mensurations + contact) sur les profils validés.
   ficheMensu?: boolean;
+  // D'où vient le profil (agent, lien du rôle, ajouté par quelqu'un de l'équipe), pages de l'équipe seulement.
+  origine?: string | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -1054,6 +1057,7 @@ export function CastingEntryManageCard({
               👫 avec {entry.partenaire}
             </span>
           )}
+          {origine && <span className="text-sm text-text-muted">{origine}</span>}
         </span>
         <span className="shrink-0 rounded-full border border-border-strong px-2 py-0.5 text-xs font-medium">
           {open ? "▾ Replier" : "▸ Vidéos / photos"}

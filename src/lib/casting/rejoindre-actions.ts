@@ -61,7 +61,7 @@ export async function rejoindreCasting(token: string): Promise<{ error?: string 
   if (!requestToken) {
     const { data: creee, error } = await supabase
       .from("casting_entries")
-      .insert({ projet_id: role.projet_id, role_id: role.id, figurant_id: figurantId, mode: role.mode })
+      .insert({ projet_id: role.projet_id, role_id: role.id, figurant_id: figurantId, mode: role.mode, origine: "lien" })
       .select("request_token")
       .single();
     if (error || !creee) return { error: "Inscription au casting impossible, réessaie." };
@@ -166,7 +166,7 @@ export async function postulerCastingSansCompte(
   if (!requestToken) {
     const { data: creee, error } = await supabase
       .from("casting_entries")
-      .insert({ projet_id: role.projet_id, role_id: role.id, figurant_id: figurantId, mode: role.mode })
+      .insert({ projet_id: role.projet_id, role_id: role.id, figurant_id: figurantId, mode: role.mode, origine: "lien" })
       .select("request_token")
       .single();
     if (error || !creee) return { error: "Inscription au casting impossible, réessaie." };

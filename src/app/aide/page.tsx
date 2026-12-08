@@ -982,6 +982,15 @@ export default function AidePage() {
           d&apos;essayage du projet, sinon le portrait.
         </Callout>
         <Callout>
+          <strong className="text-text">D&apos;où vient chaque profil.</strong> Sous le nom, sur chaque carte du
+          Casting : « 🤝 Proposé·e par » l&apos;agent (et son agence), « 🔗 Inscrit·e via le lien du rôle », « ⚡ Ajout
+          rapide par » ou « ➕ Ajouté·e par » la personne de l&apos;équipe qui l&apos;a mis·e dans le rôle (avec
+          « depuis sa candidature » ou « depuis Booking » quand c&apos;est le cas), et la date. Au Présentiel, la carte
+          reprend cette origine et ajoute « 📅 Mis·e au présentiel par… ». Pour les profils ajoutés avant le
+          08/12/2026, on ne sait pas toujours qui les a ajoutés : seule l&apos;origine connue s&apos;affiche. Ces
+          mentions ne sont jamais montrées sur les liens de partage.
+        </Callout>
+        <Callout>
           <strong className="text-text">🎥 Selftape / 📅 Présentiel par profil.</strong> Chaque profil hérite du
           mode du rôle à l&apos;ajout, mais se rebascule individuellement d&apos;un clic — pratique pour repérer
           d&apos;un coup d&apos;œil qui doit recevoir un lien vidéo et qui doit avoir un créneau en présentiel.

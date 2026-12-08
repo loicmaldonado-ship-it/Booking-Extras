@@ -131,7 +131,7 @@ export async function ficheDepuisProposition(
   } else {
     const { data: entree, error } = await supabase
       .from("casting_entries")
-      .insert({ projet_id: p.projet_id, role_id: roleCible.id, figurant_id: figurantId, mode: roleCible.mode, notes })
+      .insert({ projet_id: p.projet_id, role_id: roleCible.id, figurant_id: figurantId, mode: roleCible.mode, notes, origine: "agent" })
       .select("id")
       .single();
     if (error || !entree) return { error: error?.message ?? "Entrée dans le rôle impossible." };

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkVisibleFigurants } from "@/lib/figurants/access";
-import { checkProjetAccess } from "@/lib/auth/session";
+import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import type { BookingStatut } from "@/lib/bookings/types";
 
 function str(fd: FormData, key: string): string | null {
@@ -119,6 +119,7 @@ export async function addFigurantToPresentielJournee(
     journee_id: journeeId,
     role_id: roleId,
     statut: "proposé",
+    ajoute_par: (await getCurrentProfile())?.id ?? null,
   });
   if (error) return { error: error.message };
 
@@ -167,6 +168,7 @@ export async function sendFigurantsToPresentiel(
   if (personError) return { error: personError };
 
   const supabase = createAdminClient();
+  const auteur = await getCurrentProfile();
   let ok = 0;
   let deja = 0;
   for (const figurantId of figurantIds) {
@@ -187,6 +189,7 @@ export async function sendFigurantsToPresentiel(
       role_id: roleId,
       creneau_id: creneauId,
       statut: "proposé",
+      ajoute_par: auteur?.id ?? null,
     });
     if (!error) ok += 1;
   }
