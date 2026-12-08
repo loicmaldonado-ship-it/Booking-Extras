@@ -20,6 +20,8 @@ import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { requireProjetAccess } from "@/lib/auth/session";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { getAdjacentPresentielDates } from "@/lib/casting-presentiel/journees";
+import { getModelesEquipe } from "@/lib/templates/equipe";
+import { getSiteOrigin } from "@/lib/partage/data";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +54,7 @@ export default async function CastingPresentielJourneePage({
     supabase
       .from("casting_presentiel_entries")
       .select(
-        "id, statut, notes, creneau_id, figurant_id, role_id, figurants(prenom, nom, telephone, email, genre), casting_roles!casting_presentiel_entries_role_id_fkey(nom)"
+        "id, statut, notes, creneau_id, figurant_id, role_id, convocation_envoyee_le, reponse_recue_le, reponse_token, figurants(prenom, nom, telephone, email, genre, agent_nom, agent_email, agent_telephone), casting_roles!casting_presentiel_entries_role_id_fkey(nom)"
       )
       .eq("journee_id", journee.id)
       .returns<Omit<PresentielEntry, "portraitUrl">[]>(),
@@ -61,10 +63,14 @@ export default async function CastingPresentielJourneePage({
     // n'importe qui de toute la base.
     supabase
       .from("casting_entries")
-      .select("role_id, figurants(id, prenom, nom)")
+      .select("role_id, statut, figurants(id, prenom, nom)")
       .eq("projet_id", projet_id)
-      .returns<{ role_id: string; figurants: { id: string; prenom: string; nom: string } | null }[]>(),
-    supabase.from("casting_roles").select("id, nom").eq("projet_id", projet_id).order("nom"),
+      .returns<{ role_id: string; statut: string; figurants: { id: string; prenom: string; nom: string } | null }[]>(),
+    supabase
+      .from("casting_roles")
+      .select("id, nom, categorie_cachet, date_tournage, date_tournage_fin")
+      .eq("projet_id", projet_id)
+      .order("nom"),
     supabase
       .from("casting_presentiel_creneaux")
       .select("id, heure_debut, heure_fin, capacite")
@@ -92,12 +98,19 @@ export default async function CastingPresentielJourneePage({
     .sort(comparerNoms);
 
   const figurantIds = (entriesRaw ?? []).map((e) => e.figurant_id);
-  const [photosByFigurant, signature] = await Promise.all([
+  const [photosByFigurant, signature, templates, publicOrigin] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getProjetSignatureOrOwnerName(supabase, projet_id),
+    getModelesEquipe(),
+    getSiteOrigin(),
   ]);
+  // Statut de la personne dans son rôle au Casting, affiché sur sa carte à côté de celui de la journée.
+  const statutCasting = new Map(
+    (castingEntriesFigurants ?? []).filter((e) => e.figurants).map((e) => [`${e.figurants!.id}:${e.role_id}`, e.statut])
+  );
   const rows: PresentielEntry[] = trierParNom(entriesRaw ?? [], (e) => e.figurants).map((e) => ({
     ...e,
+    statutCasting: e.role_id ? (statutCasting.get(`${e.figurant_id}:${e.role_id}`) ?? null) : null,
     portraitUrl: pickPortrait(photosByFigurant.get(e.figurant_id), projet_id)?.url ?? null,
     photos: photosByFigurant.get(e.figurant_id) ?? [],
   }));
@@ -182,6 +195,9 @@ export default async function CastingPresentielJourneePage({
           projetId={projet_id}
           projetNom={projet?.nom ?? ""}
           signature={signature}
+          journeeId={journee.id}
+          templates={templates}
+          publicOrigin={publicOrigin}
         />
       </Card>
 

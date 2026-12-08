@@ -23,6 +23,7 @@ export function EnvoyerEnBooking({
   dateFin,
   idsValides,
   nbSelection,
+  envoyerAvec = envoyerValidesEnBooking,
 }: {
   roleId: string;
   roleNom: string;
@@ -32,6 +33,8 @@ export function EnvoyerEnBooking({
   // Profils sélectionnés au statut Validé : les seuls qui partent.
   idsValides: string[];
   nbSelection: number;
+  // Depuis une journée de casting présentiel : les identifiants sont ceux des cartes de la journée.
+  envoyerAvec?: typeof envoyerValidesEnBooking;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -46,7 +49,7 @@ export function EnvoyerEnBooking({
   function envoyer() {
     setMessage(null);
     startTransition(async () => {
-      const res = await envoyerValidesEnBooking({
+      const res = await envoyerAvec({
         roleId,
         entryIds: idsValides,
         dateDebut: debut,

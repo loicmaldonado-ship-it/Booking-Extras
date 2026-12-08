@@ -3,8 +3,10 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { confirmerReception } from "@/lib/messages/envois-actions";
+import { confirmerConvocationPresentiel } from "@/lib/casting-presentiel/recu-actions";
 
-export function BienRecuBouton({ token, dejaConfirme }: { token: string; dejaConfirme: boolean }) {
+// `presentiel` : convocation au casting présentiel (jeton de la carte de la journée), sinon message suivi d'une journée.
+export function BienRecuBouton({ token, dejaConfirme, presentiel = false }: { token: string; dejaConfirme: boolean; presentiel?: boolean }) {
   const [fait, setFait] = useState(dejaConfirme);
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, demarrer] = useTransition();
@@ -20,7 +22,7 @@ export function BienRecuBouton({ token, dejaConfirme }: { token: string; dejaCon
         disabled={pending}
         onClick={() =>
           demarrer(async () => {
-            const res = await confirmerReception(token);
+            const res = presentiel ? await confirmerConvocationPresentiel(token) : await confirmerReception(token);
             if (res.error) setErreur(res.error);
             else setFait(true);
           })

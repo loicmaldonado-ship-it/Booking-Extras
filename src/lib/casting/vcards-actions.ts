@@ -31,8 +31,10 @@ type LigneEntree = {
 
 // Cartes de contact (.vcf) des profils sélectionnés dans un rôle du casting : une carte par personne, avec le rôle
 // (et l'agent s'il y en a un) en note. Les profils sans téléphone ni email sont comptés à part, pas inventés.
+// `presentiel` : les identifiants sont ceux des cartes d'une journée de casting présentiel (08/12/2026).
 export async function genererVcardsCasting(
-  entryIds: string[]
+  entryIds: string[],
+  source: "casting" | "presentiel" = "casting"
 ): Promise<{ error?: string; nom?: string; contenu?: string; nbCartes?: number; nbSansContact?: number }> {
   if (!Array.isArray(entryIds) || entryIds.length === 0) return { error: "Aucun profil sélectionné." };
   const ids = Array.from(new Set(entryIds));
@@ -40,13 +42,19 @@ export async function genererVcardsCasting(
   if (ids.some((id) => typeof id !== "string" || !UUID.test(id))) return { error: "Sélection invalide." };
 
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("casting_entries")
-    .select(
-      "id, projet_id, figurant_id, casting_roles(nom), projets(nom, confidentiel, nom_code), figurants(prenom, nom, telephone, email, agent_nom, agent_email, agent_telephone, agent_agence)"
-    )
-    .in("id", ids)
-    .returns<LigneEntree[]>();
+  const personne = "projets(nom, confidentiel, nom_code), figurants(prenom, nom, telephone, email, agent_nom, agent_email, agent_telephone, agent_agence)";
+  const { data, error } =
+    source === "presentiel"
+      ? await supabase
+          .from("casting_presentiel_entries")
+          .select(`id, projet_id, figurant_id, casting_roles!casting_presentiel_entries_role_id_fkey(nom), ${personne}`)
+          .in("id", ids)
+          .returns<LigneEntree[]>()
+      : await supabase
+          .from("casting_entries")
+          .select(`id, projet_id, figurant_id, casting_roles(nom), ${personne}`)
+          .in("id", ids)
+          .returns<LigneEntree[]>();
   if (error || !data || data.length !== ids.length) return { error: "Sélection introuvable. Recharge la page et réessaie." };
 
   for (const projetId of new Set(data.map((e) => e.projet_id))) {
