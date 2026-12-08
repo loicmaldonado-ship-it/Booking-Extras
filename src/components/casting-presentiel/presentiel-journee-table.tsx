@@ -18,19 +18,40 @@ import {
   updatePresentielStatutBulk,
   updatePresentielEntryRole,
   updatePresentielEntryNotes,
+  noterConvocationPresentiel,
+  marquerReponsePresentiel,
 } from "@/lib/casting-presentiel/actions";
 import { EntryNotesField } from "@/components/casting/entry-notes-field";
+import { EnvoyerEnBooking } from "@/components/casting/envoyer-en-booking";
 import { recordCastingMessage } from "@/lib/casting/actions";
+import { envoyerPresentielEnBooking } from "@/lib/casting/booking-actions";
+import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
+import { lireDernierMessage, enregistrerDernierMessage } from "@/lib/messages/derniers-actions";
 import { joignableParMail, mentionMail } from "@/lib/casting-presentiel/destinataires-agent";
-import { defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
-import { CASTING_STATUTS } from "@/lib/casting/types";
+import { avecLienBienRecu, defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
+import { CASTING_STATUTS, castingStatutLabel, type CategorieCachet } from "@/lib/casting/types";
+import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
 import type { Creneau } from "@/components/essayages/creneaux-panel";
 
-type RoleOption = { id: string; nom: string };
+type RoleOption = {
+  id: string;
+  nom: string;
+  categorie_cachet?: CategorieCachet | null;
+  date_tournage?: string | null;
+  date_tournage_fin?: string | null;
+};
+
+type ModeMessage = "convocation" | "libre";
+
+const MESSAGE_LIBRE = "Bonjour {prenom},\n\n\n\n{signature}";
 
 function heureLabel(h: string) {
   return h.slice(0, 5);
+}
+
+function jourCourt(iso: string) {
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
 }
 
 export function PresentielJourneeTable({
@@ -42,6 +63,9 @@ export function PresentielJourneeTable({
   projetId,
   projetNom,
   signature,
+  journeeId,
+  templates = [],
+  publicOrigin = "",
 }: {
   rows: PresentielEntry[];
   roles?: RoleOption[];
@@ -51,18 +75,25 @@ export function PresentielJourneeTable({
   projetId?: string;
   projetNom?: string;
   signature?: string;
+  journeeId?: string;
+  templates?: MessageTemplate[];
+  publicOrigin?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [convocationOuverte, setConvocationOuverte] = useState(false);
+  const [fenetre, setFenetre] = useState<"message" | "statut" | "booking" | null>(null);
+  const [modeMessage, setModeMessage] = useState<ModeMessage>("convocation");
   const [subject, setSubject] = useState(`Convocation casting — ${projetNom ?? ""}`);
   const [message, setMessage] = useState(defaultPresentielConvocationMessage());
+  const [avecBienRecu, setAvecBienRecu] = useState(true);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [sendError, setSendError] = useState<string | null>(null);
   const [bulkStatut, setBulkStatut] = useState<BookingStatut | "">("");
   const [bulkStatutError, setBulkStatutError] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
+  const [vcardsMessage, setVcardsMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
+  const [vcardsPending, startVcards] = useTransition();
 
   const previewItems: PreviewItem[] = rows.map((r) => ({
     id: r.figurant_id,
@@ -71,6 +102,10 @@ export function PresentielJourneeTable({
     ville: null,
     portraitUrl: r.portraitUrl,
   }));
+
+  const selection = rows.filter((r) => selected.has(r.id));
+  const valides = rows.filter((r) => r.statut === "valide");
+  const memoire = `presentiel-${modeMessage}:${journeeId ?? ""}`;
 
   function remove(id: string) {
     startTransition(async () => {
@@ -88,15 +123,23 @@ export function PresentielJourneeTable({
     });
   }
 
+  function basculerReponse(r: PresentielEntry) {
+    startTransition(async () => {
+      const result = await marquerReponsePresentiel(r.id, !r.reponse_recue_le);
+      setRoleError(result.error ?? null);
+      if (!result.error) router.refresh();
+    });
+  }
+
   function applyBulkStatut() {
     if (!bulkStatut) return;
     setBulkStatutError(null);
-    const entryIds = rows.filter((r) => selected.has(r.id)).map((r) => r.id);
+    const entryIds = selection.map((r) => r.id);
     startTransition(async () => {
       const result = await updatePresentielStatutBulk(entryIds, bulkStatut);
       if (result?.error) setBulkStatutError(result.error);
       else {
-        setSelected(new Set());
+        setFenetre(null);
         router.refresh();
       }
     });
@@ -136,32 +179,131 @@ export function PresentielJourneeTable({
     };
   }
 
+  function ouvrirMessage(mode: ModeMessage) {
+    setModeMessage(mode);
+    setSent(new Set());
+    setSendError(null);
+    if (mode === "convocation") {
+      setSubject(`Convocation casting — ${projetNom ?? ""}`);
+      setMessage(defaultPresentielConvocationMessage());
+    } else {
+      setSubject(`Casting — ${projetNom ?? ""}`);
+      setMessage(MESSAGE_LIBRE);
+    }
+    setFenetre("message");
+    // Reprend le dernier message envoyé depuis cette journée (sur tous les appareils).
+    lireDernierMessage(`presentiel-${mode}:${journeeId ?? ""}`).then((dernier) => {
+      if (!dernier) return;
+      if (dernier.sujet) setSubject(dernier.sujet);
+      setMessage(dernier.corps);
+    });
+  }
+
+  function appliquerModele(t?: MessageTemplate) {
+    setSubject(t ? t.sujet : `Casting — ${projetNom ?? ""}`);
+    setMessage(t ? t.corps : MESSAGE_LIBRE);
+  }
+
+  function texteFor(r: PresentielEntry) {
+    const lien = modeMessage === "convocation" && avecBienRecu && r.reponse_token ? `${publicOrigin}/recu/presentiel/${r.reponse_token}` : null;
+    return lien ? avecLienBienRecu(message, lien) : message;
+  }
+
   function sendTo(r: PresentielEntry) {
     if (!joignableParMail(r.figurants) || !message.trim()) return;
     const tk = tokensFor(r);
-    const body = substituteTokens(message, tk);
+    const texte = texteFor(r);
+    const body = substituteTokens(texte, tk);
     const subj = substituteTokens(subject, tk);
-    const html = substituteTokensHtml(message, tk, { bold: ["role", "projet"], italic: ["signature"] });
+    const html = substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] });
+    const convocation = modeMessage === "convocation";
     setSendError(null);
     startTransition(async () => {
       const result = await recordCastingMessage(r.figurant_id, body, r.figurants?.email ?? null, subj, projetId, {
         html,
         agentEmail: r.figurants?.agent_email ?? null,
       });
-      if (result?.error) setSendError(`Échec de l'envoi à ${formatPrenom(r.figurants!.prenom)} : ${result.error}`);
+      if (result?.error) {
+        setSendError(`Échec de l'envoi à ${formatPrenom(r.figurants?.prenom)} : ${result.error}`);
+        setSent((prev) => {
+          const next = new Set(prev);
+          next.delete(r.id);
+          return next;
+        });
+        return;
+      }
+      enregistrerDernierMessage(memoire, subject, message);
+      if (convocation) await noterConvocationPresentiel(r.id);
+      router.refresh();
     });
     setSent((prev) => new Set([...prev, r.id]));
   }
 
+  // « Envoyer à tous » : la convocation ne repart pas d'elle-même à qui l'a déjà reçue (bouton « Renvoyer » sur sa ligne).
+  const aEnvoyer = selection.filter(
+    (r) => joignableParMail(r.figurants) && !sent.has(r.id) && !(modeMessage === "convocation" && r.convocation_envoyee_le)
+  );
+
   function sendToAll() {
-    for (const r of rows.filter((r) => selected.has(r.id) && joignableParMail(r.figurants) && !sent.has(r.id))) {
-      sendTo(r);
-    }
+    for (const r of aEnvoyer) sendTo(r);
   }
+
+  function telechargerVcards() {
+    setVcardsMessage(null);
+    const ids = selection.map((r) => r.id);
+    startVcards(async () => {
+      const res = await genererVcardsCasting(ids, "presentiel");
+      if (res.error || !res.contenu || !res.nom) {
+        setVcardsMessage({ texte: res.error ?? "Export impossible, réessaie.", erreur: true });
+        return;
+      }
+      const lien = document.createElement("a");
+      const url = URL.createObjectURL(new Blob([res.contenu], { type: "text/vcard;charset=utf-8" }));
+      lien.href = url;
+      lien.download = res.nom;
+      document.body.appendChild(lien);
+      lien.click();
+      lien.remove();
+      URL.revokeObjectURL(url);
+      const n = res.nbCartes ?? 0;
+      const sans = res.nbSansContact ?? 0;
+      setVcardsMessage({
+        texte: `${n} vCard${n > 1 ? "s" : ""} téléchargée${n > 1 ? "s" : ""}${sans > 0 ? ` · ${sans} sans téléphone ni email, ignoré${sans > 1 ? "s" : ""}` : ""}`,
+        erreur: false,
+      });
+    });
+  }
+
+  // → Booking : silhouettes et doublures seulement (un rôle ne va jamais en booking), par rôle (fonction, cachet et
+  // dates du rôle), seulement les profils « Validé » sur la journée.
+  const rolesBookables = roles.filter((role) => role.categorie_cachet === "silhouette" || role.categorie_cachet === "doublure");
+  const parRole = rolesBookables
+    .map((role) => {
+      const duRole = selection.filter((r) => r.role_id === role.id);
+      return { role, duRole, idsValides: duRole.filter((r) => r.statut === "valide").map((r) => r.id) };
+    })
+    .filter((g) => g.duRole.length > 0);
+  const horsBooking = selection.filter((r) => !rolesBookables.some((role) => role.id === r.role_id)).length;
 
   return (
     <div className="flex flex-col gap-4">
       {roleError && <p role="alert" className="text-sm text-danger">{roleError}</p>}
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}
+          >
+            {selected.size === rows.length ? "Tout désélectionner" : "✅ Tout sélectionner"}
+          </Button>
+          {valides.length > 0 && (
+            <Button type="button" variant="secondary" onClick={() => setSelected(new Set(valides.map((r) => r.id)))}>
+              Sélectionner les validés ({valides.length})
+            </Button>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {rows.map((r, i) => (
           <div
@@ -225,6 +367,30 @@ export function PresentielJourneeTable({
               disabled={pending}
               onChange={(statut) => changeStatut(r.id, statut)}
             />
+            {/* Suivi : statut dans son rôle au Casting, convocation envoyée, réponse. */}
+            <div className="flex w-full flex-col gap-1 text-left text-xs">
+              {r.role_id && (
+                <p className="text-text-muted">
+                  Casting : <strong className="text-text">{r.statutCasting ? castingStatutLabel(r.statutCasting as BookingStatut) : "pas dans le rôle"}</strong>
+                </p>
+              )}
+              <p className={r.convocation_envoyee_le ? "font-medium text-text" : "text-text-muted"}>
+                {r.convocation_envoyee_le ? `📨 Convocation envoyée le ${jourCourt(r.convocation_envoyee_le)}` : "📨 Pas encore convoqué·e"}
+              </p>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => basculerReponse(r)}
+                title={r.reponse_recue_le ? "Décocher la réponse" : "Cocher quand la personne (ou son agent) a répondu"}
+                className={
+                  r.reponse_recue_le
+                    ? "self-start rounded-full border-2 border-turquoise bg-turquoise px-2 py-0.5 font-semibold text-ink disabled:opacity-50"
+                    : "self-start rounded-full border-2 border-border-strong px-2 py-0.5 font-semibold hover:border-coral disabled:opacity-50"
+                }
+              >
+                {r.reponse_recue_le ? `✓ Répondu le ${jourCourt(r.reponse_recue_le)}` : "Pas de réponse : cocher Répondu"}
+              </button>
+            </div>
             <div className="flex items-center gap-1">
               {!r.figurants?.telephone && !r.figurants?.email && (r.figurants?.agent_telephone || r.figurants?.agent_email) ? (
                 <>
@@ -245,84 +411,195 @@ export function PresentielJourneeTable({
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-col gap-3 rounded-xl border border-coral/40 bg-coral/10 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2">
-            <span className="text-xs font-medium text-text-muted">Statut :</span>
-            <Select
-              value={bulkStatut}
-              onChange={(e) => setBulkStatut(e.target.value as BookingStatut)}
-              className="w-44 text-xs"
-            >
-              <option value="">Choisir...</option>
-              {CASTING_STATUTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-            <Button type="button" variant="secondary" disabled={pending || !bulkStatut} onClick={applyBulkStatut}>
-              Appliquer à {selected.size} sélectionné{selected.size > 1 ? "s" : ""}
-            </Button>
-            {bulkStatutError && <span className="text-xs text-danger">{bulkStatutError}</span>}
+        <>
+          {/* Barre d'actions flottante, comme au Casting : toujours visible tant que des profils sont sélectionnés. */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+            <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2 shadow-lg">
+              <span className="px-1 text-sm font-semibold">
+                {selected.size} sélectionné{selected.size > 1 ? "·es" : "·e"}
+              </span>
+              <Button type="button" onClick={() => ouvrirMessage("convocation")}>
+                📨 Convocation
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => ouvrirMessage("libre")}>
+                💬 Message
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setFenetre("statut")}>
+                Statut
+              </Button>
+              <Button type="button" variant="secondary" disabled={vcardsPending} onClick={telechargerVcards}>
+                {vcardsPending ? "Préparation…" : "📇 vCards"}
+              </Button>
+              {parRole.length > 0 && (
+                <Button type="button" variant="secondary" onClick={() => setFenetre("booking")}>
+                  → Booking
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setSelected(new Set());
+                  setFenetre(null);
+                  setVcardsMessage(null);
+                }}
+              >
+                Annuler
+              </Button>
+              {vcardsMessage && (
+                <p role={vcardsMessage.erreur ? "alert" : "status"} className={`w-full px-1 text-center text-xs ${vcardsMessage.erreur ? "text-danger" : "text-text-muted"}`}>
+                  {vcardsMessage.texte}
+                </p>
+              )}
+            </div>
           </div>
-          <div>
-            <Button type="button" variant="secondary" onClick={() => setConvocationOuverte(true)}>
-              📨 Convocation ({selected.size})
-            </Button>
-          </div>
-          {convocationOuverte && (
+
+          {fenetre === "statut" && (
+            <Modale titre="Changer le statut" sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`} onClose={() => setFenetre(null)}>
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2">
+                <span className="text-xs font-medium text-text-muted">Statut :</span>
+                <Select value={bulkStatut} onChange={(e) => setBulkStatut(e.target.value as BookingStatut)} className="w-44 text-xs">
+                  <option value="">Choisir...</option>
+                  {CASTING_STATUTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </Select>
+                <Button type="button" variant="secondary" disabled={pending || !bulkStatut} onClick={applyBulkStatut}>
+                  Appliquer à {selected.size} sélectionné{selected.size > 1 ? "s" : ""}
+                </Button>
+                {bulkStatutError && <span className="text-xs text-danger">{bulkStatutError}</span>}
+              </div>
+            </Modale>
+          )}
+
+          {fenetre === "booking" && (
+            <Modale titre="→ Envoyer en booking" sousTitre="Silhouettes et doublures : seuls les profils « Validé » sur la journée partent" onClose={() => setFenetre(null)} large>
+              <div className="flex flex-col gap-3">
+                {parRole.map(({ role, duRole, idsValides }) => (
+                  <div key={role.id} className="flex flex-col gap-1">
+                    <p className="text-sm font-semibold">{role.nom}</p>
+                    <EnvoyerEnBooking
+                      roleId={role.id}
+                      roleNom={role.nom}
+                      categorie={role.categorie_cachet ?? "role"}
+                      dateDebut={role.date_tournage ?? null}
+                      dateFin={role.date_tournage_fin ?? null}
+                      idsValides={idsValides}
+                      nbSelection={duRole.length}
+                      envoyerAvec={envoyerPresentielEnBooking}
+                    />
+                  </div>
+                ))}
+                {horsBooking > 0 && (
+                  <p className="text-xs text-text-muted">
+                    {horsBooking} profil{horsBooking > 1 ? "s" : ""} hors silhouette ou doublure (ou sans rôle) : pas de booking.
+                  </p>
+                )}
+              </div>
+            </Modale>
+          )}
+
+          {fenetre === "message" && (
             <Modale
-              titre="📨 Convocation au casting"
+              titre={modeMessage === "convocation" ? "📨 Convocation au casting" : "💬 Message"}
               sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`}
-              onClose={() => setConvocationOuverte(false)}
+              onClose={() => setFenetre(null)}
             >
-            <div className="flex flex-col gap-3">
-              {sendError && <p className="text-sm text-danger">{sendError}</p>}
-              <p className="text-xs text-text-muted">
-                {"{lieu}"} et {"{horaire}"} sont remplis automatiquement par profil (lieu de la journée, créneau
-                assigné).
-              </p>
-              <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Sujet" />
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={8}
-                className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
-              />
-              <div className="flex flex-col gap-2">
-                {rows
-                  .filter((r) => selected.has(r.id))
-                  .map((r) => (
+              <div className="flex flex-col gap-3">
+                {sendError && <p role="alert" className="text-sm text-danger">{sendError}</p>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubject(`Convocation casting — ${projetNom ?? ""}`);
+                      setMessage(defaultPresentielConvocationMessage());
+                    }}
+                    className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
+                  >
+                    Convocation présentiel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => appliquerModele()}
+                    className="rounded-full border border-border-strong px-3 py-1 text-xs font-medium text-text"
+                  >
+                    Vierge
+                  </button>
+                  {templates.length > 0 && (
+                    <Select
+                      value=""
+                      onChange={(e) => {
+                        const t = templates.find((x) => x.id === e.target.value);
+                        if (t) appliquerModele(t);
+                      }}
+                      className="w-60 text-xs"
+                      aria-label="Autres modèles"
+                    >
+                      <option value="">Autres modèles…</option>
+                      {templates.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {nomModele(t)}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </div>
+                <p className="text-xs text-text-muted">
+                  {"{lieu}"} et {"{horaire}"} sont remplis automatiquement par profil (lieu de la journée, créneau
+                  assigné).
+                </p>
+                <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Sujet" />
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  rows={8}
+                  className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
+                />
+                {modeMessage === "convocation" && (
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={avecBienRecu} onChange={(e) => setAvecBienRecu(e.target.checked)} className="accent-coral" />
+                    Ajouter le lien « 👍 Bien reçu » (un clic suffit, la carte passe en « Répondu »)
+                  </label>
+                )}
+                <div className="flex flex-col gap-2">
+                  {selection.map((r) => (
                     <div key={r.id} className="flex items-center justify-between gap-2 text-sm">
                       <span>
                         {nomComplet(r.figurants)}
-                        {mentionMail(r.figurants) && (
-                          <span className="ml-2 text-xs text-text-muted">{mentionMail(r.figurants)}</span>
+                        {mentionMail(r.figurants) && <span className="ml-2 text-xs text-text-muted">{mentionMail(r.figurants)}</span>}
+                        {modeMessage === "convocation" && r.convocation_envoyee_le && !sent.has(r.id) && (
+                          <span className="ml-2 text-xs text-text-muted">— déjà convoqué·e le {jourCourt(r.convocation_envoyee_le)}</span>
                         )}
                       </span>
                       <Button
                         type="button"
                         variant={sent.has(r.id) ? "ghost" : "secondary"}
-                        disabled={!joignableParMail(r.figurants) || !message.trim()}
+                        disabled={!joignableParMail(r.figurants) || !message.trim() || sent.has(r.id)}
                         onClick={() => sendTo(r)}
                       >
-                        {sent.has(r.id) ? "Envoyé" : `Envoyer à ${formatPrenom(r.figurants?.prenom)}`}
+                        {sent.has(r.id)
+                          ? "Envoyé"
+                          : modeMessage === "convocation" && r.convocation_envoyee_le
+                            ? `Renvoyer à ${formatPrenom(r.figurants?.prenom)}`
+                            : `Envoyer à ${formatPrenom(r.figurants?.prenom)}`}
                       </Button>
                     </div>
                   ))}
+                </div>
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+                  <Button type="button" variant="ghost" onClick={() => setFenetre(null)}>
+                    Fermer
+                  </Button>
+                  <Button type="button" disabled={!message.trim() || aEnvoyer.length === 0} onClick={sendToAll}>
+                    Envoyer à tous ({aEnvoyer.length})
+                  </Button>
+                </div>
               </div>
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-                <Button type="button" variant="ghost" onClick={() => setConvocationOuverte(false)}>
-                  Fermer
-                </Button>
-                <Button type="button" disabled={!message.trim()} onClick={sendToAll}>
-                  Envoyer à tous
-                </Button>
-              </div>
-            </div>
             </Modale>
           )}
-        </div>
+        </>
       )}
     </div>
   );

@@ -361,3 +361,31 @@ export async function assignPresentielEntryToCreneau(entryId: string, creneauId:
   if (error) return { error: "Affectation du créneau impossible." };
   revalidatePath("/casting/presentiel/journee");
 }
+
+// Suivi comme dans Bookings (08/12/2026) : la convocation envoyée reste affichée sur la carte.
+export async function noterConvocationPresentiel(entryId: string): Promise<{ error?: string }> {
+  const accessError = await checkEntryAccess(entryId);
+  if (accessError) return { error: accessError };
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("casting_presentiel_entries")
+    .update({ convocation_envoyee_le: new Date().toISOString() })
+    .eq("id", entryId);
+  if (error) return { error: "Convocation envoyée, mais pas notée sur la carte." };
+  revalidatePath("/casting/presentiel/journee");
+  return {};
+}
+
+// « Répondu » coché ou décoché à la main (réponse par mail, par téléphone, de l'agent…).
+export async function marquerReponsePresentiel(entryId: string, recu: boolean): Promise<{ error?: string }> {
+  const accessError = await checkEntryAccess(entryId);
+  if (accessError) return { error: accessError };
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("casting_presentiel_entries")
+    .update({ reponse_recue_le: recu ? new Date().toISOString() : null })
+    .eq("id", entryId);
+  if (error) return { error: "Réponse non enregistrée, réessaie." };
+  revalidatePath("/casting/presentiel/journee");
+  return {};
+}

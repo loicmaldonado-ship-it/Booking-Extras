@@ -1034,7 +1034,15 @@ export default function AidePage() {
           <strong className="text-text">convocation</strong> : {"{lieu}"} et {"{horaire}"} sont remplis
           automatiquement par profil (lieu de la journée, créneau assigné). Pour un profil qui a un agent, le
           mail part avec l&apos;agent en copie, ou à l&apos;agent seul s&apos;il n&apos;y a pas de contact direct
-          (c&apos;est indiqué à côté du nom). Exporte le{" "}
+          (c&apos;est indiqué à côté du nom). Comme au Casting, une barre reste en bas de l&apos;écran dès
+          qu&apos;un profil est sélectionné (<UI>✅ Tout sélectionner</UI>, <UI>Sélectionner les validés</UI>) :{" "}
+          <UI>📨 Convocation</UI>, <UI>💬 Message</UI> (avec tes modèles), <UI>Statut</UI>, <UI>📇 vCards</UI> et,
+          pour les silhouettes et les doublures, <UI>→ Booking</UI> (les profils « Validé » de la journée partent
+          en booking ; un rôle n&apos;y va jamais). Chaque carte montre où en est la personne : son statut dans le
+          rôle au Casting, « 📨 Convocation envoyée le… » et <UI>Répondu</UI> — à cocher toi-même, ou coché tout
+          seul quand elle clique sur le lien « 👍 Bien reçu » ajouté à la convocation. Une personne déjà
+          convoquée n&apos;est pas reconvoquée par <UI>Envoyer à tous</UI> : <UI>Renvoyer</UI> sur sa ligne si
+          besoin. Exporte le{" "}
           <UI>Planning (PDF)</UI> en mode <UI>Liste</UI> (photo, nom, rôle, téléphone, statut) ou{" "}
           <UI>Trombi</UI> (photos plus grandes, groupées par créneau). Le rôle de chaque profil se modifie
           directement depuis la journée, et depuis la page Casting, sélectionne des profils dans un rôle puis{" "}

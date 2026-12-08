@@ -19,6 +19,11 @@ export type PresentielEntry = {
     agent_telephone?: string | null;
   } | null;
   casting_roles: { nom: string } | null;
+  // Suivi (08/12/2026) : convocation envoyée, réponse (à la main ou lien « Bien reçu »), statut dans le rôle au Casting.
+  convocation_envoyee_le?: string | null;
+  reponse_recue_le?: string | null;
+  reponse_token?: string;
+  statutCasting?: string | null;
   portraitUrl: string | null;
   photos?: { url: string | null; type: PhotoType }[];
 };
