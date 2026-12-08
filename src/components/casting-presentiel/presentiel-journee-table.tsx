@@ -21,6 +21,8 @@ import {
 } from "@/lib/casting-presentiel/actions";
 import { EntryNotesField } from "@/components/casting/entry-notes-field";
 import { recordCastingMessage } from "@/lib/casting/actions";
+import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
+import { joignableParMail, mentionMail, destinatairesTexto } from "@/lib/casting-presentiel/destinataires-agent";
 import { defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
 import { CASTING_STATUTS } from "@/lib/casting/types";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
@@ -136,21 +138,24 @@ export function PresentielJourneeTable({
   }
 
   function sendTo(r: PresentielEntry) {
-    if (!r.figurants?.email || !message.trim()) return;
+    if (!joignableParMail(r.figurants) || !message.trim()) return;
     const tk = tokensFor(r);
     const body = substituteTokens(message, tk);
     const subj = substituteTokens(subject, tk);
     const html = substituteTokensHtml(message, tk, { bold: ["role", "projet"], italic: ["signature"] });
     setSendError(null);
     startTransition(async () => {
-      const result = await recordCastingMessage(r.figurant_id, body, r.figurants!.email, subj, projetId, { html });
+      const result = await recordCastingMessage(r.figurant_id, body, r.figurants?.email ?? null, subj, projetId, {
+        html,
+        agentEmail: r.figurants?.agent_email ?? null,
+      });
       if (result?.error) setSendError(`Échec de l'envoi à ${formatPrenom(r.figurants!.prenom)} : ${result.error}`);
     });
     setSent((prev) => new Set([...prev, r.id]));
   }
 
   function sendToAll() {
-    for (const r of rows.filter((r) => selected.has(r.id) && r.figurants?.email && !sent.has(r.id))) {
+    for (const r of rows.filter((r) => selected.has(r.id) && joignableParMail(r.figurants) && !sent.has(r.id))) {
       sendTo(r);
     }
   }
@@ -222,7 +227,14 @@ export function PresentielJourneeTable({
               onChange={(statut) => changeStatut(r.id, statut)}
             />
             <div className="flex items-center gap-1">
-              <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
+              {!r.figurants?.telephone && !r.figurants?.email && (r.figurants?.agent_telephone || r.figurants?.agent_email) ? (
+                <>
+                  <span className="text-xs text-text-muted">🎭 Agent</span>
+                  <ContactIcons telephone={r.figurants?.agent_telephone} email={r.figurants?.agent_email} />
+                </>
+              ) : (
+                <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
+              )}
               <PreviewButton items={previewItems} index={i} />
             </div>
             <EntryNotesField initialValue={r.notes} onSave={(notes) => updatePresentielEntryNotes(r.id, notes)} />
@@ -285,12 +297,14 @@ export function PresentielJourneeTable({
                     <div key={r.id} className="flex items-center justify-between gap-2 text-sm">
                       <span>
                         {nomComplet(r.figurants)}
-                        {!r.figurants?.email && <span className="ml-2 text-xs text-text-muted">Pas d&apos;email</span>}
+                        {mentionMail(r.figurants) && (
+                          <span className="ml-2 text-xs text-text-muted">{mentionMail(r.figurants)}</span>
+                        )}
                       </span>
                       <Button
                         type="button"
                         variant={sent.has(r.id) ? "ghost" : "secondary"}
-                        disabled={!r.figurants?.email || !message.trim()}
+                        disabled={!joignableParMail(r.figurants) || !message.trim()}
                         onClick={() => sendTo(r)}
                       >
                         {sent.has(r.id) ? "Envoyé" : `Envoyer à ${formatPrenom(r.figurants?.prenom)}`}
@@ -298,10 +312,22 @@ export function PresentielJourneeTable({
                     </div>
                   ))}
               </div>
-              <div className="flex justify-end gap-2 border-t border-border pt-3">
+              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
                 <Button type="button" variant="ghost" onClick={() => setConvocationOuverte(false)}>
                   Fermer
                 </Button>
+                <EnvoyerTextos
+                  libelle={`📱 En textos (${selected.size})`}
+                  disabled={!message.trim()}
+                  destinataires={rows
+                    .filter((r) => selected.has(r.id) && r.figurants)
+                    .flatMap((r) =>
+                      destinatairesTexto(r.figurants, substituteTokens(message, tokensFor(r)), {
+                        figurantId: r.figurant_id,
+                        projetId: projetId ?? null,
+                      }),
+                    )}
+                />
                 <Button type="button" disabled={!message.trim()} onClick={sendToAll}>
                   Envoyer à tous
                 </Button>
