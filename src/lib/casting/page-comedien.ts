@@ -188,6 +188,18 @@ function attributs(balise: string): Record<string, string> {
 // Images qui ne sont jamais la photo d'une personne : logos, icônes, pixels de suivi, drapeaux…
 const IMAGE_A_IGNORER = /\.(svg|gif|ico|bmp)(\?|#|$)|logo|icon|sprite|pixel|spacer|blank|placeholder|badge|flag|emoji|tracking|1x1|banner|banniere|bandeau/i;
 
+/**
+ * Sites Wix (beaucoup d'agences, ex. Virtuoz) : la page donne la photo en 6000×9000 (plus de 8 Mo, refusée) et la
+ * galerie en vignettes de 150 px (trop petites). On demande à Wix la même photo en 1800 px au plus : une seule
+ * adresse par photo, donc plus de doublon entre la grande image et sa vignette.
+ */
+export function imageWixTailleUtile(u: URL): string | null {
+  if (u.hostname !== "static.wixstatic.com") return null;
+  const m = /^\/media\/([^/]+\.(?:jpe?g|png|webp))(?:\/|$)/i.exec(u.pathname);
+  if (!m) return null;
+  return `https://static.wixstatic.com/media/${m[1]}/v1/fit/w_1800,h_1800,q_90/${m[1]}`;
+}
+
 /** Titre, description et photos probables (image de partage d'abord, puis les images de la page). */
 export function analyserPage(html: string, base: string, maxImages = 12): PageComedien {
   const metas: Record<string, string> = {};
@@ -198,7 +210,7 @@ export function analyserPage(html: string, base: string, maxImages = 12): PageCo
       const u = new URL(decoder(src), base);
       if (u.protocol !== "http:" && u.protocol !== "https:") return;
       if (IMAGE_A_IGNORER.test(u.pathname + u.search)) return;
-      const lien = u.toString();
+      const lien = imageWixTailleUtile(u) ?? u.toString();
       if (!candidates.includes(lien)) candidates.push(lien);
     } catch {
       /* adresse d'image illisible : ignorée */
