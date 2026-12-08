@@ -22,7 +22,7 @@ test('fiche : sans coordonnées personnelles, coordonnées de l’agent, liens p
   assert.match(f, /agent_email: agent\?\.email \?\? null/);
   assert.match(f, /label: "Page comédien·ne"/);
   assert.match(f, /label: "Bande démo"/);
-  assert.match(f, /if \(faites\.includes\(chemin\)\) continue;/);
+  assert.match(f, /if \(deja\.has\(chemin\)\) continue;/);
 });
 
 test('refus : retiré du rôle ; la fiche n’est supprimée que si elle n’a servi qu’à cette proposition', () => {

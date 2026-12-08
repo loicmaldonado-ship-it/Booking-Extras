@@ -36,7 +36,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
   const db = {
     from(table) {
       const q = {
-        select: () => q, eq: () => q, not: () => q, order: () => q, returns: async () => ({ data: propositions }), update: (v) => (majPropositions.push([table, v]), q), insert: () => q, delete: () => (suppressions.push(table), q),
+        select: () => q, eq: () => q, neq: () => q, not: () => q, order: () => q, returns: async () => ({ data: propositions }), update: (v) => (majPropositions.push([table, v]), q), insert: () => q, delete: () => (suppressions.push(table), q),
         maybeSingle: async () => ({ data: lignes[table] ?? null, error: null }),
         single: async () => ({ data: lignes[table] ?? null, error: null }),
         then: (res, rej) => Promise.resolve({ data: null, error: null }).then(res, rej),
@@ -63,7 +63,15 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
     './agents-modeles': { enregistrerModeleAgent: async (o) => { modelesEnregistres.push(o); } },
     './page-comedien': { nomSurLaPage: realNom, lirePage: async (u) => { pagesLues.push(u); return typeof page === 'function' ? page(u) : page; }, telechargerPhoto: async (u) => (photosTelechargeables.includes(u) ? Buffer.from('jpeg') : null) },
     './agents-mail': mailExports,
-    './agents-fiche': { lireProposition: async () => null, ficheDepuisProposition: async () => ({}), recopierPhotosSurFiche: async () => ({ ajoutees: 0 }), retirerProfilDeProposition: async () => {} },
+    './agents-fiche': {
+      lireProposition: async () => null,
+      ficheDepuisProposition: async () => ({}),
+      recopierPhotosSurFiche: async () => ({ ajoutees: 0 }),
+      retirerProfilDeProposition: async () => {},
+      cheminsSurFiche: (l) => new Set((l ?? []).map((x) => x.split('#')[0])),
+      idPhotoSurFiche: () => null,
+    },
+    './lien-page': { lienPropre: (v) => (v.trim() ? `https://${v.trim().replace(/^https?:\/\//, '')}` : null) },
     './agents-pdf': {
       pdfDesRolesOuverts: async (id) => { appelsPdf.push(id); return pdfsOuverts; },
       chargerPdfPourMail: async (liste) => { appelsPdf.push(liste.length); return pdf; },
@@ -199,7 +207,10 @@ test('import depuis la page : une photo déjà importée n\'est pas refaite', as
 
 test('import depuis la page : refusé sans lien, après traitement, ou si la page est illisible', async () => {
   assert.match((await harness({ proposition: { ...PROP, lien_page: null } }).actions.importerPhotosDePage('prop1')).error, /pas donné de lien/);
-  assert.match((await harness({ proposition: { ...PROP, statut: 'acceptee' } }).actions.importerPhotosDePage('prop1')).error, /déjà été traitée/);
+  // Refusée : plus rien à importer. Retenue mais sortie du Casting (plus d'entrée) : idem. Retenue et dans le Casting :
+  // l'import marche (les photos vont sur sa fiche, 08/12/2026).
+  assert.match((await harness({ proposition: { ...PROP, statut: 'refusee' } }).actions.importerPhotosDePage('prop1')).error, /refusée/);
+  assert.match((await harness({ proposition: { ...PROP, statut: 'acceptee', entry_id: null } }).actions.importerPhotosDePage('prop1')).error, /plus dans le Casting/);
   const illisible = harness({ proposition: PROP, page: { error: 'Le site refuse l\'accès aux robots.' } });
   assert.match((await illisible.actions.importerPhotosDePage('prop1')).error, /refuse l'accès/);
   assert.equal(illisible.televerses.length, 0);

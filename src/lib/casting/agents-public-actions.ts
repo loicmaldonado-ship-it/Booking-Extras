@@ -3,6 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
 import { ficheDepuisProposition, lireProposition, recopierPhotosSurFiche } from "./agents-fiche";
+import { lienPropre } from "./lien-page";
 
 // Lien spécial agent — côté agent (aucun compte : le lien fait foi). Tout est
 // revérifié ici à chaque appel : lien actif, rôle ouvert aux agents du même
@@ -26,19 +27,7 @@ async function agentActif(token: string) {
   return data?.actif ? data : null;
 }
 
-// Seuls http(s) sont acceptés pour les liens (jamais javascript: ou autre).
-function lienPropre(v: string): string | null | "invalide" {
-  const t = v.trim();
-  if (!t) return null;
-  const avecProtocole = /^https?:\/\//i.test(t) ? t : `https://${t}`;
-  try {
-    const u = new URL(avecProtocole);
-    if (!["http:", "https:"].includes(u.protocol) || !u.hostname.includes(".")) return "invalide";
-    return u.toString().slice(0, 400);
-  } catch {
-    return "invalide";
-  }
-}
+// Seuls http(s) sont acceptés pour les liens (jamais javascript: ou autre) : voir lienPropre.
 
 export async function creerProposition(
   token: string,
