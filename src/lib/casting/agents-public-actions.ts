@@ -2,6 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
+import { ficheDepuisProposition, lireProposition, recopierPhotosSurFiche } from "./agents-fiche";
 
 // Lien spécial agent — côté agent (aucun compte : le lien fait foi). Tout est
 // revérifié ici à chaque appel : lien actif, rôle ouvert aux agents du même
@@ -94,6 +95,15 @@ export async function creerProposition(
     .single();
   if (error || !data) return { error: "Envoi impossible, réessaie." };
 
+  // Fiche dès la proposition (08/12/2026) : la personne entre tout de suite dans le rôle, comme une fiche sans
+  // coordonnées avec celles de l'agent. En cas d'échec, la proposition reste à accepter dans la boîte de réception.
+  try {
+    const p = await lireProposition(supabase, data.id);
+    if (p?.casting_roles) await ficheDepuisProposition(supabase, p, { id: p.role_id, ...p.casting_roles });
+  } catch {
+    // rien : l'équipe pourra toujours l'accepter à la main
+  }
+
   await createNotification("casting", `🤝 ${agent.nom} propose ${prenom} ${nom} pour « ${role.nom} »`, {
     projetId: agent.projet_id,
     lien: "/casting/agents",
@@ -140,5 +150,8 @@ export async function ajouterPhotoProposition(
     await supabase.storage.from(BUCKET).remove([chemin]);
     return { error: "Photo non enregistrée, réessaie." };
   }
+  // Le profil est déjà dans le Casting : la photo va aussi sur sa fiche (un échec ici n'empêche pas l'envoi : elle
+  // sera reprise quand l'équipe retiendra la proposition).
+  await recopierPhotosSurFiche(supabase, propositionId).catch(() => undefined);
   return {};
 }

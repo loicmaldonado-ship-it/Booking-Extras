@@ -152,6 +152,7 @@ export default async function AgentsPage() {
           lienBandeDemo: p.lien_bande_demo,
           note: p.note,
           photos: p.photosAvecChemin,
+          dansLeCasting: !!p.entry_id,
           creeLe: p.created_at,
           traiteLe: p.traite_le,
         }))}

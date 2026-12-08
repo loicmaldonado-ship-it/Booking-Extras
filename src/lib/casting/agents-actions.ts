@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
-import { insertFigurantPhoto } from "@/lib/figurants/photos";
+import { ficheDepuisProposition, lireProposition, recopierPhotosSurFiche, retirerProfilDeProposition, type RoleCible } from "./agents-fiche";
 import { sendEmail } from "@/lib/email/send";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
@@ -168,44 +168,13 @@ export async function ouvrirRolesAuxAgents(
   return {};
 }
 
-type PropositionLigne = {
-  id: string;
-  projet_id: string;
-  agent_id: string;
-  role_id: string;
-  prenom: string;
-  nom: string;
-  age: string | null;
-  taille: string | null;
-  lien_page: string | null;
-  lien_bande_demo: string | null;
-  note: string | null;
-  photos: string[];
-  statut: string;
-  casting_agents: {
-    nom: string;
-    agence: string | null;
-    email: string | null;
-    agents: { nom: string; agence: string | null; email: string | null; telephone: string | null } | null;
-  } | null;
-  casting_roles: { nom: string; mode: "selftape" | "presentiel"; photo_labels: string[] } | null;
-};
-
-const normaliser = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-
-// Accepte une proposition : la personne rejoint ta base privée de comédien·nes
-// (ou sa fiche existante est reprise), entre dans le rôle comme profil « proposé »,
-// avec les photos, les liens et les coordonnées de l'agent.
+// Accepte (« retient ») une proposition. Depuis le 08/12/2026 la personne est déjà dans le rôle dès l'envoi de
+// l'agent (fiche sans coordonnées, avec celles de l'agent) : retenir confirme la proposition, la déplace dans un autre
+// rôle si besoin et finit de recopier ses photos. Les propositions plus anciennes, encore sans fiche, la créent ici.
 // `roleId` : rôle où mettre le profil si ce n'est pas celui que l'agent visait (un autre rôle du même projet).
 export async function accepterProposition(propositionId: string, roleId?: string): Promise<{ error?: string; entryId?: string }> {
   const supabase = createAdminClient();
-  const { data: p } = await supabase
-    .from("casting_propositions_agents")
-    .select(
-      "id, projet_id, agent_id, role_id, prenom, nom, age, taille, lien_page, lien_bande_demo, note, photos, statut, casting_agents(nom, agence, email, agents(nom, agence, email, telephone)), casting_roles(nom, mode, photo_labels)"
-    )
-    .eq("id", propositionId)
-    .maybeSingle<PropositionLigne>();
+  const p = await lireProposition(supabase, propositionId);
   if (!p) return { error: "Proposition introuvable." };
   const accessError = await checkProjetAccess(p.projet_id);
   if (accessError) return { error: accessError };
@@ -213,131 +182,45 @@ export async function accepterProposition(propositionId: string, roleId?: string
   if (!p.casting_roles && !roleId) return { error: "Le rôle n'existe plus : choisis un autre rôle." };
 
   // Rôle de destination : celui visé par l'agent, ou celui que tu choisis dans ce projet.
-  let roleCible = p.casting_roles ? { id: p.role_id, ...p.casting_roles } : null;
+  let roleCible: RoleCible | null = p.casting_roles ? { id: p.role_id, ...p.casting_roles } : null;
   if (roleId && roleId !== p.role_id) {
     const { data: autre } = await supabase
       .from("casting_roles")
       .select("id, nom, mode, photo_labels")
       .eq("id", roleId)
       .eq("projet_id", p.projet_id)
-      .maybeSingle<{ id: string; nom: string; mode: "selftape" | "presentiel"; photo_labels: string[] }>();
+      .maybeSingle<RoleCible>();
     if (!autre) return { error: "Ce rôle n'existe pas dans ce projet." };
     roleCible = autre;
   }
   if (!roleCible) return { error: "Le rôle n'existe plus : choisis un autre rôle." };
 
-  // Base privée de la cheffe du projet (comme les autres entrées sans compte).
-  const { data: projet } = await supabase.from("projets").select("owner_id").eq("id", p.projet_id).maybeSingle();
-  const { data: proprio } = projet?.owner_id
-    ? await supabase.from("profiles").select("id, comedien_pool_id").eq("id", projet.owner_id).maybeSingle()
-    : { data: null };
-  const poolId = proprio ? (proprio.comedien_pool_id ?? proprio.id) : comedienPoolIdFor(await getCurrentProfile());
-
-  // Même nom déjà dans cette base : on reprend la fiche plutôt que d'en créer une seconde.
-  let q = supabase.from("figurants").select("id, nom, prenom, agent_nom, agent_agence, agent_email, agent_telephone, taille_cm").eq("est_comedien", true);
-  q = poolId ? q.eq("comedien_pool_id", poolId) : q.is("comedien_pool_id", null);
-  const { data: candidats } = await q.ilike("nom", p.nom.replace(/[\\%_]/g, "\\$&"));
-  const existante = (candidats ?? []).find((f) => normaliser(f.prenom) === normaliser(p.prenom) && normaliser(f.nom) === normaliser(p.nom));
-
-  // Coordonnées de l'agent : celles de la base commune si le lien y est rattaché (plus à jour), sinon celles saisies sur le lien.
-  const lien = p.casting_agents;
-  const base = lien?.agents ?? null;
-  const agent = lien
-    ? { nom: base?.nom ?? lien.nom, agence: base?.agence ?? lien.agence, email: base?.email ?? lien.email, telephone: base?.telephone ?? null }
-    : null;
-  const taille = parseInt((p.taille ?? "").replace(/[^\d]/g, ""), 10);
-  const tailleCm = Number.isFinite(taille) && taille >= 80 && taille <= 250 ? taille : null;
-
-  let figurantId: string;
-  if (existante) {
-    figurantId = existante.id;
-    // On complète seulement ce qui manque, sans écraser ce que tu avais déjà saisi.
-    const maj: Record<string, string | number> = {};
-    if (!existante.agent_nom && agent?.nom) maj.agent_nom = agent.nom;
-    if (!existante.agent_agence && agent?.agence) maj.agent_agence = agent.agence;
-    if (!existante.agent_email && agent?.email) maj.agent_email = agent.email;
-    if (!existante.agent_telephone && agent?.telephone) maj.agent_telephone = agent.telephone;
-    if (!existante.taille_cm && tailleCm) maj.taille_cm = tailleCm;
-    if (Object.keys(maj).length > 0) await supabase.from("figurants").update(maj).eq("id", figurantId);
-  } else {
-    const { data: creee, error } = await supabase
-      .from("figurants")
-      .insert({
-        prenom: p.prenom,
-        nom: p.nom,
-        est_comedien: true,
-        comedien_pool_id: poolId,
-        confirme: true,
-        cree_via_casting: true,
-        agent_nom: agent?.nom ?? null,
-        agent_agence: agent?.agence ?? null,
-        agent_email: agent?.email ?? null,
-        agent_telephone: agent?.telephone ?? null,
-        taille_cm: tailleCm,
-      })
-      .select("id")
-      .single();
-    if (error || !creee) return { error: error?.message ?? "Création du profil impossible." };
-    figurantId = creee.id;
-  }
-
-  // Le profil entre dans le rôle ; l'origine et les infos de l'agent vont dans ses notes.
-  const notes = [
-    `Proposé par ${agent?.nom ?? "un agent"}${agent?.agence ? ` (${agent.agence})` : ""}`,
-    p.age ? `Âge : ${p.age}` : null,
-    p.note ? p.note : null,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  let entryId: string;
-  const { data: dejaLa } = await supabase
-    .from("casting_entries")
-    .select("id, notes")
-    .eq("role_id", roleCible.id)
-    .eq("figurant_id", figurantId)
-    .maybeSingle();
-  if (dejaLa) {
-    entryId = dejaLa.id;
-    await supabase.from("casting_entries").update({ notes: [dejaLa.notes, notes].filter(Boolean).join("\n\n") }).eq("id", entryId);
-  } else {
-    const { data: entree, error } = await supabase
-      .from("casting_entries")
-      .insert({ projet_id: p.projet_id, role_id: roleCible.id, figurant_id: figurantId, mode: roleCible.mode, notes })
-      .select("id")
-      .single();
-    if (error || !entree) return { error: error?.message ?? "Entrée dans le rôle impossible." };
-    entryId = entree.id;
-  }
-
-  // Photos : du stockage des agents vers celles du profil, attachées à ce rôle.
-  const etiquettes = roleCible.photo_labels ?? [];
-  let erreurPhoto = false;
-  for (let i = 0; i < p.photos.length; i++) {
-    const { data: blob } = await supabase.storage.from(BUCKET).download(p.photos[i]);
-    if (!blob) {
-      erreurPhoto = true;
-      continue;
+  let entryId = p.entry_id;
+  if (entryId && roleCible.id !== p.role_id) {
+    // Déjà dans le Casting : on le déplace dans le rôle choisi (sauf s'il y est déjà, auquel cas on garde celle-là).
+    const { data: entree } = await supabase.from("casting_entries").select("figurant_id").eq("id", entryId).maybeSingle();
+    const { data: dejaLa } = entree
+      ? await supabase.from("casting_entries").select("id").eq("role_id", roleCible.id).eq("figurant_id", entree.figurant_id).maybeSingle()
+      : { data: null };
+    if (dejaLa) {
+      await supabase.from("figurant_photos").update({ casting_entry_id: dejaLa.id }).eq("casting_entry_id", entryId);
+      await supabase.from("casting_entries").delete().eq("id", entryId);
+      entryId = dejaLa.id;
+    } else {
+      await supabase.from("casting_entries").update({ role_id: roleCible.id, mode: roleCible.mode }).eq("id", entryId);
     }
-    const nomFichier = p.photos[i].split("/").pop() ?? `photo-${i}.jpg`;
-    const fichier = new File([blob], nomFichier, { type: blob.type || "image/jpeg" });
-    const res = await insertFigurantPhoto(supabase, figurantId, "casting", fichier, {
-      projetId: p.projet_id,
-      castingEntryId: entryId,
-      label: etiquettes[i] ?? "Photo",
-    });
-    if (res.error) erreurPhoto = true;
+    await supabase.from("casting_propositions_agents").update({ entry_id: entryId, role_id: roleCible.id }).eq("id", p.id);
+  }
+  if (!entryId) {
+    const cree = await ficheDepuisProposition(supabase, p, roleCible, comedienPoolIdFor(await getCurrentProfile()));
+    if (cree.error || !cree.entryId) return { error: cree.error ?? "Entrée dans le rôle impossible." };
+    entryId = cree.entryId;
   }
 
-  // Liens vers sa page de comédien et sa bande démo.
-  const liens = [
-    p.lien_page ? { label: "Page comédien·ne", url: p.lien_page } : null,
-    p.lien_bande_demo ? { label: "Bande démo", url: p.lien_bande_demo } : null,
-  ].filter((l): l is { label: string; url: string } => !!l);
-  for (const l of liens) {
-    const { data: deja } = await supabase.from("figurant_liens").select("id").eq("figurant_id", figurantId).eq("url", l.url).maybeSingle();
-    if (!deja) await supabase.from("figurant_liens").insert({ figurant_id: figurantId, ...l });
-  }
-
+  // Photos : celles qui ne sont pas encore sur la fiche y sont recopiées ; ensuite on n'en garde plus de copie.
+  const recopie = await recopierPhotosSurFiche(supabase, p.id);
+  const fin = await lireProposition(supabase, p.id);
+  const toutes = (fin?.photos ?? []).every((c) => (fin?.photos_sur_fiche ?? []).includes(c));
   await supabase
     .from("casting_propositions_agents")
     .update({
@@ -346,35 +229,33 @@ export async function accepterProposition(propositionId: string, roleId?: string
       role_id: roleCible.id,
       entry_id: entryId,
       traite_le: new Date().toISOString(),
-      // Photos reprises sur le profil : on ne garde plus de trace des fichiers temporaires.
-      ...(erreurPhoto ? {} : { photos: [] }),
+      ...(toutes ? { photos: [], photos_sur_fiche: [] } : {}),
     })
     .eq("id", propositionId);
-  if (!erreurPhoto && p.photos.length > 0) await supabase.storage.from(BUCKET).remove(p.photos);
+  if (toutes && (fin?.photos.length ?? 0) > 0) await supabase.storage.from(BUCKET).remove(fin!.photos);
 
   revalidatePath("/casting");
   revalidatePath("/casting/agents");
-  return erreurPhoto ? { entryId, error: "Profil ajouté, mais certaines photos n'ont pas pu être reprises." } : { entryId };
+  return recopie.error ? { entryId, error: "Profil ajouté, mais certaines photos n'ont pas pu être reprises." } : { entryId };
 }
 
+// Refuse une proposition : si la personne était déjà dans le rôle (fiche dès la proposition), elle en est retirée ;
+// la fiche créée pour cette seule proposition disparaît aussi. Les photos de la proposition ne sont pas gardées.
 export async function refuserProposition(propositionId: string): Promise<{ error?: string }> {
   const supabase = createAdminClient();
-  const { data: p } = await supabase
-    .from("casting_propositions_agents")
-    .select("projet_id, photos, statut")
-    .eq("id", propositionId)
-    .maybeSingle();
+  const p = await lireProposition(supabase, propositionId);
   if (!p) return { error: "Proposition introuvable." };
   const accessError = await checkProjetAccess(p.projet_id);
   if (accessError) return { error: accessError };
   if (p.statut !== "en_attente") return { error: "Cette proposition a déjà été traitée." };
 
+  await retirerProfilDeProposition(supabase, p);
   await supabase
     .from("casting_propositions_agents")
-    .update({ statut: "refusee", traite_le: new Date().toISOString(), photos: [] })
+    .update({ statut: "refusee", traite_le: new Date().toISOString(), photos: [], photos_sur_fiche: [], entry_id: null })
     .eq("id", propositionId);
-  // Les photos d'une proposition refusée ne sont pas gardées.
-  if ((p.photos as string[]).length > 0) await supabase.storage.from(BUCKET).remove(p.photos as string[]);
+  if (p.photos.length > 0) await supabase.storage.from(BUCKET).remove(p.photos);
+  revalidatePath("/casting");
   revalidatePath("/casting/agents");
   return {};
 }
@@ -595,6 +476,8 @@ async function importerPourProposition(p: LignePropositionPage, forcer: boolean,
       await supabase.storage.from(BUCKET).remove(photos.slice(p.photos.length));
       return { error: "Photos non enregistrées, réessaie." };
     }
+    // Déjà dans le Casting (fiche dès la proposition) : les photos vont aussi tout de suite sur sa fiche.
+    await recopierPhotosSurFiche(supabase, p.id);
   }
   return { apercu };
 }
