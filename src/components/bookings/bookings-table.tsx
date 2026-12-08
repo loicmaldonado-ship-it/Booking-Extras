@@ -43,6 +43,7 @@ import { computeAge } from "@/lib/documents/fields";
 import { buildConvocationMailto, substituteTokens, type ConvocationSettings } from "@/lib/bookings/convocation";
 import { projetNomPublic } from "@/lib/projets/types";
 import { ContactIcons } from "@/components/ui/contact-icons";
+import { destinataireMailBooking } from "@/lib/bookings/destinataire-mail";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
 import { FIGURANT_MESSAGE_CATEGORIES, type FigurantMessageCategorie } from "@/lib/candidats/types";
 import { formatDateTime as formatMessageDateTime, formatDelai, formatDateLong } from "@/lib/format-date";
@@ -160,6 +161,9 @@ export type Row = {
     vehicule_moto?: boolean;
     vehicule_scooter?: boolean;
     vehicule_voiture?: boolean;
+    agent_nom?: string | null;
+    agent_email?: string | null;
+    agent_telephone?: string | null;
   } | null;
   projets: { nom: string; confidentiel: boolean; nom_code?: string | null; lieu: string | null; signature: string | null } | null;
   portraitUrl: string | null;
@@ -482,6 +486,37 @@ function NotesBooking({ r, disabled, onSave }: { r: Row; disabled: boolean; onSa
       }}
     />
   );
+}
+
+// Combien de mails partent à l'agent (pas de contact direct) et combien de personnes n'ont aucun email.
+function MentionsAgent({ versAgent, injoignables }: { versAgent: number; injoignables: number }) {
+  return (
+    <>
+      {versAgent > 0 && (
+        <span className="ml-2 text-xs text-text-muted">
+          (dont {versAgent} envoyé{versAgent > 1 ? "s" : ""} à l&apos;agent : pas de contact direct)
+        </span>
+      )}
+      {injoignables > 0 && (
+        <span className="ml-2 text-xs text-danger">
+          ({injoignables} sans email, ignoré{injoignables > 1 ? "s" : ""})
+        </span>
+      )}
+    </>
+  );
+}
+
+// Icônes 📞 ✉️ : celles de la personne, ou de son agent quand la fiche n'a aucune coordonnée.
+function ContactPersonneOuAgent({ f, variant }: { f: Row["figurants"]; variant?: "inline" }) {
+  if (!f?.telephone && !f?.email && (f?.agent_telephone || f?.agent_email)) {
+    return (
+      <>
+        <span className="text-[10px] text-text-muted">🎭 Agent</span>
+        <ContactIcons telephone={f.agent_telephone} email={f.agent_email} variant={variant} />
+      </>
+    );
+  }
+  return <ContactIcons telephone={f?.telephone} email={f?.email} variant={variant} />;
 }
 
 function ageEtVille(r: Row) {
@@ -930,17 +965,22 @@ export function BookingsTable({
     if (outil === "essayage") setEssayageResult(null);
   }
 
+  // Lien d'espace perso : seulement l'email de la personne.
   const selectedWithEmail = selectedRows.filter((r) => r.figurants?.email && r.figurant_id);
   const selectedWithoutEmail = selectedRows.length - selectedWithEmail.length;
+  // Convocation et message libre : l'agent reçoit le mail quand la personne n'a pas d'email.
+  const selectedJoignables = selectedRows.filter((r) => r.figurant_id && destinataireMailBooking(r.figurants));
+  const selectedInjoignables = selectedRows.length - selectedJoignables.length;
+  const selectedVersAgent = selectedJoignables.filter((r) => destinataireMailBooking(r.figurants)?.versAgent).length;
   // La convocation ne repart pas toute seule à quelqu'un qui l'a déjà
   // reçue — il faut d'abord réinitialiser explicitement son envoi.
-  const convocationAEnvoyer = selectedWithEmail.filter((r) => !r.convocation_envoyee);
-  const convocationDejaEnvoyee = selectedWithEmail.filter((r) => r.convocation_envoyee);
+  const convocationAEnvoyer = selectedJoignables.filter((r) => !r.convocation_envoyee);
+  const convocationDejaEnvoyee = selectedJoignables.filter((r) => r.convocation_envoyee);
 
   function convocationFor(r: Row) {
     return buildConvocationMailto({
       figurantPrenom: r.figurants!.prenom,
-      figurantEmail: r.figurants!.email!,
+      figurantEmail: destinataireMailBooking(r.figurants)!.email,
       date: r.date,
       heureConvocation: r.heure_convocation,
       fonction: r.fonction,
@@ -995,7 +1035,7 @@ export function BookingsTable({
       const result = await sendBulkConvocations(
         convocationAEnvoyer.map((r) => {
           const { subject, body } = convocationFor(r);
-          return { bookingId: r.id, figurantId: r.figurant_id!, email: r.figurants!.email!, corps: body, subject };
+          return { bookingId: r.id, figurantId: r.figurant_id!, email: destinataireMailBooking(r.figurants)!.email, corps: body, subject };
         }),
         projetId
       );
@@ -1022,17 +1062,17 @@ export function BookingsTable({
   }
 
   function confirmSendLibre() {
-    if (selectedWithEmail.length === 0 || !libreMessage.trim()) return;
+    if (selectedJoignables.length === 0 || !libreMessage.trim()) return;
     setSendPending(true);
     setSendResult(null);
     startTransition(async () => {
       let sent = 0;
       let failed = 0;
-      for (const r of selectedWithEmail) {
+      for (const r of selectedJoignables) {
         const tokens = rowTokens(r, journeeLieu);
         const subject = substituteTokens(libreSubject, tokens);
         const body = substituteTokens(libreMessage, tokens);
-        const result = await recordBookingMessage(r.figurant_id!, body, r.figurants!.email, subject, projetId, r.id, piecesLibre.map((p) => p.id));
+        const result = await recordBookingMessage(r.figurant_id!, body, destinataireMailBooking(r.figurants)!.email, subject, projetId, r.id, piecesLibre.map((p) => p.id));
         if (result?.error) failed += 1;
         else sent += 1;
       }
@@ -1211,7 +1251,7 @@ export function BookingsTable({
             <div className={cn("text-[10px]", rowDelai.muted ? "text-yellow" : "text-turquoise")}>{rowDelai.text}</div>
           )}
           <div className="flex items-center gap-1">
-            <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} variant="inline" />
+            <ContactPersonneOuAgent f={r.figurants} variant="inline" />
             {previewIndexByBookingId.has(r.id) && (
               <PreviewButton items={previewItems} index={previewIndexByBookingId.get(r.id)!} />
             )}
@@ -1452,7 +1492,7 @@ export function BookingsTable({
         </Link>
         {r.candidatureId && <LienCandidature id={r.candidatureId} />}
         {expandedRaccord.has(r.id) && <RaccordDatesList dates={r.autresDates ?? []} />}
-        <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
+        <ContactPersonneOuAgent f={r.figurants} />
         <FonctionSelect
           value={r.fonction}
           besoins={fonctionsBesoins}
@@ -2020,17 +2060,16 @@ export function BookingsTable({
                 <span className="text-sm font-medium">
                   Envoyer la convocation par email à {convocationAEnvoyer.length} personne
                   {convocationAEnvoyer.length > 1 ? "s" : ""}
-                  {selectedWithoutEmail > 0 && (
-                    <span className="ml-2 text-xs text-danger">
-                      ({selectedWithoutEmail} sans email, ignoré{selectedWithoutEmail > 1 ? "s" : ""})
-                    </span>
-                  )}
+                  <MentionsAgent versAgent={selectedVersAgent} injoignables={selectedInjoignables} />
                 </span>
               </div>
               <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-ink p-2 text-xs">
                 {convocationAEnvoyer.map((r) => (
                   <div key={r.id} className="flex items-center justify-between gap-2 py-0.5">
-                    <span>{nomComplet(r.figurants)}</span>
+                    <span>
+                      {nomComplet(r.figurants)}
+                      {destinataireMailBooking(r.figurants)?.versAgent && <span className="text-text-muted"> → à son agent</span>}
+                    </span>
                     <span className="text-text-muted">
                       {r.heure_convocation ? r.heure_convocation.slice(0, 5) : "heure à confirmer"}
                     </span>
@@ -2119,12 +2158,8 @@ export function BookingsTable({
             <Modale titre="💬 Message libre" onClose={cancelMessageComposer} bloquee={sendPending}>
             <div className="flex flex-col gap-3">
               <span className="text-sm font-medium">
-                Message libre pour {selectedWithEmail.length} personne{selectedWithEmail.length > 1 ? "s" : ""}
-                {selectedWithoutEmail > 0 && (
-                  <span className="ml-2 text-xs text-danger">
-                    ({selectedWithoutEmail} sans email, ignoré{selectedWithoutEmail > 1 ? "s" : ""})
-                  </span>
-                )}
+                Message libre pour {selectedJoignables.length} personne{selectedJoignables.length > 1 ? "s" : ""}
+                <MentionsAgent versAgent={selectedVersAgent} injoignables={selectedInjoignables} />
               </span>
 
               {messageMode === "libre-compose" && (
@@ -2183,10 +2218,10 @@ export function BookingsTable({
                     />
                     <Button
                       type="button"
-                      disabled={!libreMessage.trim() || selectedWithEmail.length === 0}
+                      disabled={!libreMessage.trim() || selectedJoignables.length === 0}
                       onClick={() => setMessageMode("libre-confirm")}
                     >
-                      Prévisualiser ({selectedWithEmail.length})
+                      Prévisualiser ({selectedJoignables.length})
                     </Button>
                   </div>
                 </>
@@ -2195,9 +2230,10 @@ export function BookingsTable({
               {messageMode === "libre-confirm" && (
                 <>
                   <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-ink p-2 text-xs">
-                    {selectedWithEmail.map((r) => (
+                    {selectedJoignables.map((r) => (
                       <div key={r.id} className="py-0.5">
                         {nomComplet(r.figurants)}
+                        {destinataireMailBooking(r.figurants)?.versAgent && <span className="text-text-muted"> → à son agent</span>}
                       </div>
                     ))}
                   </div>
@@ -2217,7 +2253,7 @@ export function BookingsTable({
                       Retour
                     </Button>
                     <Button type="button" disabled={sendPending} onClick={confirmSendLibre}>
-                      {sendPending ? "Envoi..." : `Confirmer et envoyer (${selectedWithEmail.length})`}
+                      {sendPending ? "Envoi..." : `Confirmer et envoyer (${selectedJoignables.length})`}
                     </Button>
                   </div>
                 </>

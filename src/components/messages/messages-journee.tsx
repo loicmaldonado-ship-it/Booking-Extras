@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { ContactIcons } from "@/components/ui/contact-icons";
+import { destinataireMailBooking } from "@/lib/bookings/destinataire-mail";
 import { rowTokens, type Row, type MessageRow } from "@/components/bookings/bookings-table";
 import { substituteTokens } from "@/lib/bookings/convocation";
 import { STATUTS, statutTone, type BookingStatut } from "@/lib/bookings/types";
@@ -736,7 +737,8 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
   const pret = n > 0 && titre.trim() !== "" && corps.trim() !== "";
   const sansContact = texto
     ? choisis.filter((r) => !telephoneInternational(r.figurants?.telephone ?? null)).length
-    : choisis.filter((r) => !r.figurants?.email).length;
+    : choisis.filter((r) => !destinataireMailBooking(r.figurants)).length;
+  const versAgent = texto ? 0 : choisis.filter((r) => destinataireMailBooking(r.figurants)?.versAgent).length;
   const couleur = texto ? BLEU_TEXTO : "bg-coral text-ink";
   const verrouille = etape !== "ecrire";
 
@@ -771,7 +773,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
           destinataireId: t.id,
           figurantId: r.figurant_id!,
           bookingId: r.id,
-          email: r.figurants?.email ?? null,
+          email: destinataireMailBooking(r.figurants)?.email ?? null,
           sujet: substituteTokens(sujet, rowTokens(r, journeeLieu)),
           corps: texteFinal(corps, r, journeeLieu, avecAccuse, lienRecu(publicOrigin, t.token)),
         };
@@ -931,6 +933,11 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
                 {sansContact} sans {texto ? "numéro de portable" : "email"} : pas envoyé{sansContact > 1 ? "s" : ""}.
               </span>
             )}
+            {versAgent > 0 && (
+              <span className="block text-xs text-text-muted">
+                {versAgent} sans contact direct : le mail part à son agent.
+              </span>
+            )}
           </p>
           {progression && <p className="text-xs text-text-muted">{progression}</p>}
           <div className="flex flex-wrap gap-2">
@@ -1025,7 +1032,7 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
           destinataireId: d.id,
           figurantId: d.figurant_id,
           bookingId: d.booking_id,
-          email: r!.figurants?.email ?? null,
+          email: destinataireMailBooking(r!.figurants)?.email ?? null,
           sujet: `Rappel : ${substituteTokens(envoi.sujet, rowTokens(r!, journeeLieu))}`,
           corps: texteFinal(envoi.corps, r!, journeeLieu, envoi.avec_accuse, lienRecu(publicOrigin, d.token)),
         })),

@@ -1147,7 +1147,10 @@ export default function AidePage() {
             <>
               Sur chaque carte, coche <UI>Répondu booking</UI> quand la personne accepte la proposition : elle
               passe en <strong className="text-text">CONFIRMÉ</strong>. Envoie ensuite les convocations
-              (individuellement ou en masse) ; <UI>Répondu convocation</UI> se coche quand elle répond BIEN REÇU.{" "}
+              (individuellement ou en masse) ; <UI>Répondu convocation</UI> se coche quand elle répond BIEN REÇU.
+              Un·e comédien·ne envoyé·e par un agent, sans coordonnées à son nom : la convocation et les messages
+              de la journée (dont l&apos;onglet 💬 Messages) partent à son agent, c&apos;est indiqué avant l&apos;envoi
+              (« → à son agent »).{" "}
               <UI>Vérifier les réponses</UI> liste les réponses mail des seules personnes bookées dans la journée
               affichée ; <UI>Effacer la liste</UI> n&apos;efface que celles-là.
             </>,
