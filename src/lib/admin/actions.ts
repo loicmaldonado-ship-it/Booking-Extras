@@ -77,3 +77,19 @@ export async function resendChefInvite(chefId: string) {
   revalidatePath("/admin");
   return { success: true as const };
 }
+
+// Rattache une cheffe à l'équipe du compte propriétaire connecté (09/12/2026) : elle partage alors le répertoire
+// des agents, les comédien·nes privé·es et les modèles de messages de l'équipe. Réservé aux propriétaires ; passe
+// par le serveur car comedien_pool_id est un champ protégé de profiles.
+export async function rattacherAMonEquipe(chefId: string, rattacher: boolean) {
+  const moi = await requireOwner();
+  if (chefId === moi.id) return { error: "C'est ton propre compte." };
+  const admin = createAdminClient();
+  const { data: cible } = await admin.from("profiles").select("id, role, is_owner").eq("id", chefId).maybeSingle();
+  if (!cible || cible.role !== "chef" || cible.is_owner) return { error: "Compte cheffe introuvable." };
+  const equipe = moi.comedienPoolId ?? moi.id;
+  const { error } = await admin.from("profiles").update({ comedien_pool_id: rattacher ? equipe : null }).eq("id", chefId);
+  if (error) return { error: "Le rattachement n'a pas pu être enregistré." };
+  revalidatePath("/admin");
+  return { success: true as const };
+}
