@@ -70,7 +70,7 @@ export default async function CastingPresentielJourneePage({
       .returns<{ id: string; role_id: string; statut: string; figurants: { id: string; prenom: string; nom: string } | null }[]>(),
     supabase
       .from("casting_roles")
-      .select("id, nom, categorie_cachet, date_tournage, date_tournage_fin")
+      .select("id, nom, categorie_cachet, date_tournage, date_tournage_fin, pdf_storage_path, pdf_filename")
       .eq("projet_id", projet_id)
       .order("nom"),
     supabase
