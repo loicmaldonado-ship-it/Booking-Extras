@@ -11,7 +11,7 @@ import Image from "@/components/ui/image";
 import { ZoomableImage, ZoomButton } from "@/components/ui/zoomable-image";
 import { MenuStatut } from "@/components/ui/menu-statut";
 import { Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { AnchorButton, Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
@@ -96,6 +96,8 @@ async function copyTextToClipboard(text: string) {
 
 // Rouvrir la candidature d'origine (message, photos, réponses) dans un
 // nouvel onglet, sans quitter la journée.
+const simplifier = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function LienCandidature({ id }: { id: string }) {
   return (
     <a
@@ -545,6 +547,10 @@ export function BookingsTable({
   const [showArchived, setShowArchived] = useState(false);
   const [onlyNonRepondus, setOnlyNonRepondus] = useState(false);
   const [bulkStatut, setBulkStatut] = useState("");
+  const [modifierOpen, setModifierOpen] = useState(false);
+  const [toutesReponses, setToutesReponses] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const [plusDeFiltres, setPlusDeFiltres] = useState(false);
   const [bulkFonction, setBulkFonction] = useState("");
   const [bulkCachet, setBulkCachet] = useState("");
   const [bulkHeure, setBulkHeure] = useState("");
@@ -654,14 +660,28 @@ export function BookingsTable({
   const reponduCount = activeRows.filter((r) => r.reponse_recue).length;
   const nonRepondusCount = activeRows.filter((r) => r.convocation_envoyee && !r.reponse_recue).length;
 
+  const rechercheSimple = simplifier(recherche.trim());
+  function correspondRecherche(r: Row): boolean {
+    if (!rechercheSimple) return true;
+    const f = r.figurants;
+    if (!f) return false;
+    const texte = simplifier([f.prenom, f.nom, f.email, f.telephone].filter(Boolean).join(" "));
+    const chiffres = rechercheSimple.replace(/\D/g, "");
+    return (
+      rechercheSimple.split(/\s+/).every((mot) => texte.includes(mot)) ||
+      (chiffres.length >= 4 && (f.telephone ?? "").replace(/\D/g, "").includes(chiffres))
+    );
+  }
   const filteredRows = rows.filter(
     (r) =>
       (!activeFonction || r.fonction?.trim().toLowerCase() === activeFonction.toLowerCase()) &&
       (!activeCachet || r.cachet === activeCachet) &&
       !hiddenIds.has(r.id) &&
       (showArchived || !STATUTS_ARCHIVES.has(r.statut)) &&
-      (!onlyNonRepondus || (r.convocation_envoyee && !r.reponse_recue))
+      (!onlyNonRepondus || (r.convocation_envoyee && !r.reponse_recue)) &&
+      correspondRecherche(r)
   );
+  const nbFiltresActifs = (activeFonction ? 1 : 0) + (activeCachet ? 1 : 0);
 
   const groups = useMemo((): Group[] => {
     if (groupDims.length === 0) return [{ label: null, rows: filteredRows }];
@@ -762,6 +782,7 @@ export function BookingsTable({
           faits += lot.length;
         }
         setSelected(new Set());
+        setModifierOpen(false);
         setBulkStatut("");
         setBulkFonction("");
         setBulkCachet("");
@@ -779,6 +800,7 @@ export function BookingsTable({
     startTransition(async () => {
       for (const lot of paquets(ids)) await applyIndemniteToBookings(lot, projetIndemniteId);
       setSelected(new Set());
+      setModifierOpen(false);
       router.refresh();
     });
   }
@@ -789,6 +811,7 @@ export function BookingsTable({
     startTransition(async () => {
       for (const lot of paquets(ids)) await applyMajorationToBookings(lot, baremeMajorationId);
       setSelected(new Set());
+      setModifierOpen(false);
       router.refresh();
     });
   }
@@ -1530,7 +1553,7 @@ export function BookingsTable({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col gap-3", selected.size > 0 && "pb-72")}>
       <datalist id="fonctions-suggestions">
         {fonctions.map((f) => (
           <option key={f} value={f} />
@@ -1590,7 +1613,7 @@ export function BookingsTable({
           </div>
           {replies.length > 0 && (
             <div className="flex flex-col gap-1">
-              {replies.map((r) => (
+              {(toutesReponses ? replies : replies.slice(0, 5)).map((r) => (
                 <Link
                   key={r.messageId}
                   href={`/figurants/${r.figurantId}`}
@@ -1603,12 +1626,36 @@ export function BookingsTable({
                   <span className="truncate text-text-muted">{r.corps.slice(0, 120)}</span>
                 </Link>
               ))}
+              {replies.length > 5 && (
+                <Button variant="ghost" taille="petit" type="button" className="self-start" onClick={() => setToutesReponses((v) => !v)}>
+                  {toutesReponses ? "Replier la liste" : `Voir les ${replies.length} réponses`}
+                </Button>
+              )}
             </div>
           )}
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          placeholder="🔎 Prénom, nom, email ou téléphone…"
+          aria-label="Chercher dans la journée"
+          className="w-full max-w-xs rounded-full border-2 border-border-strong bg-ink px-4 py-1.5 text-sm outline-none focus:border-text"
+        />
+        <button
+          type="button"
+          aria-expanded={plusDeFiltres}
+          onClick={() => setPlusDeFiltres((v) => !v)}
+          className={cn(
+            "rounded-full border-2 px-3 py-1 text-xs font-semibold transition-colors",
+            plusDeFiltres || nbFiltresActifs > 0 ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+          )}
+        >
+          {plusDeFiltres ? "▲" : "▼"} Filtres et regroupement{nbFiltresActifs > 0 ? ` (${nbFiltresActifs} actif${nbFiltresActifs > 1 ? "s" : ""})` : ""}
+        </button>
         <span className="text-xs font-medium text-text-muted">Vue :</span>
         {[
           { value: "liste" as const, label: "📋 Liste" },
@@ -1661,102 +1708,105 @@ export function BookingsTable({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-text-muted">Grouper par :</span>
-        {GROUP_DIMENSIONS.map((g) => {
-          const idx = groupDims.indexOf(g.key);
-          const active = idx !== -1;
-          return (
-            <button
-              key={g.key}
+      {plusDeFiltres && (
+      <div className="flex flex-col gap-2 rounded-xl border border-border-strong bg-ink-raised px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-text-muted">Grouper par :</span>
+          {GROUP_DIMENSIONS.map((g) => {
+            const idx = groupDims.indexOf(g.key);
+            const active = idx !== -1;
+            return (
+              <button
+                key={g.key}
+                type="button"
+                onClick={() =>
+                  setGroupDims((prev) => (active ? prev.filter((d) => d !== g.key) : [...prev, g.key]))
+                }
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  active
+                    ? "border-yellow bg-yellow/15 text-yellow"
+                    : "border-border-strong text-text hover:text-text"
+                )}
+              >
+                {active ? `${idx + 1}. ` : ""}
+                {g.label}
+              </button>
+            );
+          })}
+          {groupDims.length > 0 && (
+            <Button variant="ghost" taille="petit"
               type="button"
-              onClick={() =>
-                setGroupDims((prev) => (active ? prev.filter((d) => d !== g.key) : [...prev, g.key]))
-              }
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                active
-                  ? "border-yellow bg-yellow/15 text-yellow"
-                  : "border-border-strong text-text hover:text-text"
-              )}
+              onClick={() => setGroupDims([])}
             >
-              {active ? `${idx + 1}. ` : ""}
-              {g.label}
-            </button>
-          );
-        })}
-        {groupDims.length > 0 && (
-          <Button variant="ghost" taille="petit"
-            type="button"
-            onClick={() => setGroupDims([])}
-          >
-            Réinitialiser
-          </Button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-text-muted">Filtrer fonction :</span>
-        <button
-          type="button"
-          onClick={() => setActiveFonction(null)}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            !activeFonction ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
+              Réinitialiser
+            </Button>
           )}
-        >
-          Toutes
-        </button>
-        {fonctionsJournee.map((f) => (
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-text-muted">Filtrer fonction :</span>
           <button
-            key={f}
             type="button"
-            onClick={() => setActiveFonction((prev) => (prev === f ? null : f))}
+            onClick={() => setActiveFonction(null)}
             className={cn(
               "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-              activeFonction === f
-                ? "border-coral bg-coral/15 text-coral"
-                : "border-border-strong text-text hover:text-text"
+              !activeFonction ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
             )}
           >
-            {f}
+            Toutes
           </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-text-muted">Filtrer cachet :</span>
-        <button
-          type="button"
-          onClick={() => setActiveCachet(null)}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            !activeCachet ? "border-turquoise bg-turquoise/15 text-turquoise" : "border-border-strong text-text hover:text-text"
-          )}
-        >
-          Tous
-        </button>
-        {CACHETS.map((c) => {
-          const count = cachetCounts.get(c) ?? 0;
-          return (
+          {fonctionsJournee.map((f) => (
             <button
-              key={c}
+              key={f}
               type="button"
-              disabled={count === 0}
-              onClick={() => setActiveCachet((prev) => (prev === c ? null : c))}
+              onClick={() => setActiveFonction((prev) => (prev === f ? null : f))}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-30",
-                activeCachet === c
-                  ? "border-turquoise bg-turquoise/15 text-turquoise"
+                "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                activeFonction === f
+                  ? "border-coral bg-coral/15 text-coral"
                   : "border-border-strong text-text hover:text-text"
               )}
             >
-              {c} ({count})
+              {f}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-text-muted">Filtrer cachet :</span>
+          <button
+            type="button"
+            onClick={() => setActiveCachet(null)}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              !activeCachet ? "border-turquoise bg-turquoise/15 text-turquoise" : "border-border-strong text-text hover:text-text"
+            )}
+          >
+            Tous
+          </button>
+          {CACHETS.map((c) => {
+            const count = cachetCounts.get(c) ?? 0;
+            return (
+              <button
+                key={c}
+                type="button"
+                disabled={count === 0}
+                onClick={() => setActiveCachet((prev) => (prev === c ? null : c))}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-30",
+                  activeCachet === c
+                    ? "border-turquoise bg-turquoise/15 text-turquoise"
+                    : "border-border-strong text-text hover:text-text"
+                )}
+              >
+                {c} ({count})
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      )}
 
       {hiddenIds.size > 0 && (
         <div className="flex items-center gap-3 text-xs text-text-muted">
@@ -1852,155 +1902,191 @@ export function BookingsTable({
       )}
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-coral/40 bg-coral/10 px-4 py-3">
-          <span className="text-sm">{selected.size} sélectionné·e{selected.size > 1 ? "s" : ""}</span>
-          <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-border bg-ink/40 px-3 py-2">
-            <span className="text-xs text-text-muted">Modifier :</span>
-            <SelectMenu
-              value={bulkStatut}
-              onChange={(e) => setBulkStatut(e.target.value)}
-              disabled={pending}
-              className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
-            >
-              <option value="">Statut (inchangé)</option>
-              {STATUTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </SelectMenu>
-            <FonctionSelect
-              value={bulkFonction || null}
-              besoins={fonctionsBesoins}
-              autres={autresFonctions}
-              videLabel="Fonction (inchangée)"
-              disabled={pending}
-              className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
-              onChange={(fonction) => setBulkFonction(fonction ?? "")}
-            />
-            <SelectMenu
-              value={bulkCachet}
-              onChange={(e) => setBulkCachet(e.target.value)}
-              disabled={pending}
-              className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
-            >
-              <option value="">Cachet (inchangé)</option>
-              {CACHETS.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </SelectMenu>
-            <input
-              type="time"
-              value={bulkHeure}
-              onChange={(e) => setBulkHeure(e.target.value)}
-              disabled={pending}
-              title="Heure de convocation (laisser vide pour ne pas changer)"
-              className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
-            />
-            <Button
-              type="button"
-              disabled={pending || (!bulkStatut && !bulkFonction.trim() && !bulkCachet && !bulkHeure)}
-              onClick={applyBulkChanges}
-            >
-              {pending ? "Mise à jour..." : "Appliquer"}
-            </Button>
+        <>
+        <div className="barre-montee pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+          <div
+            role="region"
+            aria-label="Actions sur la sélection"
+            className="pointer-events-auto flex max-h-[50vh] w-full max-w-5xl flex-col gap-2.5 overflow-y-auto rounded-2xl border-2 border-text bg-ink px-4 py-3 shadow-xl"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <b className="text-base">
+                {selected.size} sélectionné·e{selected.size > 1 ? "s" : ""}
+              </b>
+              <Button type="button" disabled={pending} onClick={() => { setBulkError(null); setModifierOpen(true); }}>
+                ✏️ Modifier statut, fonction, cachet, heure…
+              </Button>
+              <span className="flex-1" />
+              <Button type="button" variant="ghost" onClick={() => setSelected(new Set())}>
+                Annuler
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+              <span className="text-xs font-semibold text-text-muted">Envoyer :</span>
+              <Button type="button" variant="secondary" disabled={pending || sendPending} onClick={openConvocationConfirm}>
+                📨 Convocation
+              </Button>
+              <Button type="button" variant="secondary" disabled={pending || sendPending} onClick={openLibreCompose}>
+                💬 Message libre
+              </Button>
+              {projetId && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() => {
+                    setEspacePersoResult(null);
+                    setEspacePersoOpen(true);
+                  }}
+                >
+                  🔗 Lien espace perso
+                </Button>
+              )}
+              {projetId && date && (
+                <>
+                  <AnchorButton variant="secondary" href={documentHref("trombis")}>
+                    🖼️ Trombi
+                  </AnchorButton>
+                  <AnchorButton variant="secondary" href={documentHref("fiches")}>
+                    📏 Fiches mensuration
+                  </AnchorButton>
+                </>
+              )}
+            </div>
+            {projetId && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+                <span className="text-xs font-semibold text-text-muted">Déplacer :</span>
+                <Button type="button" variant="secondary" disabled={pending} onClick={() => ouvrirOutil("changeDate")}>
+                  🔀 Changer de date
+                </Button>
+                <Button type="button" variant="secondary" disabled={pending} onClick={() => ouvrirOutil("addDates")}>
+                  📅 Ajouter des dates
+                </Button>
+                <Button type="button" variant="secondary" disabled={pending} onClick={() => ouvrirOutil("essayage")}>
+                  👗 Essayage
+                </Button>
+                <Button type="button" variant="secondary" disabled={pending} onClick={() => ouvrirOutil("casting")}>
+                  🎬 Casting
+                </Button>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+              <span className="text-xs font-semibold text-text-muted">Ranger :</span>
+              <Button type="button" variant="secondary" disabled={pending} onClick={mettreEnReserve}>
+                🗄️ Mettre en réserve
+              </Button>
+              <Button type="button" variant="ghost" disabled={pending} onClick={hideSelection}>
+                ✖️ Masquer de l&apos;écran
+              </Button>
+              <Button type="button" variant="danger" disabled={pending} onClick={retirerSelection}>
+                🗑 Retirer de la journée
+              </Button>
+            </div>
+            {bulkError && !modifierOpen && <p role="alert" className="text-xs text-danger">{bulkError}</p>}
           </div>
-          {bulkError && <p role="alert" className="w-full text-xs text-danger">{bulkError}</p>}
-          {(projetIndemnites.length > 0 || baremeMajorations.length > 0) && (
-            <SelectMenu
-              onChange={(e) => {
-                const [kind, id] = e.target.value.split(":");
-                if (kind === "indemnite") applyBulkIndemnite(id);
-                else if (kind === "majoration") applyBulkMajoration(id);
-                e.target.value = "";
-              }}
-              disabled={pending}
-              defaultValue=""
-              className="rounded-full border border-border bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
+        </div>
+
+          {modifierOpen && (
+            <Modale
+              titre="✏️ Modifier la sélection"
+              sousTitre={`${selected.size} personne${selected.size > 1 ? "s" : ""} — ce que tu laisses sur « inchangé » ne bouge pas`}
+              onClose={() => setModifierOpen(false)}
+              bloquee={pending}
             >
-              <option value="" disabled>
-                {pending ? "Mise à jour..." : "Appliquer une indemnité/majoration..."}
-              </option>
-              {projetIndemnites.length > 0 && (
-                <optgroup label="Indemnités du projet">
-                  {projetIndemnites.map((ind) => (
-                    <option key={ind.id} value={`indemnite:${ind.id}`}>
-                      {ind.label} ({ind.montant.toFixed(2)} €)
-                    </option>
-                  ))}
-                </optgroup>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-xs font-semibold text-text-muted">
+                  Statut
+                  <SelectMenu value={bulkStatut} onChange={(e) => setBulkStatut(e.target.value)} disabled={pending} className="w-full rounded-full border border-border-strong bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60">
+                    <option value="">Inchangé</option>
+                    {STATUTS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </SelectMenu>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-text-muted">
+                  Fonction
+                  <FonctionSelect
+                    value={bulkFonction || null}
+                    besoins={fonctionsBesoins}
+                    autres={autresFonctions}
+                    videLabel="Inchangée"
+                    disabled={pending}
+                    className="w-full rounded-full border border-border-strong bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
+                    onChange={(fonction) => setBulkFonction(fonction ?? "")}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-text-muted">
+                  Cachet
+                  <SelectMenu value={bulkCachet} onChange={(e) => setBulkCachet(e.target.value)} disabled={pending} className="w-full rounded-full border border-border-strong bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60">
+                    <option value="">Inchangé</option>
+                    {CACHETS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </SelectMenu>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-text-muted">
+                  Heure de convocation (vide = inchangée)
+                  <input type="time" value={bulkHeure} onChange={(e) => setBulkHeure(e.target.value)} disabled={pending} className="w-full rounded-full border border-border-strong bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60" />
+                </label>
+              </div>
+              {bulkError && <p role="alert" className="text-sm text-danger">{bulkError}</p>}
+              {(projetIndemnites.length > 0 || baremeMajorations.length > 0) && (
+                <div className="flex flex-col gap-1 border-t border-border pt-3 text-xs font-semibold text-text-muted">
+                  Indemnité ou majoration (appliquée dès que tu la choisis)
+                <SelectMenu
+                  onChange={(e) => {
+                    const [kind, id] = e.target.value.split(":");
+                    if (kind === "indemnite") applyBulkIndemnite(id);
+                    else if (kind === "majoration") applyBulkMajoration(id);
+                    e.target.value = "";
+                  }}
+                  disabled={pending}
+                  defaultValue=""
+                  className="w-full rounded-full border border-border-strong bg-ink px-4 py-1.5 text-sm outline-none disabled:opacity-60"
+                >
+                  <option value="" disabled>
+                    {pending ? "Mise à jour..." : "Choisir…"}
+                  </option>
+                  {projetIndemnites.length > 0 && (
+                    <optgroup label="Indemnités du projet">
+                      {projetIndemnites.map((ind) => (
+                        <option key={ind.id} value={`indemnite:${ind.id}`}>
+                          {ind.label} ({ind.montant.toFixed(2)} €)
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {baremeMajorations.length > 0 && (
+                    <optgroup label="Majorations barème">
+                      {baremeMajorations.map((m) => (
+                        <option key={m.id} value={`majoration:${m.id}`}>
+                          {m.label} ({formatMajorationValeur(m)})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </SelectMenu>
+                </div>
               )}
-              {baremeMajorations.length > 0 && (
-                <optgroup label="Majorations barème">
-                  {baremeMajorations.map((m) => (
-                    <option key={m.id} value={`majoration:${m.id}`}>
-                      {m.label} ({formatMajorationValeur(m)})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </SelectMenu>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="ghost" disabled={pending} onClick={() => setModifierOpen(false)}>
+                  Annuler
+                </Button>
+                <Button
+                  type="button"
+                  disabled={pending || (!bulkStatut && !bulkFonction.trim() && !bulkCachet && !bulkHeure)}
+                  onClick={applyBulkChanges}
+                >
+                  {pending ? "Mise à jour..." : "Appliquer"}
+                </Button>
+              </div>
+            </Modale>
           )}
-          <Button type="button" variant="secondary" disabled={pending || sendPending} onClick={openConvocationConfirm}>
-            📨 Convocation
-          </Button>
-          <Button type="button" variant="secondary" disabled={pending || sendPending} onClick={openLibreCompose}>
-            💬 Message libre
-          </Button>
-          {projetId && (
-            <Button type="button" variant="turquoise" disabled={pending} onClick={() => ouvrirOutil("essayage")}>
-              👗 Envoyer à un essayage
-            </Button>
-          )}
-          {projetId && (
-            <Button type="button" variant="turquoise" disabled={pending} onClick={() => ouvrirOutil("casting")}>
-              🎬 Envoyer au casting
-            </Button>
-          )}
-          {projetId && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={pending}
-              onClick={() => ouvrirOutil("changeDate")}
-            >
-              🔀 Changer de date
-            </Button>
-          )}
-          {projetId && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={pending}
-              onClick={() => ouvrirOutil("addDates")}
-            >
-              📅 Ajouter des dates
-            </Button>
-          )}
-          {projetId && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={pending}
-              onClick={() => {
-                setEspacePersoResult(null);
-                setEspacePersoOpen((v) => !v);
-              }}
-            >
-              🔗 Lien espace perso
-            </Button>
-          )}
-          <Button type="button" variant="ghost" disabled={pending} onClick={hideSelection}>
-            ✖️ Masquer la sélection
-          </Button>
-          <Button type="button" variant="secondary" disabled={pending} onClick={mettreEnReserve}>
-            🗄️ Mettre en réserve
-          </Button>
-          <Button type="button" variant="danger" disabled={pending} onClick={retirerSelection}>
-            🗑 Retirer de la journée
-          </Button>
+
           {espacePersoOpen && projetId && (
             <Modale titre="🔗 Lien espace perso" onClose={() => setEspacePersoOpen(false)} bloquee={pending}>
             <div className="flex flex-wrap items-center gap-2">
@@ -2107,7 +2193,7 @@ export function BookingsTable({
               )}
               <PiecesDuMessage
                 pieces={piecesConvocation}
-                note="Fichiers de la convocation de cette journée : joints aux mails, en lien pour les textos. Pour en changer : « Calibrer le message de convocation »."
+                note="Fichiers de la convocation de cette journée : joints aux mails, en lien pour les textos. Pour en changer : « ⚙ Calibrer la convocation »."
               />
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" disabled={sendPending} onClick={cancelMessageComposer}>
@@ -2249,7 +2335,7 @@ export function BookingsTable({
             </div>
             </Modale>
           )}
-        </div>
+        </>
       )}
 
       {viewMode === "liste" && (
