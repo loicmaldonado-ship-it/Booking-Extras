@@ -1085,7 +1085,7 @@ export default function AidePage() {
           (bouton <UI>👤 Assistant·e</UI> à côté de l&apos;agent, sur la fiche ou la carte Casting), il ou elle est aussi en copie. Les envois Booking (figuration,
           silhouette, doublure, convocations, essayages) ne partent jamais à l&apos;agent. Comme au Casting, une barre reste en bas de l&apos;écran dès
           qu&apos;un profil est sélectionné (<UI>✅ Tout sélectionner</UI>, <UI>Sélectionner les validés</UI>) :{" "}
-          <UI>📨 Convocation</UI>, <UI>💬 Message</UI> (avec tes modèles), <UI>Statut</UI>, <UI>📇 vCards</UI> et,
+          <UI>📨 Convocation</UI>, <UI>💬 Message</UI> (avec tes modèles ; le texte du rôle chargé dans <UI>⚙️ Calibrer</UI> est joint au mail de chaque personne, case à décocher si besoin), <UI>Statut</UI>, <UI>📇 vCards</UI> et,
           pour les silhouettes et les doublures, <UI>→ Booking</UI> (les profils « Validé » de la journée partent
           en booking ; un rôle n&apos;y va jamais). Chaque carte montre où en est la personne : son statut dans le
           rôle au Casting, « 📨 Convocation envoyée le… » et <UI>Répondu</UI> — à cocher toi-même, ou coché tout

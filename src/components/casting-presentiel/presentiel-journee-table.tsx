@@ -39,6 +39,9 @@ import type { Creneau } from "@/components/essayages/creneaux-panel";
 type RoleOption = {
   id: string;
   nom: string;
+  // Texte du rôle (PDF chargé dans « ⚙️ Calibrer »), joint aux messages de la personne.
+  pdf_storage_path?: string | null;
+  pdf_filename?: string | null;
   categorie_cachet?: CategorieCachet | null;
   date_tournage?: string | null;
   date_tournage_fin?: string | null;
@@ -91,6 +94,8 @@ export function PresentielJourneeTable({
   const [subject, setSubject] = useState(`Convocation casting — ${projetNom ?? ""}`);
   const [message, setMessage] = useState(defaultPresentielConvocationMessage());
   const [avecBienRecu, setAvecBienRecu] = useState(true);
+  const [avecTexteRole, setAvecTexteRole] = useState(true);
+  const pdfDuRole = (r: PresentielEntry) => (r.role_id ? roles.find((x) => x.id === r.role_id)?.pdf_storage_path ?? null : null);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [sendError, setSendError] = useState<string | null>(null);
   const [bulkStatut, setBulkStatut] = useState<BookingStatut | "">("");
@@ -227,6 +232,7 @@ export function PresentielJourneeTable({
       const result = await recordCastingMessage(r.figurant_id, body, r.figurants?.email ?? null, subj, projetId, {
         html,
         agentEmail: r.figurants?.agent_email ?? null,
+        rolePdfPath: avecTexteRole ? pdfDuRole(r) : null,
       }).finally(() =>
         setEnCours((prev) => {
           const next = new Set(prev);
@@ -575,6 +581,12 @@ export function PresentielJourneeTable({
                   rows={8}
                   className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
                 />
+                {selection.some((r) => pdfDuRole(r)) && (
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={avecTexteRole} onChange={(e) => setAvecTexteRole(e.target.checked)} className="accent-coral" />
+                    📎 Joindre le texte du rôle (PDF de « ⚙️ Calibrer ») : chaque personne reçoit celui de son rôle
+                  </label>
+                )}
                 {modeMessage === "convocation" && (
                   <label className="flex items-center gap-2 text-xs">
                     <input type="checkbox" checked={avecBienRecu} onChange={(e) => setAvecBienRecu(e.target.checked)} className="accent-coral" />
@@ -587,6 +599,7 @@ export function PresentielJourneeTable({
                       <span>
                         {nomComplet(r.figurants)}
                         {mentionMail(r.figurants) && <span className="ml-2 text-xs text-text-muted">{mentionMail(r.figurants)}</span>}
+                        {avecTexteRole && pdfDuRole(r) && <span className="ml-2 text-xs text-text-muted">· 📎 texte du rôle</span>}
                         {modeMessage === "convocation" && r.convocation_envoyee_le && !sent.has(r.id) && (
                           <span className="ml-2 text-xs text-text-muted">— déjà convoqué·e le {jourCourt(r.convocation_envoyee_le)}</span>
                         )}
