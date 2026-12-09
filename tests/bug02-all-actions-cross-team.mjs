@@ -84,7 +84,7 @@ A.dest = one(`insert into envoi_destinataires(envoi_id,figurant_id,booking_id) v
 A.fmsg = one(`insert into figurant_messages(figurant_id,sender,corps,projet_id,booking_id,categorie) values('${FIG}','figurant','${TAG}','${P}','${A.booking}','booking') returning id;`);
 A.template = one(`insert into message_templates(nom,sujet,corps,equipe_id) values('${TAG}','s','c','${SEED_CHEF}') returning id;`);
 // Répertoire d'agents et références de l'accueil : communs à tous par conception (marqueur distinct de TAG).
-A.agent = one(`insert into agents(nom) values('BUG02GLOBAL-${Date.now()}') returning id;`);
+A.agent = one(`insert into agents(nom, equipe_id) values('BUG02GLOBAL-${Date.now()}','${SEED_CHEF}') returning id;`);
 A.reference = one(`insert into references_accueil(titre) values('BUG02GLOBAL-${Date.now()}') returning id;`);
 A.baremeCachet = one(`select id from bareme_cachets order by id limit 1;`);
 A.baremeMaj = one(`select id from bareme_majorations order by id limit 1;`);
@@ -224,7 +224,8 @@ const othersQuery = () => psql(`select md5(coalesce((select string_agg((to_jsonb
   ||coalesce((select string_agg(to_jsonb(r)::text,'|' order by r.profile_id,r.contexte) from derniers_messages r where profile_id<>'${B}'),'')
   ||coalesce((select string_agg(to_jsonb(r)::text,'|' order by r.profile_id) from relais_textos r where profile_id<>'${B}'),'')
   ||coalesce((select string_agg((to_jsonb(r)-'updated_at')::text,'|' order by r.id) from bareme_cachets r where equipe_id is distinct from '${B}'),'')
-  ||coalesce((select string_agg((to_jsonb(r)-'updated_at')::text,'|' order by r.id) from bareme_majorations r where equipe_id is distinct from '${B}'),''));`);
+  ||coalesce((select string_agg((to_jsonb(r)-'updated_at')::text,'|' order by r.id) from bareme_majorations r where equipe_id is distinct from '${B}'),'')
+  ||coalesce((select string_agg((to_jsonb(r)-'updated_at')::text,'|' order by r.id) from agents r where equipe_id is distinct from '${B}'),''));`);
 const othersBefore = othersQuery();
 // Actions qui n'écrivent que pour la personne connectée (profil, brouillons, modèles de son équipe, clé de relais)
 // ou qui journalisent une tentative de connexion candidate (limiteur).
@@ -233,7 +234,9 @@ const SELF_SCOPED = { "auth/email-actions.ts#updateMyGmailSmtp": ["profiles"],
   "bareme/actions.ts#updateBaremeCachet": BAREME_SELF, "bareme/actions.ts#deleteBaremeCachet": BAREME_SELF, "bareme/actions.ts#createBaremeCachet": BAREME_SELF,
   "bareme/actions.ts#updateBaremeMajoration": BAREME_SELF, "bareme/actions.ts#deleteBaremeMajoration": BAREME_SELF, "bareme/actions.ts#createBaremeMajoration": BAREME_SELF, "auth/email-actions.ts#updateMyEmailTemplates": ["profiles"],
   "auth/profile-actions.ts#updateMyProfile": ["profiles"], "messages/derniers-actions.ts#enregistrerDernierMessage": ["derniers_messages"],
-  "templates/actions.ts#createTemplate": ["message_templates"], "textos/actions.ts#genererCleRelais": ["relais_textos"],
+  "templates/actions.ts#createTemplate": ["message_templates"],
+  // Répertoire des agents par équipe (09/12/2026) : B remplit le sien ; celui de A est vérifié intact par othersQuery.
+  "agents/actions.ts#createAgent": ["agents"], "agents/assistant-actions.ts#enregistrerAssistantAgent": ["agents"], "textos/actions.ts#genererCleRelais": ["relais_textos"],
   "candidats/actions.ts#requestMagicLink": ["candidate_auth_attempts"], "candidats/actions.ts#loginWithPassword": ["candidate_auth_attempts"] };
 
 // ---------- Exécution ----------

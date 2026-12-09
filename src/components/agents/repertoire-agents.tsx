@@ -217,7 +217,7 @@ function FicheAgent({ agent, peutModifier, peutSupprimer }: { agent: Agent; peut
 
       {confirmeSuppression && (
         <div role="alertdialog" className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-danger px-3 py-2 text-sm">
-          <span className="font-medium">Supprimer « {agent.nom} » du répertoire pour toute l&apos;équipe ? Les fiches gardent leurs coordonnées.</span>
+          <span className="font-medium">Supprimer « {agent.nom} » du répertoire de ton équipe ? Les fiches gardent leurs coordonnées.</span>
           <Button
             type="button"
             variant="ghostDanger"
@@ -287,11 +287,12 @@ export function RepertoireAgents({ agents, peutModifier, peutSupprimer }: { agen
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-text-muted">
-        Tous les agents de l&apos;équipe, avec leur assistant·e. Un agent saisi sur une fiche ou au Casting arrive ici tout seul.
+        Le répertoire de ton équipe : personne d&apos;autre sur le site ne le voit. Un agent saisi sur une fiche ou au Casting
+        arrive ici tout seul.
       </p>
 
       {!peutModifier ? (
-        <p className="text-sm font-medium">Consultation seulement : l&apos;ajout et la modification sont réservés aux comptes propriétaires.</p>
+        <p className="text-sm font-medium">Consultation seulement : l&apos;ajout et la modification sont réservés à ton équipe.</p>
       ) : nouveau ? (
         <FormulaireAgent
           initial={vide}

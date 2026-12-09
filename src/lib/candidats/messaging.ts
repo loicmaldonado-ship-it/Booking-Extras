@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/email/send";
 import { getOwnerEmailCredentials, getProjetEmailCredentials } from "@/lib/projets/email";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import type { FigurantMessageCategorie } from "./types";
+import { equipeAgents } from "@/lib/agents/equipe";
 
 // Si un email est fourni, le message part réellement (Gmail SMTP, boîte
 // partagée) au lieu d'ouvrir le client mail de la personne qui clique — ainsi
@@ -50,10 +51,14 @@ export async function recordFigurantMessage(params: {
   if (targets.some(x => !allowed.has(x))) {
     return { error: casting ? "Le destinataire doit correspondre au profil ou à son agent." : "Ce message part à la personne seulement (l'agent n'est en copie que des mails du Casting)." };
   }
-  // Assistant·e de l'agent (répertoire des agents) : en copie avec l'agent, quand l'agent est destinataire.
+  // Assistant·e de l'agent (répertoire des agents DE L'ÉQUIPE qui envoie) : en copie avec l'agent, quand l'agent est
+  // destinataire. Le répertoire d'une autre équipe n'est jamais lu.
   let assistants: string[] = [];
   if (agentEmail && targets.includes(agentEmail)) {
-    const { data: fiches } = await supabase.from("agents").select("assistant_email").ilike("email", agentEmail.replace(/[\\%_]/g, "\\$&"));
+    const { lecture } = await equipeAgents(actor);
+    const { data: fiches } = lecture.length
+      ? await supabase.from("agents").select("assistant_email").in("equipe_id", lecture).ilike("email", agentEmail.replace(/[\\%_]/g, "\\$&"))
+      : { data: [] as { assistant_email: string | null }[] };
     assistants = Array.from(new Set((fiches ?? []).map((a) => a.assistant_email?.trim().toLowerCase()).filter((x): x is string => !!x && !targets.includes(x))));
   }
   // Modules chargés seulement s'il y a des fichiers à joindre (la plupart des messages n'en ont pas).

@@ -52,6 +52,7 @@ function harness({ pdf = { attachments: [] }, pdfsOuverts = [], agents = {}, mod
     '@/lib/supabase/admin': { createAdminClient: () => ({ ...db, storage: { from: () => ({ upload: async (chemin) => { televerses.push(chemin); return {}; }, remove: async () => ({}) }) } }) },
     'node:crypto': realRequire('node:crypto'),
     '@/lib/auth/session': { checkProjetAccess: async () => null, getCurrentProfile: async () => ({ id: 'p' }) },
+    '@/lib/agents/equipe': { equipeAgents: async () => ({ profile: { id: 'p' }, lecture: ['equipe'], ecriture: 'equipe' }) },
     '@/lib/figurants/comedien-privacy': { comedienPoolIdFor: async () => null },
     '@/lib/figurants/photos': { insertFigurantPhoto: async () => ({}) },
     '@/lib/email/send': { sendEmail: async (to, sujet, corps, cred, options) => { envois.push({ to, sujet, corps, options }); return {}; } },
