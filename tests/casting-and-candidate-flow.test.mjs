@@ -43,3 +43,18 @@ test("candidate history belongs to the signed-in candidate and hides staff tri",
   assert.match(compte, /Candidature reçue/);
   assert.doesNotMatch(compte, /c\.statut/);
 });
+
+test('calibrage d’un rôle : fenêtre rangée en blocs, champs agents seulement si ouvert, Entrée ajoute une photo', () => {
+  const form = readFileSync(new URL('../src/components/casting/casting-role-form.tsx', import.meta.url), 'utf8');
+  for (const titre of ['Le rôle', "Ce qu'on demande aux candidat·es", 'Document du rôle', 'Qui voit le rôle']) {
+    assert.ok(form.includes(`<Bloc titre="${titre}"`), titre);
+  }
+  assert.match(form, /<div hidden=\{!ouvertAgents\}/, 'champs agents masqués mais toujours envoyés');
+  assert.match(form, /if \(e\.key === "Enter"\) \{\s+e\.preventDefault\(\);\s+addLabel\(\);/);
+  assert.match(form, /<details open=\{!!role\?\.message_corps\}/);
+  for (const champ of ['nom', 'categorie_cachet', 'mode', 'date_tournage', 'date_tournage_fin', 'date_limite_envoi', 'nb_videos', 'questions', 'photo_label', 'demande_bande_demo', 'pdf', 'visible_partage', 'ouvert_agents', 'agents_age', 'agents_sequence', 'agents_description', 'agents_repliques', 'message_corps']) {
+    assert.ok(form.includes(`name="${champ}"`), `champ ${champ} toujours envoyé`);
+  }
+  const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
+  assert.match(section, /<Modale titre=\{`⚙️ Calibrer « \$\{role\.nom\} »`\}/);
+});

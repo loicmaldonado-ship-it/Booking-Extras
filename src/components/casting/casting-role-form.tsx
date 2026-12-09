@@ -30,6 +30,7 @@ export function CastingRoleForm({
   const [state, formAction, pending] = useActionState(action, undefined);
   const [labels, setLabels] = useState<string[]>(role?.photo_labels ?? DEFAULT_LABELS);
   const [labelInput, setLabelInput] = useState("");
+  const [ouvertAgents, setOuvertAgents] = useState(role?.ouvert_agents ?? false);
   const pdfInputId = useId();
   const router = useRouter();
   const [pdfUploading, setPdfUploading] = useState(false);
@@ -121,120 +122,116 @@ export function CastingRoleForm({
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={handleCreateSubmit} className="flex flex-col gap-3">
+    <form ref={formRef} action={formAction} onSubmit={handleCreateSubmit} className="flex flex-col gap-4">
       <BandeauBrouillon propose={brouillon.propose} onReprendre={brouillon.reprendre} onEffacer={brouillon.effacer} />
       {ongletId && <input type="hidden" name="onglet_id" value={ongletId} />}
-      {state?.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}
-      {pdfError && <p role="alert" className="text-sm text-danger">{pdfError}</p>}
-      {state?.success && role && <p className="text-sm text-turquoise">Rôle mis à jour.</p>}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+
+      <Bloc titre="Le rôle" aide="Ce qui le définit : nom, cachet, façon de caster et jours de tournage.">
         <Field label="Nom du rôle" required>
           <Input name="nom" required defaultValue={role?.nom} placeholder="Boulanger, Silhouettes marché..." />
         </Field>
-        <Field label="Date de tournage (optionnel)">
-          <Input type="date" name="date_tournage" defaultValue={role?.date_tournage ?? ""} />
-        </Field>
-        <Field label="Jusqu'au (optionnel, si période ou plusieurs dates)">
-          <Input type="date" name="date_tournage_fin" defaultValue={role?.date_tournage_fin ?? ""} />
-        </Field>
-      </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Field label="Catégorie de cachet" required>
+            <Select name="categorie_cachet" required defaultValue={role?.categorie_cachet ?? categorieParDefaut}>
+              {Object.entries(CATEGORIE_CACHET_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Mode de casting" required>
+            <Select name="mode" required defaultValue={role?.mode ?? "selftape"}>
+              {Object.entries(CASTING_MODE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <p className="-mt-1 text-xs text-text-muted">
+          Le mode est indicatif : le lien selftape et le planning présentiel restent tous les deux disponibles (pratique si
+          une personne prévue en présentiel ne peut pas se déplacer).
+        </p>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Field label="Tournage le (ou à partir du)">
+            <Input type="date" name="date_tournage" defaultValue={role?.date_tournage ?? ""} />
+          </Field>
+          <Field label="Jusqu'au (si plusieurs jours)">
+            <Input type="date" name="date_tournage_fin" defaultValue={role?.date_tournage_fin ?? ""} />
+          </Field>
+        </div>
+      </Bloc>
 
-      <Field label="Date limite d'envoi des selftapes (optionnel)">
-        <Input type="date" name="date_limite_envoi" defaultValue={role?.date_limite_envoi ?? ""} />
-      </Field>
+      <Bloc titre="Ce qu'on demande aux candidat·es" aide="Ce que la personne voit et envoie sur son lien d'envoi (selftape).">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Field label="Date limite d'envoi (optionnel)">
+            <Input type="date" name="date_limite_envoi" defaultValue={role?.date_limite_envoi ?? ""} />
+          </Field>
+          <Field label="Nombre de vidéos demandées">
+            <Input type="number" name="nb_videos" min={0} defaultValue={role?.nb_videos ?? 1} className="w-24" />
+          </Field>
+        </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Field label="Catégorie de cachet" required>
-          <Select name="categorie_cachet" required defaultValue={role?.categorie_cachet ?? categorieParDefaut}>
-            {Object.entries(CATEGORIE_CACHET_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Mode de casting" required>
-          <Select name="mode" required defaultValue={role?.mode ?? "selftape"}>
-            {Object.entries(CASTING_MODE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <p className="-mt-2 text-xs text-text-muted">
-        Indicatif — l&apos;envoi du lien selftape et l&apos;ajout au planning présentiel restent tous les deux
-        disponibles quel que soit le mode choisi (pratique si une personne prévue en présentiel ne peut pas se
-        déplacer).
-      </p>
-
-      <Field label="Nombre de vidéos demandées">
-        <Input type="number" name="nb_videos" min={0} defaultValue={role?.nb_videos ?? 1} className="w-24" />
-      </Field>
-
-      <Field label="Questions (oui / non) — une par ligne">
-        <Textarea
-          name="questions"
-          rows={3}
-          placeholder={"Parlez-vous anglais ?\nAvez-vous le permis de conduire ?"}
-          defaultValue={(role?.questions ?? []).join("\n")}
-        />
-      </Field>
-      <p className="-mt-2 text-xs text-text-muted">
-        Posées sur la page d&apos;envoi des photos / vidéos (réponse oui / non, précision facultative). Les réponses
-        sont visibles dans le rôle et sur le lien réal.
-      </p>
-
-      <fieldset>
-        <legend className="mb-1.5 block text-xs font-medium text-text-muted">Photos demandées (nom du matériau)</legend>
-        <div className="flex flex-col gap-2">
-          {labels.map((l) => (
-            <div key={l} className="flex items-center gap-2">
-              <input type="hidden" name="photo_label" value={l} />
-              <span className="flex-1 rounded-lg border border-border bg-ink px-3 py-1.5 text-sm">{l}</span>
-              <Button variant="ghostDanger" taille="petit"
-                type="button"
-                onClick={() => removeLabel(l)}
-                aria-label={`Retirer la photo demandée : ${l}`}
-              >
-                Retirer
-              </Button>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 block text-xs font-medium text-text-muted">Photos demandées</legend>
+          {labels.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {labels.map((l) => (
+                <span key={l} className="inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-ink py-1 pl-3 pr-1 text-sm">
+                  <input type="hidden" name="photo_label" value={l} />
+                  {l}
+                  <Button variant="ghostDanger" taille="icone" type="button" onClick={() => removeLabel(l)} aria-label={`Retirer la photo demandée : ${l}`}>
+                    ×
+                  </Button>
+                </span>
+              ))}
             </div>
-          ))}
+          ) : (
+            <p className="text-sm text-text-muted">Aucune photo demandée.</p>
+          )}
           <div className="flex items-center gap-2">
             <input
               type="text"
               value={labelInput}
               aria-label="Nom de la photo demandée"
               onChange={(e) => setLabelInput(e.target.value)}
-              placeholder="Ex. Photo pied"
+              onKeyDown={(e) => {
+                // Entrée ajoute la photo au lieu d'enregistrer tout le formulaire.
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addLabel();
+                }
+              }}
+              placeholder="Autre photo à demander (ex. Profil)"
               className="flex-1 rounded-lg border border-border bg-ink px-3 py-1.5 text-sm outline-none focus:border-coral"
             />
             <Button type="button" variant="ghost" onClick={addLabel} disabled={!labelInput.trim()}>
               + Ajouter
             </Button>
           </div>
-        </div>
-      </fieldset>
+        </fieldset>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="demande_bande_demo" defaultChecked={role?.demande_bande_demo} className="accent-coral" />
-        Demander un lien de bande démo
-      </label>
+        <Field label="Questions oui / non (une par ligne)">
+          <Textarea
+            name="questions"
+            rows={3}
+            placeholder={"Parlez-vous anglais ?\nAvez-vous le permis de conduire ?"}
+            defaultValue={(role?.questions ?? []).join("\n")}
+          />
+        </Field>
+        <p className="-mt-1 text-xs text-text-muted">
+          Réponse oui / non, précision facultative. Les réponses sont visibles dans le rôle et sur le lien réal.
+        </p>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="visible_partage"
-          defaultChecked={role?.visible_partage ?? true}
-          className="accent-coral"
-        />
-        Visible sur le lien de partage réal
-      </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="demande_bande_demo" defaultChecked={role?.demande_bande_demo} className="accent-coral" />
+          Demander aussi un lien de bande démo
+        </label>
+      </Bloc>
 
-      <Field label="Document PDF du rôle (optionnel)" htmlFor={pdfInputId}>
-        <p className="mb-1 text-xs text-text-muted">Extrait de texte ou consignes de casting. Tu pourras aussi l&apos;ajouter plus tard via « Calibrer ». 20 Mo maximum.</p>
+      <Bloc titre="Document du rôle" aide="Extrait de texte ou consignes de casting, en PDF (20 Mo maximum). Optionnel.">
         <div className="flex flex-col gap-1.5">
           {role?.pdf_filename && role.pdf_storage_path && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -271,51 +268,91 @@ export function CastingRoleForm({
             </div>
           )}
         </div>
-      </Field>
+      </Bloc>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border p-3">
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" name="ouvert_agents" defaultChecked={role?.ouvert_agents} className="accent-coral" />
+      <Bloc titre="Qui voit le rôle" aide="Lien de partage avec la réalisation, et lien des agents.">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="visible_partage" defaultChecked={role?.visible_partage ?? true} className="accent-coral" />
+          Visible sur le lien de partage réal
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="ouvert_agents"
+            defaultChecked={role?.ouvert_agents}
+            // Non contrôlée (le brouillon automatique peut la recocher) : l'état ne sert qu'à montrer les champs agents.
+            onChange={(e) => setOuvertAgents(e.target.checked)}
+            className="accent-coral"
+          />
           Ouvert aux agents (visible sur leur lien)
         </label>
-        <p className="-mt-1 text-xs text-text-muted">
-          Ce que l&apos;agent voit du rôle sur son lien. Laisse vide ce que tu ne veux pas montrer.
-        </p>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Field label="Âge recherché">
-            <Input name="agents_age" defaultValue={role?.agents_age ?? ""} placeholder="30 ans, 25-35…" />
+        {/* Masqués quand le rôle n'est pas ouvert aux agents, mais toujours envoyés : rien n'est perdu en décochant. */}
+        <div hidden={!ouvertAgents} className="flex flex-col gap-3 rounded-xl border border-border p-3">
+          <p className="text-xs text-text-muted">Ce que l&apos;agent voit du rôle sur son lien. Laisse vide ce que tu ne veux pas montrer.</p>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <Field label="Âge recherché">
+              <Input name="agents_age" defaultValue={role?.agents_age ?? ""} placeholder="30 ans, 25-35…" />
+            </Field>
+            <Field label="Séquence(s)">
+              <Input name="agents_sequence" defaultValue={role?.agents_sequence ?? ""} placeholder="6, 4-8…" />
+            </Field>
+          </div>
+          <Field label="Description du profil">
+            <Textarea name="agents_description" rows={3} defaultValue={role?.agents_description ?? ""} placeholder="Cousin d'Eugène, uniquement au téléphone…" />
           </Field>
-          <Field label="Séquence(s)">
-            <Input name="agents_sequence" defaultValue={role?.agents_sequence ?? ""} placeholder="6, 4-8…" />
+          <Field label="Répliques d'essai (montrées seulement aux agents dont le lien l'autorise)">
+            <Textarea name="agents_repliques" rows={4} defaultValue={role?.agents_repliques ?? ""} />
           </Field>
         </div>
-        <Field label="Description du profil">
-          <Textarea name="agents_description" rows={3} defaultValue={role?.agents_description ?? ""} placeholder="Cousin d'Eugène, uniquement au téléphone…" />
-        </Field>
-        <Field label="Répliques d'essai (montrées seulement aux agents dont le lien l'autorise)">
-          <Textarea name="agents_repliques" rows={4} defaultValue={role?.agents_repliques ?? ""} />
-        </Field>
+      </Bloc>
+
+      <details open={!!role?.message_corps} className="group rounded-xl border border-border p-4">
+        <summary className="cursor-pointer font-semibold">
+          Mail d&apos;invitation{" "}
+          <span className="text-sm font-normal text-text-muted">
+            {role?.message_corps ? "· personnalisé" : "· message automatique (clique pour le personnaliser)"}
+          </span>
+        </summary>
+        <div className="mt-3 flex flex-col gap-2">
+          <p className="text-xs text-text-muted">
+            Laisse vide pour le message automatique. Mots remplacés pour chaque personne : <strong>{"{prenom}"}</strong>,{" "}
+            <strong>{"{role}"}</strong>, <strong>{"{projet}"}</strong>, <strong>{"{date}"}</strong> (« le 12 septembre 2026 », ou
+            « entre le 12/09/2026 et le 15/09/2026 » avec une date de fin : n&apos;écris pas « le » devant) et{" "}
+            <strong>{"{lien}"}</strong>, le lien d&apos;envoi, obligatoire.
+          </p>
+          <textarea
+            name="message_corps"
+            aria-label="Corps du mail d'invitation"
+            defaultValue={role?.message_corps ?? ""}
+            rows={5}
+            placeholder="Bonjour {prenom}, le rôle {role} vous intéresse ? Envoyez-nous vos vidéos via {lien}"
+            className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
+          />
+        </div>
+      </details>
+
+      {/* Toujours visible en bas de la fenêtre : on enregistre sans remonter tout le formulaire. */}
+      <div className="sticky -bottom-5 -mx-1 -mb-5 flex flex-wrap items-center gap-3 border-t border-border bg-ink-raised px-1 pb-5 pt-3">
+        <Button type="submit" disabled={pending || pdfUploading || !!(pdfError && state?.success)}>
+          {pending || pdfUploading ? "Enregistrement..." : role ? "Enregistrer" : "Créer le rôle"}
+        </Button>
+        {state?.error && <p role="alert" className="text-sm font-medium text-danger">{state.error}</p>}
+        {pdfError && <p role="alert" className="text-sm font-medium text-danger">{pdfError}</p>}
+        {state?.success && role && !pending && <p role="status" className="text-sm font-medium">✓ Rôle mis à jour.</p>}
       </div>
-
-      <Field label="Corps du mail d'invitation (optionnel)">
-        <textarea
-          name="message_corps"
-          defaultValue={role?.message_corps ?? ""}
-          rows={5}
-          placeholder={
-            "Vide = message généré automatiquement. Sinon, utilise {prenom}, {role}, {projet}, {date} " +
-            "(devient « le 12 septembre 2026 » ou « entre le 12/09/2026 et le 15/09/2026 » si tu as mis une " +
-            "date de fin — pense à retirer le « le » avant si tu l'as écrit toi-même) et " +
-            "{lien} (obligatoire, c'est le lien d'envoi) — ex. « Bonjour {prenom}, le rôle {role} vous intéresse ? " +
-            "Envoyez-nous ça via {lien} »"
-          }
-          className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
-        />
-      </Field>
-
-      <Button type="submit" disabled={pending || pdfUploading || !!(pdfError && state?.success)}>
-        {pending || pdfUploading ? "Enregistrement..." : role ? "Enregistrer" : "Créer le rôle"}
-      </Button>
     </form>
+  );
+}
+
+// Un bloc du calibrage : titre, une ligne d'explication, puis ses champs.
+function Bloc({ titre, aide, children }: { titre: string; aide: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
+      <div>
+        <h3 className="font-semibold text-text">{titre}</h3>
+        <p className="text-xs text-text-muted">{aide}</p>
+      </div>
+      {children}
+    </section>
   );
 }
