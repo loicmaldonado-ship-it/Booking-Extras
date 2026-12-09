@@ -8,6 +8,7 @@ import { Card, Badge } from "@/components/ui/card";
 import { InviteChefForm } from "@/components/admin/invite-chef-form";
 import { RevokeChefButton } from "@/components/admin/revoke-chef-button";
 import { ResendInviteButton } from "@/components/admin/resend-invite-button";
+import { RattacherEquipeButton } from "@/components/admin/rattacher-equipe-button";
 import { TeamPresenceList, type PresenceMember } from "@/components/equipe/team-presence-list";
 import { formatDateTime } from "@/lib/format-date";
 import { Crown, LifeBuoy } from "lucide-react";
@@ -30,7 +31,7 @@ export default async function AdminPage() {
 
   const supabase = createAdminClient();
   const [{ data: chefs }, { data: projets }, { data: tousLesProfils }, { data: usersList }] = await Promise.all([
-    supabase.from("profiles").select("id, email, nom, prenom").eq("role", "chef").order("email"),
+    supabase.from("profiles").select("id, email, nom, prenom, comedien_pool_id").eq("role", "chef").order("email"),
     supabase.from("projets").select("id, nom, owner_id").eq("archive", false),
     supabase
       .from("profiles")
@@ -178,6 +179,7 @@ export default async function AdminPage() {
           const leursProjets = projetsByOwner.get(c.id) ?? [];
           const revoked = revokedById.get(c.id) ?? false;
           const jamaisConnecte = !lastSeenById.get(c.id);
+          const dansMonEquipe = c.comedien_pool_id === (profile!.comedienPoolId ?? profile!.id);
           return (
             <div key={c.id} className="rounded-xl border border-border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -186,12 +188,14 @@ export default async function AdminPage() {
                   <div className="text-xs text-text-muted">{c.email}</div>
                 </div>
                 <div className="flex items-center gap-2">
+                  {dansMonEquipe && <Badge>✓ Dans mon équipe</Badge>}
                   {revoked && <Badge tone="danger">Accès révoqué</Badge>}
                   {!revoked && jamaisConnecte && <Badge tone="danger">Jamais connecté·e</Badge>}
                   <Badge>
                     {leursProjets.length} projet{leursProjets.length > 1 ? "s" : ""}
                   </Badge>
                   {!revoked && jamaisConnecte && <ResendInviteButton chefId={c.id} />}
+                  <RattacherEquipeButton chefId={c.id} nom={profileDisplayName(c) ?? c.email ?? "cette cheffe"} dansMonEquipe={dansMonEquipe} />
                   <RevokeChefButton chefId={c.id} revoked={revoked} />
                 </div>
               </div>
