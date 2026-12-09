@@ -16,6 +16,8 @@ import { dernierMessageAgents, modelesAgentsEquipe } from "@/lib/casting/agents-
 import { equipesModeles } from "@/lib/templates/equipe";
 import { BoiteReceptionAgents } from "@/components/casting/boite-reception-agents";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { RepertoireAgents } from "@/components/agents/repertoire-agents";
+import { listAgents } from "@/lib/agents/actions";
 
 import { ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
@@ -45,13 +47,14 @@ export default async function AgentsPage() {
     .single();
   if (!projet) return <ProjetPicker projets={await projets()} redirectTo="/casting/agents" sectionLabel="Casting" />;
 
-  const [agents, propositions, roles, origin, dernierMessage, modeles] = await Promise.all([
+  const [agents, propositions, roles, origin, dernierMessage, modeles, repertoire] = await Promise.all([
     getAgents(projetId),
     getPropositions(projetId),
     getCastingRoles(projetId),
     getSiteOrigin(),
     dernierMessageAgents(projetId),
     equipesModeles(profile).then((e) => modelesAgentsEquipe(e.lecture)),
+    listAgents(),
   ]);
   const ouverts = roles.filter((r) => r.ouvert_agents);
   const lignesGestion = agents.map((a) => ({
@@ -125,6 +128,9 @@ export default async function AgentsPage() {
           </FenetreBouton>
           <FenetreBouton libelle={`🔗 Liens des agents (${agents.length})`} titre="🔗 Liens des agents">
             <GestionAgents partie="liens" projetId={projetId} origin={origin} agents={lignesGestion} />
+          </FenetreBouton>
+          <FenetreBouton libelle={`📒 Répertoire des agents (${repertoire.length})`} titre="📒 Répertoire des agents">
+            <RepertoireAgents agents={repertoire} peutModifier={isOwner(profile)} peutSupprimer={isOwner(profile)} />
           </FenetreBouton>
           <Link href="/casting" className="rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold hover:border-coral">
             Choisir les rôles

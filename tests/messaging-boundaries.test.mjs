@@ -16,7 +16,7 @@ function harness({actor={id:'staff'},denied=null,booking={projet_id:'project',fi
   'server-only':{},
   '@/lib/auth/session':{getCurrentProfile:async()=>actor,checkProjetAccess:async()=>denied},
   '@/lib/supabase/server':{createServerSupabaseClient:async()=>({from:()=>query(person)})},
-  '@/lib/supabase/admin':{createAdminClient:()=>{trace.push('admin');return{from(table){if(table==='bookings')return query(booking);if(table==='figurant_messages')return {insert:async row=>{trace.push('persist');writes.push(row);return{error:insertError};}};throw Error(table);}};}},
+  '@/lib/supabase/admin':{createAdminClient:()=>{trace.push('admin');return{from(table){if(table==='bookings')return query(booking);if(table==='agents')return{select(){return this;},ilike:async()=>({data:[],error:null})};if(table==='figurant_messages')return {insert:async row=>{trace.push('persist');writes.push(row);return{error:insertError};}};throw Error(table);}};}},
   '@/lib/projets/email':{getProjetEmailCredentials:async()=>({credentials:null}),getOwnerEmailCredentials:async()=>({credentials:null})},
   '@/lib/push/send':{sendPushToFigurant:async()=>{trace.push('push');if(pushThrows)throw Error('push unavailable');}},
   '@/lib/email/send':{sendEmail:async()=>{trace.push('mail');if(mailThrows)throw Error('SMTP unavailable');return{error:mailError};}},
@@ -41,7 +41,9 @@ test('SMTP failure preserves the candidate message and reports that partial resu
  assert.equal(result.messageEnregistre,true);assert.match(result.error,/Message enregistré/);assert.equal(h.writes.length,1);assert.equal(h.writes[0].envoye_par,'staff');assert.deepEqual(h.trace,['admin','persist','push','mail']);
 });
 test('agent fallback and internal-only messages preserve existing supported flows',async()=>{
- const h=harness();assert.deepEqual(await h.send({...params,email:null,cc:'agent@example.test'}),{});assert.ok(h.trace.includes('mail'));
+ const h=harness();assert.deepEqual(await h.send({...params,bookingId:null,categorie:'casting',email:null,cc:'agent@example.test'}),{});assert.ok(h.trace.includes('mail'));
+ // Booking (09/12/2026) : jamais d'agent, même sans contact direct.
+ const booking=harness();assert.ok((await booking.send({...params,email:null,cc:'agent@example.test'})).error);assert.ok(!booking.trace.includes('mail'));
  const internal=harness();assert.deepEqual(await internal.send({...params,email:null}),{});assert.ok(internal.trace.includes('persist'));assert.ok(!internal.trace.includes('mail'));
 });
 function functions(path,names,context){

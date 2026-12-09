@@ -38,7 +38,7 @@ test('agent deletion failure does not report success or refresh the list',async(
  const h=harness({writeError:{message:'delete refused'}});const r=await h.actions.deleteAgent('fixture');assert.ok(r.error);assert.notEqual(r.success,true);assert.equal(h.revalidates.length,0);
 });
 test('normal agent save and deletion preserve success behavior',async()=>{
- const h=harness();assert.deepEqual(await h.actions.upsertAgent(value),{});assert.equal((await h.actions.deleteAgent('fixture')).success,true);assert.deepEqual(h.revalidates,['/admin/agents']);
+ const h=harness();assert.deepEqual(await h.actions.upsertAgent(value),{});assert.equal((await h.actions.deleteAgent('fixture')).success,true);assert.deepEqual(h.revalidates,['/casting/agents']);
 });
 test('anonymous save and non-owner delete are rejected before privileged access',async()=>{
  const anonymous=harness({actor:null});assert.ok((await anonymous.actions.upsertAgent(value)).error);assert.equal(anonymous.clients(),0);

@@ -754,7 +754,7 @@ export default function AidePage() {
             items={[
               <>
                 <UI>🤝 Agents</UI> (en haut de Casting) : tout est en haut de la page, sous forme de boutons qui ouvrent une fenêtre —{" "}
-                <UI>✉️ Envoyer les liens par email</UI>, <UI>➕ Nouvel agent</UI> et <UI>🔗 Liens des agents</UI> (la liste, avec copier le
+                <UI>✉️ Envoyer les liens par email</UI>, <UI>➕ Nouvel agent</UI>, <UI>📒 Répertoire des agents</UI> (tous les agents de l&apos;équipe, par ordre alphabétique : recherche, coordonnées, site de l&apos;agence avec <UI>🌐 Aperçu du site</UI>, et assistant·e mis·e en copie des mails Casting ; tout le monde le consulte, seuls les comptes propriétaires ajoutent ou modifient) et <UI>🔗 Liens des agents</UI> (la liste, avec copier le
                 lien, répliques d&apos;essai, couper et supprimer). Dans l&apos;onglet d&apos;un agent, tu retrouves aussi son lien à copier,
                 ses répliques d&apos;essai et <UI>Couper le lien</UI>. <UI>Créer son lien</UI> pour chaque agent — tape son nom pour le retrouver dans
                 ta base d&apos;agents (agence et email repris) ; un agent nouveau y est ajouté. Chaque agent a{" "}
@@ -1059,7 +1059,9 @@ export default function AidePage() {
           <strong className="text-text">convocation</strong> : {"{lieu}"} et {"{horaire}"} sont remplis
           automatiquement par profil (lieu de la journée, créneau assigné). Pour un profil qui a un agent, le
           mail part avec l&apos;agent en copie, ou à l&apos;agent seul s&apos;il n&apos;y a pas de contact direct
-          (c&apos;est indiqué à côté du nom). Comme au Casting, une barre reste en bas de l&apos;écran dès
+          (c&apos;est indiqué à côté du nom). Si l&apos;agent a un·e <strong className="text-text">assistant·e</strong> enregistré·e
+          (bouton <UI>👤 Assistant·e</UI> à côté de l&apos;agent, sur la fiche ou la carte Casting), il ou elle est aussi en copie. Les envois Booking (figuration,
+          silhouette, doublure, convocations, essayages) ne partent jamais à l&apos;agent. Comme au Casting, une barre reste en bas de l&apos;écran dès
           qu&apos;un profil est sélectionné (<UI>✅ Tout sélectionner</UI>, <UI>Sélectionner les validés</UI>) :{" "}
           <UI>📨 Convocation</UI>, <UI>💬 Message</UI> (avec tes modèles), <UI>Statut</UI>, <UI>📇 vCards</UI> et,
           pour les silhouettes et les doublures, <UI>→ Booking</UI> (les profils « Validé » de la journée partent
