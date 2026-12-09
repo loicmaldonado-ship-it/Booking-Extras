@@ -5,7 +5,10 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { addFigurantsToCastingRole, listCastingRolesForProjet } from "@/lib/casting/actions";
-import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
+import type { CategorieCachet } from "@/lib/casting/types";
+
+const ORDRE_CATEGORIES: CategorieCachet[] = ["role", "silhouette", "doublure"];
+const GROUPES: Record<CategorieCachet, string> = { role: "Rôles", silhouette: "Silhouettes (figu)", doublure: "Doublures" };
 
 type RoleOption = { id: string; nom: string; categorie_cachet: CategorieCachet };
 type RolesLoad = { projetId: string; roles: RoleOption[]; error?: string };
@@ -97,11 +100,20 @@ export function AddToCastingBar({
           <option value="" disabled>
             {rolesLoading ? "Chargement..." : rolesError ? "Chargement impossible" : roles.length === 0 ? "Aucun rôle sur ce projet" : "Choisir un rôle"}
           </option>
-          {roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.nom} ({CATEGORIE_CACHET_LABELS[r.categorie_cachet]})
-            </option>
-          ))}
+          {/* Rangé par catégorie : Rôles, puis Silhouettes (figu), puis Doublures ; ordre alphabétique dans chaque groupe. */}
+          {ORDRE_CATEGORIES.map((cat) => {
+            const groupe = roles.filter((r) => r.categorie_cachet === cat).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+            if (groupe.length === 0) return null;
+            return (
+              <optgroup key={cat} label={GROUPES[cat]}>
+                {groupe.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.nom}
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
         </SelectMenu>
       </div>
       <Button type="button" disabled={pending || rolesLoading || !roleId} onClick={submit}>
