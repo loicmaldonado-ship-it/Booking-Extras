@@ -120,6 +120,14 @@ export function NotificationsBell() {
 
   const filtered = filter === "tous" ? groups : groups.filter((g) => g.type === filter);
 
+  // Nouvelle notification : la cloche se balance une fois et le chiffre saute.
+  const [compteVu, setCompteVu] = useState(unreadCount);
+  const [balance, setBalance] = useState(0);
+  if (unreadCount !== compteVu) {
+    setCompteVu(unreadCount);
+    if (unreadCount > compteVu) setBalance((b) => b + 1);
+  }
+
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -128,9 +136,11 @@ export function NotificationsBell() {
         className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-border-strong text-text transition-colors hover:border-coral/60 hover:text-text"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount > 9 ? "9+" : unreadCount} non lues` : "Notifications"}
       >
-        <Bell size={16} strokeWidth={1.75} />
+        <span key={balance} className={balance > 0 ? "cloche-balance inline-flex" : "inline-flex"}>
+          <Bell size={16} strokeWidth={1.75} />
+        </span>
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-coral px-1 text-[10px] font-semibold text-ink">
+          <span key={`n-${balance}`} className={`${balance > 0 ? "saut " : ""}absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-coral px-1 text-[10px] font-semibold text-ink`}>
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

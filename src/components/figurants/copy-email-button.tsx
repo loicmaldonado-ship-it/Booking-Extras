@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 // Mail (Mac) n'a pas d'URL publique pour ouvrir une recherche pré-remplie —
 // on copie donc l'adresse pour un collage manuel dans la recherche Mail.
 export function CopyEmailButton({ email }: { email: string }) {
@@ -36,7 +37,7 @@ export function CopyEmailButton({ email }: { email: string }) {
       onClick={copy}
       title="Copier pour coller dans la recherche Mail"
     >
-      {copied ? "Copié !" : "Copier (pour Mail)"}
+      <LibelleEnvoi etat={copied ? "envoye" : "pret"} envoye="Copié">Copier (pour Mail)</LibelleEnvoi>
     </Button>
   );
 }

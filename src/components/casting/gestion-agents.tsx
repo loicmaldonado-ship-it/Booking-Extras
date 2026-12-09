@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/field";
 import { afficherRepliquesATous, creerAgent, majAgent, supprimerAgent } from "@/lib/casting/agents-actions";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
 import { cn } from "@/lib/cn";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 type AgentLigne = {
   id: string;
@@ -202,7 +203,7 @@ export function GestionAgents({
             />
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className={bouton} onClick={() => copier(a)}>
-                {copie === a.id ? "✓ Lien copié" : "Copier le lien"}
+                <LibelleEnvoi etat={copie === a.id ? "envoye" : "pret"} envoye="Lien copié">Copier le lien</LibelleEnvoi>
               </button>
               <button type="button" className={bouton} disabled={pending} onClick={() => maj(a, { afficherRepliques: !a.afficherRepliques })}>
                 {a.afficherRepliques ? "Répliques d'essai : visibles" : "Répliques d'essai : cachées"}

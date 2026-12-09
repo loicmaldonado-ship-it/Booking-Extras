@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 export function CopyAnnonceText({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -16,7 +17,7 @@ export function CopyAnnonceText({ text }: { text: string }) {
         setTimeout(() => setCopied(false), 1500);
       }}
     >
-      {copied ? "Copié !" : "Copier l'annonce"}
+      <LibelleEnvoi etat={copied ? "envoye" : "pret"} envoye="Copié">Copier l&apos;annonce</LibelleEnvoi>
     </Button>
   );
 }

@@ -12,6 +12,8 @@ import { Modale } from "@/components/ui/modale";
 import type { JourneeBesoin } from "@/lib/bookings/besoins";
 import type { Row } from "@/components/bookings/bookings-table";
 import { CompteurAnime } from "@/components/ui/compteur-anime";
+import { useDevientVrai } from "@/components/ui/use-nouveaux";
+import { cn } from "@/lib/cn";
 
 const STATUTS_EXCLUS = new Set(["annulé", "indisponible", "a_rebooker"]);
 
@@ -88,6 +90,7 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, demarrer] = useTransition();
   const complet = count >= besoin.quantite;
+  const devenuComplet = useDevientVrai(complet);
   const renomme = normalize(fonction) !== normalize(besoin.fonction) && fonction.trim() !== "";
 
   function ouvrir() {
@@ -170,6 +173,9 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
       <Badge tone={complet ? "turquoise" : "yellow"}>
         <CompteurAnime n={count} />/{besoin.quantite}
       </Badge>
+      {complet && besoin.quantite > 0 && (
+        <span className={cn("text-xs font-semibold", devenuComplet && "envoye-pop pastille-remplie")}>✓ Complet</span>
+      )}
       <Button variant="ghost" taille="icone" type="button" onClick={ouvrir} title="Modifier cette fonction">
         ✎
       </Button>

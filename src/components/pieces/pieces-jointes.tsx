@@ -89,7 +89,7 @@ export function PiecesJointes({
         setSurvol(false);
         if (e.dataTransfer.files.length) void ajouter(e.dataTransfer.files);
       }}
-      className={cn("flex flex-col gap-2 rounded-xl border-2 border-dashed p-3", survol ? "border-coral bg-coral/10" : "border-border-strong")}
+      className={cn("flex flex-col gap-2 rounded-xl border-2 border-dashed p-3", survol ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border-strong")}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">Pièces jointes</p>

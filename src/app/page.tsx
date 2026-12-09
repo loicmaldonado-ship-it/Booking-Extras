@@ -36,6 +36,7 @@ import type { NotificationGroup, NotificationType } from "@/lib/notifications/ty
 import { formatDelai } from "@/lib/format-date";
 
 import { ButtonLink } from "@/components/ui/button";
+import { ChiffreDefilant } from "@/components/ui/chiffre-defilant";
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Booking Extras — casting rôles et figuration" };
@@ -280,9 +281,13 @@ export default async function Home() {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-0.5">
                         <Badge tone="turquoise">
-                          {total} candidature{total > 1 ? "s" : ""}
+                          <ChiffreDefilant n={total} /> candidature{total > 1 ? "s" : ""}
                         </Badge>
-                        {aTrier > 0 && <span className="text-xs text-coral">{aTrier} à trier</span>}
+                        {aTrier > 0 && (
+                          <span className="text-xs text-coral">
+                            <ChiffreDefilant n={aTrier} /> à trier
+                          </span>
+                        )}
                         {a.en_ligne === false && <span className="text-xs font-medium text-yellow">🙈 Masquée</span>}
                       </div>
                     </Link>
@@ -314,7 +319,7 @@ export default async function Home() {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-0.5">
                         <Badge tone="turquoise">
-                          {etat.confirmes}
+                          <ChiffreDefilant n={etat.confirmes} />
                           {j.total_requis ? ` / ${j.total_requis}` : ""} confirmé{etat.confirmes > 1 ? "·es" : "·e"}
                         </Badge>
                         {etat.aConvoquer > 0 && <span className="text-xs text-coral">{etat.aConvoquer} à convoquer</span>}

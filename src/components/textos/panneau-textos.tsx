@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format-date";
 import { annulerFileTextos, envoyerTextoTest, genererCleRelais, type StatutRelais } from "@/lib/textos/actions";
 import { NOM_RACCOURCI } from "@/components/textos/envoyer-textos";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 // Mon compte → Textos : installation du raccourci iPhone et du relais Mac.
 export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null; origin: string }) {
@@ -144,7 +145,7 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
             </p>
             <code className="break-all rounded-lg bg-ink-raised p-2 text-xs">{commande}</code>
             <Button type="button" onClick={copierCommande} className="self-start">
-              {copie ? "Copié !" : "Copier la commande"}
+              <LibelleEnvoi etat={copie ? "envoye" : "pret"} envoye="Copié">Copier la commande</LibelleEnvoi>
             </Button>
             <p className="text-xs text-text-muted">
               La clé n&apos;est affichée qu&apos;une fois et elle est <strong>à toi</strong> : un·e assistant·e ou
