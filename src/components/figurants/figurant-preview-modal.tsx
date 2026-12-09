@@ -1,5 +1,7 @@
 "use client";
 
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
+import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
@@ -255,6 +257,8 @@ function PreviewModal({
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      // Une fenêtre ouverte depuis l'aperçu (envoi en casting, contacts) se ferme d'abord, seule.
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft" && hasMultiple) goPrev();
       else if (e.key === "ArrowRight" && hasMultiple) goNext();
@@ -319,6 +323,16 @@ function PreviewModal({
           >
             Fiche complète →
           </Link>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <EnvoyerEnCasting key={`casting-${item.id}`} figurantId={item.id} nom={nomComplet(item)} taille="petit" superposee />
+          <AjouterContactsMac
+            key={`contacts-${item.id}`}
+            demande={() => ({ type: "profils", figurantIds: [item.id] })}
+            taille="petit"
+            superposee
+          />
         </div>
 
         <PreviewBody key={item.id} item={item} />

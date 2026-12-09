@@ -1,5 +1,6 @@
 "use client";
 
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -167,6 +168,7 @@ export function FigurantsCarte({
             <Button type="button" variant="secondary" onClick={() => setOutil({ type: "casting", ids })}>
               🎬 Ajouter au casting ({selection.size})
             </Button>
+            <AjouterContactsMac libelle={`📇 Ajouter à mes contacts (${selection.size})`} demande={() => ({ type: "profils", figurantIds: ids })} />
           </>
         )}
       </div>

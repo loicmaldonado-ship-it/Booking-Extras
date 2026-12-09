@@ -10,6 +10,9 @@ import { telephoneInternational } from "@/lib/textos/telephone";
 // bookés d'une journée (mêmes personnes que les vCards correspondantes). Les droits sont vérifiés ici.
 export type DemandeContacts =
   | { type: "casting" | "presentiel"; entryIds: string[] }
+  // Une fiche, ou une sélection de la Base Profils / des Candidatures : groupe du projet s'il y en a un, sinon groupe
+  // général « Booking Extras ».
+  | { type: "profils"; figurantIds: string[]; projetId?: string | null }
   | { type: "journee"; projetId: string; date: string; confirmes?: boolean };
 
 export type ContactAAjouter = {
@@ -92,6 +95,26 @@ export async function contactsDeLaDemande(demande: DemandeContacts): Promise<Con
     const personnes = lignes.flatMap((l) => (l.figurants ? [{ p: l.figurants, details: [l.fonction, `Booking du ${j}/${m}/${a}`] }] : []));
     if (personnes.length === 0) return { error: "Personne n'est booké·e ce jour-là." };
     return assembler(nomDuGroupe(projet ?? null), personnes);
+  }
+
+  if (demande.type === "profils") {
+    const ids = Array.isArray(demande.figurantIds) ? Array.from(new Set(demande.figurantIds)) : [];
+    if (ids.length === 0) return { error: "Aucun profil sélectionné." };
+    if (ids.length > MAX_CONTACTS) return { error: `${MAX_CONTACTS} profils au maximum à la fois.` };
+    if (ids.some((id) => typeof id !== "string" || !UUID.test(id))) return { error: "Sélection invalide." };
+    if (demande.projetId && !UUID.test(demande.projetId)) return { error: "Projet invalide." };
+    const refusPersonnes = await checkVisibleFigurants(ids);
+    if (refusPersonnes) return { error: refusPersonnes };
+    let groupe = "Booking Extras";
+    if (demande.projetId) {
+      const refus = await checkProjetAccess(demande.projetId);
+      if (refus) return { error: refus };
+      const { data: projet } = await supabase.from("projets").select("nom, confidentiel, nom_code").eq("id", demande.projetId).maybeSingle<NonNullable<ProjetNom>>();
+      if (projet) groupe = nomDuGroupe(projet);
+    }
+    const { data, error } = await supabase.from("figurants").select(COLONNES_PERSONNE).in("id", ids).returns<Personne[]>();
+    if (error || !data || data.length !== ids.length) return { error: "Profil introuvable. Recharge la page et réessaie." };
+    return assembler(groupe, data.map((p) => ({ p, details: [] })));
   }
 
   const ids = Array.isArray(demande.entryIds) ? Array.from(new Set(demande.entryIds)) : [];
