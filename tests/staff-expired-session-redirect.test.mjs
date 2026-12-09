@@ -13,7 +13,7 @@ test('expired staff session redirects with the auth cookie deletion returned by 
   const NextResponse = { next: () => response(), redirect: url => Object.assign(response(), { url: url.toString() }) };
   const mocks = {
     'next/server': { NextResponse },
-    '@supabase/ssr': { createServerClient: (_url, _key, options) => ({ auth: { getUser: async () => ({ data: { user: { id: 'fake' } } }), signOut: async () => { options.cookies.setAll([{ name: 'sb-auth-token', value: '', options: { maxAge: 0, path: '/' } }]); } }, rpc: async () => ({ data: false, error: null }) }) },
+    '@supabase/ssr': { createServerClient: (_url, _key, options) => ({ auth: { getClaims: async () => ({ data: { claims: { sub: 'fake' } }, error: null }), signOut: async () => { options.cookies.setAll([{ name: 'sb-auth-token', value: '', options: { maxAge: 0, path: '/' } }]); } }, rpc: async (nom) => { assert.equal(nom, 'session_equipe'); return { data: null, error: null }; } }) },
     '@/lib/auth/session-timeout': { SESSION_STARTED_AT_COOKIE: 'session_started_at', SESSION_MAX_AGE_SECONDS: 3600 },
     '@/lib/auth/sections': { APP_SECTIONS: [] },
     '@/lib/securite/csp': { nouveauNonce: () => 'nonce', politiqueContenu: () => "default-src 'self'" },

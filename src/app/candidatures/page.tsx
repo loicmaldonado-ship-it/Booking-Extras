@@ -21,6 +21,7 @@ import { AGES, ORDRES, type Ordre } from "@/lib/candidatures/filtres";
 import { NouvelOnglet } from "@/components/candidatures/nouvel-onglet";
 import type { JourPanneau } from "@/components/candidatures/jours-panneau";
 import { getOngletsForAnnonce, getTournagesConfirmesCount } from "@/lib/candidatures/onglets";
+import { lireDisposAnnonce } from "@/lib/candidatures/dispos-annonce";
 import { emojiOnglet, sansAccent } from "@/lib/candidatures/onglets-affichage";
 import type { BookingStatut } from "@/lib/bookings/types";
 import { GENRES } from "@/lib/figurants/types";
@@ -344,13 +345,9 @@ export default async function CandidaturesPage({
             .range(from, to)
         )
       : Promise.resolve({ data: null as { candidature_id: string }[] | null }),
-    // Disponibilités : une ligne par personne, avec la position de ses jours dans annonceDateIds (fonction SQL, voir
-    // la migration 20261205000003) ; avant, une ligne par jour et par personne (83 000 pour 1200 candidatures).
-    annonceDateIds.length > 0
-      ? fetchAll<{ candidature_id: string; positions: number[] }>((from, to) =>
-          supabase.rpc("dispos_par_candidature", { p_annonce_id: annonceId, p_dates: annonceDateIds }).range(from, to)
-        )
-      : Promise.resolve({ data: [] as { candidature_id: string; positions: number[] }[] }),
+    // Disponibilités : une entrée par personne, avec la position de ses jours dans annonceDateIds, en un seul appel
+    // (voir dispos-annonce.ts) ; avant, une ligne par jour et par personne (83 000 pour 1200 candidatures).
+    lireDisposAnnonce(supabase, annonceId, annonceDateIds),
     getOngletsForAnnonce(annonceId),
     annonce
       ? supabase.from("candidature_etiquettes").select("id, nom").eq("projet_id", annonce.projet_id).order("nom")
