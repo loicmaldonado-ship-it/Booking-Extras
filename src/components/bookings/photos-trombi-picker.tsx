@@ -7,6 +7,7 @@ import Image from "@/components/ui/image";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { chargerChoixPhotos, enregistrerChoixPhotos, type ChoixPhotos, type PhotoChoix } from "@/lib/bookings/photos-actions";
+import { Squelette } from "@/components/ui/squelette";
 
 const MAX = 3;
 const TYPE_LABEL: Record<string, string> = {
@@ -124,11 +125,11 @@ export function PhotosTrombiPicker({
           role="dialog"
           aria-modal="true"
           aria-label={`Photos du trombi — ${nom}`}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center"
+          className="fond-entree fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center"
           onClick={() => setOuvert(false)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5 shadow-xl"
+            className="fenetre-entree flex max-h-[90vh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -144,7 +145,7 @@ export function PhotosTrombiPicker({
               </Button>
             </div>
 
-            {!donnees && !erreur && <p className="text-sm text-text-muted">Chargement…</p>}
+            {!donnees && !erreur && <Squelette forme="photos" n={8} />}
             {erreur && <p className="text-sm text-danger">{erreur}</p>}
             {donnees && (
               <>

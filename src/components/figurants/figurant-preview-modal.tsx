@@ -12,6 +12,7 @@ import { ContactIcons } from "@/components/ui/contact-icons";
 import { getFigurantPreview, type FigurantPreview } from "@/lib/figurants/preview";
 import { statutLabel, statutTone } from "@/lib/bookings/types";
 import { formatDateShort, formatDateTime } from "@/lib/format-date";
+import { Squelette } from "@/components/ui/squelette";
 
 // Booking de la ligne ouverte depuis la page Bookings : l'aperçu commence par le détail de ce booking.
 export type PreviewBookingDuJour = {
@@ -147,7 +148,7 @@ function BookingDuJour({ booking, data, prenom }: { booking: PreviewBookingDuJou
       <div className="flex flex-col gap-1.5">
         <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Échanges sur ce projet (dont réponses mail)</h4>
         {!jour ? (
-          <p className="text-sm text-text-muted">{data ? "Aucun échange sur ce projet." : "Chargement…"}</p>
+          data ? <p className="text-sm text-text-muted">Aucun échange sur ce projet.</p> : <Squelette n={2} />
         ) : jour.messages.length === 0 ? (
           <p className="text-sm text-text-muted">Aucun échange sur ce projet.</p>
         ) : (
@@ -188,7 +189,7 @@ function PreviewBody({ item }: { item: PreviewItem }) {
   return (
     <>
       {item.booking && <BookingDuJour booking={item.booking} data={data} prenom={item.prenom} />}
-      {pending && !data && <p className="text-sm text-text-muted">Chargement...</p>}
+      {pending && !data && <Squelette n={4} />}
       {error && <p className="text-sm text-danger">{error}</p>}
 
       {data && (
@@ -271,7 +272,7 @@ function PreviewModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[999] flex items-center justify-center bg-black/80 p-4"
+      className="fond-entree fixed inset-0 z-[999] flex items-center justify-center bg-black/80 p-4"
       onClick={(e) => {
         // Même piège que le lightbox photo : le portail sort du DOM mais pas
         // de l'arbre JSX — sans stopPropagation, le clic referme puis
@@ -305,7 +306,7 @@ function PreviewModal({
 
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5"
+        className="fenetre-entree flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5"
       >
         <div className="flex items-center gap-3">
           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-ink-raised-2">

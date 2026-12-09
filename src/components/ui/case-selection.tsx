@@ -37,7 +37,7 @@ export function CaseSelection({
         className
       )}
     >
-      {coche && <span aria-hidden className="h-3 w-3 rounded-sm bg-white" />}
+      {coche && <span aria-hidden className="case-pop h-3 w-3 rounded-sm bg-white" />}
     </button>
   );
 }
