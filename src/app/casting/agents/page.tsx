@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AjoutProfilsLienAgence } from "@/components/casting/ajout-profils-lien-agence";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/ui/card";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
@@ -121,6 +122,13 @@ export default async function AgentsPage() {
                 actif: a.actif,
                 dernierEnvoi: a.dernier_envoi_le,
               }))}
+            />
+          </FenetreBouton>
+          <FenetreBouton libelle="🔗 Ajouter des profils par lien" titre="🔗 Ajouter des profils depuis le site de l'agence">
+            <AjoutProfilsLienAgence
+              projetId={projetId}
+              agents={agents.map((a) => ({ id: a.id, nom: a.nom, agence: a.agence }))}
+              roles={roles.map((r) => ({ id: r.id, nom: r.nom, categorie_cachet: r.categorie_cachet }))}
             />
           </FenetreBouton>
           <FenetreBouton libelle="➕ Nouvel agent" titre="➕ Nouvel agent" large={false}>

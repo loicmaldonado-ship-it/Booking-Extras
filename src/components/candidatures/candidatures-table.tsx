@@ -179,6 +179,7 @@ export function CandidaturesTable({
   recherche,
   jours,
   annonceId,
+  roleCastingLie,
   etiquettes,
   etiquettesParCandidature,
   pagination,
@@ -198,6 +199,8 @@ export function CandidaturesTable({
   recherche: string;
   jours: JourPanneau[];
   annonceId: string;
+  // Rôle de casting lié à l'annonce : présélectionné à l'envoi en casting.
+  roleCastingLie?: string | null;
   etiquettes: Etiquette[];
   // Étiquettes posées, par candidature.
   etiquettesParCandidature: Record<string, string[]>;
@@ -689,6 +692,8 @@ export function CandidaturesTable({
               figurantIds={Array.from(new Set(figee.map((r) => r.figurants!.id)))}
               candidatureIdByFigurant={Object.fromEntries(figee.map((r) => [r.figurants!.id, r.id]))}
               projets={projets}
+              projetParDefaut={projetId ?? undefined}
+              roleParDefaut={roleCastingLie ?? undefined}
               onDone={apresEnvoi}
             />
           </Modale>

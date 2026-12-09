@@ -5,6 +5,8 @@ export type AnnonceStatut = "ouverte" | "fermée";
 export type Annonce = {
   id: string;
   projet_id: string;
+  // Rôle de casting lié : proposé directement à l'envoi en casting depuis les candidatures.
+  casting_role_id?: string | null;
   titre: string;
   date_recherchee: string | null;
   lieu: string | null;
