@@ -17,6 +17,9 @@ function AgentRow({ agent }: { agent: Agent }) {
   const [agence, setAgence] = useState(agent.agence ?? "");
   const [email, setEmail] = useState(agent.email ?? "");
   const [telephone, setTelephone] = useState(agent.telephone ?? "");
+  const [assistantNom, setAssistantNom] = useState(agent.assistant_nom ?? "");
+  const [assistantEmail, setAssistantEmail] = useState(agent.assistant_email ?? "");
+  const [assistantTelephone, setAssistantTelephone] = useState(agent.assistant_telephone ?? "");
   const [error, setError] = useState<string | null>(null);
 
   function save() {
@@ -26,6 +29,9 @@ function AgentRow({ agent }: { agent: Agent }) {
     fd.set("agence", agence);
     fd.set("email", email);
     fd.set("telephone", telephone);
+    fd.set("assistant_nom", assistantNom);
+    fd.set("assistant_email", assistantEmail);
+    fd.set("assistant_telephone", assistantTelephone);
     startTransition(async () => {
       const result = await updateAgent(agent.id, fd);
       if (result?.error) setError(result.error);
@@ -54,6 +60,9 @@ function AgentRow({ agent }: { agent: Agent }) {
           <Input value={agence} onChange={(e) => setAgence(e.target.value)} placeholder="Agence" />
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" />
           <Input type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="Téléphone" />
+          <Input value={assistantNom} onChange={(e) => setAssistantNom(e.target.value)} placeholder="Assistant·e : nom" aria-label="Nom de l'assistant·e" />
+          <Input type="email" value={assistantEmail} onChange={(e) => setAssistantEmail(e.target.value)} placeholder="Assistant·e : email (en copie des mails Casting)" aria-label="Email de l'assistant·e" />
+          <Input type="tel" value={assistantTelephone} onChange={(e) => setAssistantTelephone(e.target.value)} placeholder="Assistant·e : téléphone" aria-label="Téléphone de l'assistant·e" />
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
@@ -76,6 +85,14 @@ function AgentRow({ agent }: { agent: Agent }) {
           {agent.agence && <span className="text-text-muted"> · {agent.agence}</span>}
         </div>
         <ContactIcons telephone={agent.telephone} email={agent.email} variant="inline" />
+        {(agent.assistant_nom || agent.assistant_email) && (
+          <div className="mt-1 text-sm">
+            <span className="text-text-muted">Assistant·e : </span>
+            {agent.assistant_nom ?? agent.assistant_email}
+            {agent.assistant_email && <span className="text-text-muted"> · en copie des mails Casting</span>}
+            <ContactIcons telephone={agent.assistant_telephone} email={agent.assistant_email} variant="inline" />
+          </div>
+        )}
         {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       </div>
       <div className="flex items-center gap-3">
@@ -128,6 +145,15 @@ function NewAgentForm() {
         </Field>
         <Field label="Téléphone">
           <Input type="tel" name="telephone" />
+        </Field>
+        <Field label="Assistant·e : nom">
+          <Input name="assistant_nom" />
+        </Field>
+        <Field label="Assistant·e : email (en copie des mails Casting)">
+          <Input type="email" name="assistant_email" />
+        </Field>
+        <Field label="Assistant·e : téléphone">
+          <Input type="tel" name="assistant_telephone" />
         </Field>
       </div>
       <div className="flex justify-end gap-2">

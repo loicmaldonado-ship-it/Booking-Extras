@@ -12,6 +12,14 @@ function str(fd: FormData, key: string): string | null {
   return v.trim();
 }
 
+function assistant(fd: FormData) {
+  return {
+    assistant_nom: str(fd, "assistant_nom"),
+    assistant_email: str(fd, "assistant_email")?.toLowerCase() ?? null,
+    assistant_telephone: str(fd, "assistant_telephone"),
+  };
+}
+
 // Names and emails are literal values, never SQL LIKE patterns.
 function literalLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
@@ -69,6 +77,7 @@ export async function createAgent(
     agence: str(formData, "agence"),
     email: str(formData, "email"),
     telephone: str(formData, "telephone"),
+    ...assistant(formData),
   });
   if (error) return { error: error.message };
 
@@ -91,6 +100,7 @@ export async function updateAgent(id: string, formData: FormData): Promise<{ err
       agence: str(formData, "agence"),
       email: str(formData, "email"),
       telephone: str(formData, "telephone"),
+      ...assistant(formData),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);

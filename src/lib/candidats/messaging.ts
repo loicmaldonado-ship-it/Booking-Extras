@@ -41,9 +41,21 @@ export async function recordFigurantMessage(params: {
   const scoped = await createServerSupabaseClient();
   const { data: person, error: personError } = await scoped.from("figurants").select("id, email, agent_email").eq("id", params.figurantId).maybeSingle();
   if (personError || !person) return { error: "Profil introuvable." };
-  const allowed = new Set([person.email, person.agent_email].filter(Boolean).map((x: string) => x.trim().toLowerCase()));
+  // L'agent (et son assistant·e) ne sont en copie que des mails du Casting : jamais d'un envoi Booking (comédien·ne venu·e
+  // en figuration, silhouette ou doublure), d'un essayage, d'une tenue… (rappel de Loïc, 09/12/2026).
+  const casting = params.categorie === "casting";
+  const agentEmail = casting ? person.agent_email?.trim().toLowerCase() || null : null;
+  const allowed = new Set([person.email, agentEmail].filter(Boolean).map((x) => String(x).trim().toLowerCase()));
   const targets = [params.email, params.cc].filter(Boolean).flatMap(x => String(x).split(/[,;]/)).map(x => x.trim().toLowerCase()).filter(Boolean);
-  if (targets.some(x => !allowed.has(x))) return { error: "Le destinataire doit correspondre au profil ou à son agent." };
+  if (targets.some(x => !allowed.has(x))) {
+    return { error: casting ? "Le destinataire doit correspondre au profil ou à son agent." : "Ce message part à la personne seulement (l'agent n'est en copie que des mails du Casting)." };
+  }
+  // Assistant·e de l'agent (répertoire des agents) : en copie avec l'agent, quand l'agent est destinataire.
+  let assistants: string[] = [];
+  if (agentEmail && targets.includes(agentEmail)) {
+    const { data: fiches } = await supabase.from("agents").select("assistant_email").ilike("email", agentEmail.replace(/[\\%_]/g, "\\$&"));
+    assistants = Array.from(new Set((fiches ?? []).map((a) => a.assistant_email?.trim().toLowerCase()).filter((x): x is string => !!x && !targets.includes(x))));
+  }
   // Modules chargés seulement s'il y a des fichiers à joindre (la plupart des messages n'en ont pas).
   const pieceIds = Array.from(new Set(params.pieceIds ?? []));
   const outilsPieces = pieceIds.length ? await Promise.all([import("@/lib/pieces/data"), import("@/lib/pieces/types"), import("@/lib/partage/data")]) : null;
@@ -83,7 +95,7 @@ export async function recordFigurantMessage(params: {
       if (jointes.error) return { error: "Message enregistré ; " + jointes.error + " Aucun email envoyé.", messageEnregistre: true };
       const corpsMail = jointes.enLiens ? corpsEnregistre : params.corps;
       sent = await sendEmail(to, params.subject ?? "Booking Extras", corpsMail, credentials.credentials, {
-        cc: params.email ? params.cc : undefined,
+        cc: [params.email ? params.cc : null, ...assistants].filter(Boolean).join(", ") || undefined,
         attachments: [...(params.attachments ?? []), ...(jointes.attachments ?? [])],
         html: params.html,
       });

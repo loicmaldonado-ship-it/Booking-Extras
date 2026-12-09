@@ -1057,7 +1057,9 @@ export default function AidePage() {
           <strong className="text-text">convocation</strong> : {"{lieu}"} et {"{horaire}"} sont remplis
           automatiquement par profil (lieu de la journée, créneau assigné). Pour un profil qui a un agent, le
           mail part avec l&apos;agent en copie, ou à l&apos;agent seul s&apos;il n&apos;y a pas de contact direct
-          (c&apos;est indiqué à côté du nom). Comme au Casting, une barre reste en bas de l&apos;écran dès
+          (c&apos;est indiqué à côté du nom). Si l&apos;agent a un·e <strong className="text-text">assistant·e</strong> enregistré·e
+          dans le répertoire des agents (Admin → Agents), il ou elle est aussi en copie. Les envois Booking (figuration,
+          silhouette, doublure, convocations, essayages) ne partent jamais à l&apos;agent. Comme au Casting, une barre reste en bas de l&apos;écran dès
           qu&apos;un profil est sélectionné (<UI>✅ Tout sélectionner</UI>, <UI>Sélectionner les validés</UI>) :{" "}
           <UI>📨 Convocation</UI>, <UI>💬 Message</UI> (avec tes modèles), <UI>Statut</UI>, <UI>📇 vCards</UI> et,
           pour les silhouettes et les doublures, <UI>→ Booking</UI> (les profils « Validé » de la journée partent
