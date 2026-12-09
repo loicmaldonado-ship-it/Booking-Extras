@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
 import { getCurrentProjetId } from "@/lib/projet-context";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
-import { isOwner } from "@/lib/auth/owner";
+import { aAccesComplet, isOwner } from "@/lib/auth/owner";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { getCastingRoles } from "@/lib/casting/data";
 import { getAgents, getPropositions } from "@/lib/casting/agents-data";
@@ -130,7 +130,7 @@ export default async function AgentsPage() {
             <GestionAgents partie="liens" projetId={projetId} origin={origin} agents={lignesGestion} />
           </FenetreBouton>
           <FenetreBouton libelle={`📒 Répertoire des agents (${repertoire.length})`} titre="📒 Répertoire des agents">
-            <RepertoireAgents agents={repertoire} peutSupprimer={isOwner(profile)} />
+            <RepertoireAgents agents={repertoire} peutModifier={aAccesComplet(profile)} peutSupprimer={isOwner(profile)} />
           </FenetreBouton>
           <Link href="/casting" className="rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold hover:border-coral">
             Choisir les rôles

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { isOwner } from "@/lib/auth/owner";
+import { aAccesComplet, isOwner } from "@/lib/auth/owner";
 import type { Agent } from "./types";
 
 function str(fd: FormData, key: string): string | null {
@@ -67,8 +67,13 @@ export async function searchAgents(query: string): Promise<Agent[]> {
 
 // Répertoire des agents (Casting → 🤝 Agents → 📒 Répertoire) : consultable et modifiable par toute l'équipe
 // (demande de Loïc, 09/12/2026 : Mathieu et Jodie aussi) ; seule la suppression reste au compte propriétaire.
+// Le répertoire est commun à toutes les équipes de l'appli : le lire suffit d'être connecté·e, le modifier demande
+// l'accès complet (un compte d'une autre équipe ne doit pas pouvoir changer l'email d'un agent et détourner les copies).
 async function staffAccessError(): Promise<string | null> {
   return (await getCurrentProfile()) ? null : "Non autorisé.";
+}
+async function editionAccessError(): Promise<string | null> {
+  return aAccesComplet(await getCurrentProfile()) ? null : "Modification réservée aux comptes à accès complet.";
 }
 
 export async function listAgents(): Promise<Agent[]> {
@@ -84,7 +89,7 @@ export async function createAgent(
   _prevState: unknown,
   formData: FormData
 ): Promise<{ error?: string; success?: true }> {
-  const accessError = await staffAccessError();
+  const accessError = await editionAccessError();
   if (accessError) return { error: accessError };
 
   const nom = str(formData, "nom");
@@ -105,7 +110,7 @@ export async function createAgent(
 }
 
 export async function updateAgent(id: string, formData: FormData): Promise<{ error?: string; success?: true }> {
-  const accessError = await staffAccessError();
+  const accessError = await editionAccessError();
   if (accessError) return { error: accessError };
 
   const nom = str(formData, "nom");

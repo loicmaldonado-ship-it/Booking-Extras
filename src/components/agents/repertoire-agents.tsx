@@ -139,7 +139,7 @@ function FormulaireAgent({
   );
 }
 
-function FicheAgent({ agent, peutSupprimer }: { agent: Agent; peutSupprimer: boolean }) {
+function FicheAgent({ agent, peutModifier, peutSupprimer }: { agent: Agent; peutModifier: boolean; peutSupprimer: boolean }) {
   const router = useRouter();
   const [edition, setEdition] = useState(false);
   const [confirmeSuppression, setConfirmeSuppression] = useState(false);
@@ -171,9 +171,11 @@ function FicheAgent({ agent, peutSupprimer }: { agent: Agent; peutSupprimer: boo
           <p className="text-sm text-text-muted">{agent.agence || "Agence non renseignée"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" taille="petit" onClick={() => setEdition(true)}>
-            Modifier
-          </Button>
+          {peutModifier && (
+            <Button type="button" variant="secondary" taille="petit" onClick={() => setEdition(true)}>
+              Modifier
+            </Button>
+          )}
           {peutSupprimer && !confirmeSuppression && (
             <Button type="button" variant="ghostDanger" taille="petit" onClick={() => setConfirmeSuppression(true)}>
               Supprimer
@@ -200,6 +202,8 @@ function FicheAgent({ agent, peutSupprimer }: { agent: Agent; peutSupprimer: boo
                 {agent.assistant_email ? <span className="break-all">{agent.assistant_email} · en copie</span> : <span>Pas d&apos;email : pas en copie</span>}
                 {agent.assistant_telephone && <span>{agent.assistant_telephone}</span>}
               </>
+            ) : !peutModifier ? (
+              <span className="text-text-muted">Aucun·e</span>
             ) : (
               <button type="button" onClick={() => setEdition(true)} className="w-fit text-left underline underline-offset-2">
                 + Ajouter un·e assistant·e
@@ -243,7 +247,7 @@ function FicheAgent({ agent, peutSupprimer }: { agent: Agent; peutSupprimer: boo
   );
 }
 
-export function RepertoireAgents({ agents, peutSupprimer }: { agents: Agent[]; peutSupprimer: boolean }) {
+export function RepertoireAgents({ agents, peutModifier, peutSupprimer }: { agents: Agent[]; peutModifier: boolean; peutSupprimer: boolean }) {
   const router = useRouter();
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<Filtre>("tous");
@@ -286,7 +290,9 @@ export function RepertoireAgents({ agents, peutSupprimer }: { agents: Agent[]; p
         Tous les agents de l&apos;équipe, avec leur assistant·e. Un agent saisi sur une fiche ou au Casting arrive ici tout seul.
       </p>
 
-      {nouveau ? (
+      {!peutModifier ? (
+        <p className="text-sm font-medium">Consultation seulement : l&apos;ajout et la modification sont réservés aux comptes à accès complet.</p>
+      ) : nouveau ? (
         <FormulaireAgent
           initial={vide}
           libelleValider="Ajouter l'agent"
@@ -331,7 +337,7 @@ export function RepertoireAgents({ agents, peutSupprimer }: { agents: Agent[]; p
               <h3 className="border-b-2 border-border-strong pb-1 text-sm font-bold">{lettre}</h3>
               <ul className="flex flex-col gap-2">
                 {liste.map((a) => (
-                  <FicheAgent key={a.id} agent={a} peutSupprimer={peutSupprimer} />
+                  <FicheAgent key={a.id} agent={a} peutModifier={peutModifier} peutSupprimer={peutSupprimer} />
                 ))}
               </ul>
             </section>
