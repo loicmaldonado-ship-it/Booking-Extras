@@ -281,7 +281,9 @@ export default async function Home() {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-0.5">
                         <Badge tone="turquoise">
-                          <ChiffreDefilant n={total} /> candidature{total > 1 ? "s" : ""}
+                          <span>
+                            <ChiffreDefilant n={total} /> candidature{total > 1 ? "s" : ""}
+                          </span>
                         </Badge>
                         {aTrier > 0 && (
                           <span className="text-xs text-coral">
@@ -319,8 +321,10 @@ export default async function Home() {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-0.5">
                         <Badge tone="turquoise">
-                          <ChiffreDefilant n={etat.confirmes} />
-                          {j.total_requis ? ` / ${j.total_requis}` : ""} confirmé{etat.confirmes > 1 ? "·es" : "·e"}
+                          <span>
+                            <ChiffreDefilant n={etat.confirmes} />
+                            {j.total_requis ? ` / ${j.total_requis}` : ""} confirmé{etat.confirmes > 1 ? "·es" : "·e"}
+                          </span>
                         </Badge>
                         {etat.aConvoquer > 0 && <span className="text-xs text-coral">{etat.aConvoquer} à convoquer</span>}
                       </div>
