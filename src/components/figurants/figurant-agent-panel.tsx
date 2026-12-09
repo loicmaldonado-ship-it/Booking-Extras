@@ -1,5 +1,6 @@
 "use client";
 
+import { AssistantAgentBouton } from "@/components/agents/assistant-agent-bouton";
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -117,9 +118,12 @@ export function FigurantAgentPanel({
         </span>
         <ContactIcons telephone={agentTelephone} email={agentEmail} variant="inline" />
       </div>
-      <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(true)}>
-        Modifier
-      </Button>
+      <div className="flex items-center gap-2">
+        {agentEmail && <AssistantAgentBouton agent={{ email: agentEmail, nom: agentNom, agence: agentAgence, telephone: agentTelephone }} />}
+        <Button variant="ghost" taille="petit" type="button" onClick={() => setEditing(true)}>
+          Modifier
+        </Button>
+      </div>
     </div>
   );
 }

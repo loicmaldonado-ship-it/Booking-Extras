@@ -64,3 +64,27 @@ test('aucun écran Booking ne lit l’adresse de l’agent', ()=>{
   const fichiers=execSync('grep -rlE "agent_email|agentEmail" src || true',{encoding:'utf8'}).split('\n').filter(Boolean);
   assert.deepEqual(fichiers.filter(f=>/bookings|essayages|tenues|messages\/|textos/.test(f)),[]);
 });
+
+function actionsAssistant({profil={id:'mathieu'},existants=[{id:'a1'}]}={}){
+  const ecritures=[];
+  const chaine=(table)=>{const q={table,ops:[]};const p=new Proxy(q,{get(c,n){if(n==='then'){ecritures.push(q);const lecture=q.ops.some(([o])=>o==='select');return(ok)=>Promise.resolve({data:lecture?existants:null,error:null}).then(ok);}if(n==='maybeSingle')return async()=>({data:{assistant_nom:'Lou',assistant_email:'lou@example.test',assistant_telephone:null},error:null});return(...a)=>{q.ops.push([n,...a]);return p;};}});return p;};
+  const code=ts.transpileModule(readFileSync(new URL('../src/lib/agents/assistant-actions.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const ex={};new Function('require','exports',code)(n=>({'next/cache':{revalidatePath(){}},'@/lib/supabase/admin':{createAdminClient:()=>({from:chaine})},'@/lib/auth/session':{getCurrentProfile:async()=>profil}})[n],ex);
+  return {ex,ecritures};
+}
+
+test('toute l’équipe (pas seulement le propriétaire) lit et enregistre l’assistant·e ; sans compte, refusé', async()=>{
+  const m=actionsAssistant();
+  assert.equal((await m.ex.lireAssistantAgent('Agent@Example.test')).assistant.email,'lou@example.test');
+  assert.deepEqual(await m.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'Lou',email:' Lou@Example.test ',telephone:''}),{});
+  const maj=m.ecritures.find(q=>q.ops.some(([o])=>o==='update'));
+  assert.deepEqual(maj.ops.find(([o])=>o==='update')[1].assistant_email,'lou@example.test');
+  const nouveau=actionsAssistant({existants:[]});
+  await nouveau.ex.enregistrerAssistantAgent({email:'agent@example.test',nom:'Agent X'},{nom:'Lou',email:'lou@example.test',telephone:null});
+  assert.equal(nouveau.ecritures.find(q=>q.ops.some(([o])=>o==='insert')).ops.find(([o])=>o==='insert')[1].nom,'Agent X');
+  const anonyme=actionsAssistant({profil:null});
+  assert.ok((await anonyme.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'x',email:'x@example.test',telephone:null})).error);
+  assert.deepEqual(anonyme.ecritures,[]);
+  assert.match((await m.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'',email:'pas-un-mail',telephone:null})).error,/invalide/);
+  assert.match((await m.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'',email:'agent@example.test',telephone:null})).error,/email de l'agent/);
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { AssistantAgentBouton } from "@/components/agents/assistant-agent-bouton";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet } from "@/lib/noms";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -864,7 +865,10 @@ function AgentSection({
           Modifier
         </Button>
       </div>
-      <ContactIcons telephone={agentTelephone} email={agentEmail} variant="inline" />
+      <div className="flex flex-wrap items-center gap-2">
+        <ContactIcons telephone={agentTelephone} email={agentEmail} variant="inline" />
+        {agentEmail && <AssistantAgentBouton agent={{ email: agentEmail, nom: agentNom, agence: agentAgence, telephone: agentTelephone }} />}
+      </div>
     </div>
   );
 }
