@@ -13,13 +13,20 @@ test('le bouton a une taille « petit » et « icône », et un style cerclé ro
   assert.match(src, /ghostDanger: "[^"]*border border-border-strong[^"]*"/);
 });
 
+// Annonces + Candidatures fusionnées (09/12/2026) : « Changer d'annonce » est devenu « ← Toutes les annonces » (BackLink,
+// un ButtonLink) dans l'en-tête commun de l'annonce.
+test('« ← Toutes les annonces » est un vrai bouton dans l\'en-tête de l\'annonce', () => {
+  const src = lire('src/components/annonces/entete-annonce.tsx');
+  assert.match(src, /<BackLink href=\{accesAnnonce \? "\/annonces" : "\/candidatures"\} label="Toutes les annonces" \/>/);
+  assert.match(lire('src/components/ui/back-link.tsx'), /<ButtonLink/);
+});
+
 test('« Changer de projet » / « Changer d\'annonce » sont de vrais boutons partout', () => {
   for (const f of [
     'src/components/bookings/entete-projet.tsx',
     'src/app/bookings/documents/page.tsx',
     'src/app/casting/page.tsx',
     'src/app/casting/presentiel/page.tsx',
-    'src/app/candidatures/page.tsx',
   ]) {
     const src = lire(f);
     const m = src.match(/<(\w+)[^>]*>\s*Changer d(?:e projet|&apos;annonce)/);

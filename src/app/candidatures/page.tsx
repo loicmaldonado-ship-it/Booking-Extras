@@ -9,12 +9,12 @@ import { Badge } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { classeTitreProjet } from "@/components/projets/polices-titre";
-import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { grouperParProjet } from "@/lib/projets/grouper";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
 import { cn } from "@/lib/cn";
+import { EnteteAnnonce } from "@/components/annonces/entete-annonce";
 import { CandidaturesTable, type Row, type CandidatureSummary } from "@/components/candidatures/candidatures-table";
 import { FiltresCandidatures } from "@/components/candidatures/filtres-candidatures";
 import { AGES, ORDRES, type Ordre } from "@/lib/candidatures/filtres";
@@ -155,7 +155,7 @@ export default async function CandidaturesPage({
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, statut, date_recherchee, lieu, projet_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, projets(nom, confidentiel, nom_code)")
+    .select("id, titre, statut, en_ligne, date_recherchee, lieu, projet_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, projets(nom, confidentiel, nom_code)")
     .order("created_at", { ascending: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
@@ -164,6 +164,7 @@ export default async function CandidaturesPage({
       id: string;
       titre: string;
       statut: string;
+      en_ligne: boolean | null;
       date_recherchee: string | null;
       lieu: string | null;
       projet_id: string;
@@ -200,6 +201,9 @@ export default async function CandidaturesPage({
   if (!params.annonce_id) {
     const duProjet = params.projet_id ? (annonces ?? []).filter((a) => a.projet_id === params.projet_id) : null;
     if (duProjet && duProjet.length === 1) redirect(`/candidatures?annonce_id=${duProjet[0].id}`);
+    // Annonces et Candidatures fusionnées : la liste des annonces est sur /annonces (chaque annonce s'ouvre sur ses
+    // candidatures). Cette liste-ci ne reste que pour un·e assistant·e qui a Candidatures sans Annonces.
+    if (hasSectionAccess(profile, "/annonces")) redirect(params.projet_id ? `/annonces?projet_id=${params.projet_id}` : "/annonces");
     const listees = duProjet ?? annonces ?? [];
     return (
       <div className="flex flex-col gap-6">
@@ -871,44 +875,38 @@ export default async function CandidaturesPage({
     </form>
   );
 
-  const entete = (
-    <BandeauProjet
-      surtitre={
-        <>
-          📥 Candidatures
-          <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/candidatures">
-            Changer d&apos;annonce
-          </ButtonLink>
-        </>
-      }
-      nom={projetNomPublic(annonce?.projets) || "Sans projet"}
+  const entete = annonce ? (
+    <EnteteAnnonce
+      annonce={annonce}
+      projetNom={projetNomPublic(annonce.projets) || "Sans projet"}
+      actif="candidatures"
+      nbCandidatures={candidaturesRaw.length}
+      accesCandidatures
+      accesAnnonce={hasSectionAccess(profile, "/annonces")}
       infos={
         <>
-          <span className="text-xl font-semibold text-text">📄 {annonce?.titre ?? "Annonce"}</span>
-          {annonce?.lieu && <span>📍 {annonce.lieu}</span>}
+          {annonce.lieu && <span>📍 {annonce.lieu}</span>}
           {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
         </>
       }
       actions={
-        annonce?.projet_id && (
-          <>
-            {hasSectionAccess(profile, "/casting") && (
-              <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
-                <Button type="submit" variant="secondary">
-                  🎬 Casting
-                </Button>
-              </form>
-            )}
-            <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
+        <>
+          {hasSectionAccess(profile, "/casting") && (
+            <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
               <Button type="submit" variant="secondary">
-                📋 Bookings
+                🎬 Casting
               </Button>
             </form>
-          </>
-        )
+          )}
+          <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
+            <Button type="submit" variant="secondary">
+              📋 Bookings
+            </Button>
+          </form>
+        </>
       }
     />
-  );
+  ) : null;
   // Onglet d'une journée ouvert : rappel de la journée de booking.
   const ongletActif = onglets.find((o) => o.id === onglet);
   const jourActif = ongletActif?.annonce_date_id ? jours.find((j) => j.id === ongletActif.annonce_date_id) : null;

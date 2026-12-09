@@ -39,7 +39,7 @@ const NAV_ITEMS: { label: string; href: string; enabled: boolean; icon: LucideIc
   { label: "Tableau de bord", href: "/", enabled: true, icon: LayoutDashboard },
   { label: "Base Profils", href: "/figurants", enabled: true, icon: Users },
   { label: "Projets", href: "/projets", enabled: true, icon: Clapperboard },
-  { label: "Annonces", href: "/annonces", enabled: true, icon: Megaphone },
+  { label: "Annonces & candidatures", href: "/annonces", enabled: true, icon: Megaphone },
   { label: "Candidatures", href: "/candidatures", enabled: true, icon: FileText },
   { label: "Bookings", href: "/bookings", enabled: true, icon: BookOpen },
   { label: "Essayages", href: "/essayages", enabled: true, icon: Shirt },
@@ -151,7 +151,10 @@ export function AppShell({
   }
 
   const navItems = [
-    ...NAV_ITEMS.filter((item) => (item.href !== "/rgpd" || isOwner(profile)) && (item.href === "/" || hasSectionAccess(profile, item.href as SectionKey))),
+    ...NAV_ITEMS.filter((item) => (item.href !== "/rgpd" || isOwner(profile)) && (item.href === "/" || hasSectionAccess(profile, item.href as SectionKey)))
+      // Annonces et Candidatures fusionnées : une seule entrée quand le compte a les deux (sinon chacun garde la sienne).
+      .filter((item) => item.href !== "/candidatures" || !hasSectionAccess(profile, "/annonces"))
+      .map((item) => (item.href === "/annonces" && !hasSectionAccess(profile, "/candidatures") ? { ...item, label: "Annonces" } : item)),
     ...(profile?.role === "chef"
       ? [{ label: "Équipe", href: "/equipe", enabled: true, icon: UsersRound }]
       : []),
@@ -166,7 +169,9 @@ export function AppShell({
     return derniereUrl(profile.id, href) ?? href;
   };
 
-  const current = navItems.find((item) => (item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href)));
+  const current =
+    navItems.find((item) => (item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href))) ??
+    (pathname?.startsWith("/candidatures") ? navItems.find((item) => item.href === "/annonces") : undefined);
   const CurrentIcon = current?.icon;
 
   return (
