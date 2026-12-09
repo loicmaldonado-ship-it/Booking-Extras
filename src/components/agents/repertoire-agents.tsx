@@ -1,5 +1,8 @@
 "use client";
 
+import Image from "next/image";
+import { profilsDeLAgent, type ProfilDeLAgent } from "@/lib/agents/profils-actions";
+import { nomComplet } from "@/lib/noms";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -139,6 +142,55 @@ function FormulaireAgent({
   );
 }
 
+// « 👥 Ses profils » : les fiches rattachées à cet agent, avec photo, chargées au clic.
+function ProfilsAgent({ agentId }: { agentId: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [res, setRes] = useState<{ error?: string; profils?: ProfilDeLAgent[]; tronque?: boolean } | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function basculer() {
+    const suivant = !ouvert;
+    setOuvert(suivant);
+    if (suivant && !res) startTransition(async () => setRes(await profilsDeLAgent(agentId)));
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button type="button" variant="secondary" taille="petit" className="self-start" aria-expanded={ouvert} onClick={basculer}>
+        {ouvert ? "▾" : "▸"} 👥 Ses profils{res?.profils ? ` (${res.profils.length}${res.tronque ? "+" : ""})` : ""}
+      </Button>
+      {ouvert && pending && <p className="text-sm text-text-muted">Chargement des profils…</p>}
+      {ouvert && res?.error && (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {res.error}
+        </p>
+      )}
+      {ouvert && res?.profils && res.profils.length === 0 && (
+        <p className="text-sm text-text-muted">Aucune fiche rattachée à cet agent pour l&apos;instant.</p>
+      )}
+      {ouvert && res?.profils && res.profils.length > 0 && (
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-6">
+          {res.profils.map((p) => (
+            <li key={p.id}>
+              <a href={`/figurants/${p.id}`} className="flex flex-col gap-1 rounded-lg border border-border-strong p-1.5 text-center text-xs font-medium hover:border-text">
+                {p.photo ? (
+                  <span className="relative block aspect-[3/4] w-full overflow-hidden rounded">
+                    <Image src={p.photo} alt="" fill sizes="120px" className="object-cover" />
+                  </span>
+                ) : (
+                  <span className="flex aspect-[3/4] w-full items-center justify-center rounded bg-ink text-text-muted">Sans photo</span>
+                )}
+                <span className="line-clamp-2">{nomComplet(p)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ouvert && res?.tronque && <p className="text-xs text-text-muted">Les 200 premiers seulement.</p>}
+    </div>
+  );
+}
+
 function FicheAgent({ agent, peutModifier, peutSupprimer }: { agent: Agent; peutModifier: boolean; peutSupprimer: boolean }) {
   const router = useRouter();
   const [edition, setEdition] = useState(false);
@@ -214,6 +266,8 @@ function FicheAgent({ agent, peutModifier, peutSupprimer }: { agent: Agent; peut
       </dl>
 
       {agent.site_web && <ApercuSiteAgence url={agent.site_web} />}
+
+      <ProfilsAgent agentId={agent.id} />
 
       {confirmeSuppression && (
         <div role="alertdialog" className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-danger px-3 py-2 text-sm">
