@@ -9,10 +9,17 @@ export function CastingOngletsNav({
   actif,
   comptes,
   nbJourneesPresentiel,
+  jours = [],
+  lienJournees = true,
 }: {
-  actif: CategorieCachet | "presentiel";
+  // Une catégorie, la page des journées, ou un jour de présentiel (« 2026-12-17 »).
+  actif: CategorieCachet | "presentiel" | string;
   comptes: Record<CategorieCachet, { roles: number; profils: number }>;
   nbJourneesPresentiel: number;
+  // Jours de présentiel (09/12/2026) : dans la même rangée que les catégories, pour ne pas empiler les onglets.
+  jours?: { date: string; label: string; n: number }[];
+  // Sur le Casting, les journées se gèrent dans le panneau « 📅 Présentiel » : pas d'onglet vers une autre page.
+  lienJournees?: boolean;
 }) {
   const classe = (estActif: boolean) =>
     cn(
@@ -29,12 +36,23 @@ export function CastingOngletsNav({
           </span>
         </Link>
       ))}
+      {jours.length > 0 && <span aria-hidden className="mx-1 w-px self-stretch bg-border-strong" />}
+      {jours.map((j) => (
+        <Link key={j.date} href={`/casting?jour=${j.date}`} aria-current={actif === j.date ? "page" : undefined} className={classe(actif === j.date)}>
+          📅 {j.label}
+          <span className={cn("ml-1.5 text-xs font-medium", actif === j.date ? "text-ink/80" : "text-text-muted")}>
+            ({j.n} profil{j.n > 1 ? "s" : ""})
+          </span>
+        </Link>
+      ))}
+      {lienJournees && (
       <Link href="/casting/presentiel" aria-current={actif === "presentiel" ? "page" : undefined} className={classe(actif === "presentiel")}>
-        📅 Présentiel
+        {jours.length > 0 ? "⚙ Journées et créneaux" : "📅 Présentiel"}
         <span className={cn("ml-1.5 text-xs font-medium", actif === "presentiel" ? "text-ink/80" : "text-text-muted")}>
           ({nbJourneesPresentiel} journée{nbJourneesPresentiel > 1 ? "s" : ""})
         </span>
       </Link>
+      )}
     </nav>
   );
 }

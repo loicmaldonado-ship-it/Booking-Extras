@@ -43,6 +43,8 @@ export type PresentielCreneauAvecOccupants = {
   heure_fin: string;
   capacite: number;
   occupants: string[];
+  // Genre de chaque occupant (même ordre), pour les compteurs F / H / NB des créneaux.
+  genres: (string | null)[];
 };
 
 export type PresentielJourneeAvecCreneaux = {
@@ -74,18 +76,20 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
       .returns<{ id: string; journee_id: string; heure_debut: string; heure_fin: string; capacite: number }[]>(),
     supabase
       .from("casting_presentiel_entries")
-      .select("creneau_id, figurants(prenom, nom)")
+      .select("creneau_id, figurants(prenom, nom, genre)")
       .in("journee_id", journeeIds)
       .not("creneau_id", "is", null)
-      .returns<{ creneau_id: string | null; figurants: { prenom: string; nom: string } | null }[]>(),
+      .returns<{ creneau_id: string | null; figurants: { prenom: string; nom: string; genre: string | null } | null }[]>(),
   ]);
 
   const occupantsByCreneau = new Map<string, string[]>();
+  const genresByCreneau = new Map<string, (string | null)[]>();
   for (const e of trierParNom(entries ?? [], (x) => x.figurants)) {
     if (!e.creneau_id || !e.figurants) continue;
     const list = occupantsByCreneau.get(e.creneau_id) ?? [];
     list.push(nomComplet(e.figurants));
     occupantsByCreneau.set(e.creneau_id, list);
+    genresByCreneau.set(e.creneau_id, [...(genresByCreneau.get(e.creneau_id) ?? []), e.figurants.genre]);
   }
 
   const creneauxByJournee = new Map<string, PresentielCreneauAvecOccupants[]>();
@@ -97,6 +101,7 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
       heure_fin: c.heure_fin,
       capacite: c.capacite,
       occupants: occupantsByCreneau.get(c.id) ?? [],
+      genres: genresByCreneau.get(c.id) ?? [],
     });
     creneauxByJournee.set(c.journee_id, list);
   }

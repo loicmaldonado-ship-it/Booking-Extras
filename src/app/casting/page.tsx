@@ -37,6 +37,7 @@ import Link from "next/link";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { CastingOngletsNav } from "@/components/casting/casting-onglets-nav";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
+import { PanneauPresentiel } from "@/components/casting/panneau-presentiel";
 import { cn } from "@/lib/cn";
 
 export const dynamic = "force-dynamic";
@@ -152,12 +153,13 @@ export default async function CastingPage({
     e.mode === "presentiel" ? (presentielAssignments.get(e.role_id)?.get(e.figurant_id) ?? null) : null;
   const jour = presentielJournees.some((j) => j.date === params.jour) ? params.jour! : null;
   const nbParJour = new Map<string, number>();
-  for (const e of filteredEntries) {
+  for (const e of entries) {
     const d = placeDe(e)?.date;
     if (d) nbParJour.set(d, (nbParJour.get(d) ?? 0) + 1);
   }
   if (jour) {
-    filteredEntries = filteredEntries
+    // Un jour : tous les profils convoqués ce jour-là, rôles, silhouettes et doublures confondus.
+    filteredEntries = entries
       .filter((e) => placeDe(e)?.date === jour)
       .sort((a, b) => (placeDe(a)?.heureDebut ?? "99").localeCompare(placeDe(b)?.heureDebut ?? "99"));
   }
@@ -221,6 +223,7 @@ export default async function CastingPage({
         {/* Le panneau « Partager au réal » s'ancre sur toute la rangée de boutons (relative ici) et non sur son bouton :
             ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
         <div className="relative flex flex-wrap items-start justify-end gap-2">
+          <PanneauPresentiel projetId={currentProjetId} journees={presentielJournees} />
           <MenuDeroulant>
             <summary className="inline-flex cursor-pointer list-none items-center justify-center gap-2 rounded-full border-2 border-text bg-ink px-5 py-2.5 text-sm font-semibold text-coral shadow-sm hover:bg-coral/10 [&::-webkit-details-marker]:hidden">Partager au réal</summary>
             <div className="absolute right-0 top-full z-20 mt-2 flex w-[min(44rem,100%)] flex-col gap-4 rounded-2xl border border-border-strong bg-ink p-4 shadow-lg">
@@ -309,47 +312,26 @@ export default async function CastingPage({
         }
       />
 
-      <CastingOngletsNav actif={categorie} comptes={comptes} nbJourneesPresentiel={presentielJournees.length} />
+      <CastingOngletsNav
+        actif={jour ?? categorie}
+        comptes={comptes}
+        nbJourneesPresentiel={presentielJournees.length}
+        jours={presentielJournees.map((j) => ({ date: j.date, label: jourCourt(j.date), n: nbParJour.get(j.date) ?? 0 }))}
+        lienJournees={false}
+      />
 
-      {presentielJournees.length > 0 && (
-        // Jours de présentiel en onglets de classeur (09/12/2026) : un clic sur un jour = les profils convoqués ce
-        // jour-là, tous rôles confondus, par heure.
-        <nav aria-label="Jours de présentiel" className="flex flex-wrap items-end gap-1 border-b-2 border-border">
-          {[
-            { date: null as string | null, label: "👥 Tous les profils", n: null as number | null },
-            ...presentielJournees.map((j) => ({ date: j.date, label: `📅 ${jourCourt(j.date)}`, n: nbParJour.get(j.date) ?? 0 })),
-          ].map((o) => {
-            const actif = jour === o.date;
-            return (
-              <Link
-                key={o.date ?? "tous"}
-                href={o.date ? `/casting?cat=${categorie}&jour=${o.date}` : `/casting?cat=${categorie}`}
-                aria-current={actif ? "page" : undefined}
-                className={cn(
-                  "-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-semibold transition-colors",
-                  actif ? "border-border border-b-ink bg-ink text-text" : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text"
-                )}
-              >
-                {o.label}
-                {o.n !== null && (
-                  <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2")}>
-                    {o.n}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-          {jour && (
-            <div className="mb-1.5 ml-auto flex flex-wrap gap-2">
-              <ButtonLink href={`/casting/presentiel/journee/planning?projet_id=${currentProjetId}&date=${jour}`} variant="secondary" taille="petit">
-                📄 Planning du jour
-              </ButtonLink>
-              <ButtonLink href={`/casting/presentiel/journee?projet_id=${currentProjetId}&date=${jour}`} variant="secondary" taille="petit">
-                Convocations et suivi du jour →
-              </ButtonLink>
-            </div>
-          )}
-        </nav>
+      {jour && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold">
+            📅 {jourCourt(jour)} : les {filteredEntries.length} profil{filteredEntries.length > 1 ? "s" : ""} convoqué{filteredEntries.length > 1 ? "s" : ""} ce jour-là, par heure
+          </span>
+          <ButtonLink href={`/casting/presentiel/journee/planning?projet_id=${currentProjetId}&date=${jour}`} variant="secondary" taille="petit">
+            📄 Planning du jour
+          </ButtonLink>
+          <ButtonLink href={`/casting/presentiel/journee?projet_id=${currentProjetId}&date=${jour}`} variant="secondary" taille="petit">
+            📨 Convocations du jour →
+          </ButtonLink>
+        </div>
       )}
 
       <details className="group" open={Boolean(params.mode || params.statut)}>
@@ -408,7 +390,7 @@ export default async function CastingPage({
         projetId={currentProjetId}
         categorie={categorie}
         onglets={onglets.map((o) => ({ id: o.id, nom: o.nom }))}
-        items={(jour ? rolesCategorie.filter((r) => entriesByRole.has(r.id)) : rolesCategorie).map((role, i) => {
+        items={(jour ? roles.filter((r) => entriesByRole.has(r.id)) : rolesCategorie).map((role, i) => {
           const profils = entries.filter((e) => e.role_id === role.id);
           const etat: EtatRole =
             profils.length === 0

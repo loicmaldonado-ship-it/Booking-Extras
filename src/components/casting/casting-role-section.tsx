@@ -11,7 +11,7 @@ import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
 import { enregistrerDernierMessage, lireDernierMessage } from "@/lib/messages/derniers-actions";
 import { Modale } from "@/components/ui/modale";
 import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/field";
 import { substituteTokens, substituteTokensHtml } from "@/lib/bookings/convocation";
@@ -27,9 +27,10 @@ import {
 } from "@/lib/casting/actions";
 import { cn } from "@/lib/cn";
 import { decisionReouverture } from "@/lib/casting/rouvrir-envoi";
-import { sendFigurantsToPresentiel } from "@/lib/casting-presentiel/actions";
+import { placerPlusieursEnPresentiel } from "@/lib/casting-presentiel/actions";
+import { jourCourt } from "@/lib/casting-presentiel/jour-court";
 import { defaultCastingInviteMessage, defaultCastingPresentielMessage, defaultCastingRelanceMessage, MARQUE_A_REMPLIR } from "@/lib/casting/message-template";
-import { formatDateLong, formatDateShort } from "@/lib/format-date";
+import { formatDateLong } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
 import type { AvisReel } from "@/lib/casting/avis";
 import type { PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -138,7 +139,6 @@ export function CastingRoleSection({
   const [sendError, setSendError] = useState<string | null>(null);
   const [reouvertureMessage, setReouvertureMessage] = useState<string | null>(null);
   const [presentielJourneeId, setPresentielJourneeId] = useState("");
-  const [presentielCreneauId, setPresentielCreneauId] = useState("");
   const [presentielResult, setPresentielResult] = useState<string | null>(null);
   const [presentielError, setPresentielError] = useState<string | null>(null);
   const [bulkStatut, setBulkStatut] = useState<BookingStatut | "">("");
@@ -453,26 +453,24 @@ export function CastingRoleSection({
 
   const selectedJournee = presentielJournees.find((j) => j.id === presentielJourneeId);
 
-  function sendToPresentiel() {
+  function placerSelection(creneauId: string | null) {
     if (!presentielJourneeId) return;
     setPresentielError(null);
     setPresentielResult(null);
     const figurantIds = entries.filter((e) => selected.has(e.id)).map((e) => e.figurant_id);
     startTransition(async () => {
-      const result = await sendFigurantsToPresentiel(
-        figurantIds,
-        projetId,
-        presentielJourneeId,
-        presentielCreneauId || null,
-        role.id
-      );
-      if (result?.error) setPresentielError(result.error);
-      else {
-        setPresentielResult(
-          `${result?.ok ?? 0} ajouté${(result?.ok ?? 0) > 1 ? "s" : ""}${result?.deja ? `, ${result.deja} déjà présent(s)` : ""}.`
-        );
-        router.refresh();
+      const r = await placerPlusieursEnPresentiel({ projetId, roleId: role.id, figurantIds, journeeId: presentielJourneeId, creneauId });
+      if (r.error) {
+        setPresentielError(r.error);
+        return;
       }
+      const morceaux = [
+        r.places ? `${r.places} placé${r.places > 1 ? "s" : ""} sur un créneau` : null,
+        r.sansHeure ? `${r.sansHeure} sur la journée, heure à fixer` : null,
+      ].filter(Boolean);
+      setPresentielResult(`✓ ${morceaux.join(", ") || "Rien à changer"}.`);
+      if (r.erreurs && r.erreurs.length > 0) setPresentielError(r.erreurs.join(" "));
+      router.refresh();
     });
   }
 
@@ -815,11 +813,17 @@ export function CastingRoleSection({
                   → Booking
                 </Button>
               )}
-              {presentielJournees.length > 0 && (
-                <Button type="button" variant="secondary" onClick={() => setFenetre("presentiel")}>
-                  → Présentiel
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setPresentielResult(null);
+                  setPresentielError(null);
+                  setFenetre("presentiel");
+                }}
+              >
+                📅 Placer en présentiel
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -874,45 +878,91 @@ export function CastingRoleSection({
           />
             </Modale>
           )}
-          {fenetre === "presentiel" && presentielJournees.length > 0 && (
-            <Modale titre="→ Planning présentiel" sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`} onClose={() => setFenetre(null)}>
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2">
-              <span className="text-xs font-medium text-text-muted">→ Planning présentiel :</span>
-              <Select
-                value={presentielJourneeId}
-                onChange={(e) => {
-                  setPresentielJourneeId(e.target.value);
-                  setPresentielCreneauId("");
-                }}
-                className="w-40 text-xs"
-              >
-                <option value="">Journée...</option>
-                {presentielJournees.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {formatDateShort(j.date)}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                value={presentielCreneauId}
-                onChange={(e) => setPresentielCreneauId(e.target.value)}
-                disabled={!selectedJournee || selectedJournee.creneaux.length === 0}
-                className="w-64 text-xs"
-              >
-                <option value="">Créneau (aucun)</option>
-                {selectedJournee?.creneaux.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.heure_debut.slice(0, 5)}–{c.heure_fin.slice(0, 5)} ({c.occupants.length}/{c.capacite})
-                    {c.occupants.length > 0 ? ` — ${c.occupants.join(", ")}` : ""}
-                  </option>
-                ))}
-              </Select>
-              <Button type="button" variant="secondary" disabled={pending || !presentielJourneeId} onClick={sendToPresentiel}>
-                Envoyer
-              </Button>
-              {presentielResult && <span className="text-xs text-turquoise">{presentielResult}</span>}
-              {presentielError && <span className="text-xs text-danger">{presentielError}</span>}
-            </div>
+          {fenetre === "presentiel" && (
+            <Modale
+              titre="📅 Placer en présentiel"
+              sousTitre={`${selected.size} profil${selected.size > 1 ? "s" : ""} — ils passent en Présentiel`}
+              onClose={() => setFenetre(null)}
+              bloquee={pending}
+            >
+              {presentielJournees.length === 0 ? (
+                <p className="text-sm">
+                  Aucune journée de présentiel sur ce projet.{" "}
+                  <ButtonLink href="/casting/presentiel" variant="secondary" taille="petit">
+                    Créer des journées et des créneaux
+                  </ButtonLink>
+                </p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {presentielJournees.map((j) => {
+                      const libres = j.creneaux.reduce((n, c) => n + Math.max(0, c.capacite - c.occupants.length), 0);
+                      const actif = presentielJourneeId === j.id;
+                      return (
+                        <button
+                          key={j.id}
+                          type="button"
+                          aria-pressed={actif}
+                          onClick={() => {
+                            setPresentielJourneeId(j.id);
+                            setPresentielResult(null);
+                            setPresentielError(null);
+                          }}
+                          className={cn(
+                            "flex flex-col items-center rounded-xl border-2 px-4 py-2 text-sm font-semibold transition-colors",
+                            actif ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+                          )}
+                        >
+                          📅 {jourCourt(j.date)}
+                          <span className="text-[11px] font-medium">
+                            {libres} place{libres > 1 ? "s" : ""} libre{libres > 1 ? "s" : ""}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedJournee && (
+                    <>
+                      <p className="text-xs text-text-muted">Choisis le créneau (ils y vont tous) :</p>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedJournee.creneaux.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            disabled={pending}
+                            title={c.occupants.length > 0 ? `Déjà là : ${c.occupants.join(", ")}` : "Personne pour l'instant"}
+                            onClick={() => placerSelection(c.id)}
+                            className="flex flex-col items-center rounded-xl border-2 border-border-strong px-3 py-1.5 text-sm font-semibold hover:border-text disabled:opacity-60"
+                          >
+                            {c.heure_debut.slice(0, 5).replace(":", "h")} – {c.heure_fin.slice(0, 5).replace(":", "h")}
+                            <span className="text-[11px] font-medium">
+                              {c.occupants.length}/{c.capacite}
+                            </span>
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => placerSelection(null)}
+                          className="rounded-xl border-2 border-dashed border-border-strong px-3 py-1.5 text-sm font-medium hover:border-text disabled:opacity-60"
+                        >
+                          Ce jour, heure à fixer
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {presentielResult && (
+                    <p role="status" className="text-sm font-semibold">
+                      {presentielResult}
+                    </p>
+                  )}
+                  {presentielError && (
+                    <p role="alert" className="text-sm text-danger">
+                      {presentielError}
+                    </p>
+                  )}
+                </div>
+              )}
             </Modale>
           )}
           {messageOuvert && (
