@@ -1,4 +1,5 @@
 import { nomComplet } from "@/lib/noms";
+import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 import { notFound } from "next/navigation";
 import { comedienPoolIdFor, estComedienDeLEquipe } from "@/lib/figurants/comedien-privacy";
 import { headers } from "next/headers";
@@ -409,6 +410,15 @@ export default async function FigurantDetailPage({
           <div><span className="text-text-muted">Yeux : </span>{figurant.couleur_yeux ?? "—"}</div>
           <div><span className="text-text-muted">Cheveux : </span>{figurant.couleur_cheveux ?? "—"}</div>
         </div>
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Langues, sports et aptitudes</h2>
+        {figurant.langues?.length || figurant.sports?.length || figurant.aptitudes?.length ? (
+          <AptitudesLecture figurant={figurant} />
+        ) : (
+          <p className="text-sm text-text-muted">Rien d&apos;indiqué. À compléter avec « Modifier ».</p>
+        )}
       </Card>
 
       <Card className="flex flex-col gap-3">

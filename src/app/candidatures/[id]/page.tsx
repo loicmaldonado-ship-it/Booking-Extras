@@ -1,4 +1,5 @@
 import { nomComplet } from "@/lib/noms";
+import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 import { notFound } from "next/navigation";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,9 +77,9 @@ export default async function CandidatureDetailPage({
     })),
     supabase
       .from("candidature_reponses")
-      .select("reponse, annonce_questions(label)")
+      .select("reponse, precision_texte, annonce_questions(label)")
       .eq("candidature_id", id)
-      .returns<{ reponse: boolean; annonce_questions: { label: string } | null }[]>(),
+      .returns<{ reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[]>(),
     supabase
       .from("candidature_disponibilites")
       .select("disponible, annonce_dates(date)")
@@ -246,9 +247,12 @@ export default async function CandidatureDetailPage({
           <h2 className="text-lg font-semibold">Questions</h2>
           <div className="flex flex-col gap-2 text-sm">
             {(reponsesRaw ?? []).map((r, i) => (
-              <div key={i} className="flex items-center justify-between">
+              <div key={i} className="flex items-center justify-between gap-3">
                 <span className="text-text-muted">{r.annonce_questions?.label}</span>
-                <Badge tone={r.reponse ? "turquoise" : "default"}>{r.reponse ? "Oui" : "Non"}</Badge>
+                <span className="flex items-center gap-2 text-right">
+                  {r.precision_texte && <span>{r.precision_texte}</span>}
+                  <Badge tone={r.reponse ? "turquoise" : "default"}>{r.reponse ? "Oui" : "Non"}</Badge>
+                </span>
               </div>
             ))}
           </div>
@@ -356,6 +360,13 @@ export default async function CandidatureDetailPage({
           </div>
         </div>
       </Card>
+
+      {(f.langues?.length || f.sports?.length || f.aptitudes?.length) ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Langues, sports et aptitudes</h2>
+          <AptitudesLecture figurant={f} />
+        </Card>
+      ) : null}
 
       {photos.length > 0 && (
         <Card className="flex flex-col gap-3">

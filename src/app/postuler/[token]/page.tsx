@@ -119,6 +119,9 @@ export default async function PostulerPage({
     agent_email?: string | null;
     agent_telephone?: string | null;
     agent_agence?: string | null;
+    langues?: string[] | null;
+    sports?: string[] | null;
+    aptitudes?: string[] | null;
   } | undefined;
   // Photos du compte, proposées dans chaque emplacement (« Mes photos »).
   let mesPhotos: PhotoDuCompte[] = [];
@@ -134,7 +137,7 @@ export default async function PostulerPage({
       supabase
         .from("figurants")
         .select(
-          "prenom, nom, email, telephone, ville, adresse, code_postal, commune_naissance, date_naissance, taille_cm, poids_kg, pointure, veste, pantalon, genre, pronom, email_myrole, agent_nom, agent_email, agent_telephone, agent_agence"
+          "prenom, nom, email, telephone, ville, adresse, code_postal, commune_naissance, date_naissance, taille_cm, poids_kg, pointure, veste, pantalon, genre, pronom, email_myrole, agent_nom, agent_email, agent_telephone, agent_agence, langues, sports, aptitudes"
         )
         .eq("id", session.id)
         .single(),
@@ -169,6 +172,9 @@ export default async function PostulerPage({
         agent_email: figurantComplet.agent_email,
         agent_telephone: figurantComplet.agent_telephone,
         agent_agence: figurantComplet.agent_agence,
+        langues: figurantComplet.langues,
+        sports: figurantComplet.sports,
+        aptitudes: figurantComplet.aptitudes,
       };
     }
   }

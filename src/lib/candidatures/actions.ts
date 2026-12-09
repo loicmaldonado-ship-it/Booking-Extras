@@ -1,5 +1,6 @@
 "use server";
 
+import { formulaireAvecAptitudes, fusionnerAptitudes, lireAptitudes } from "@/lib/figurants/aptitudes";
 import { consumePublicSignupAttempt, MESSAGE_LIMITE_PUBLIQUE } from "@/lib/candidats/rate-limit";
 import { alerteDistancePourFigurant } from "@/lib/geo/alerte-candidature";
 import { revalidatePath } from "next/cache";
@@ -282,7 +283,7 @@ export async function postulerAnnonce(
   }
 
   const [questionsResult, datesResult, profilsResult] = await Promise.all([
-    supabase.from("annonce_questions").select("id").eq("annonce_id", annonce.id),
+    supabase.from("annonce_questions").select("id, avec_precision").eq("annonce_id", annonce.id),
     supabase.from("annonce_dates").select("id").eq("annonce_id", annonce.id),
     supabase.from("annonce_profils").select("id, a_deux").eq("annonce_id", annonce.id),
   ]);
@@ -356,7 +357,14 @@ export async function postulerAnnonce(
     // Connecté·e : la candidature va sur son compte, quel que soit l'email
     // tapé ; la fiche est mise à jour avec ce qui vient d'être confirmé.
     figurantId = session.id;
-    const { error: profilError } = await supabase.from("figurants").update(champsProfil).eq("id", figurantId);
+    // Langues, sports, aptitudes : ajoutées à celles de la fiche (jamais retirées depuis une candidature ; on les
+    // retire depuis son espace).
+    let aptitudesFusionnees = {};
+    if (formulaireAvecAptitudes(formData)) {
+      const { data: actuelles } = await supabase.from("figurants").select("langues, sports, aptitudes").eq("id", figurantId).maybeSingle();
+      aptitudesFusionnees = fusionnerAptitudes(actuelles, lireAptitudes(formData));
+    }
+    const { error: profilError } = await supabase.from("figurants").update({ ...champsProfil, ...aptitudesFusionnees }).eq("id", figurantId);
     if (profilError) return { error: "Impossible d'actualiser ton profil. Réessaie plus tard." };
   } else {
     // Pas connecté·e : un email déjà connu (ou même nom + même téléphone) ne
@@ -404,6 +412,7 @@ export async function postulerAnnonce(
       .from("figurants")
       .insert({
         ...champsProfil,
+        ...(formulaireAvecAptitudes(formData) ? lireAptitudes(formData) : {}),
         prenom,
         nom,
         email: email.toLowerCase(),
@@ -842,9 +851,9 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
     getPhotosParCandidature([id]),
     supabase
       .from("candidature_reponses")
-      .select("reponse, annonce_questions(label)")
+      .select("reponse, precision_texte, annonce_questions(label)")
       .eq("candidature_id", id)
-      .returns<{ reponse: boolean; annonce_questions: { label: string } | null }[]>(),
+      .returns<{ reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[]>(),
     supabase
       .from("candidature_disponibilites")
       .select("disponible, annonce_date_id")
@@ -913,7 +922,7 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
       photos,
       questions: (reponses ?? [])
         .filter((r) => r.annonce_questions)
-        .map((r) => ({ label: r.annonce_questions!.label, reponse: r.reponse })),
+        .map((r) => ({ label: r.annonce_questions!.label, reponse: r.reponse, precision: r.precision_texte })),
       jours: (annonceDates ?? []).map((d) => ({
         id: d.id,
         date: d.date,

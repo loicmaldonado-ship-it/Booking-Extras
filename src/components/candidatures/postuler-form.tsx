@@ -1,5 +1,6 @@
 "use client";
 
+import { AptitudesChamps } from "@/components/figurants/aptitudes-champs";
 import { CalendrierIndispos } from "@/components/candidatures/calendrier-indispos";
 import { createContext, startTransition, useActionState, useContext, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Image from "@/components/ui/image";
@@ -370,6 +371,9 @@ export function PostulerForm({
     agent_email?: string | null;
     agent_telephone?: string | null;
     agent_agence?: string | null;
+    langues?: string[] | null;
+    sports?: string[] | null;
+    aptitudes?: string[] | null;
   };
   bandeDemoObligatoire?: boolean;
   showAgent?: boolean;
@@ -779,6 +783,18 @@ export function PostulerForm({
           )}
         </div>
 
+        <details
+          className="rounded-xl border border-border bg-ink px-3 py-2"
+          open={!!(prefill?.langues?.length || prefill?.sports?.length || prefill?.aptitudes?.length)}
+        >
+          <summary className="cursor-pointer py-1 text-sm font-medium">
+            Langues, sports et aptitudes <span className="font-normal text-text-muted">(facultatif)</span>
+          </summary>
+          <div className="mt-3 pb-1">
+            <AptitudesChamps initial={{ langues: prefill?.langues, sports: prefill?.sports, aptitudes: prefill?.aptitudes }} />
+          </div>
+        </details>
+
         {!inscription && (
           <Field label="Message" required>
             <Textarea name="message" required placeholder="Disponibilités, motivation, précisions..." />
@@ -909,19 +925,7 @@ export function PostulerForm({
       {questions.length > 0 && (
         <Card className="flex flex-col gap-4">
           {questions.map((q) => (
-            <div key={q.id} className="flex flex-col gap-2">
-              <span className="text-sm font-medium">{q.label}</span>
-              <div className="flex gap-4">
-                <label className="flex items-center gap-1.5 text-sm">
-                  <input type="radio" name={`question_${q.id}`} value="oui" required className="accent-coral" />
-                  Oui
-                </label>
-                <label className="flex items-center gap-1.5 text-sm">
-                  <input type="radio" name={`question_${q.id}`} value="non" required className="accent-coral" />
-                  Non
-                </label>
-              </div>
-            </div>
+            <QuestionAnnonce key={q.id} question={q} />
           ))}
         </Card>
       )}
@@ -1028,5 +1032,35 @@ export function PostulerForm({
       </p>
     </form>
     </PhotosContext.Provider>
+  );
+}
+
+// Une question d'annonce : oui / non, et une case « Précise » obligatoire quand la question le demande et que la
+// réponse est oui (« Parles-tu une autre langue ? Oui → wolof »).
+function QuestionAnnonce({ question: q }: { question: AnnonceQuestion }) {
+  const [oui, setOui] = useState(false);
+  const idPrecision = `precision-${q.id}`;
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-medium">{q.label}</span>
+      <div className="flex gap-4">
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="radio" name={`question_${q.id}`} value="oui" required className="accent-coral" onChange={() => setOui(true)} />
+          Oui
+        </label>
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="radio" name={`question_${q.id}`} value="non" required className="accent-coral" onChange={() => setOui(false)} />
+          Non
+        </label>
+      </div>
+      {q.avec_precision && oui && (
+        <div>
+          <label htmlFor={idPrecision} className="mb-1.5 block text-xs font-medium text-text-muted">
+            Précise <span className="text-coral">*</span>
+          </label>
+          <Input id={idPrecision} name={`precision_${q.id}`} required maxLength={300} placeholder="Ta réponse en quelques mots" />
+        </div>
+      )}
+    </div>
   );
 }

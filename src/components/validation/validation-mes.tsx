@@ -341,6 +341,7 @@ export function ValidationMes({
                     {p.questions.map((q, k) => (
                       <span key={k}>
                         {q.label} <b className={q.reponse ? "text-turquoise" : "text-danger"}>{ts(lang, q.reponse ? "oui" : "non")}</b>
+                        {q.precision && <span className="text-text"> : {q.precision}</span>}
                       </span>
                     ))}
                   </p>

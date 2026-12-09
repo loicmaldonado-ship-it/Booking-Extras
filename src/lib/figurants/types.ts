@@ -53,6 +53,10 @@ export type Figurant = {
   temporaire: boolean;
   temporaire_projet_id: string | null;
   tags: string[];
+  // Langues parlées, sports pratiqués, aptitudes particulières (voir src/lib/figurants/aptitudes.ts).
+  langues: string[];
+  sports: string[];
+  aptitudes: string[];
   notes_internes: string | null;
   a_vehicule: boolean | null;
   vehicule_velo: boolean;

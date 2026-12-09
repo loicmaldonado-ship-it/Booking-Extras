@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import {aptitudes} from './lib/aptitudes-module.mjs';
 import {readGuardians} from '../src/lib/minors/model.ts';
 const source=readFileSync(new URL('../src/lib/candidats/actions.ts',import.meta.url),'utf8');
 const ast=ts.createSourceFile('actions.ts',source,ts.ScriptTarget.Latest,true);
@@ -9,7 +10,7 @@ const functions=ast.statements.filter(n=>ts.isFunctionDeclaration(n)&&['str','nu
 const js=ts.transpileModule(functions,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
 function harness({session={id:'self'},identityError=null}={}){
  const writes=[];let admins=0;
- const context={getCurrentFigurant:async()=>session,readGuardians,createAdminClient:()=>{admins++;return{
+ const context={...aptitudes,getCurrentFigurant:async()=>session,readGuardians,createAdminClient:()=>{admins++;return{
   rpc:async(name,payload)=>{writes.push({name,payload});return{error:identityError};},
   from:table=>({update:payload=>({eq:async(key,id)=>{writes.push({table,payload,key,id});return{error:null};}})})
  };},upsertFigurantLienByLabel:async()=>({}),revalidatePath:()=>{},LIEN_BANDE_DEMO:'demo',LIEN_INSTAGRAM:'instagram'};

@@ -57,7 +57,7 @@ export type Planche = {
   // Taille, pointure, veste, pantalon (libellés traduits par la page).
   mesures: { cle: "taille" | "pointure" | "veste" | "pantalon"; valeur: string }[];
   photos: { url: string; label: string }[];
-  questions: { label: string; reponse: boolean }[];
+  questions: { label: string; reponse: boolean; precision?: string | null }[];
   // Jours de tournage : prévue (en cours de choix), déjà dans la journée
   // (booking), ou dite dispo.
   joursPrevus: string[];
@@ -257,9 +257,9 @@ async function planchesCandidatures(lien: LienValidation): Promise<{ planches: P
     candidatureIds.length > 0
       ? supabase
           .from("candidature_reponses")
-          .select("candidature_id, reponse, annonce_questions(label, ordre)")
+          .select("candidature_id, reponse, precision_texte, annonce_questions(label, ordre)")
           .in("candidature_id", candidatureIds)
-          .returns<{ candidature_id: string; reponse: boolean; annonce_questions: { label: string; ordre: number | null } | null }[]>()
+          .returns<{ candidature_id: string; reponse: boolean; precision_texte: string | null; annonce_questions: { label: string; ordre: number | null } | null }[]>()
       : Promise.resolve({ data: [] }),
     supabase.from("annonce_dates").select("id, date").eq("annonce_id", annonceId),
     candidatureIds.length > 0
@@ -279,7 +279,7 @@ async function planchesCandidatures(lien: LienValidation): Promise<{ planches: P
     questions: (reponses ?? [])
       .filter((r) => r.candidature_id === l.id && r.annonce_questions)
       .sort((a, b) => (a.annonce_questions!.ordre ?? 0) - (b.annonce_questions!.ordre ?? 0))
-      .map((r) => ({ label: r.annonce_questions!.label, reponse: r.reponse })),
+      .map((r) => ({ label: r.annonce_questions!.label, reponse: r.reponse, precision: r.precision_texte })),
     joursPrevus: journees.prevusPar.get(l.id) ?? [],
     joursJournee: journees.journeePar.get(l.id) ?? [],
     joursDispo: (dispos ?? [])

@@ -18,7 +18,7 @@ export async function getAnnonceQuestions(annonceId: string): Promise<AnnonceQue
   const supabase = createAdminClient();
   const { data } = await supabase
     .from("annonce_questions")
-    .select("id, annonce_id, label, ordre")
+    .select("id, annonce_id, label, ordre, avec_precision")
     .eq("annonce_id", annonceId)
     .order("ordre");
   return data ?? [];

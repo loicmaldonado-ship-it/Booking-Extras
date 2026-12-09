@@ -289,6 +289,15 @@ export default function AidePage() {
               veste, pantalon, code postal… Un profil sans la mensuration demandée n&apos;apparaît pas. Le genre seul ne suffit pas : ajoute-lui un autre critère (âge, taille, poids, ville…).
             </>,
             <>
+              <strong className="text-text">Chercher par langue, sport ou aptitude</strong> : les menus{" "}
+              <UI>Toutes les langues</UI>, <UI>Tous les sports</UI> et <UI>Toutes les aptitudes</UI> listent ce qui
+              est déjà renseigné dans la base, avec le nombre de profils (ex. <UI>Wolof (3)</UI>). Les profils trouvés
+              affichent leurs langues, sports et aptitudes sous leur nom. Chaque personne les remplit dans son espace
+              ou en postulant (facultatif) ; l&apos;équipe peut les compléter dans <UI>Modifier</UI>, carte{" "}
+              <UI>Langues, sports et aptitudes</UI> (une suggestion en un clic, ou tape la tienne puis{" "}
+              <UI>Ajouter</UI>).
+            </>,
+            <>
               <UI>+ Nouveau profil</UI>, ou laisse-le·la candidater directement via une annonce : dès
               qu&apos;une personne a créé son compte, elle apparaît dans la Base Profils (avec son âge, calculé
               d&apos;après sa date de naissance, sous son nom). Identité,
@@ -365,7 +374,7 @@ export default function AidePage() {
       >
         <Steps
           items={[
-            "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi).",
+            "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi). Coche « Si la réponse est oui, demander de préciser » pour qu'un oui ouvre une case « Précise » obligatoire (ex. « Parles-tu une autre langue ? » → « wolof ») ; sur une question déjà posée, « + Demander de préciser ». La précision s'affiche avec la réponse dans Candidatures.",
             <>
               Une nouvelle annonce est créée <strong className="text-text">🙈 masquée</strong> : elle n&apos;apparaît
               nulle part sur le site et son lien affiche « pas encore en ligne ». Prends le temps de la préparer

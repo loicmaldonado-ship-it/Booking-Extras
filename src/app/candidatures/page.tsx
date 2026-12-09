@@ -613,10 +613,10 @@ export default async function CandidaturesPage({
     candidatureIds.length > 0
       ? supabase
           .from("candidature_reponses")
-          .select("candidature_id, reponse, annonce_questions(label)")
+          .select("candidature_id, reponse, precision_texte, annonce_questions(label)")
           .in("candidature_id", candidatureIds)
-          .returns<{ candidature_id: string; reponse: boolean; annonce_questions: { label: string } | null }[]>()
-      : Promise.resolve({ data: [] as { candidature_id: string; reponse: boolean; annonce_questions: { label: string } | null }[] }),
+          .returns<{ candidature_id: string; reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[]>()
+      : Promise.resolve({ data: [] as { candidature_id: string; reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[] }),
     tournagesTous ??
       getTournagesConfirmesCount(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)),
   ]);
@@ -697,7 +697,7 @@ export default async function CandidaturesPage({
   for (const r of reponsesRaw ?? []) {
     const entry = summaries[r.candidature_id];
     if (!r.annonce_questions || !entry) continue;
-    entry.questions.push({ label: r.annonce_questions.label, reponse: r.reponse });
+    entry.questions.push({ label: r.annonce_questions.label, reponse: r.reponse, precision: r.precision_texte });
   }
 
   const signatureByProjet = await getProjetSignaturesOrOwnerNames(

@@ -1,5 +1,6 @@
 "use server";
 
+import { formulaireAvecAptitudes, lireAptitudes } from "@/lib/figurants/aptitudes";
 import { fichierPartageParUneAutreFiche } from "@/lib/figurants/photos-fichiers";
 import { checkVisibleFigurants } from "@/lib/figurants/access";
 import { readGuardians } from "@/lib/minors/model";
@@ -413,6 +414,7 @@ export async function updateMaFiche(_prevState: unknown, formData: FormData): Pr
       email_myrole: emailMyrole,
       compte_myrole: !!emailMyrole,
       ...buildVehiculePayload(formData),
+      ...(formulaireAvecAptitudes(formData) ? lireAptitudes(formData) : {}),
     })
     .eq("id", session.id);
 
