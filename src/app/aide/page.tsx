@@ -1028,7 +1028,8 @@ export default function AidePage() {
           créés : un clic sur un créneau le place (ou le déplace), sans aller sur la page de la journée. Le bouton affiche
           ensuite son jour et son heure (ex. <UI>📅 Jeu. 17/12 · 10h00</UI>). En haut du Casting,{" "}
           <UI>📅 Jours de présentiel</UI> n&apos;affiche que les profils convoqués un jour donné, tous rôles confondus, par
-          heure, avec le <UI>📄 Planning du jour</UI> et les convocations du jour.
+          heure, avec le <UI>📄 Planning du jour</UI> et les convocations du jour. Repasser un profil en <UI>🎥 Selftape</UI> le sort du présentiel : son jour et son heure disparaissent (une
+          confirmation le rappelle s&apos;il était déjà placé).
         </Callout>
         <Callout>
           <strong className="text-text">Mails aux profils d&apos;un rôle.</strong> Quand un profil a un agent

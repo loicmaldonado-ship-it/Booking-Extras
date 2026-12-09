@@ -431,15 +431,34 @@ export async function addFigurantsToCastingRole(
 
 export async function updateCastingEntryMode(entryId: string, mode: CastingMode): Promise<{ error?: string; success?: true }> {
   const supabase = createAdminClient();
-  const { data: entry } = await supabase.from("casting_entries").select("projet_id").eq("id", entryId).maybeSingle();
+  const { data: entry } = await supabase
+    .from("casting_entries")
+    .select("projet_id, role_id, figurant_id")
+    .eq("id", entryId)
+    .maybeSingle();
   if (!entry) return { error: "Introuvable." };
   const accessError = await checkProjetAccess(entry.projet_id);
   if (accessError) return { error: accessError };
+
+  // Passé en selftape : le profil sort du planning présentiel de ce rôle (plus de jour ni d'heure).
+  if (mode === "selftape") {
+    const { error: sortie } = await supabase
+      .from("casting_presentiel_entries")
+      .delete()
+      .eq("projet_id", entry.projet_id)
+      .eq("role_id", entry.role_id)
+      .eq("figurant_id", entry.figurant_id);
+    if (sortie) return { error: "Impossible de le·la sortir du présentiel." };
+  }
 
   const { error } = await supabase.from("casting_entries").update({ mode }).eq("id", entryId);
   if (error) return { error: error.message };
 
   revalidatePath("/casting");
+  if (mode === "selftape") {
+    revalidatePath("/casting/presentiel");
+    revalidatePath("/casting/presentiel/journee");
+  }
   return { success: true };
 }
 

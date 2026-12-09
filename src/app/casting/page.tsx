@@ -147,7 +147,9 @@ export default async function CastingPage({
   }
   if (params.statut) filteredEntries = filteredEntries.filter((e) => e.statut === params.statut);
   // Un jour de présentiel (09/12/2026) : seulement les profils convoqués ce jour-là, tous rôles confondus, par heure.
-  const placeDe = (e: { role_id: string; figurant_id: string }) => presentielAssignments.get(e.role_id)?.get(e.figurant_id) ?? null;
+  // Seuls les profils en présentiel comptent : un profil passé en selftape n'a plus de jour ni d'heure.
+  const placeDe = (e: { role_id: string; figurant_id: string; mode: string }) =>
+    e.mode === "presentiel" ? (presentielAssignments.get(e.role_id)?.get(e.figurant_id) ?? null) : null;
   const jour = presentielJournees.some((j) => j.date === params.jour) ? params.jour! : null;
   const nbParJour = new Map<string, number>();
   for (const e of filteredEntries) {
