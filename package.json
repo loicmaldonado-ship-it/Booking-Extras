@@ -27,6 +27,7 @@
     "mp4box": "^2.4.1",
     "next": "16.4.6",
     "nodemailer": "10.2.1",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",

@@ -3,14 +3,18 @@
 import { useEffect, useState } from "react";
 import { Modale } from "@/components/ui/modale";
 import { cn } from "@/lib/cn";
+import { PagesPdf } from "@/components/casting/pages-pdf";
 
 // Aperçu d'un PDF dans une fenêtre, pour vérifier ce qu'on envoie avant de l'envoyer.
 // Le fichier est lu sous forme de blob local : aucune adresse publique, rien n'est envoyé nulle part, et la fenêtre
 // reste dans la page (le site interdit d'être affiché dans un cadre extérieur, pas un blob de la page).
+// Les pages sont dessinées par pdf.js (PagesPdf) : l'afficheur PDF du navigateur restait blanc dans le cadre sur
+// certains navigateurs. Il ne sert plus qu'en secours, si pdf.js n'arrive pas à lire le fichier.
 export type SourcePdf = { url: string } | { fichier: File };
 
 export function ApercuPdf({ source, titre, onClose }: { source: SourcePdf; titre: string; onClose: () => void }) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<{ blob: Blob; url: string } | null>(null);
+  const [secours, setSecours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const cle = "url" in source ? source.url : source.fichier;
 
@@ -28,8 +32,12 @@ export function ApercuPdf({ source, titre, onClose }: { source: SourcePdf; titre
           blob = await res.blob();
         }
         // Type forcé : l'afficheur PDF du navigateur ne s'ouvre pas sur un blob sans type.
-        cree = URL.createObjectURL(blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" }));
-        if (!annule) setBlobUrl(cree);
+        const pdfType = blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" });
+        cree = URL.createObjectURL(pdfType);
+        if (!annule) {
+          setSecours(false);
+          setPdf({ blob: pdfType, url: cree });
+        }
       } catch {
         if (!annule) setErreur("Impossible d'afficher ce PDF. Réessaie, ou télécharge-le pour le lire.");
       }
@@ -49,13 +57,17 @@ export function ApercuPdf({ source, titre, onClose }: { source: SourcePdf; titre
         <p role="alert" className="text-sm text-danger">
           {erreur}
         </p>
-      ) : !blobUrl ? (
+      ) : !pdf ? (
         <p className="text-sm text-text-muted">Chargement…</p>
       ) : (
         <>
-          <iframe src={blobUrl} title={titre} className="h-[70vh] w-full rounded-lg border border-border bg-white" />
+          {secours ? (
+            <iframe src={pdf.url} title={titre} className="h-[70vh] w-full rounded-lg border border-border bg-white" />
+          ) : (
+            <PagesPdf blob={pdf.blob} titre={titre} onEchec={() => setSecours(true)} />
+          )}
           <a
-            href={blobUrl}
+            href={pdf.url}
             target="_blank"
             rel="noreferrer"
             className="self-start rounded-full border-2 border-border-strong px-3 py-1 text-xs font-semibold hover:border-coral"
