@@ -1219,7 +1219,17 @@ export default function AidePage() {
               passe en <strong className="text-text">CONFIRMÉ</strong>. Envoie ensuite les convocations
               (individuellement ou en masse) ; <UI>Répondu convocation</UI> se coche quand elle répond BIEN REÇU.{" "}
               <UI>Vérifier les réponses</UI> liste les réponses mail des seules personnes bookées dans la journée
-              affichée ; <UI>Effacer la liste</UI> n&apos;efface que celles-là.
+              affichée (les 5 premières, <UI>Voir les N réponses</UI> pour tout dérouler) ; <UI>Effacer la liste</UI> n&apos;efface que celles-là.
+            </>,
+            <>
+              Dès que tu coches quelqu&apos;un, une <strong className="text-text">barre reste en bas de l&apos;écran</strong>, où que tu
+              sois dans la liste : <UI>✏️ Modifier</UI> (statut, fonction, cachet, heure, indemnité ou majoration, dans une
+              fenêtre), puis <strong className="text-text">Envoyer</strong> (convocation, message libre, lien espace perso,
+              trombi, fiches), <strong className="text-text">Déplacer</strong> (changer de date, ajouter des dates,
+              essayage, casting) et <strong className="text-text">Ranger</strong> (réserve, masquer, retirer). Au-dessus de la
+              liste, la recherche trouve quelqu&apos;un par prénom, nom, email ou téléphone ;{" "}
+              <UI>Filtres et regroupement</UI> déplie les filtres fonction / cachet et le regroupement. Le texte de la
+              convocation se règle dans <UI>⚙ Calibrer la convocation</UI>.
             </>,
             <>
               Pour <strong className="text-text">changer de date</strong>, coche le ou les profils puis{" "}
@@ -1619,7 +1629,7 @@ export default function AidePage() {
       >
         <MiniGrid
           items={[
-            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser. Tu peux joindre à un modèle des PDF ou des photos (moodboard costumes, plan d'accès…), 5 au maximum : ils partent avec le message, joints aux mails, en lien pour les textos et dans l'espace de la personne. La convocation d'une journée a ses propres fichiers (« Calibrer le message de convocation » dans Bookings). Les fichiers sont supprimés automatiquement 3 semaines après le dernier envoi : il faudra les rajouter ensuite." },
+            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser. Tu peux joindre à un modèle des PDF ou des photos (moodboard costumes, plan d'accès…), 5 au maximum : ils partent avec le message, joints aux mails, en lien pour les textos et dans l'espace de la personne. La convocation d'une journée a ses propres fichiers (« ⚙ Calibrer la convocation » dans Bookings). Les fichiers sont supprimés automatiquement 3 semaines après le dernier envoi : il faudra les rajouter ensuite." },
             { title: "Barème", body: "Référence des cachets et majorations ACFDA appliqués automatiquement selon la convention du projet." },
             { title: "RGPD", body: "Outils d'anonymisation pour les profils qui demandent la suppression de leurs données." },
           ]}
