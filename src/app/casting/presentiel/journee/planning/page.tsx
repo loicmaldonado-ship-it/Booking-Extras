@@ -6,9 +6,10 @@ import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { ButtonLink } from "@/components/ui/button";
-import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
+import { getPhotosByFigurantId } from "@/lib/documents/data";
+import { portraitPresentiel } from "@/lib/casting-presentiel/portrait";
 import { formatDateLong } from "@/lib/format-date";
-import { requireProjetAccess } from "@/lib/auth/session";
+import { idsOrNone, requireProjetAccess } from "@/lib/auth/session";
 import type { Creneau } from "@/components/essayages/creneaux-panel";
 
 export const dynamic = "force-dynamic";
@@ -64,8 +65,12 @@ export default async function CastingPresentielPlanningPage({
 
   const rows = trierParNom(entries ?? [], (e) => e.figurants);
   const sansCreneau = rows.filter((r) => !r.creneau_id);
-  const photosByFigurant = await getPhotosByFigurantId(rows.map((r) => r.figurant_id));
-  const portraitUrl = (figurantId: string) => pickPortrait(photosByFigurant.get(figurantId), projet_id)?.url ?? null;
+  const [photosByFigurant, { data: entreesProjet }] = await Promise.all([
+    getPhotosByFigurantId(rows.map((r) => r.figurant_id)),
+    supabase.from("casting_entries").select("id").eq("projet_id", projet_id).in("figurant_id", idsOrNone(rows.map((r) => r.figurant_id))),
+  ]);
+  const entreesDuProjet = new Set((entreesProjet ?? []).map((e) => e.id as string));
+  const portraitUrl = (figurantId: string) => portraitPresentiel(photosByFigurant.get(figurantId), projet_id, entreesDuProjet);
 
   const baseUrl = `/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${date}`;
 

@@ -13,7 +13,8 @@ import {
   generatePresentielCreneaux,
   assignPresentielEntryToCreneau,
 } from "@/lib/casting-presentiel/actions";
-import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
+import { getPhotosByFigurantId } from "@/lib/documents/data";
+import { portraitPresentiel } from "@/lib/casting-presentiel/portrait";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
 import { formatDateLong } from "@/lib/format-date";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
@@ -97,6 +98,7 @@ export async function JourneePresentielContenu({
     .sort(comparerNoms);
 
   const figurantIds = (entriesRaw ?? []).map((e) => e.figurant_id);
+  const entreesDuProjet = new Set((castingEntriesFigurants ?? []).map((e) => e.id));
   // Entrée de casting de chaque carte (même personne, même rôle) : pour dire d'où vient le profil.
   const entreeCasting = new Map(
     (castingEntriesFigurants ?? []).filter((e) => e.figurants).map((e) => [`${e.figurants!.id}:${e.role_id}`, e.id])
@@ -119,7 +121,7 @@ export async function JourneePresentielContenu({
     statutCasting: e.role_id ? (statutCasting.get(`${e.figurant_id}:${e.role_id}`) ?? null) : null,
     origineCasting: origineByEntry[entreeDeLaCarte(e) ?? ""] ?? null,
     misAuPresentiel: libelleMisAuPresentiel(e.mis_par ?? null, e.created_at ?? null),
-    portraitUrl: pickPortrait(photosByFigurant.get(e.figurant_id), projet_id)?.url ?? null,
+    portraitUrl: portraitPresentiel(photosByFigurant.get(e.figurant_id), projet_id, entreesDuProjet),
     photos: photosByFigurant.get(e.figurant_id) ?? [],
   }));
   const planningRows: PlanningRow[] = rows.map((r) => ({
