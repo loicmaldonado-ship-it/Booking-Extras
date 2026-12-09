@@ -35,6 +35,7 @@ import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import Link from "next/link";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { CastingOngletsNav } from "@/components/casting/casting-onglets-nav";
 import { cn } from "@/lib/cn";
 
 export const dynamic = "force-dynamic";
@@ -270,9 +271,6 @@ export default async function CastingPage({
           <ButtonLink href="/casting/agents" variant="secondary">
             🤝 Agents{nbPropositions > 0 ? ` · ${nbPropositions} à traiter` : ""}
           </ButtonLink>
-          <ButtonLink href="/casting/presentiel" variant="secondary">
-            📅 Présentiel
-          </ButtonLink>
           <ButtonLink
             href="/figurants?profil=comediens&vue=liste"
             variant="secondary"
@@ -295,27 +293,7 @@ export default async function CastingPage({
         }
       />
 
-      <nav className="flex flex-wrap gap-2" aria-label="Catégories de casting">
-        {CATEGORIES.map((c) => {
-          const actif = c === categorie;
-          return (
-            <Link
-              key={c}
-              href={`/casting?cat=${c}`}
-              aria-current={actif ? "page" : undefined}
-              className={cn(
-                "rounded-full border px-4 py-2 text-sm font-semibold",
-                actif ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
-              )}
-            >
-              {CATEGORIE_CACHET_LABELS[c]}s · {comptes[c].roles}
-              <span className={cn("ml-1.5 text-xs font-medium", actif ? "text-ink/80" : "text-text-muted")}>
-                ({comptes[c].profils} profil{comptes[c].profils > 1 ? "s" : ""})
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <CastingOngletsNav actif={categorie} comptes={comptes} nbJourneesPresentiel={presentielJournees.length} />
 
       <details className="group" open={Boolean(entriesFiltered)}>
         <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm font-semibold hover:border-coral [&::-webkit-details-marker]:hidden">

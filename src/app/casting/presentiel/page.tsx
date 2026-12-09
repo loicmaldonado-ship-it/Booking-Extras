@@ -12,6 +12,7 @@ import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth
 import { isOwner } from "@/lib/auth/owner";
 import { formatDateLong } from "@/lib/format-date";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { CastingOngletsNav, comptesOnglets } from "@/components/casting/casting-onglets-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -45,14 +46,14 @@ export default async function CastingPresentielPage({
     return <ProjetPicker projets={await accessibleProjets()} redirectTo="/casting/presentiel" sectionLabel="Casting présentiel" />;
   }
 
-  const journees = await getPresentielJournees(currentProjetId);
+  const [journees, comptes] = await Promise.all([getPresentielJournees(currentProjetId), comptesOnglets(supabase, currentProjetId)]);
 
   return (
     <div className="flex flex-col gap-6">
       <BandeauProjet
         surtitre={
           <>
-            📅 Casting présentiel
+            🎬 Casting · 📅 Présentiel
             <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/casting/presentiel?switch=1">
               Changer de projet
             </ButtonLink>
@@ -66,9 +67,6 @@ export default async function CastingPresentielPage({
         }
         actions={
           <>
-            <ButtonLink href="/casting" variant="secondary">
-              🎬 Casting
-            </ButtonLink>
             <form action={setCurrentProjet.bind(null, currentProjetId, "/bookings")}>
               <Button type="submit" variant="secondary">
                 📋 Bookings
@@ -77,6 +75,8 @@ export default async function CastingPresentielPage({
           </>
         }
       />
+
+      <CastingOngletsNav actif="presentiel" comptes={comptes} nbJourneesPresentiel={journees.length} />
 
       {journees.length > 0 && (
         <Card className="flex flex-col gap-3">

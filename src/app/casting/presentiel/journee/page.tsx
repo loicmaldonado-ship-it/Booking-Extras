@@ -139,12 +139,9 @@ export default async function CastingPresentielJourneePage({
         surtitre={
           <>
             <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/casting/presentiel">
-              ← Casting présentiel
+              ← Casting · 📅 Présentiel
             </ButtonLink>
             📅 Journée de casting
-            <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/casting">
-              🎬 Casting
-            </ButtonLink>
           </>
         }
         nom={projet?.nom ?? ""}
