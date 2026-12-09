@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
 
-// Assistant·e d'un agent, lu·e et modifié·e par toute l'équipe depuis la fiche ou la carte Casting (Admin → Agents reste
-// réservé au propriétaire). L'agent est retrouvé par son email : c'est lui qui déclenche la copie des mails Casting.
+// Assistant·e d'un agent, lu·e et modifié·e par toute l'équipe depuis la fiche ou la carte Casting (et dans le répertoire
+// Casting → 🤝 Agents). L'agent est retrouvé par son email : c'est lui qui déclenche la copie des mails Casting.
 export type AssistantAgent = { nom: string | null; email: string | null; telephone: string | null };
 
 const literalLike = (v: string) => v.replace(/[\\%_]/g, "\\$&");
@@ -59,6 +59,6 @@ export async function enregistrerAssistantAgent(
     });
     if (creationError) return { error: "L'assistant·e n'a pas pu être enregistré·e." };
   }
-  revalidatePath("/admin/agents");
+  revalidatePath("/casting/agents");
   return {};
 }

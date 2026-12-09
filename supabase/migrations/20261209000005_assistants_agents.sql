@@ -4,3 +4,6 @@ alter table public.agents
   add column if not exists assistant_nom text,
   add column if not exists assistant_email text,
   add column if not exists assistant_telephone text;
+
+-- Site de l'agence : aperçu (titre, présentation, image) dans le répertoire des agents.
+alter table public.agents add column if not exists site_web text;

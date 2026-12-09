@@ -103,11 +103,11 @@ export default async function AdminPage() {
         <div>
           <h2 className="text-lg font-semibold">Base Agents</h2>
           <p className="text-sm text-text-muted">
-            Liste, modifie ou supprime les agents mémorisés depuis les fiches et le casting.
+            Le répertoire est maintenant dans Casting → 🤝 Agents → 📒 Répertoire des agents, pour toute l&apos;équipe.
           </p>
         </div>
         <Link
-          href="/admin/agents"
+          href="/casting/agents"
           className="rounded-full bg-ink-raised-2 px-4 py-2 text-sm font-medium hover:border hover:border-coral/60"
         >
           Gérer les agents →

@@ -5,6 +5,7 @@ export type Agent = {
   email: string | null;
   telephone: string | null;
   // Assistant·e : en copie des mails du Casting avec l'agent.
+  site_web: string | null;
   assistant_nom: string | null;
   assistant_email: string | null;
   assistant_telephone: string | null;

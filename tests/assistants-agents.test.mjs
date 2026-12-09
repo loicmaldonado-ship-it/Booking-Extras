@@ -88,3 +88,26 @@ test('toute l’équipe (pas seulement le propriétaire) lit et enregistre l’a
   assert.match((await m.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'',email:'pas-un-mail',telephone:null})).error,/invalide/);
   assert.match((await m.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'',email:'agent@example.test',telephone:null})).error,/email de l'agent/);
 });
+
+test('répertoire : ouvert à l’équipe sauf la suppression ; site web nettoyé ; un seul endroit (Casting → Agents)', ()=>{
+  const actions=readFileSync(new URL('../src/lib/agents/actions.ts',import.meta.url),'utf8');
+  for(const fn of ['listAgents','createAgent','updateAgent']){
+    const corps=actions.slice(actions.indexOf(`export async function ${fn}`)).split('export async function')[1];
+    assert.match(corps,/staffAccessError\(\)/,fn);
+  }
+  const suppr=actions.slice(actions.indexOf('export async function deleteAgent'));
+  assert.match(suppr,/ownerAccessError\(\)/);
+  const code=ts.transpileModule(actions,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const inserts=[];
+  const ex={};new Function('require','exports',code)(n=>({'next/cache':{revalidatePath(){}},'@/lib/auth/session':{getCurrentProfile:async()=>({id:'jodie'})},'@/lib/auth/owner':{isOwner:()=>false},'@/lib/supabase/admin':{createAdminClient:()=>({from:()=>({insert:async(v)=>{inserts.push(v);return{error:null};}})})}})[n],ex);
+  return (async()=>{
+    for(const [brut,attendu] of [['agence.fr','https://agence.fr/'],['http://x.fr/a','http://x.fr/a'],['javascript:alert(1)',null],['pas un site',null]]){
+      const fd=new FormData();fd.set('nom','A');fd.set('site_web',brut);fd.set('email','AG@Ex.test');
+      assert.deepEqual(await ex.createAgent(undefined,fd),{success:true});
+      assert.equal(inserts.at(-1).site_web,attendu,brut);
+      assert.equal(inserts.at(-1).email,'ag@ex.test');
+    }
+    assert.match(readFileSync(new URL('../src/app/admin/agents/page.tsx',import.meta.url),'utf8'),/redirect\("\/casting\/agents"\)/);
+    assert.match(readFileSync(new URL('../src/app/casting/agents/page.tsx',import.meta.url),'utf8'),/<RepertoireAgents agents=\{repertoire\} peutSupprimer=\{isOwner\(profile\)\} \/>/);
+  })();
+});

@@ -12,8 +12,21 @@ function str(fd: FormData, key: string): string | null {
   return v.trim();
 }
 
+// Site de l'agence : http(s) seulement ; « agence.fr » devient « https://agence.fr ».
+function siteWeb(fd: FormData): string | null {
+  const brut = str(fd, "site_web");
+  if (!brut) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(brut) ? brut : `https://${brut}`);
+    return ["http:", "https:"].includes(u.protocol) && u.hostname.includes(".") ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function assistant(fd: FormData) {
   return {
+    site_web: siteWeb(fd),
     assistant_nom: str(fd, "assistant_nom"),
     assistant_email: str(fd, "assistant_email")?.toLowerCase() ?? null,
     assistant_telephone: str(fd, "assistant_telephone"),
@@ -52,8 +65,14 @@ export async function searchAgents(query: string): Promise<Agent[]> {
   return data ?? [];
 }
 
+// Répertoire des agents (Casting → 🤝 Agents → 📒 Répertoire) : consultable et modifiable par toute l'équipe
+// (demande de Loïc, 09/12/2026 : Mathieu et Jodie aussi) ; seule la suppression reste au compte propriétaire.
+async function staffAccessError(): Promise<string | null> {
+  return (await getCurrentProfile()) ? null : "Non autorisé.";
+}
+
 export async function listAgents(): Promise<Agent[]> {
-  const accessError = await ownerAccessError();
+  const accessError = await staffAccessError();
   if (accessError) return [];
 
   const supabase = createAdminClient();
@@ -65,7 +84,7 @@ export async function createAgent(
   _prevState: unknown,
   formData: FormData
 ): Promise<{ error?: string; success?: true }> {
-  const accessError = await ownerAccessError();
+  const accessError = await staffAccessError();
   if (accessError) return { error: accessError };
 
   const nom = str(formData, "nom");
@@ -75,18 +94,18 @@ export async function createAgent(
   const { error } = await supabase.from("agents").insert({
     nom,
     agence: str(formData, "agence"),
-    email: str(formData, "email"),
+    email: str(formData, "email")?.toLowerCase() ?? null,
     telephone: str(formData, "telephone"),
     ...assistant(formData),
   });
   if (error) return { error: error.message };
 
-  revalidatePath("/admin/agents");
+  revalidatePath("/casting/agents");
   return { success: true };
 }
 
 export async function updateAgent(id: string, formData: FormData): Promise<{ error?: string; success?: true }> {
-  const accessError = await ownerAccessError();
+  const accessError = await staffAccessError();
   if (accessError) return { error: accessError };
 
   const nom = str(formData, "nom");
@@ -98,7 +117,7 @@ export async function updateAgent(id: string, formData: FormData): Promise<{ err
     .update({
       nom,
       agence: str(formData, "agence"),
-      email: str(formData, "email"),
+      email: str(formData, "email")?.toLowerCase() ?? null,
       telephone: str(formData, "telephone"),
       ...assistant(formData),
       updated_at: new Date().toISOString(),
@@ -106,7 +125,7 @@ export async function updateAgent(id: string, formData: FormData): Promise<{ err
     .eq("id", id);
   if (error) return { error: error.message };
 
-  revalidatePath("/admin/agents");
+  revalidatePath("/casting/agents");
   return { success: true };
 }
 
@@ -117,6 +136,6 @@ export async function deleteAgent(id: string) {
   const supabase = createAdminClient();
   const { error } = await supabase.from("agents").delete().eq("id", id);
   if (error) return { error: "L'agent n'a pas pu être supprimé." };
-  revalidatePath("/admin/agents");
+  revalidatePath("/casting/agents");
   return { success: true as const };
 }
