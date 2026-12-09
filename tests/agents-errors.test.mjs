@@ -6,18 +6,18 @@ const load=path=>ts.transpileModule(readFileSync(new URL(path,import.meta.url),'
 const code=load('../src/lib/agents/actions.ts');
 const upsertCode=load('../src/lib/agents/upsert.ts');
 function harness({reads=[],writeError=null,updated=[{id:'existing'}],actor={isOwner:true}}={}){
- const writes=[],revalidates=[];let clients=0;
+ const writes=[],revalidates=[],equipes=[];let clients=0;
  const db={from(table){assert.equal(table,'agents');let op='read';const q={
-  select(){return q;},ilike(){return q;},eq(){return q;},
+  select(){return q;},ilike(){return q;},eq(k,v){if(k==='equipe_id')equipes.push(v);return q;},in(k,v){if(k==='equipe_id')equipes.push(...v);return q;},limit(){return q;},
   maybeSingle:async()=>reads.shift()??{data:null,error:null},
   insert(value){op='insert';writes.push({op,value});return q;},
   update(value){op='update';writes.push({op,value});return q;},
   delete(){op='delete';writes.push({op});return q;},
-  then(resolve,reject){return Promise.resolve({data:op==='update'?updated:null,error:writeError}).then(resolve,reject);}
+  then(resolve,reject){return Promise.resolve({data:op==='update'||op==='delete'?updated:null,error:writeError}).then(resolve,reject);}
  };return q;}};
- const mocks={'server-only':{},'next/cache':{revalidatePath:path=>revalidates.push(path)},'@/lib/supabase/admin':{createAdminClient:()=>{clients++;return db;}},'@/lib/auth/session':{getCurrentProfile:async()=>actor},'@/lib/auth/owner':{isOwner:p=>!!p?.isOwner}};
+ const mocks={'server-only':{},'next/cache':{revalidatePath:path=>revalidates.push(path)},'@/lib/supabase/admin':{createAdminClient:()=>{clients++;return db;}},'@/lib/auth/session':{getCurrentProfile:async()=>actor},'@/lib/auth/owner':{isOwner:p=>!!p?.isOwner},'./equipe':{equipeAgents:async()=>actor?{profile:actor,lecture:['equipe-a'],ecriture:'equipe-a'}:{profile:null,lecture:[],ecriture:null}}};
  const actions={};const req=name=>{assert.ok(name in mocks,name);return mocks[name];};new Function('require','exports',code)(req,actions);new Function('require','exports',upsertCode)(req,actions);
- return {actions,writes,revalidates,clients:()=>clients};
+ return {actions,writes,revalidates,equipes,clients:()=>clients};
 }
 const value={nom:'Fixture',email:'fixture@example.test'};
 test('agent email lookup failure cannot fall through into an insert',async()=>{
@@ -40,7 +40,7 @@ test('agent deletion failure does not report success or refresh the list',async(
 test('normal agent save and deletion preserve success behavior',async()=>{
  const h=harness();assert.deepEqual(await h.actions.upsertAgent(value),{});assert.equal((await h.actions.deleteAgent('fixture')).success,true);assert.deepEqual(h.revalidates,['/casting/agents']);
 });
-test('anonymous save and non-owner delete are rejected before privileged access',async()=>{
+test('anonymous save and non-chef delete are rejected before privileged access',async()=>{
  const anonymous=harness({actor:null});assert.ok((await anonymous.actions.upsertAgent(value)).error);assert.equal(anonymous.clients(),0);
  const staff=harness({actor:{isOwner:false}});assert.ok((await staff.actions.deleteAgent('fixture')).error);assert.equal(staff.clients(),0);
 });
@@ -52,4 +52,16 @@ test('upsertAgent is no longer a Server Action callable from the browser (BUG-02
  assert.doesNotMatch(upsertSource,/^["']use server["'];?\s*$/m);
  const figurants=readFileSync(new URL('../src/lib/figurants/actions.ts',import.meta.url),'utf8');
  assert.match(figurants,/from "@\/lib\/agents\/upsert"/);
+});
+
+test('répertoire par équipe : chaque lecture et écriture est limitée à l’équipe, les ajouts y sont rangés',async()=>{
+ const h=harness();await h.actions.upsertAgent(value);
+ assert.equal(h.writes[0].value.equipe_id,'equipe-a');
+ assert.ok(h.equipes.length>=2&&h.equipes.every(e=>e==='equipe-a'));
+ const fd=new FormData();fd.set('nom','Agent');fd.set('email','A@B.fr');
+ const c=harness();assert.deepEqual(await c.actions.createAgent(undefined,fd),{success:true});assert.equal(c.writes[0].value.equipe_id,'equipe-a');assert.equal(c.writes[0].value.email,'a@b.fr');
+ const u=harness();await u.actions.updateAgent('x',fd);assert.deepEqual(u.equipes,['equipe-a']);
+ const autre=harness({updated:[]});assert.match((await autre.actions.updateAgent('agent-autre-equipe',fd)).error,/introuvable dans ton répertoire/);
+ const assistante=harness({actor:{isOwner:false,role:'assistant'}});assert.ok((await assistante.actions.deleteAgent('x')).error);
+ const cheffe=harness({actor:{isOwner:false,role:'chef'}});assert.equal((await cheffe.actions.deleteAgent('x')).success,true);assert.deepEqual(cheffe.equipes,['equipe-a']);
 });

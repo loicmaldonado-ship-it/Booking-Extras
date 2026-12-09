@@ -130,7 +130,7 @@ export default async function AgentsPage() {
             <GestionAgents partie="liens" projetId={projetId} origin={origin} agents={lignesGestion} />
           </FenetreBouton>
           <FenetreBouton libelle={`📒 Répertoire des agents (${repertoire.length})`} titre="📒 Répertoire des agents">
-            <RepertoireAgents agents={repertoire} peutModifier={isOwner(profile)} peutSupprimer={isOwner(profile)} />
+            <RepertoireAgents agents={repertoire} peutModifier peutSupprimer={isOwner(profile) || profile?.role === "chef"} />
           </FenetreBouton>
           <Link href="/casting" className="rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold hover:border-coral">
             Choisir les rôles

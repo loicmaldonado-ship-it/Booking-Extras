@@ -1,5 +1,6 @@
 "use server";
 
+import { equipeAgents } from "@/lib/agents/equipe";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,17 +42,20 @@ async function agentDeLaBase(
   champs: { nom: string; agence: string | null; email: string | null }
 ): Promise<string | null> {
   const supabase = createAdminClient();
+  // Répertoire de l'équipe de la personne connectée seulement (09/12/2026).
+  const { lecture, ecriture } = await equipeAgents();
+  if (!ecriture) return null;
   let existant: { id: string; agence: string | null; email: string | null } | null = null;
   if (agentId) {
-    const { data } = await supabase.from("agents").select("id, agence, email").eq("id", agentId).maybeSingle();
+    const { data } = await supabase.from("agents").select("id, agence, email").eq("id", agentId).in("equipe_id", lecture).maybeSingle();
     existant = data;
   }
   if (!existant && champs.email) {
-    const { data } = await supabase.from("agents").select("id, agence, email").ilike("email", champs.email.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
+    const { data } = await supabase.from("agents").select("id, agence, email").eq("equipe_id", ecriture).ilike("email", champs.email.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
     existant = data;
   }
   if (!existant) {
-    const { data } = await supabase.from("agents").select("id, agence, email").ilike("nom", champs.nom.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
+    const { data } = await supabase.from("agents").select("id, agence, email").eq("equipe_id", ecriture).ilike("nom", champs.nom.replace(/[\\%_]/g, "\\$&")).limit(1).maybeSingle();
     existant = data;
   }
   if (existant) {
@@ -65,7 +69,7 @@ async function agentDeLaBase(
   }
   const { data: cree } = await supabase
     .from("agents")
-    .insert({ nom: champs.nom, agence: champs.agence, email: champs.email })
+    .insert({ nom: champs.nom, agence: champs.agence, email: champs.email?.toLowerCase() ?? null, equipe_id: ecriture })
     .select("id")
     .single();
   return cree?.id ?? null;
@@ -330,7 +334,7 @@ export async function envoyerLiensAgents(
       lien = data;
       nomAffiche = data?.nom ?? nomAffiche;
     } else if (cible.baseId) {
-      const { data: base } = await supabase.from("agents").select("id, nom, agence, email").eq("id", cible.baseId).maybeSingle();
+      const { data: base } = await supabase.from("agents").select("id, nom, agence, email").eq("id", cible.baseId).in("equipe_id", (await equipeAgents()).lecture).maybeSingle();
       if (!base) {
         resultats.push({ nom: nomAffiche, ok: false, message: "Agent introuvable dans la base." });
         continue;
