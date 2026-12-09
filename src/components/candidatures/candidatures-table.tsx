@@ -1,5 +1,6 @@
 "use client";
 
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useState, useTransition, type ReactNode } from "react";
 import Image from "@/components/ui/image";
@@ -511,6 +512,9 @@ export function CandidaturesTable({
                 <Button type="button" variant="secondary" onClick={() => ouvrir("casting")}>
                   🎭 Ajouter au casting
                 </Button>
+                <AjouterContactsMac
+                  demande={() => ({ type: "profils", figurantIds: selection.map((r) => r.figurants!.id), projetId })}
+                />
                 <Button type="button" variant="secondary" onClick={() => ouvrir("etiquettes")}>
                   🏷️ Étiqueter
                 </Button>

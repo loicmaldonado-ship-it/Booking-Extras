@@ -18,6 +18,7 @@ echo "→ Téléchargement du relais…"
 curl -fsSL "$SITE/relais-textos/relais.sh" -o "$DOSSIER/relais.sh"
 curl -fsSL "$SITE/relais-textos/envoyer.applescript" -o "$DOSSIER/envoyer.applescript"
 curl -fsSL "$SITE/relais-textos/reponses.js" -o "$DOSSIER/reponses.js"
+curl -fsSL "$SITE/relais-textos/contacts.js" -o "$DOSSIER/contacts.js"
 chmod 700 "$DOSSIER/relais.sh"
 
 umask 077
@@ -32,6 +33,8 @@ CONF
 
 echo "→ Autorisation de l'app Messages (clique « OK » / « Autoriser » si macOS le demande)…"
 osascript "$DOSSIER/envoyer.applescript" "" "" "verifier" > /dev/null || true
+echo "→ Autorisation de l'app Contacts (clique « OK » si macOS le demande)…"
+osascript -l JavaScript "$DOSSIER/contacts.js" verifier > /dev/null 2>&1 || true
 
 cat > "$AGENT" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -56,5 +59,6 @@ echo "📥 Pour que les réponses texto remontent sur le site :"
 echo "   Réglages Système → Confidentialité et sécurité → Accès complet au disque"
 echo "   → bouton + → Cmd+Maj+G → tape /bin/bash → Ouvrir, et active-le."
 echo "   (Seules les réponses des numéros à qui le site a écrit sont lues.)"
+echo "📇 Contacts : au premier « Ajouter à mes contacts », macOS demande d'autoriser bash à contrôler Contacts → OK."
 echo "   Journal : $JOURNAL"
 echo "   Pour le désinstaller : launchctl bootout gui/\$(id -u)/fr.bookingextras.relais-textos && rm \"$AGENT\""

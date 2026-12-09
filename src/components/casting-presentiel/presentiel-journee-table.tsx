@@ -1,5 +1,6 @@
 "use client";
 
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -436,6 +437,7 @@ export function PresentielJourneeTable({
               <Button type="button" variant="secondary" disabled={vcardsPending} onClick={telechargerVcards}>
                 {vcardsPending ? "Préparation…" : "📇 vCards"}
               </Button>
+              <AjouterContactsMac demande={() => ({ type: "presentiel", entryIds: selection.map((r) => r.id) })} />
               {parRole.length > 0 && (
                 <Button type="button" variant="secondary" onClick={() => setFenetre("booking")}>
                   → Booking

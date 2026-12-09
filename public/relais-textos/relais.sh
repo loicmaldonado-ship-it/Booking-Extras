@@ -219,6 +219,31 @@ envoyer_avec_verification() {
   return 1
 }
 
+# Contacts du Mac : « 📇 Ajouter à mes contacts » sur le site met des fiches en file ; le relais les range dans l'app
+# Contacts (création ou mise à jour, groupe par projet), au plus une fois toutes les 30 s. Synchronisé sur l'iPhone par
+# iCloud. La première fois, macOS demande d'autoriser bash à contrôler Contacts.
+derniere_contacts=0
+ranger_contacts() {
+  [ -f "$DOSSIER/contacts.js" ] || return 0
+  local maintenant n sortie
+  maintenant=$(date +%s)
+  (( maintenant - derniere_contacts < 30 )) && return 0
+  derniere_contacts=$maintenant
+  curl -fsS -m 30 -X POST -H "Authorization: Bearer $CLE" "$SITE/api/relais-textos/contacts" -o "$DOSSIER/contacts.json" || return 0
+  n=$(plutil -extract contacts raw -o - "$DOSSIER/contacts.json" 2>/dev/null || echo 0)
+  [ "$n" = "0" ] && return 0
+  rm -f "$DOSSIER/contacts-resultat.json"
+  if ! sortie=$(osascript -l JavaScript "$DOSSIER/contacts.js" "$DOSSIER/contacts.json" "$DOSSIER/contacts-resultat.json" "${TEST:+test}" 2>&1); then
+    journal "Contacts : échec ($sortie)"
+    osascript -l JavaScript -e 'function run(a){return JSON.stringify({erreur:"Contacts ne répond pas : "+a[0].slice(0,200)})}' "$sortie" > "$DOSSIER/contacts-resultat.json"
+  else
+    journal "Contacts : $n reçu(s) — $sortie"
+  fi
+  [ -s "$DOSSIER/contacts-resultat.json" ] || return 0
+  curl -fsS -m 30 -X POST -H "Authorization: Bearer $CLE" -H "Content-Type: application/json" \
+    --data @"$DOSSIER/contacts-resultat.json" "$SITE/api/relais-textos/contacts-resultat" > /dev/null || true
+}
+
 json_resultat() {
   osascript -l JavaScript -e 'function run(a){return JSON.stringify({id:a[0],ok:a[1]==="1",erreur:a[2]})}' "$1" "$2" "$3"
 }
@@ -241,6 +266,7 @@ mettre_en_pause() {
   (( PAUSE_SECONDES < pas )) && pas=$PAUSE_SECONDES
   while (( $(date +%s) < fin )); do
     relever_reponses
+    ranger_contacts
     sleep "$pas"
   done
   remise_a_zero "fin de la pause"
@@ -259,6 +285,7 @@ while true; do
   fi
   n=$(plutil -extract textos raw -o - "$TMP" 2>/dev/null || echo 0)
   relever_reponses
+  ranger_contacts
   if [ "$n" = "0" ]; then
     if (( SEUIL_MASSE > 0 && envois_depuis_remise >= SEUIL_MASSE )); then
       remise_a_zero "fin d'un envoi en masse : $envois_depuis_remise textos"
