@@ -50,21 +50,29 @@ export function profileDisplayName(p: { prenom?: string | null; nom: string | nu
 // plus à chaque fois.
 export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> => {
   const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-  const { data: active, error: sessionError } = await supabase.rpc("staff_session_is_current");
-  if (sessionError || active !== true) return null;
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, nom, prenom, telephone, role, avatar_storage_path, last_seen_at, sections_autorisees, is_owner, comedien_pool_id, acces_complet")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile) return null;
+  // Jeton vérifié sur place (getClaims), puis session + fiche du compte en une requête (session_equipe, migration
+  // 20261209000002) — même vérification que le contrôle d'entrée (src/middleware.ts). Avant : getUser (appel au
+  // service d'authentification), staff_session_is_current, puis profiles, à la suite.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  if (typeof claimsData?.claims?.sub !== "string") return null;
+  const { data: etat, error: sessionError } = await supabase.rpc("session_equipe");
+  if (sessionError || !etat) return null;
+  const profile = etat as {
+    id: string | null;
+    email: string | null;
+    nom: string | null;
+    prenom: string | null;
+    telephone: string | null;
+    role: string;
+    avatar_storage_path: string | null;
+    last_seen_at: string | null;
+    sections_autorisees: string[] | null;
+    is_owner: boolean;
+    comedien_pool_id: string | null;
+    acces_complet: boolean;
+  };
+  if (!profile.id) return null;
+  const user = { email: profile.email };
 
   // Présence équipe (Équipe / Admin) : dernière activité mise à jour ici,
   // avec le même throttle applicatif que getCurrentFigurant() — ce point

@@ -4,20 +4,18 @@ import { nomComplet } from "@/lib/noms";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { messageChoixProfils, useChoixProfils } from "@/components/figurants/use-choix-profils";
 import { addFigurantToCastingRole } from "@/lib/casting/actions";
 
-type FigurantOption = { id: string; prenom: string; nom: string; est_comedien?: boolean };
 
 // Sans accents ni majuscules : « Zoé » et « zoe » se retrouvent.
 const simple = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function QuickAddFigurantCasting({
   roleId,
-  figurants,
   alreadyAddedIds,
 }: {
   roleId: string;
-  figurants: FigurantOption[];
   alreadyAddedIds: string[];
 }) {
   const router = useRouter();
@@ -25,13 +23,16 @@ export function QuickAddFigurantCasting({
   const [query, setQuery] = useState("");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Profils chargés au premier clic sur « + Ajouter un profil » (voir use-choix-profils.ts).
+  const choix = useChoixProfils();
+  const figurants = choix.profils;
 
   const addedSet = useMemo(() => new Set(alreadyAddedIds), [alreadyAddedIds]);
 
   const results = useMemo(() => {
     if (query.trim().length < 1) return [];
     const q = simple(query.trim());
-    return figurants
+    return (figurants ?? [])
       .filter((f) => !addedSet.has(f.id))
       .filter((f) => simple(`${f.prenom} ${f.nom}`).includes(q) || simple(`${f.nom} ${f.prenom}`).includes(q))
       .slice(0, 12);
@@ -52,7 +53,10 @@ export function QuickAddFigurantCasting({
 
   if (!open) {
     return (
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+      <Button type="button" variant="secondary" onClick={() => {
+          setOpen(true);
+          choix.charger();
+        }}>
         + Ajouter un profil depuis la base
       </Button>
     );
@@ -65,7 +69,7 @@ export function QuickAddFigurantCasting({
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Chercher un nom..."
+          placeholder={choix.enAttente ? "Chargement des profils…" : "Chercher un nom..."}
           disabled={pending}
           className="w-64 rounded-full border border-border bg-ink px-4 py-2 text-sm outline-none focus:border-coral disabled:opacity-60"
         />
@@ -76,6 +80,7 @@ export function QuickAddFigurantCasting({
             setOpen(false);
             setQuery("");
             setError(null);
+            choix.oublier();
           }}
         >
           Annuler
@@ -86,7 +91,9 @@ export function QuickAddFigurantCasting({
 
       {query.trim().length > 0 && (
         <div className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl border border-border bg-ink-raised-2 shadow-xl">
-          {results.length === 0 ? (
+          {!figurants ? (
+            <p className="px-4 py-3 text-sm text-text-muted">{messageChoixProfils(choix.erreur)}</p>
+            ) : results.length === 0 ? (
             <p className="px-4 py-3 text-sm text-text-muted">Aucun profil trouvé.</p>
           ) : (
             results.map((f) => (

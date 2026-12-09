@@ -1,7 +1,6 @@
 import { trierParNom } from "@/lib/noms";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { EssayageJourneeTable, type EssayageRow } from "@/components/essayages/essayage-journee-table";
@@ -13,11 +12,8 @@ import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { getEssayageJournees } from "@/lib/essayages/journees";
 import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
 import { formatDateLong } from "@/lib/format-date";
-import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
+import { requireProjetAccess } from "@/lib/auth/session";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
-import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
-import { completerChoix } from "@/lib/figurants/choix";
-import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const dynamic = "force-dynamic";
 
@@ -46,13 +42,8 @@ export default async function EssayageJourneePage({
     return <p className="text-text-muted">Cette journée d&apos;essayage n&apos;existe pas.</p>;
   }
 
-  const profile = await getCurrentProfile();
-  // Liste soumise à la RLS (SEC-04/CAN-02) : profils sans compte et comédiens privés des autres équipes exclus.
-  let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom").order("id");
-  const comedienClause = comedienPoolClause(profile);
-  if (comedienClause) figurantsQuery = figurantsQuery.or(comedienClause);
-
-  const [{ data: essayagesRaw }, { data: allFigurantsRls }, { data: creneaux }] = await Promise.all([
+  // La liste des profils pour « + Ajouter un profil » n'est plus chargée ici, seulement au clic (choix-actions.ts).
+  const [{ data: essayagesRaw }, { data: creneaux }] = await Promise.all([
     supabase
       .from("essayages")
       .select(
@@ -60,7 +51,6 @@ export default async function EssayageJourneePage({
       )
       .eq("essayage_journee_id", journee.id)
       .returns<Omit<EssayageRow, "portraitUrl">[]>(),
-    fetchAll((a, b) => figurantsQuery.range(a, b)),
     supabase
       .from("essayage_creneaux")
       .select("id, heure_debut, heure_fin, capacite")
@@ -68,7 +58,6 @@ export default async function EssayageJourneePage({
       .order("heure_debut")
       .returns<Creneau[]>(),
   ]);
-  const allFigurants = await completerChoix(allFigurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom }));
 
   const figurantIds = (essayagesRaw ?? []).map((e) => e.figurant_id);
   const photosByFigurant = await getPhotosByFigurantId(figurantIds);
@@ -120,7 +109,6 @@ export default async function EssayageJourneePage({
               essayageJourneeId={journee.id}
               projetId={projet_id}
               date={date}
-              figurants={allFigurants ?? []}
               alreadyAddedIds={figurantIds}
             />
           </>
