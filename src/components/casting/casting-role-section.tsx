@@ -10,6 +10,7 @@ import { Card, Badge } from "@/components/ui/card";
 import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
 import { enregistrerDernierMessage, lireDernierMessage } from "@/lib/messages/derniers-actions";
 import { Modale } from "@/components/ui/modale";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/field";
@@ -122,6 +123,9 @@ export function CastingRoleSection({
   const [collapsed, setCollapsed] = useState(!defaultOpen);
   const [calibrateOpen, setCalibrateOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  // Profils dont l'envoi est en cours (« Envoi… » sur leur bouton) ; « tous » pour le bouton Envoyer à tous.
+  const [envoiIds, setEnvoiIds] = useState<Set<string>>(new Set());
+  const [envoiTous, setEnvoiTous] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [messageOuvert, setMessageOuvert] = useState(false);
   const [bulkSubject, setBulkSubject] = useState(`Booking Extras — casting « ${role.nom} »`);
@@ -353,13 +357,20 @@ export function CastingRoleSection({
     const subj = substituteTokens(bulkSubject, tk);
     const html = substituteTokensHtml(bulkMessage, tk, { bold: ["role", "projet"], italic: ["signature"] });
     setSendError(null);
+    setEnvoiIds((prev) => new Set(prev).add(entry.id));
     startTransition(async () => {
       const result = await recordCastingMessage(entry.figurant_id, body, entry.figurants!.email, subj, projetId, {
         agentEmail: entry.figurants?.agent_email,
         rolePdfPath: role.pdf_storage_path,
         rolePdfFilename: role.pdf_filename,
         html,
-      });
+      }).finally(() =>
+        setEnvoiIds((prev) => {
+          const next = new Set(prev);
+          next.delete(entry.id);
+          return next;
+        })
+      );
       // « Envoyé » seulement quand le serveur confirme : un échec laisse le bouton disponible pour réessayer.
       if (result?.error) setSendError(`Échec de l'envoi à ${nomComplet(entry.figurants)} : ${result.error}`);
       else {
@@ -405,6 +416,8 @@ export function CastingRoleSection({
       };
     });
     setSendError(null);
+    setEnvoiTous(true);
+    setEnvoiIds(new Set(targets.map((e) => e.id)));
     startTransition(async () => {
       let results: Awaited<ReturnType<typeof recordCastingMessagesBulk>>["results"];
       try {
@@ -417,6 +430,9 @@ export function CastingRoleSection({
         // à la place du serveur ; il faut vérifier avant de relancer pour ne pas écrire deux fois aux mêmes personnes.
         setSendError("La connexion a été coupée pendant l'envoi : certain·es ont peut-être déjà reçu le message. Recharge la page et regarde les messages de chaque profil avant de renvoyer.");
         return;
+      } finally {
+        setEnvoiTous(false);
+        setEnvoiIds(new Set());
       }
       // Un profil n'est marqué « Envoyé » que si le serveur a confirmé son envoi. Les échecs sont nommés avec leur
       // raison et restent disponibles pour un nouvel essai (« Envoyer » à tous ne renvoie qu'à ceux qui restent).
@@ -1051,7 +1067,9 @@ export function CastingRoleSection({
                         disabled={!joignable(e) || !bulkMessage.trim() || envoiBloque || aCompleter}
                         onClick={() => sendTo(e)}
                       >
-                        {estEnvoye(e.id) ? "Envoyé" : `Envoyer à ${formatPrenom(e.figurants?.prenom)}`}
+                        <LibelleEnvoi etat={estEnvoye(e.id) ? "envoye" : envoiIds.has(e.id) ? "envoi" : "pret"}>
+                          Envoyer à {formatPrenom(e.figurants?.prenom)}
+                        </LibelleEnvoi>
                       </Button>
                     </div>
                   ))}
@@ -1079,7 +1097,7 @@ export function CastingRoleSection({
                   disabled={!bulkMessage.trim() || envoiBloque || aCompleter || !entries.some((e) => selected.has(e.id) && joignable(e))}
                   onClick={sendToAll}
                 >
-                  Envoyer à tous
+                  <LibelleEnvoi etat={envoiTous ? "envoi" : "pret"}>Envoyer à tous</LibelleEnvoi>
                 </Button>
               </div>
             </div>

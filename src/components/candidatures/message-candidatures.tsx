@@ -11,6 +11,7 @@ import { recordCandidatureMessage } from "@/lib/candidatures/actions";
 import { enregistrerDernierMessage, lireDernierMessage } from "@/lib/messages/derniers-actions";
 import { projetNomPublic } from "@/lib/projets/types";
 import type { Row } from "@/components/candidatures/candidatures-table";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 const CORPS_VIERGE = "Bonjour {prenom},\n\n";
 
@@ -39,6 +40,7 @@ export function MessageCandidatures({
   const [sujet, setSujet] = useState("Concernant votre candidature");
   const [corps, setCorps] = useState(CORPS_VIERGE);
   const [envoyes, setEnvoyes] = useState<Set<string>>(new Set());
+  const [enCours, setEnCours] = useState<Set<string>>(new Set());
   const [erreurs, setErreurs] = useState<string[]>([]);
   const [confirmer, setConfirmer] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -64,6 +66,7 @@ export function MessageCandidatures({
   function envoyer(liste: Row[]) {
     setErreurs([]);
     setConfirmer(false);
+    setEnCours(new Set(liste.map((r) => r.id)));
     startTransition(async () => {
       const ok: string[] = [];
       const ko: string[] = [];
@@ -77,9 +80,17 @@ export function MessageCandidatures({
           r.annonces?.projet_id
         );
         if (res?.error) ko.push(`${nomComplet(r.figurants)} : ${res.error}`);
-        else ok.push(r.id);
+        else {
+          ok.push(r.id);
+          // Chaque bouton passe à « ✓ Envoyé » dès que son mail est parti : on voit l'envoi avancer.
+          setEnvoyes((prev) => new Set(prev).add(r.id));
+        }
+        setEnCours((prev) => {
+          const next = new Set(prev);
+          next.delete(r.id);
+          return next;
+        });
       }
-      setEnvoyes((prev) => new Set([...prev, ...ok]));
       setErreurs(ko);
       if (ok.length > 0 && plusieurs) enregistrerDernierMessage("candidatures", sujet, corps);
     });
@@ -120,7 +131,9 @@ export function MessageCandidatures({
                   disabled={!r.figurants?.email || !corps.trim() || envoyes.has(r.id) || pending}
                   onClick={() => envoyer([r])}
                 >
-                  {envoyes.has(r.id) ? "✓ Envoyé" : `Envoyer à ${formatPrenom(r.figurants?.prenom)}`}
+                  <LibelleEnvoi etat={envoyes.has(r.id) ? "envoye" : enCours.has(r.id) ? "envoi" : "pret"}>
+                    Envoyer à {formatPrenom(r.figurants?.prenom)}
+                  </LibelleEnvoi>
                 </Button>
               </div>
             ))}
@@ -132,7 +145,6 @@ export function MessageCandidatures({
             {e}
           </p>
         ))}
-        {!plusieurs && envoyes.size > 0 && <p className="text-sm font-medium text-turquoise">✓ Mail envoyé.</p>}
 
         {confirmer ? (
           <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg border border-coral/50 bg-coral/5 p-2.5 text-sm">
@@ -143,7 +155,7 @@ export function MessageCandidatures({
               Modifier
             </Button>
             <Button type="button" disabled={pending} onClick={() => envoyer(restants)}>
-              {pending ? "Envoi…" : "Envoyer"}
+              <LibelleEnvoi etat={pending ? "envoi" : "pret"}>Envoyer</LibelleEnvoi>
             </Button>
           </div>
         ) : (
@@ -170,7 +182,9 @@ export function MessageCandidatures({
               disabled={!corps.trim() || restants.length === 0 || pending}
               onClick={() => (plusieurs ? setConfirmer(true) : envoyer(restants))}
             >
-              {pending ? "Envoi…" : plusieurs ? `✉️ Mail à tous (${restants.length})` : "✉️ Envoyer le mail"}
+              <LibelleEnvoi etat={pending ? "envoi" : !plusieurs && envoyes.size > 0 ? "envoye" : "pret"} envoye="Mail envoyé">
+                {plusieurs ? `✉️ Mail à tous (${restants.length})` : "✉️ Envoyer le mail"}
+              </LibelleEnvoi>
             </Button>
           </div>
         )}
