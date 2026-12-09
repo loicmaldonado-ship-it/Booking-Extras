@@ -374,6 +374,15 @@ export default function AidePage() {
       >
         <Steps
           items={[
+            <>
+              <strong className="text-text">Annonces et candidatures au même endroit</strong> : le menu{" "}
+              <UI>Annonces &amp; candidatures</UI> liste tes annonces par projet, avec le nombre de candidatures et
+              combien sont <UI>📥 à trier</UI>. Un clic ouvre l&apos;annonce sur ses candidatures. Juste en dessous du
+              titre, <UI>📄 Détail de l&apos;annonce</UI> se déplie (lien public à copier, description, profils
+              recherchés, questions) ; <UI>✏️ Modifier l&apos;annonce</UI> ouvre le formulaire dans une fenêtre et te
+              ramène aux candidatures. Questions, dates, moodboard, affiche et QR code se gèrent sur la page complète de
+              l&apos;annonce (lien dans le détail).
+            </>,
             "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi). Coche « Si la réponse est oui, demander de préciser » pour qu'un oui ouvre une case « Précise » obligatoire (ex. « Parles-tu une autre langue ? » → « wolof ») ; sur une question déjà posée, « + Demander de préciser ». La précision s'affiche avec la réponse dans Candidatures.",
             <>
               Une nouvelle annonce est créée <strong className="text-text">🙈 masquée</strong> : elle n&apos;apparaît
@@ -481,7 +490,8 @@ export default function AidePage() {
             <>
               <strong className="text-text">En haut de l&apos;annonce</strong> : <UI>🎬 Casting</UI> et{" "}
               <UI>📋 Bookings</UI> t&apos;emmènent directement au casting ou aux bookings du projet de l&apos;annonce ;{" "}
-              <UI>Changer d&apos;annonce</UI> revient à la liste.
+              <UI>← Toutes les annonces</UI> revient à la liste ; <UI>📄 Détail de l&apos;annonce</UI> et{" "}
+              <UI>✏️ Modifier l&apos;annonce</UI> donnent accès à l&apos;annonce elle-même.
             </>,
             <>
               <strong className="text-text">Un onglet par étape du tri</strong> : <UI>📥 À trier</UI> (ouvert par

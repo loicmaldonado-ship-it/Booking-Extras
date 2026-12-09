@@ -18,11 +18,14 @@ export function AnnonceForm({
   annonce,
   projets,
   defaultProjetId,
+  retour,
 }: {
   action: Action;
   annonce?: Annonce;
   projets: { id: string; nom: string }[];
   defaultProjetId?: string;
+  // Page où revenir après l'enregistrement (ex. les candidatures de l'annonce quand on modifie depuis là).
+  retour?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -47,6 +50,7 @@ export function AnnonceForm({
       action={formAction}
       className={annonce ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]" : "flex flex-col gap-6"}
     >
+      {retour && <input type="hidden" name="retour" value={retour} />}
       <div className="flex min-w-0 flex-col gap-6">
         {state?.error && (
           <div className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">

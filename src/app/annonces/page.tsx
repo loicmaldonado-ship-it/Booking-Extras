@@ -11,6 +11,8 @@ import { getSiteOrigin } from "@/lib/partage/data";
 import { CopyLink } from "@/components/annonces/copy-link";
 import { Megaphone } from "lucide-react";
 import { formatDateShort } from "@/lib/format-date";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { hasSectionAccess } from "@/lib/auth/sections";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +57,47 @@ export default async function AnnoncesPage({
     getSiteOrigin(),
   ]);
 
+  // Annonces et Candidatures fusionnées : chaque annonce affiche ses candidatures (hors profils envoyés en booking ou en
+  // réserve, comme le classeur) et s'ouvre sur l'onglet 📥 Candidatures.
+  const accesCandidatures = hasSectionAccess(profile, "/candidatures");
+  const annonceIds = (annonces ?? []).map((a) => a.id);
+  const projetIds = [...new Set((annonces ?? []).map((a) => a.projet_id))];
+  const [{ data: cands }, { data: reserve }] = accesCandidatures && annonceIds.length > 0
+    ? await Promise.all([
+        fetchAll((from, to) =>
+          supabase.from("candidatures").select("id, annonce_id, onglet_id, figurant_id").in("annonce_id", annonceIds)
+            .is("envoyee_en_booking_le", null).order("id").range(from, to)
+            .returns<{ id: string; annonce_id: string; onglet_id: string | null; figurant_id: string }[]>()
+        ),
+        fetchAll((from, to) =>
+          supabase.from("reserve_profils").select("projet_id, figurant_id").in("projet_id", projetIds).order("id").range(from, to)
+            .returns<{ projet_id: string; figurant_id: string }[]>()
+        ),
+      ])
+    : [{ data: [] as { id: string; annonce_id: string; onglet_id: string | null; figurant_id: string }[] }, { data: [] as { projet_id: string; figurant_id: string }[] }];
+  const enReserve = new Set((reserve ?? []).map((r) => `${r.projet_id}:${r.figurant_id}`));
+  const projetDeLAnnonce = new Map((annonces ?? []).map((a) => [a.id, a.projet_id]));
+  const compte = new Map<string, { total: number; aTrier: number }>();
+  for (const c of cands ?? []) {
+    if (enReserve.has(`${projetDeLAnnonce.get(c.annonce_id)}:${c.figurant_id}`)) continue;
+    const n = compte.get(c.annonce_id) ?? { total: 0, aTrier: 0 };
+    n.total++;
+    if (c.onglet_id === null) n.aTrier++;
+    compte.set(c.annonce_id, n);
+  }
+  const hrefAnnonce = (id: string) => (accesCandidatures ? `/candidatures?annonce_id=${id}` : `/annonces/${id}`);
+  const libelleCandidatures = (id: string) => {
+    const n = compte.get(id) ?? { total: 0, aTrier: 0 };
+    return (
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className="tabular-nums">{n.total}</span>
+        {n.aTrier > 0 && (
+          <span className="rounded-full border border-border-strong bg-ink px-2 py-0.5 text-xs font-semibold text-text">📥 {n.aTrier} à trier</span>
+        )}
+      </span>
+    );
+  };
+
   // Rangées par projet (ordre alphabétique), puis par date recherchée dans chaque projet.
   const groupes = grouperParProjet(annonces ?? [], (a) => ({ id: a.projet_id, nom: a.projets?.nom ?? null }));
 
@@ -62,7 +105,7 @@ export default async function AnnoncesPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold"><Megaphone size={28} strokeWidth={1.75} />Annonces</h1>
+          <h1 className="flex items-center gap-2 text-3xl font-semibold"><Megaphone size={28} strokeWidth={1.75} />Annonces et candidatures</h1>
           <p className="mt-1 text-text-muted">
             {annonces?.length ?? 0} annonce{(annonces?.length ?? 0) > 1 ? "s" : ""}
           </p>
@@ -129,7 +172,7 @@ export default async function AnnoncesPage({
             {g.elements.map((a) => (
               <Card key={a.id} className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <Link href={"/annonces/" + a.id} className="min-w-0 flex-1 break-words font-semibold hover:text-coral">
+                  <Link href={hrefAnnonce(a.id)} className="min-w-0 flex-1 break-words font-semibold hover:text-coral">
                     {a.titre}
                   </Link>
                   <Badge tone={a.statut === "ouverte" ? "turquoise" : "default"}>
@@ -138,6 +181,12 @@ export default async function AnnoncesPage({
                   {a.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
                 </div>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                  {accesCandidatures && (
+                    <>
+                      <dt className="text-text-muted">Candidatures</dt>
+                      <dd>{libelleCandidatures(a.id)}</dd>
+                    </>
+                  )}
                   <dt className="text-text-muted">Date recherchée</dt>
                   <dd>{a.date_recherchee ? formatDateShort(a.date_recherchee) : "—"}</dd>
                   <dt className="text-text-muted">Lieu</dt>
@@ -152,6 +201,7 @@ export default async function AnnoncesPage({
               <thead>
                 <tr className="border-b border-border text-left text-text-muted">
                   <th className="px-6 py-3 font-medium">Titre</th>
+                  {accesCandidatures && <th className="w-44 px-6 py-3 font-medium">Candidatures</th>}
                   <th className="w-40 px-6 py-3 font-medium">Date recherchée</th>
                   <th className="w-56 px-6 py-3 font-medium">Lieu</th>
                   <th className="w-44 px-6 py-3 font-medium">Statut</th>
@@ -161,10 +211,11 @@ export default async function AnnoncesPage({
                 {g.elements.map((a) => (
                   <tr key={a.id} className="border-b border-border last:border-0 hover:bg-ink-raised-2">
                     <td className="px-6 py-3">
-                      <Link href={`/annonces/${a.id}`} className="font-medium hover:text-coral">
+                      <Link href={hrefAnnonce(a.id)} className="font-medium hover:text-coral">
                         {a.titre}
                       </Link>
                     </td>
+                    {accesCandidatures && <td className="px-6 py-3">{libelleCandidatures(a.id)}</td>}
                     <td className="px-6 py-3 text-text-muted">
                       {a.date_recherchee ? formatDateShort(a.date_recherchee) : "—"}
                     </td>

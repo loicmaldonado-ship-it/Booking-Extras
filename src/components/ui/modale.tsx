@@ -14,6 +14,7 @@ export function Modale({
   bloquee = false,
   masquee = false,
   large = false,
+  tresLarge = false,
   superposee = false,
   children,
 }: {
@@ -24,6 +25,8 @@ export function Modale({
   // Fenêtre fermée mais gardée en mémoire : ce qui a été saisi à l'intérieur est retrouvé à la réouverture.
   masquee?: boolean;
   large?: boolean;
+  // Formulaire en deux colonnes (ex. annonce + aperçu de l'affiche).
+  tresLarge?: boolean;
   // Ouverte par-dessus l'aperçu 👁️ d'un profil (lui-même au-dessus de tout) : passe devant.
   superposee?: boolean;
   children: ReactNode;
@@ -63,7 +66,7 @@ export function Modale({
       <div
         className={cn(
           "flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5 shadow-xl",
-          large ? "max-w-3xl" : "max-w-xl"
+          tresLarge ? "max-w-6xl" : large ? "max-w-3xl" : "max-w-xl"
         )}
         onClick={(e) => e.stopPropagation()}
       >

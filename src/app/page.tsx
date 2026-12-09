@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasSectionAccess } from "@/lib/auth/sections";
 import {
   ArrowRight,
   ChevronRight,
@@ -87,7 +88,7 @@ const GROUPES_SECTIONS: { titre: string; hrefs: string[] }[] = [
 const SECTIONS: { label: string; href: string; description: string; icon: LucideIcon; chefOnly?: boolean }[] = [
   { label: "Base Profils", href: "/figurants", description: "Fiches figurant·es, photos, disponibilités", icon: Users },
   { label: "Projets", href: "/projets", description: "Tournages et infos production", icon: Clapperboard },
-  { label: "Annonces", href: "/annonces", description: "Offres publiées, candidatures reçues", icon: Megaphone },
+  { label: "Annonces & candidatures", href: "/annonces", description: "Publier, diffuser, trier les candidatures", icon: Megaphone },
   { label: "Candidatures", href: "/candidatures", description: "Trier, répondre, ajouter au booking", icon: FileText },
   { label: "Bookings", href: "/bookings", description: "Journées, convocations, messages", icon: BookOpen },
   { label: "Casting", href: "/casting", description: "Rôles, selftapes, lien réal", icon: Video },
@@ -194,7 +195,13 @@ export default async function Home() {
     ...panneau.groups.filter((g) => !g.nonLu),
   ].slice(0, 10);
 
-  const sections = SECTIONS.filter((s) => (s.href !== "/rgpd" || profile?.isOwner) && (!s.chefOnly || profile?.role === "chef"));
+  const sections = SECTIONS.filter(
+    (s) =>
+      (s.href !== "/rgpd" || profile?.isOwner) &&
+      (!s.chefOnly || profile?.role === "chef") &&
+      // Annonces et Candidatures fusionnées : la tuile Candidatures ne reste que pour un compte sans Annonces.
+      (s.href !== "/candidatures" || !hasSectionAccess(profile, "/annonces"))
+  );
   const parHref = new Map(sections.map((s) => [s.href, s]));
 
   const LISTE = "flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border-strong bg-ink-raised";
