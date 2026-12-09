@@ -1,5 +1,6 @@
 "use client";
 
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { AnchorButton, ButtonLink } from "@/components/ui/button";
@@ -271,6 +272,8 @@ export function JourneeTabs({
             <AnchorButton href={`/bookings/documents/vcards${query}&confirmes=1`} variant="secondary">
               📇 Vcards (confirmé·es du jour)
             </AnchorButton>
+            <AjouterContactsMac libelle="📇 Ajouter à mes contacts (tout le monde)" demande={() => ({ type: "journee", projetId, date })} />
+            <AjouterContactsMac libelle="📇 Ajouter à mes contacts (confirmé·es)" demande={() => ({ type: "journee", projetId, date, confirmes: true })} />
             {canExport && (
               <AnchorButton href={`/bookings/export${query}`} variant="secondary">
                 📊 Exporter Excel

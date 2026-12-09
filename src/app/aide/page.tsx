@@ -961,7 +961,7 @@ export default function AidePage() {
           repasser en <UI>Complet</UI> une fois le contenu relu et validé — jamais automatique. Puis la même
           suite que les bookings jusqu&apos;à <UI>Validé</UI> (affiche un rond ✓ sur la photo). Sélectionne
           plusieurs profils (case en haut de chaque carte), ou <UI>Tout sélectionner</UI> au-dessus de la liste
-          pour tous les prendre d&apos;un coup. Dès qu&apos;au moins un profil est sélectionné, une barre reste affichée en bas de l&apos;écran, où que tu sois dans la liste : <UI>Message</UI>, <UI>Statut</UI>, <UI>→ Booking</UI> et <UI>→ Présentiel</UI> ouvrent chacun une fenêtre, et <UI>📇 vCards</UI> télécharge d&apos;un coup les cartes de contact des profils sélectionnés (un fichier .vcf à ouvrir sur ton téléphone ou ton ordinateur pour les ajouter aux contacts ; le rôle et l&apos;agent éventuel sont en note, et les profils sans téléphone ni email sont signalés et ignorés). <UI>💬 Écrire à tous</UI> (à côté de Tout sélectionner) ouvre directement le message pour tous les profils du rôle. <UI>Sélectionner les validés</UI> ne prend que les profils au statut <UI>Validé</UI> : la fenêtre <UI>→ Booking</UI> les envoie alors dans les journées de booking (un booking par personne et par jour, du premier au dernier jour du tournage ; dates, fonction et cachet sont préremplis d&apos;après le rôle et modifiables). Les personnes déjà bookées ces jours-là sont comptées à part, sans doublon. Pour un rôle
+          pour tous les prendre d&apos;un coup. Dès qu&apos;au moins un profil est sélectionné, une barre reste affichée en bas de l&apos;écran, où que tu sois dans la liste : <UI>Message</UI>, <UI>Statut</UI>, <UI>→ Booking</UI> et <UI>→ Présentiel</UI> ouvrent chacun une fenêtre, et <UI>📇 vCards</UI> télécharge d&apos;un coup les cartes de contact des profils sélectionnés (un fichier .vcf à ouvrir sur ton téléphone ou ton ordinateur pour les ajouter aux contacts ; le rôle et l&apos;agent éventuel sont en note, et les profils sans téléphone ni email sont signalés et ignorés). <UI>📇 Ajouter à mes contacts</UI> les range directement dans l&apos;app Contacts de ton Mac et de ton iPhone, sans doublon (voir Textos en masse → relais Mac). <UI>💬 Écrire à tous</UI> (à côté de Tout sélectionner) ouvre directement le message pour tous les profils du rôle. <UI>Sélectionner les validés</UI> ne prend que les profils au statut <UI>Validé</UI> : la fenêtre <UI>→ Booking</UI> les envoie alors dans les journées de booking (un booking par personne et par jour, du premier au dernier jour du tournage ; dates, fonction et cachet sont préremplis d&apos;après le rôle et modifiables). Les personnes déjà bookées ces jours-là sont comptées à part, sans doublon. Pour un rôle
           de catégorie <strong className="text-text">Rôle</strong>,{" "}
           <UI>+ Ajouter un agent</UI> apparaît sous chaque profil pour garder ses coordonnées à portée de main
           (agence comprise). En tapant son nom, les agents déjà rentrés une fois (sur n&apos;importe quelle
@@ -1327,7 +1327,7 @@ export default function AidePage() {
               title: "Trombi covoiturage",
               body: "Un groupe par conducteur·rice avec ses passagers, un groupe PPM, un groupe Transport en commun, puis le reste trié par code postal croissant (masquable). Bascule Trombi/Liste pour une version texte sans photos.",
             },
-            { title: "Liste d'appel, bordereau, vCards", body: "Depuis Bookings → Documents, un onglet par type de document. Les vCards existent en deux versions : tout le monde (tous les bookés du jour, sauf les indisponibles et les annulé·es) ou seulement les confirmé·es du jour." },
+            { title: "Liste d'appel, bordereau, vCards", body: "Depuis Bookings → Documents, un onglet par type de document. Les vCards existent en deux versions : tout le monde (tous les bookés du jour, sauf les indisponibles et les annulé·es) ou seulement les confirmé·es du jour. ; « 📇 Ajouter à mes contacts » range les mêmes personnes directement dans l'app Contacts de ton Mac et de ton iPhone, sans doublon (relais Mac)." },
           ]}
         />
         <p className="text-sm text-text-muted">
@@ -1528,6 +1528,21 @@ export default function AidePage() {
                 Chaque texto est personnalisé ; les réponses arrivent dans ta messagerie habituelle. La fenêtre
                 reprend toujours ton <strong className="text-text">dernier message envoyé</strong> (journée, rôle de
                 casting, candidatures), sur tous tes appareils : plus besoin de le retaper.
+              </>,
+              <>
+                <strong className="text-text">📇 Ajouter à mes contacts.</strong> Le relais Mac range aussi des profils dans
+                l&apos;app <UI>Contacts</UI> du Mac, puis sur ton iPhone par iCloud (si Contacts est synchronisé avec iCloud).
+                Le bouton est dans la barre de sélection d&apos;un rôle du Casting, d&apos;une journée de Présentiel, et dans
+                Bookings → Documents (tout le monde, ou les confirmé·es du jour). Une fenêtre dit combien de personnes et dans
+                quel groupe avant de confirmer. Chaque projet a son groupe (<UI>Booking Extras · nom du projet</UI>, nom de code
+                pour un projet confidentiel). Une personne déjà dans tes contacts (même numéro, quel que soit son format,
+                sinon même email) est <strong className="text-text">mise à jour, jamais en double</strong> : son nom n&apos;est
+                pas changé, le téléphone ou l&apos;email manquant est ajouté, et le rôle ou la journée s&apos;ajoute en note.
+                Les contacts sont rangés dans la minute si le Mac est allumé, sinon dès qu&apos;il l&apos;est. Un relais installé
+                avant le 09/12/2026 doit être réinstallé une fois (nouvelle commande dans Mon compte → Textos). La première
+                fois, macOS demande d&apos;autoriser <UI>bash</UI> à contrôler Contacts : clique OK (sinon : Réglages Système →
+                Confidentialité et sécurité → Automatisation → bash → coche Contacts). Les vCards à télécharger restent
+                disponibles.
               </>,
               <>
                 <strong className="text-text">Réponses texto sur le site.</strong> Le relais Mac peut aussi remonter

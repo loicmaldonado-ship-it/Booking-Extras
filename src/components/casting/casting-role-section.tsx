@@ -1,5 +1,6 @@
 "use client";
 
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import type { GalleryPhoto } from "@/components/ui/zoomable-image";
@@ -785,6 +786,7 @@ export function CastingRoleSection({
               <Button type="button" variant="secondary" disabled={vcardsPending} onClick={telechargerVcards}>
                 {vcardsPending ? "Préparation…" : "📇 vCards"}
               </Button>
+              <AjouterContactsMac demande={() => ({ type: "casting", entryIds: entries.filter((e) => selected.has(e.id)).map((e) => e.id) })} />
               {valides.length > 0 && (
                 <Button type="button" variant="secondary" onClick={() => setFenetre("booking")}>
                   → Booking
