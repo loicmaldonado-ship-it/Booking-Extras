@@ -11,6 +11,9 @@ import { equipeAgents } from "@/lib/agents/equipe";
 // Si un email est fourni, le message part réellement (Gmail SMTP, boîte
 // partagée) au lieu d'ouvrir le client mail de la personne qui clique — ainsi
 // Loïc et les assistants envoient tous depuis la même adresse.
+export const MESSAGE_COMEDIEN_AUTRE_EQUIPE =
+  "Comédien·ne d'une autre équipe : ton compte ne peut pas lui écrire. Demande à un·e administrateur·rice de te rattacher à son équipe (Admin → Rattacher à mon équipe).";
+
 export async function recordFigurantMessage(params: {
   figurantId: string;
   corps: string;
@@ -41,7 +44,12 @@ export async function recordFigurantMessage(params: {
   }
   const scoped = await createServerSupabaseClient();
   const { data: person, error: personError } = await scoped.from("figurants").select("id, email, agent_email").eq("id", params.figurantId).maybeSingle();
-  if (personError || !person) return { error: "Profil introuvable." };
+  if (personError) return { error: "Profil introuvable." };
+  if (!person) {
+    // Fiche cachée par les règles d'accès : le plus souvent un·e comédien·ne privé·e à une autre équipe (projet partagé).
+    const { data: fiche } = await supabase.from("figurants").select("est_comedien").eq("id", params.figurantId).maybeSingle();
+    return { error: fiche?.est_comedien ? MESSAGE_COMEDIEN_AUTRE_EQUIPE : "Profil introuvable." };
+  }
   // L'agent (et son assistant·e) ne sont en copie que des mails du Casting : jamais d'un envoi Booking (comédien·ne venu·e
   // en figuration, silhouette ou doublure), d'un essayage, d'une tenue… (rappel de Loïc, 09/12/2026).
   const casting = params.categorie === "casting";

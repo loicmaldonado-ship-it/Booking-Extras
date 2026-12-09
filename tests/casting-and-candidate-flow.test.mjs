@@ -58,3 +58,17 @@ test('calibrage d’un rôle : fenêtre rangée en blocs, champs agents seulemen
   const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
   assert.match(section, /<Modale titre=\{`⚙️ Calibrer « \$\{role\.nom\} »`\}/);
 });
+
+test('casting : comédien·ne d’une autre équipe signalé·e avant l’envoi, au lieu de « Profil introuvable »', () => {
+  const page = readFileSync(new URL('../src/app/casting/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /if \(!isOwner\(profile\)\) \{\s+const pool = comedienPoolIdFor\(profile\);/);
+  assert.match(page, /f\.comedien_pool_id !== pool/);
+  assert.match(page, /e\.hors_equipe = true/);
+  const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
+  assert.match(section, /function joignable\(entry: CastingEntry\) \{\s+return !entry\.hors_equipe && /);
+  assert.match(section, /disabled=\{!joignable\(e\) \|\|/);
+  assert.match(section, /selected\.has\(e\.id\) && e\.figurants && !e\.hors_equipe/, 'pas de texto non plus');
+  assert.match(section, /Rattacher à mon équipe/);
+  const messaging = readFileSync(new URL('../src/lib/candidats/messaging.ts', import.meta.url), 'utf8');
+  assert.match(messaging, /fiche\?\.est_comedien \? MESSAGE_COMEDIEN_AUTRE_EQUIPE : "Profil introuvable\."/);
+});
