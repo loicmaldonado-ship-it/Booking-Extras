@@ -651,11 +651,26 @@ export async function retirerPhotoProposition(propositionId: string, chemin: str
   return {};
 }
 
-// Nom de la personne d'après sa page : premier titre (h1), sinon le titre de la page sans le nom du site.
-function nomDepuisPage(page: { titre: string | null; entetes: string[] }): { prenom: string; nom: string } | null {
-  const brut = (page.entetes[0] || page.titre || "").split(/\s[|–—-]\s|\s*[|–—]\s*/)[0].replace(/\s+/g, " ").trim();
-  const mots = brut.split(" ").filter(Boolean);
-  if (mots.length < 2 || brut.length > 60) return null;
+// Nom de la personne d'après sa page. Les sites mettent souvent le nom de l'agence en premier (« REGART | Camille
+// Verschuere ») : on rassemble les titres (h1, h2, titre de la page découpé), on écarte le nom du site, et on préfère
+// celui dont les mots figurent dans le lien (…/camille_verschuere.html).
+function nomDepuisPage(page: { titre: string | null; entetes: string[]; site: string | null }, url: string): { prenom: string; nom: string } | null {
+  const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let chemin = "";
+  try {
+    chemin = norm(decodeURIComponent(new URL(url).pathname));
+  } catch {}
+  const site = norm(page.site ?? "");
+  const candidats = [...page.entetes, ...(page.titre ?? "").split(/\s[|–—-]\s|\s*[|–—]\s*/)]
+    .map((c) => c.replace(/\s+/g, " ").trim())
+    .filter((c) => {
+      const mots = c.split(" ");
+      return mots.length >= 2 && mots.length <= 5 && c.length <= 60 && !(site && norm(c).includes(site)) && !/\d/.test(c);
+    });
+  const dansLeLien = candidats.find((c) => c.split(" ").every((m) => chemin.includes(norm(m))));
+  const choisi = dansLeLien ?? candidats[0];
+  if (!choisi) return null;
+  const mots = choisi.split(" ");
   return { prenom: mots[0], nom: mots.slice(1).join(" ") };
 }
 
@@ -696,7 +711,7 @@ export async function ajouterProfilsParLiens(
       resultats.push({ lien, ok: false, message: error ?? "Page illisible." });
       continue;
     }
-    const nom = nomDepuisPage(page);
+    const nom = nomDepuisPage(page, urlFinale ?? lien);
     if (!nom) {
       resultats.push({ lien, ok: false, message: "Nom introuvable sur la page : ajoute ce profil à la main." });
       continue;
