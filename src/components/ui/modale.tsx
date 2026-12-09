@@ -60,12 +60,12 @@ export function Modale({
       role="dialog"
       aria-modal="true"
       hidden={masquee}
-      className={cn("fixed inset-0 flex items-end justify-center bg-ink/60 p-4 sm:items-center", superposee ? "z-[1000]" : "z-50", masquee && "hidden")}
+      className={cn("fond-entree fixed inset-0 flex items-end justify-center bg-ink/60 p-4 sm:items-center", superposee ? "z-[1000]" : "z-50", masquee && "hidden")}
       onClick={() => !bloquee && onClose()}
     >
       <div
         className={cn(
-          "flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5 shadow-xl",
+          "fenetre-entree flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5 shadow-xl",
           tresLarge ? "max-w-6xl" : large ? "max-w-3xl" : "max-w-xl"
         )}
         onClick={(e) => e.stopPropagation()}

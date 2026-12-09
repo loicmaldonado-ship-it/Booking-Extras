@@ -5,7 +5,7 @@ import { nomComplet } from "@/lib/noms";
 import { useState, useTransition, type ReactNode } from "react";
 import Image from "@/components/ui/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { FonctionsDatalist } from "@/components/projets/fonctions-datalist";
 import { TONE_CLASSES } from "@/components/candidatures/onglet-picker";
@@ -230,6 +230,35 @@ export function CandidaturesTable({
   const [retournes, setRetournes] = useState<Set<string>>(new Set());
 
   const rapides = ongletsRapides(onglets);
+
+  // Tri animé : une carte qui quitte l'onglet affiché part vers les onglets du classeur avec sa destination écrite
+  // (« → ✅ Retenu »), puis la page se recharge. Rien ne bouge si l'appareil demande de réduire les animations.
+  const searchParams = useSearchParams();
+  const ongletAffiche = searchParams.get("onglet_id") ?? "a_trier";
+  const [partants, setPartants] = useState<Map<string, string>>(new Map());
+  const [rowsVus, setRowsVus] = useState(rows);
+  if (rows !== rowsVus) {
+    setRowsVus(rows);
+    const presents = new Set(rows.map((r) => r.id));
+    setPartants((prev) => (prev.size === 0 ? prev : new Map([...prev].filter(([id]) => presents.has(id)))));
+  }
+  const destination = (cible: string | null) => {
+    if (!cible) return "📥 À trier";
+    const emoji = cible === rapides.retenu?.id ? "✅ " : cible === rapides.peutEtre?.id ? "🤔 " : cible === rapides.out?.id ? "🚫 " : "";
+    return `${emoji}${onglets.find((o) => o.id === cible)?.nom ?? "Onglet"}`;
+  };
+  const quitteLOnglet = (cible: string | null) =>
+    ongletAffiche === "tous" ? cible === (rapides.out?.id ?? null) && cible !== null : (cible ?? "a_trier") !== ongletAffiche;
+  async function fairePartir(ids: string[], cible: string | null) {
+    if (!quitteLOnglet(cible) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const texte = destination(cible);
+    setPartants((prev) => {
+      const next = new Map(prev);
+      for (const id of ids) next.set(id, texte);
+      return next;
+    });
+    await new Promise((fin) => setTimeout(fin, 340));
+  }
   const selectableIds = rows.filter((r) => r.figurants?.id).map((r) => r.id);
   const tousCoches = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
   const selection = rows.filter((r) => selected.has(r.id) && r.figurants?.id);
@@ -289,6 +318,7 @@ export function CandidaturesTable({
           next.delete(r.id);
           return next;
         });
+        await fairePartir([r.id], cible);
         router.refresh();
       } catch {
         setErreur("Rangement impossible pour le moment. Réessaie.");
@@ -314,6 +344,7 @@ export function CandidaturesTable({
           return;
         }
         setSelected(new Set());
+        await fairePartir(ids, ongletId);
         router.refresh();
       } catch {
         setErreur("Rangement impossible pour le moment. Réessaie.");
@@ -728,9 +759,14 @@ export function CandidaturesTable({
                   className={cn(
                     "relative flex flex-col gap-2 rounded-xl border-2 p-2.5 transition-colors",
                     coche ? "border-coral bg-coral/10" : "border-border bg-ink-raised",
-                    enCours.has(r.id) && "opacity-50"
+                    partants.has(r.id) ? "carte-partante" : enCours.has(r.id) && "opacity-50"
                   )}
                 >
+                  {partants.has(r.id) && (
+                    <span className="absolute inset-x-3 top-1/3 z-20 rounded-lg border-2 border-border-strong bg-ink px-2 py-1.5 text-center text-sm font-semibold text-text shadow-lg">
+                      → {partants.get(r.id)}
+                    </span>
+                  )}
                   <CaseSelection
                     coche={coche}
                     disabled={!r.figurants?.id}
@@ -907,7 +943,7 @@ export function CandidaturesTable({
                       className={cn(
                         "border-b border-border align-top last:border-0",
                         selected.has(r.id) && "bg-coral/10",
-                        enCours.has(r.id) && "opacity-50"
+                        partants.has(r.id) ? "carte-partante" : enCours.has(r.id) && "opacity-50"
                       )}
                     >
                       <td className="px-3 py-2.5">

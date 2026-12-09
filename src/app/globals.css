@@ -119,3 +119,57 @@ h1, h2, h3, h4 {
 fieldset {
   min-inline-size: 0;
 }
+
+/* ---- Animations des actions (09/12/2026) : courtes, une par action, jamais seules porteuses de l'information. ---- */
+
+/* 1. Tri des candidatures : la carte part vers les onglets du classeur, le compteur de l'onglet d'arrivée saute. */
+@keyframes carte-partante {
+  0% { transform: none; opacity: 1; }
+  25% { transform: scale(1.03); opacity: 1; }
+  100% { transform: translateY(-32px) scale(0.86); opacity: 0; }
+}
+.carte-partante { animation: carte-partante 340ms ease-in forwards; pointer-events: none; }
+@keyframes compteur-saut {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+.compteur-saut { display: inline-block; animation: compteur-saut 450ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes plus-un {
+  0% { opacity: 0; transform: translate(-50%, 4px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -16px); }
+}
+.plus-un { animation: plus-un 1100ms ease-out forwards; }
+
+/* 4. Envoi : « Envoi… » qui respire, puis la coche qui se dessine. */
+@keyframes point-envoi {
+  0%, 80%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+.points-envoi span { animation: point-envoi 1.1s infinite; }
+.points-envoi span:nth-child(2) { animation-delay: 0.15s; }
+.points-envoi span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes coche-trace { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+.coche-trace { stroke-dasharray: 20; stroke-dashoffset: 20; animation: coche-trace 380ms 60ms ease-out forwards; }
+@keyframes envoye-pop {
+  0% { transform: scale(0.9); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.envoye-pop { display: inline-flex; animation: envoye-pop 300ms ease-out; }
+
+/* 8. Fenêtres : fondu du fond, la fenêtre monte légèrement. */
+@keyframes fond-entree { from { opacity: 0; } to { opacity: 1; } }
+.fond-entree { animation: fond-entree 150ms ease-out; }
+@keyframes fenetre-entree {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.fenetre-entree { animation: fenetre-entree 190ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .carte-partante, .compteur-saut, .plus-un, .points-envoi span, .envoye-pop, .fond-entree, .fenetre-entree { animation: none; }
+  .plus-un { display: none; }
+  .coche-trace { animation: none; stroke-dashoffset: 0; }
+}
