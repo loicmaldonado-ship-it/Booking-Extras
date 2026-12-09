@@ -43,6 +43,8 @@ export type PresentielCreneauAvecOccupants = {
   heure_fin: string;
   capacite: number;
   occupants: string[];
+  // Genre de chaque occupant (même ordre), pour les compteurs F / H / NB des créneaux.
+  genres: (string | null)[];
 };
 
 export type PresentielJourneeAvecCreneaux = {
@@ -74,18 +76,20 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
       .returns<{ id: string; journee_id: string; heure_debut: string; heure_fin: string; capacite: number }[]>(),
     supabase
       .from("casting_presentiel_entries")
-      .select("creneau_id, figurants(prenom, nom)")
+      .select("creneau_id, figurants(prenom, nom, genre)")
       .in("journee_id", journeeIds)
       .not("creneau_id", "is", null)
-      .returns<{ creneau_id: string | null; figurants: { prenom: string; nom: string } | null }[]>(),
+      .returns<{ creneau_id: string | null; figurants: { prenom: string; nom: string; genre: string | null } | null }[]>(),
   ]);
 
   const occupantsByCreneau = new Map<string, string[]>();
+  const genresByCreneau = new Map<string, (string | null)[]>();
   for (const e of trierParNom(entries ?? [], (x) => x.figurants)) {
     if (!e.creneau_id || !e.figurants) continue;
     const list = occupantsByCreneau.get(e.creneau_id) ?? [];
     list.push(nomComplet(e.figurants));
     occupantsByCreneau.set(e.creneau_id, list);
+    genresByCreneau.set(e.creneau_id, [...(genresByCreneau.get(e.creneau_id) ?? []), e.figurants.genre]);
   }
 
   const creneauxByJournee = new Map<string, PresentielCreneauAvecOccupants[]>();
@@ -97,6 +101,7 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
       heure_fin: c.heure_fin,
       capacite: c.capacite,
       occupants: occupantsByCreneau.get(c.id) ?? [],
+      genres: genresByCreneau.get(c.id) ?? [],
     });
     creneauxByJournee.set(c.journee_id, list);
   }
@@ -104,7 +109,19 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
   return journees.map((j) => ({ id: j.id, date: j.date, creneaux: creneauxByJournee.get(j.id) ?? [] }));
 }
 
-export type PresentielAssignment = { lieu: string | null; dateLabel: string; heureLabel: string | null };
+export type PresentielAssignment = {
+  lieu: string | null;
+  dateLabel: string;
+  heureLabel: string | null;
+  // Pour placer / déplacer le profil depuis sa carte du Casting et filtrer le Casting par jour.
+  journeeId: string;
+  creneauId: string | null;
+  date: string;
+  heureDebut: string | null;
+  // Convocation envoyée depuis le Casting (10/12/2026) : même suivi que dans la journée.
+  entryId: string;
+  convocationEnvoyeeLe: string | null;
+};
 
 // Pour le composeur de la page Casting (rôles) : retrouve, pour chaque
 // profil d'un rôle, où et quand son casting présentiel est programmé — afin
@@ -116,10 +133,19 @@ export async function getPresentielAssignmentsByRole(
   const supabase = createAdminClient();
   const { data: entries } = await supabase
     .from("casting_presentiel_entries")
-    .select("figurant_id, role_id, journee_id, creneau_id")
+    .select("id, figurant_id, role_id, journee_id, creneau_id, convocation_envoyee_le")
     .eq("projet_id", projetId)
     .not("role_id", "is", null)
-    .returns<{ figurant_id: string; role_id: string; journee_id: string; creneau_id: string | null }[]>();
+    .returns<
+      {
+        id: string;
+        figurant_id: string;
+        role_id: string;
+        journee_id: string;
+        creneau_id: string | null;
+        convocation_envoyee_le: string | null;
+      }[]
+    >();
   if (!entries || entries.length === 0) return new Map();
 
   const journeeIds = Array.from(new Set(entries.map((e) => e.journee_id)));
@@ -145,6 +171,12 @@ export async function getPresentielAssignmentsByRole(
       lieu: journee.lieu,
       dateLabel: formatDateLong(journee.date),
       heureLabel: creneau ? `${creneau.heure_debut.slice(0, 5)} à ${creneau.heure_fin.slice(0, 5)}` : null,
+      journeeId: e.journee_id,
+      creneauId: creneau ? e.creneau_id : null,
+      date: journee.date,
+      heureDebut: creneau ? creneau.heure_debut.slice(0, 5) : null,
+      entryId: e.id,
+      convocationEnvoyeeLe: e.convocation_envoyee_le,
     });
     byRole.set(e.role_id, roleMap);
   }

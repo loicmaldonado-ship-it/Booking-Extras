@@ -1,3 +1,4 @@
+import { nomComplet } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { getModelesEquipe } from "@/lib/templates/equipe";
@@ -35,6 +36,11 @@ import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import Link from "next/link";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { CastingOngletsNav } from "@/components/casting/casting-onglets-nav";
+import { jourCourt } from "@/lib/casting-presentiel/jour-court";
+import { ListeJourneesPresentiel } from "@/components/casting/panneau-presentiel";
+import { VoletAdresse } from "@/components/casting/volet-adresse";
+import { JourneePresentielContenu } from "@/components/casting-presentiel/journee-contenu";
 import { cn } from "@/lib/cn";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +48,7 @@ export const dynamic = "force-dynamic";
 export default async function CastingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string }>;
+  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string; presentiel?: string; journee?: string }>;
 }) {
   const params = await searchParams;
   const supabase = createAdminClient();
@@ -144,6 +150,18 @@ export default async function CastingPage({
     filteredEntries = filteredEntries.filter((e) => e.mode === params.mode);
   }
   if (params.statut) filteredEntries = filteredEntries.filter((e) => e.statut === params.statut);
+  // Volet « 📅 Présentiel » ouvert sur le côté (09/12/2026) : ?presentiel=1 (les journées) ou ?journee=AAAA-MM-JJ.
+  const journeeOuverte = presentielJournees.some((j) => j.date === params.journee) ? params.journee! : null;
+  const voletPresentiel = Boolean(journeeOuverte || params.presentiel);
+  // Adresse du Casting tel qu'il est affiché, avec le volet ouvert sur autre chose (ou fermé).
+  const adresseCasting = (volet: { presentiel?: boolean; journee?: string }) => {
+    const sp = new URLSearchParams();
+    for (const cle of ["cat", "mode", "statut"] as const) if (params[cle]) sp.set(cle, params[cle]!);
+    if (volet.journee) sp.set("journee", volet.journee);
+    else if (volet.presentiel) sp.set("presentiel", "1");
+    const q = sp.toString();
+    return q ? `/casting?${q}` : "/casting";
+  };
   const entriesFiltered = params.mode || params.statut;
   const totalCategorie = comptes[categorie].profils;
 
@@ -204,6 +222,9 @@ export default async function CastingPage({
         {/* Le panneau « Partager au réal » s'ancre sur toute la rangée de boutons (relative ici) et non sur son bouton :
             ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
         <div className="relative flex flex-wrap items-start justify-end gap-2">
+          <ButtonLink href={adresseCasting({ presentiel: true })} scroll={false} variant="secondary">
+            📅 Présentiel{presentielJournees.length > 0 ? ` · ${presentielJournees.length} jour${presentielJournees.length > 1 ? "s" : ""}` : ""}
+          </ButtonLink>
           <MenuDeroulant>
             <summary className="inline-flex cursor-pointer list-none items-center justify-center gap-2 rounded-full border-2 border-text bg-ink px-5 py-2.5 text-sm font-semibold text-coral shadow-sm hover:bg-coral/10 [&::-webkit-details-marker]:hidden">Partager au réal</summary>
             <div className="absolute right-0 top-full z-20 mt-2 flex w-[min(44rem,100%)] flex-col gap-4 rounded-2xl border border-border-strong bg-ink p-4 shadow-lg">
@@ -270,9 +291,6 @@ export default async function CastingPage({
           <ButtonLink href="/casting/agents" variant="secondary">
             🤝 Agents{nbPropositions > 0 ? ` · ${nbPropositions} à traiter` : ""}
           </ButtonLink>
-          <ButtonLink href="/casting/presentiel" variant="secondary">
-            📅 Présentiel
-          </ButtonLink>
           <ButtonLink
             href="/figurants?profil=comediens&vue=liste"
             variant="secondary"
@@ -295,31 +313,16 @@ export default async function CastingPage({
         }
       />
 
-      <nav className="flex flex-wrap gap-2" aria-label="Catégories de casting">
-        {CATEGORIES.map((c) => {
-          const actif = c === categorie;
-          return (
-            <Link
-              key={c}
-              href={`/casting?cat=${c}`}
-              aria-current={actif ? "page" : undefined}
-              className={cn(
-                "rounded-full border px-4 py-2 text-sm font-semibold",
-                actif ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
-              )}
-            >
-              {CATEGORIE_CACHET_LABELS[c]}s · {comptes[c].roles}
-              <span className={cn("ml-1.5 text-xs font-medium", actif ? "text-ink/80" : "text-text-muted")}>
-                ({comptes[c].profils} profil{comptes[c].profils > 1 ? "s" : ""})
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <CastingOngletsNav
+        actif={categorie}
+        comptes={comptes}
+        nbJourneesPresentiel={presentielJournees.length}
+        lienJournees={false}
+      />
 
-      <details className="group" open={Boolean(entriesFiltered)}>
+      <details className="group" open={Boolean(params.mode || params.statut)}>
         <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm font-semibold hover:border-coral [&::-webkit-details-marker]:hidden">
-          Filtres des profils{entriesFiltered ? " · actifs" : ""}
+          Filtres des profils{params.mode || params.statut ? " · actifs" : ""}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
       {[
@@ -394,6 +397,7 @@ export default async function CastingPage({
             visible: role.visible_partage,
             ouvertAgents: role.ouvert_agents,
             pdfFilename: role.pdf_filename,
+            nomsProfils: profils.flatMap((e) => (e.figurants ? [nomComplet(e.figurants)] : [])),
             initiales: profils
               .slice(0, 3)
               .map((e) => `${(e.figurants?.prenom ?? "?")[0] ?? ""}${(e.figurants?.nom ?? "")[0] ?? ""}`.toUpperCase()),
@@ -433,6 +437,27 @@ export default async function CastingPage({
         </Card>
       )}
 
+      {voletPresentiel && (
+        <VoletAdresse
+          titre={journeeOuverte ? `📅 ${jourCourt(journeeOuverte)} · casting présentiel` : "📅 Casting présentiel"}
+          sousTitre={projet.nom}
+          fermerHref={adresseCasting({})}
+          large={Boolean(journeeOuverte)}
+        >
+          {journeeOuverte ? (
+            <div className="flex flex-col gap-4">
+              <div>
+                <ButtonLink href={adresseCasting({ presentiel: true })} scroll={false} variant="secondary" taille="petit">
+                  ← Toutes les journées
+                </ButtonLink>
+              </div>
+              <JourneePresentielContenu projetId={currentProjetId} date={journeeOuverte} lienJour={(d) => adresseCasting({ journee: d })} />
+            </div>
+          ) : (
+            <ListeJourneesPresentiel projetId={currentProjetId} journees={presentielJournees} lienJournee={(d) => adresseCasting({ journee: d })} />
+          )}
+        </VoletAdresse>
+      )}
     </div>
   );
 }

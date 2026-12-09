@@ -76,6 +76,7 @@ export async function deletePresentielJournee(journeeId: string) {
   const { error } = await supabase.from("casting_presentiel_journees").delete().eq("id", journeeId);
   if (error) return { error: "Impossible de supprimer cette journée." };
   revalidatePath("/casting/presentiel");
+  revalidatePath("/casting");
   return { ok: true };
 }
 
@@ -88,6 +89,7 @@ export async function updatePresentielLieu(journeeId: string, lieu: string | nul
   if (error) return { error: error.message };
 
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return { success: true as const };
 }
 
@@ -124,6 +126,7 @@ export async function addFigurantToPresentielJournee(
   if (error) return { error: error.message };
 
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return { success: true };
 }
 
@@ -135,6 +138,7 @@ export async function updatePresentielEntryRole(entryId: string, roleId: string 
   const { error } = await supabase.from("casting_presentiel_entries").update({ role_id: roleId }).eq("id", entryId);
   if (error) return { error: "Impossible de modifier le rôle." };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return { success: true as const };
 }
 
@@ -146,6 +150,7 @@ export async function updatePresentielEntryNotes(entryId: string, notes: string)
   const { error } = await supabase.from("casting_presentiel_entries").update({ notes: notes.trim() || null }).eq("id", entryId);
   if (error) return { error: "Impossible d’enregistrer les notes." };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return { success: true as const };
 }
 
@@ -195,6 +200,7 @@ export async function sendFigurantsToPresentiel(
   }
 
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   revalidatePath("/casting/presentiel");
   return { ok, deja };
 }
@@ -207,6 +213,7 @@ export async function removePresentielEntry(entryId: string) {
   const { error } = await supabase.from("casting_presentiel_entries").delete().eq("id", entryId);
   if (error) return { error: "Impossible de retirer ce profil." };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return {};
 }
 
@@ -218,6 +225,7 @@ export async function updatePresentielStatut(entryId: string, statut: BookingSta
   const { error } = await supabase.from("casting_presentiel_entries").update({ statut }).eq("id", entryId);
   if (error) return { error: "Impossible de modifier le statut." };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return {};
 }
 
@@ -242,6 +250,7 @@ export async function updatePresentielStatutBulk(
   if (error) return { error: error.message };
 
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return { ok: entryIds.length };
 }
 
@@ -268,6 +277,7 @@ export async function addPresentielCreneau(journeeId: string, _prevState: unknow
 
   if (error) return { error: error.message };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return { success: true };
 }
 
@@ -327,6 +337,7 @@ export async function generatePresentielCreneaux(journeeId: string, _prevState: 
   if (error) return { error: error.message };
 
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return { success: true, count: toInsert.length };
 }
 
@@ -342,9 +353,11 @@ export async function removePresentielCreneau(creneauId: string): Promise<{ erro
   const { error: deleteError } = await supabase.from("casting_presentiel_creneaux").delete().eq("id", creneauId);
   if (deleteError) {
     revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
     return { error: "Les profils ont été retirés du créneau, mais sa suppression a échoué. Vérifie le planning." };
   }
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return {};
 }
 
@@ -363,6 +376,7 @@ export async function assignPresentielEntryToCreneau(entryId: string, creneauId:
   const { error } = await supabase.from("casting_presentiel_entries").update({ creneau_id: creneauId }).eq("id", entryId);
   if (error) return { error: "Affectation du créneau impossible." };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
 }
 
 // Suivi comme dans Bookings (08/12/2026) : la convocation envoyée reste affichée sur la carte.
@@ -376,6 +390,7 @@ export async function noterConvocationPresentiel(entryId: string): Promise<{ err
     .eq("id", entryId);
   if (error) return { error: "Convocation envoyée, mais pas notée sur la carte." };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return {};
 }
 
@@ -390,5 +405,157 @@ export async function marquerReponsePresentiel(entryId: string, recu: boolean): 
     .eq("id", entryId);
   if (error) return { error: "Réponse non enregistrée, réessaie." };
   revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
   return {};
+}
+
+// Depuis la carte d'un profil dans le Casting (09/12/2026) : le placer sur un jour et un créneau de présentiel,
+// le changer de créneau ou de jour, sans ouvrir la page de la journée. Un profil a une seule place par rôle :
+// s'il est déjà placé pour ce rôle, on le déplace. Changer de jour ou d'heure remet sa convocation à envoyer.
+export async function placerEnPresentiel(params: {
+  projetId: string;
+  roleId: string;
+  figurantId: string;
+  journeeId: string;
+  creneauId: string | null;
+}): Promise<{ error?: string }> {
+  const { projetId, roleId, figurantId, journeeId, creneauId } = params;
+  const accessError = await checkProjetAccess(projetId);
+  if (accessError) return { error: accessError };
+  const personError = await checkVisibleFigurants([figurantId]);
+  if (personError) return { error: personError };
+
+  const supabase = createAdminClient();
+  const { data: journee } = await supabase
+    .from("casting_presentiel_journees")
+    .select("id, projet_id")
+    .eq("id", journeeId)
+    .maybeSingle();
+  if (!journee || journee.projet_id !== projetId) return { error: "Journée introuvable." };
+  if (creneauId) {
+    const { data: creneau } = await supabase.from("casting_presentiel_creneaux").select("journee_id").eq("id", creneauId).maybeSingle();
+    if (!creneau || creneau.journee_id !== journeeId) return { error: "Ce créneau n'est pas sur cette journée." };
+  }
+
+  const [{ data: pourCeRole }, { data: surCeJour }] = await Promise.all([
+    supabase
+      .from("casting_presentiel_entries")
+      .select("id, journee_id, creneau_id")
+      .eq("projet_id", projetId)
+      .eq("role_id", roleId)
+      .eq("figurant_id", figurantId)
+      .maybeSingle(),
+    supabase
+      .from("casting_presentiel_entries")
+      .select("id, role_id")
+      .eq("journee_id", journeeId)
+      .eq("figurant_id", figurantId)
+      .maybeSingle(),
+  ]);
+  if (surCeJour && surCeJour.id !== pourCeRole?.id) {
+    return { error: "Ce profil est déjà convoqué ce jour-là pour un autre rôle : change plutôt son créneau depuis ce rôle-là." };
+  }
+
+  if (pourCeRole) {
+    const change = pourCeRole.journee_id !== journeeId || pourCeRole.creneau_id !== creneauId;
+    if (!change) return {};
+    const { error } = await supabase
+      .from("casting_presentiel_entries")
+      .update({ journee_id: journeeId, creneau_id: creneauId, convocation_envoyee_le: null, reponse_recue_le: null })
+      .eq("id", pourCeRole.id);
+    if (error) return { error: "Impossible de changer le créneau." };
+  } else {
+    const { error } = await supabase.from("casting_presentiel_entries").insert({
+      figurant_id: figurantId,
+      projet_id: projetId,
+      journee_id: journeeId,
+      role_id: roleId,
+      creneau_id: creneauId,
+      statut: "proposé",
+      ajoute_par: (await getCurrentProfile())?.id ?? null,
+    });
+    if (error) return { error: "Impossible de placer ce profil." };
+  }
+  revalidatePath("/casting");
+  revalidatePath("/casting/presentiel");
+  revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
+  return {};
+}
+
+export async function retirerDuPresentiel(params: { projetId: string; roleId: string; figurantId: string }): Promise<{ error?: string }> {
+  const accessError = await checkProjetAccess(params.projetId);
+  if (accessError) return { error: accessError };
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("casting_presentiel_entries")
+    .delete()
+    .eq("projet_id", params.projetId)
+    .eq("role_id", params.roleId)
+    .eq("figurant_id", params.figurantId);
+  if (error) return { error: "Impossible de retirer ce profil du présentiel." };
+  revalidatePath("/casting");
+  revalidatePath("/casting/presentiel");
+  revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
+  return {};
+}
+
+// Plusieurs profils d'un rôle d'un coup (barre de sélection du Casting, 09/12/2026) : tous sur le créneau choisi
+// (ou sur la journée, heure à fixer). Pas de répartition automatique : c'est la cheffe qui choisit. Les profils
+// passent en mode présentiel.
+export async function placerPlusieursEnPresentiel(params: {
+  projetId: string;
+  roleId: string;
+  figurantIds: string[];
+  journeeId: string;
+  creneauId: string | null;
+}): Promise<{ error?: string; places?: number; sansHeure?: number; erreurs?: string[] }> {
+  const { projetId, roleId, figurantIds, journeeId, creneauId } = params;
+  if (figurantIds.length === 0) return { error: "Aucun profil sélectionné." };
+  const accessError = await checkProjetAccess(projetId);
+  if (accessError) return { error: accessError };
+  const personError = await checkVisibleFigurants(figurantIds);
+  if (personError) return { error: personError };
+
+  const supabase = createAdminClient();
+  let places = 0;
+  let sansHeure = 0;
+  const erreurs: string[] = [];
+  for (const figurantId of figurantIds) {
+    const r = await placerEnPresentiel({ projetId, roleId, figurantId, journeeId, creneauId });
+    if (r.error) {
+      erreurs.push(r.error);
+      continue;
+    }
+    if (creneauId) places += 1;
+    else sansHeure += 1;
+  }
+  await supabase
+    .from("casting_entries")
+    .update({ mode: "presentiel" })
+    .eq("projet_id", projetId)
+    .eq("role_id", roleId)
+    .in("figurant_id", figurantIds);
+  revalidatePath("/casting");
+  return { places, sansHeure, erreurs: [...new Set(erreurs)] };
+}
+
+// Création des journées depuis le panneau « 📅 Présentiel » du Casting (09/12/2026) : on reste sur le Casting.
+export async function creerJourneesPresentielSurPlace(projetId: string, _previous: { error: string }, formData: FormData): Promise<{ error: string }> {
+  const accessError = await checkProjetAccess(projetId);
+  if (accessError) return { error: accessError };
+  const dates = Array.from(new Set(formData.getAll("date").map((d) => String(d).trim()).filter(Boolean)));
+  if (dates.length === 0) return { error: "Choisis au moins une date." };
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("casting_presentiel_journees")
+    .upsert(
+      dates.map((date) => ({ projet_id: projetId, date })),
+      { onConflict: "projet_id,date" }
+    );
+  if (error) return { error: "Impossible de créer les journées de casting." };
+  revalidatePath("/casting/presentiel");
+  revalidatePath("/casting");
+  return { error: "" };
 }

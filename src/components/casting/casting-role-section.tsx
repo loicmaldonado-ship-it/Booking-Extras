@@ -27,9 +27,12 @@ import {
 } from "@/lib/casting/actions";
 import { cn } from "@/lib/cn";
 import { decisionReouverture } from "@/lib/casting/rouvrir-envoi";
-import { sendFigurantsToPresentiel } from "@/lib/casting-presentiel/actions";
-import { defaultCastingInviteMessage, defaultCastingPresentielMessage, defaultCastingRelanceMessage, MARQUE_A_REMPLIR } from "@/lib/casting/message-template";
-import { formatDateLong, formatDateShort } from "@/lib/format-date";
+import { noterConvocationPresentiel, placerPlusieursEnPresentiel } from "@/lib/casting-presentiel/actions";
+import { jourCourt } from "@/lib/casting-presentiel/jour-court";
+import { adresseVoletPresentiel } from "@/lib/casting-presentiel/volet";
+import { defaultCastingInviteMessage, defaultCastingRelanceMessage, MARQUE_A_REMPLIR } from "@/lib/casting/message-template";
+import { defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
+import { formatDateLong } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
 import type { AvisReel } from "@/lib/casting/avis";
 import type { PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -71,6 +74,15 @@ const PASTILLE_TON: Record<string, string> = {
   bleu: "bg-[#1e3a8a]",
   rougePale: "bg-[#f4a3a3]",
 };
+
+// Fenêtre de message : selftape (lien de dépôt), message libre, ou convocation présentiel (10/12/2026). Chaque type
+// garde SON dernier message envoyé.
+type ModeMessage = "selftape" | "libre" | "convocation";
+const MEMOIRE_MODE: Record<ModeMessage, string> = { selftape: "casting-selftape", libre: "casting-libre", convocation: "casting-convocation" };
+
+function jourCourtIso(iso: string) {
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+}
 
 export function CastingRoleSection({
   projetId,
@@ -133,12 +145,11 @@ export function CastingRoleSection({
   const [sentBulk, setSentBulk] = useState<Set<string>>(new Set());
   // Deux messages distincts : « selftape » (avec le lien de dépôt, redemandable à volonté) et « libre » (proposition,
   // refus, infos…). Un envoi n'est marqué « Envoyé » que pour le texte exact envoyé : modifier le message réactive les envois.
-  const [modeMessage, setModeMessage] = useState<"selftape" | "libre">("selftape");
+  const [modeMessage, setModeMessage] = useState<ModeMessage>("selftape");
   const [sentAvec, setSentAvec] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [reouvertureMessage, setReouvertureMessage] = useState<string | null>(null);
   const [presentielJourneeId, setPresentielJourneeId] = useState("");
-  const [presentielCreneauId, setPresentielCreneauId] = useState("");
   const [presentielResult, setPresentielResult] = useState<string | null>(null);
   const [presentielError, setPresentielError] = useState<string | null>(null);
   const [bulkStatut, setBulkStatut] = useState<BookingStatut | "">("");
@@ -261,6 +272,7 @@ export function CastingRoleSection({
       avisReel={avisReelByEntry[entry.id] ?? []}
       commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
       origine={origineByEntry?.[entry.id] ?? null}
+      presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
     />
   );
 
@@ -273,8 +285,11 @@ export function CastingRoleSection({
   const envoiBloque = lienDansMessage && aRouvrir.length > 0;
   const texteEnvoi = `${bulkSubject}\n${bulkMessage}`;
   const estEnvoye = (id: string) => sentBulk.has(id) && sentAvec === texteEnvoi;
+  const dejaConvoque = (e: CastingEntry) => modeMessage === "convocation" && !!presentielAssignments.get(e.figurant_id)?.convocationEnvoyeeLe;
+  // Profils sélectionnés qui ont un jour de présentiel : le bouton « 📨 Convocation » n'apparaît que s'il y en a.
+  const nbPlacesSelection = entries.filter((e) => selected.has(e.id) && presentielAssignments.has(e.figurant_id)).length;
   const aCompleter = bulkMessage.includes(MARQUE_A_REMPLIR) || bulkSubject.includes(MARQUE_A_REMPLIR);
-  const memoireMessage = `${modeMessage === "selftape" ? "casting-selftape" : "casting-libre"}:${role.id}`;
+  const memoireMessage = `${MEMOIRE_MODE[modeMessage]}:${role.id}`;
   const allSelected = entries.length > 0 && selected.size === entries.length;
   // Profils au statut « Validé » : les seuls qu'on peut envoyer en booking.
   const valides = entries.filter((e) => e.statut === "valide");
@@ -314,9 +329,9 @@ export function CastingRoleSection({
     setBulkMessage(defaultCastingRelanceMessage(role));
   }
 
-  function applyPresentielTemplate() {
-    setBulkSubject(`Convocation casting — ${role.nom}`);
-    setBulkMessage(defaultCastingPresentielMessage());
+  function applyConvocationTemplate() {
+    setBulkSubject(`Convocation casting — ${projetNom}`);
+    setBulkMessage(defaultPresentielConvocationMessage());
   }
 
   function rouvrirEnvois() {
@@ -346,16 +361,32 @@ export function CastingRoleSection({
   }
 
   // On peut écrire à la personne : une adresse (la sienne ou celle de son agent) et une fiche de notre équipe.
+  // Une convocation ne part qu'aux profils qui ont un jour de présentiel.
   function joignable(entry: CastingEntry) {
-    return !entry.hors_equipe && !!(entry.figurants?.email || entry.figurants?.agent_email);
+    return !entry.hors_equipe && !!(entry.figurants?.email || entry.figurants?.agent_email) && (modeMessage !== "convocation" || presentielAssignments.has(entry.figurant_id));
+  }
+
+  // Convocations parties : notées sur la place de chaque profil (« 📨 Convoqué·e le … »).
+  async function noterConvocations(ids: string[]) {
+    if (modeMessage !== "convocation") return;
+    const entryIds = ids.flatMap((id) => {
+      const e = entries.find((x) => x.id === id);
+      const place = e ? presentielAssignments.get(e.figurant_id) : null;
+      return place ? [place.entryId] : [];
+    });
+    const res = await Promise.all(entryIds.map((id) => noterConvocationPresentiel(id)));
+    const erreur = res.find((r) => r.error)?.error;
+    if (erreur) setSendError(erreur);
+    router.refresh();
   }
 
   function sendTo(entry: CastingEntry) {
     if (!joignable(entry) || !bulkMessage.trim()) return;
     const tk = tokens(entry);
-    const body = substituteTokens(bulkMessage, tk);
+    const texte = bulkMessage;
+    const body = substituteTokens(texte, tk);
     const subj = substituteTokens(bulkSubject, tk);
-    const html = substituteTokensHtml(bulkMessage, tk, { bold: ["role", "projet"], italic: ["signature"] });
+    const html = substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] });
     setSendError(null);
     setEnvoiIds((prev) => new Set(prev).add(entry.id));
     startTransition(async () => {
@@ -376,22 +407,25 @@ export function CastingRoleSection({
       else {
         setSentBulk((prev) => new Set([...(sentAvec === texteEnvoi ? prev : []), entry.id]));
         setSentAvec(texteEnvoi);
+        enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
+        await noterConvocations([entry.id]);
       }
     });
   }
 
   // Ouvre la fenêtre : « selftape » (lien de dépôt) ou « libre » (messages communs). Chaque type reprend SON dernier message
   // (sur tous les appareils) ; sans historique, la selftape part de l'invitation et le libre d'un message vierge.
-  function ouvrirMessage(mode: "selftape" | "libre" = "libre") {
+  function ouvrirMessage(mode: ModeMessage = "libre") {
     setModeMessage(mode);
     setSentBulk(new Set());
     setSentAvec("");
     setReouvertureMessage(null);
     setSendError(null);
     if (mode === "selftape") applyInviteTemplate();
+    else if (mode === "convocation") applyConvocationTemplate();
     else applyTemplate();
     setMessageOuvert(true);
-    lireDernierMessage(`${mode === "selftape" ? "casting-selftape" : "casting-libre"}:${role.id}`).then((dernier) => {
+    lireDernierMessage(`${MEMOIRE_MODE[mode]}:${role.id}`).then((dernier) => {
       if (!dernier) return;
       if (dernier.sujet) setBulkSubject(dernier.sujet);
       setBulkMessage(dernier.corps);
@@ -399,20 +433,20 @@ export function CastingRoleSection({
   }
 
   function sendToAll() {
-    const targets = entries.filter(
-      (e) => selected.has(e.id) && joignable(e) && !estEnvoye(e.id)
-    );
+    // Une convocation ne repart pas d'elle-même à qui l'a déjà reçue (bouton « Renvoyer » sur sa ligne).
+    const targets = entries.filter((e) => selected.has(e.id) && joignable(e) && !estEnvoye(e.id) && !dejaConvoque(e));
     if (targets.length === 0 || !bulkMessage.trim()) return;
 
     const payload = targets.map((entry) => {
       const tk = tokens(entry);
+      const texte = bulkMessage;
       return {
         figurantId: entry.figurant_id,
         email: entry.figurants?.email ?? null,
         agentEmail: entry.figurants?.agent_email,
         subject: substituteTokens(bulkSubject, tk),
-        corps: substituteTokens(bulkMessage, tk),
-        html: substituteTokensHtml(bulkMessage, tk, { bold: ["role", "projet"], italic: ["signature"] }),
+        corps: substituteTokens(texte, tk),
+        html: substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] }),
       };
     });
     setSendError(null);
@@ -446,32 +480,33 @@ export function CastingRoleSection({
           .join(" ; ");
         setSendError(`${reussis.size} envoyé${reussis.size > 1 ? "s" : ""}, ${echecs.length} en échec : ${detail}`);
       }
-      if (reussis.size > 0) enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
+      if (reussis.size > 0) {
+        enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
+        await noterConvocations(targets.filter((e) => reussis.has(e.figurant_id)).map((e) => e.id));
+      }
     });
   }
 
   const selectedJournee = presentielJournees.find((j) => j.id === presentielJourneeId);
 
-  function sendToPresentiel() {
+  function placerSelection(creneauId: string | null) {
     if (!presentielJourneeId) return;
     setPresentielError(null);
     setPresentielResult(null);
     const figurantIds = entries.filter((e) => selected.has(e.id)).map((e) => e.figurant_id);
     startTransition(async () => {
-      const result = await sendFigurantsToPresentiel(
-        figurantIds,
-        projetId,
-        presentielJourneeId,
-        presentielCreneauId || null,
-        role.id
-      );
-      if (result?.error) setPresentielError(result.error);
-      else {
-        setPresentielResult(
-          `${result?.ok ?? 0} ajouté${(result?.ok ?? 0) > 1 ? "s" : ""}${result?.deja ? `, ${result.deja} déjà présent(s)` : ""}.`
-        );
-        router.refresh();
+      const r = await placerPlusieursEnPresentiel({ projetId, roleId: role.id, figurantIds, journeeId: presentielJourneeId, creneauId });
+      if (r.error) {
+        setPresentielError(r.error);
+        return;
       }
+      const morceaux = [
+        r.places ? `${r.places} placé${r.places > 1 ? "s" : ""} sur un créneau` : null,
+        r.sansHeure ? `${r.sansHeure} sur la journée, heure à fixer` : null,
+      ].filter(Boolean);
+      setPresentielResult(`✓ ${morceaux.join(", ") || "Rien à changer"}.`);
+      if (r.erreurs && r.erreurs.length > 0) setPresentielError(r.erreurs.join(" "));
+      router.refresh();
     });
   }
 
@@ -802,6 +837,11 @@ export function CastingRoleSection({
               <Button type="button" variant="secondary" onClick={() => ouvrirMessage("libre")}>
                 💬 Message
               </Button>
+              {nbPlacesSelection > 0 && (
+                <Button type="button" variant="secondary" onClick={() => ouvrirMessage("convocation")}>
+                  📨 Convocation
+                </Button>
+              )}
               <Button type="button" variant="secondary" onClick={() => setFenetre("statut")}>
                 Statut
               </Button>
@@ -814,11 +854,17 @@ export function CastingRoleSection({
                   → Booking
                 </Button>
               )}
-              {presentielJournees.length > 0 && (
-                <Button type="button" variant="secondary" onClick={() => setFenetre("presentiel")}>
-                  → Présentiel
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setPresentielResult(null);
+                  setPresentielError(null);
+                  setFenetre("presentiel");
+                }}
+              >
+                📅 Placer en présentiel
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -873,51 +919,109 @@ export function CastingRoleSection({
           />
             </Modale>
           )}
-          {fenetre === "presentiel" && presentielJournees.length > 0 && (
-            <Modale titre="→ Planning présentiel" sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`} onClose={() => setFenetre(null)}>
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-ink px-3 py-2">
-              <span className="text-xs font-medium text-text-muted">→ Planning présentiel :</span>
-              <Select
-                value={presentielJourneeId}
-                onChange={(e) => {
-                  setPresentielJourneeId(e.target.value);
-                  setPresentielCreneauId("");
-                }}
-                className="w-40 text-xs"
-              >
-                <option value="">Journée...</option>
-                {presentielJournees.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {formatDateShort(j.date)}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                value={presentielCreneauId}
-                onChange={(e) => setPresentielCreneauId(e.target.value)}
-                disabled={!selectedJournee || selectedJournee.creneaux.length === 0}
-                className="w-64 text-xs"
-              >
-                <option value="">Créneau (aucun)</option>
-                {selectedJournee?.creneaux.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.heure_debut.slice(0, 5)}–{c.heure_fin.slice(0, 5)} ({c.occupants.length}/{c.capacite})
-                    {c.occupants.length > 0 ? ` — ${c.occupants.join(", ")}` : ""}
-                  </option>
-                ))}
-              </Select>
-              <Button type="button" variant="secondary" disabled={pending || !presentielJourneeId} onClick={sendToPresentiel}>
-                Envoyer
-              </Button>
-              {presentielResult && <span className="text-xs text-turquoise">{presentielResult}</span>}
-              {presentielError && <span className="text-xs text-danger">{presentielError}</span>}
-            </div>
+          {fenetre === "presentiel" && (
+            <Modale
+              titre="📅 Placer en présentiel"
+              sousTitre={`${selected.size} profil${selected.size > 1 ? "s" : ""} — ils passent en Présentiel`}
+              onClose={() => setFenetre(null)}
+              bloquee={pending}
+            >
+              {presentielJournees.length === 0 ? (
+                <p className="text-sm">
+                  Aucune journée de présentiel sur ce projet.{" "}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    taille="petit"
+                    onClick={() => {
+                      setFenetre(null);
+                      router.push(adresseVoletPresentiel(), { scroll: false });
+                    }}
+                  >
+                    Créer des journées et des créneaux
+                  </Button>
+                </p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {presentielJournees.map((j) => {
+                      const libres = j.creneaux.reduce((n, c) => n + Math.max(0, c.capacite - c.occupants.length), 0);
+                      const actif = presentielJourneeId === j.id;
+                      return (
+                        <button
+                          key={j.id}
+                          type="button"
+                          aria-pressed={actif}
+                          onClick={() => {
+                            setPresentielJourneeId(j.id);
+                            setPresentielResult(null);
+                            setPresentielError(null);
+                          }}
+                          className={cn(
+                            "flex flex-col items-center rounded-xl border-2 px-4 py-2 text-sm font-semibold transition-colors",
+                            actif ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+                          )}
+                        >
+                          📅 {jourCourt(j.date)}
+                          <span className="text-[11px] font-medium">
+                            {libres} place{libres > 1 ? "s" : ""} libre{libres > 1 ? "s" : ""}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedJournee && (
+                    <>
+                      <p className="text-xs text-text-muted">Choisis le créneau (ils y vont tous) :</p>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedJournee.creneaux.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            disabled={pending}
+                            title={c.occupants.length > 0 ? `Déjà là : ${c.occupants.join(", ")}` : "Personne pour l'instant"}
+                            onClick={() => placerSelection(c.id)}
+                            className="flex flex-col items-center rounded-xl border-2 border-border-strong px-3 py-1.5 text-sm font-semibold hover:border-text disabled:opacity-60"
+                          >
+                            {c.heure_debut.slice(0, 5).replace(":", "h")} – {c.heure_fin.slice(0, 5).replace(":", "h")}
+                            <span className="text-[11px] font-medium">
+                              {c.occupants.length}/{c.capacite}
+                            </span>
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => placerSelection(null)}
+                          className="rounded-xl border-2 border-dashed border-border-strong px-3 py-1.5 text-sm font-medium hover:border-text disabled:opacity-60"
+                        >
+                          Ce jour, heure à fixer
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {presentielResult && (
+                    <p role="status" className="text-sm font-semibold">
+                      {presentielResult}
+                    </p>
+                  )}
+                  {presentielError && (
+                    <p role="alert" className="text-sm text-danger">
+                      {presentielError}
+                    </p>
+                  )}
+                </div>
+              )}
             </Modale>
           )}
           {messageOuvert && (
             <Modale
-              titre={modeMessage === "selftape" ? "📹 Demander une selftape (avec le lien)" : "💬 Message"}
-              sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`}
+              titre={modeMessage === "selftape" ? "📹 Demander une selftape (avec le lien)" : modeMessage === "convocation" ? "📨 Convocation au casting présentiel" : "💬 Message"}
+              sousTitre={
+                modeMessage === "convocation"
+                  ? `${nbPlacesSelection} profil${nbPlacesSelection > 1 ? "s" : ""} avec un jour de présentiel sur ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""} — jour, heure et lieu remplis pour chacun·e`
+                  : `Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`
+              }
               onClose={() => setMessageOuvert(false)}
               large
             >
@@ -986,14 +1090,24 @@ export function CastingRoleSection({
                       Relance avec nouvelles indications
                     </button>
                   </>
-                ) : (
+                ) : modeMessage === "convocation" ? (
                   <button
                     type="button"
-                    onClick={applyPresentielTemplate}
+                    onClick={applyConvocationTemplate}
                     className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
                   >
                     Convocation présentiel
                   </button>
+                ) : (
+                  nbPlacesSelection > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => ouvrirMessage("convocation")}
+                      className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
+                    >
+                      📨 Passer en convocation présentiel
+                    </button>
+                  )
                 )}
                 <button
                   type="button"
@@ -1052,6 +1166,14 @@ export function CastingRoleSection({
                             {e.figurants?.email ? "— agent en copie" : "— envoyé à l'agent (pas de contact direct)"}
                           </span>
                         )}
+                        {modeMessage === "convocation" && !presentielAssignments.has(e.figurant_id) && (
+                          <span className="ml-2 text-xs font-medium text-text">— pas de jour de présentiel : place-le·la d&apos;abord (📅 sur sa carte)</span>
+                        )}
+                        {dejaConvoque(e) && (
+                          <span className="ml-2 text-xs font-medium text-text">
+                            — déjà convoqué·e le {jourCourtIso(presentielAssignments.get(e.figurant_id)!.convocationEnvoyeeLe!)}
+                          </span>
+                        )}
                         {presentielAssignments.get(e.figurant_id) && (
                           <span className="ml-2 text-xs text-text-muted">
                             — {presentielAssignments.get(e.figurant_id)!.dateLabel}
@@ -1068,7 +1190,7 @@ export function CastingRoleSection({
                         onClick={() => sendTo(e)}
                       >
                         <LibelleEnvoi etat={estEnvoye(e.id) ? "envoye" : envoiIds.has(e.id) ? "envoi" : "pret"}>
-                          Envoyer à {formatPrenom(e.figurants?.prenom)}
+                          {dejaConvoque(e) ? "Renvoyer" : "Envoyer"} à {formatPrenom(e.figurants?.prenom)}
                         </LibelleEnvoi>
                       </Button>
                     </div>
@@ -1083,7 +1205,7 @@ export function CastingRoleSection({
                   disabled={!bulkMessage.trim() || envoiBloque || aCompleter}
                   onEnvoye={() => enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage)}
                   destinataires={entries
-                    .filter((e) => selected.has(e.id) && e.figurants && !e.hors_equipe)
+                    .filter((e) => selected.has(e.id) && e.figurants && !e.hors_equipe && (modeMessage !== "convocation" || presentielAssignments.has(e.figurant_id)))
                     .map((e) => ({
                       nom: nomComplet(e.figurants),
                       telephone: e.figurants!.telephone,
@@ -1094,10 +1216,12 @@ export function CastingRoleSection({
                 />
                 <Button
                   type="button"
-                  disabled={!bulkMessage.trim() || envoiBloque || aCompleter || !entries.some((e) => selected.has(e.id) && joignable(e))}
+                  disabled={!bulkMessage.trim() || envoiBloque || aCompleter || !entries.some((e) => selected.has(e.id) && joignable(e) && !dejaConvoque(e))}
                   onClick={sendToAll}
                 >
-                  <LibelleEnvoi etat={envoiTous ? "envoi" : "pret"}>Envoyer à tous</LibelleEnvoi>
+                  <LibelleEnvoi etat={envoiTous ? "envoi" : "pret"}>
+                    {modeMessage === "convocation" ? "Convoquer tous ceux qui ne l'ont pas été" : "Envoyer à tous"}
+                  </LibelleEnvoi>
                 </Button>
               </div>
             </div>

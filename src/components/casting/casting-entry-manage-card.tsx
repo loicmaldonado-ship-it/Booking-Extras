@@ -1,5 +1,8 @@
 "use client";
 
+import { CreneauPresentiel } from "@/components/casting/creneau-presentiel";
+import { jourCourt } from "@/lib/casting-presentiel/jour-court";
+import type { PresentielAssignment, PresentielJourneeAvecCreneaux } from "@/lib/casting-presentiel/journees";
 import { AssistantAgentBouton } from "@/components/agents/assistant-agent-bouton";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet } from "@/lib/noms";
@@ -905,6 +908,7 @@ export function CastingEntryManageCard({
   commentairesReel = 0,
   ficheMensu = false,
   origine = null,
+  presentiel,
 }: {
   entry: CastingEntry;
   portraitUrl: string | null;
@@ -927,6 +931,8 @@ export function CastingEntryManageCard({
   ficheMensu?: boolean;
   // D'où vient le profil (agent, lien du rôle, ajouté par quelqu'un de l'équipe), pages de l'équipe seulement.
   origine?: string | null;
+  // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
+  presentiel?: { place: PresentielAssignment | null; journees: PresentielJourneeAvecCreneaux[] };
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -977,8 +983,18 @@ export function CastingEntryManageCard({
 
   function changeMode(mode: CastingMode) {
     if (mode === entry.mode) return;
+    // Selftape et présentiel ne se mélangent pas : passer en selftape retire le profil du planning présentiel
+    // (son jour et son heure disparaissent), après confirmation.
+    const place = mode === "selftape" ? presentiel?.place : null;
+    if (place) {
+      const quand = `${jourCourt(place.date)}${place.heureDebut ? ` à ${place.heureDebut.replace(":", "h")}` : ""}`;
+      const nom = entry.figurants ? nomComplet(entry.figurants) : "Ce profil";
+      if (!window.confirm(`${nom} est convoqué·e en présentiel le ${quand}.\n\nPasser en selftape le·la sort du présentiel (jour et heure supprimés). Continuer ?`)) return;
+    }
     startModeTransition(async () => {
-      await updateCastingEntryMode(entry.id, mode);
+      // Le serveur sort le profil du planning présentiel quand il passe en selftape.
+      const r = await updateCastingEntryMode(entry.id, mode);
+      if (r.error) window.alert(r.error);
       router.refresh();
     });
   }
@@ -1135,6 +1151,16 @@ export function CastingEntryManageCard({
           </button>
         ))}
       </div>
+      {presentiel && entry.mode === "presentiel" && (
+        <CreneauPresentiel
+          projetId={entry.projet_id}
+          roleId={entry.role_id}
+          figurantId={entry.figurant_id}
+          nom={entry.figurants ? nomComplet(entry.figurants) : "Ce profil"}
+          place={presentiel.place}
+          journees={presentiel.journees}
+        />
+      )}
       <div className="flex gap-1.5">
         <button
           type="button"

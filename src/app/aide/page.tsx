@@ -1024,6 +1024,17 @@ export default function AidePage() {
           <strong className="text-text">🎥 Selftape / 📅 Présentiel par profil.</strong> Chaque profil hérite du
           mode du rôle à l&apos;ajout, mais se rebascule individuellement d&apos;un clic — pratique pour repérer
           d&apos;un coup d&apos;œil qui doit recevoir un lien vidéo et qui doit avoir un créneau en présentiel.
+          Sous un profil en Présentiel, le bouton <UI>📅 Choisir jour et créneau</UI> ouvre les journées et créneaux déjà
+          créés : un clic sur un créneau le place (ou le déplace), sans aller sur la page de la journée. Le bouton affiche
+          ensuite son jour et son heure (ex. <UI>📅 Jeu. 17/12 · 10h00</UI>). Pour plusieurs profils d&apos;un coup, coche-les
+          puis <UI>📅 Placer en présentiel</UI> dans la barre du bas : choisis le jour, puis le créneau où ils vont tous. Pour
+          les convoquer, coche-les puis <UI>📨 Convocation</UI> dans la même barre : le texte se remplit avec le jour,
+          l&apos;heure et le lieu de chacun·e, et la carte affiche ensuite <UI>📨 Convoqué·e le …</UI>. Qui a déjà été
+          convoqué·e n&apos;est pas reconvoqué·e par « Convoquer tous » (bouton <UI>Renvoyer</UI> sur sa ligne). Tout
+          le reste du présentiel s&apos;ouvre dans un volet sur le côté avec le bouton <UI>📅 Présentiel</UI>, en haut du
+          Casting : créer les journées et leurs créneaux, puis <UI>Ouvrir la journée</UI> pour les convocations, le suivi
+          des réponses, le planning par créneaux et le <UI>📄 Planning (PDF)</UI>. On ne quitte jamais le Casting. Repasser un profil en <UI>🎥 Selftape</UI> le sort du présentiel : son jour et son heure disparaissent (une
+          confirmation le rappelle s&apos;il était déjà placé).
         </Callout>
         <Callout>
           <strong className="text-text">Mails aux profils d&apos;un rôle.</strong> Quand un profil a un agent
@@ -1068,7 +1079,7 @@ export default function AidePage() {
           <UI>📋 Copier le texte</UI> pour la coller directement dans un mail ou un message.
         </Callout>
         <Callout>
-          <strong className="text-text">📅 Présentiel.</strong> Pour organiser une session de casting en
+          <strong className="text-text">📅 Présentiel.</strong> C&apos;est un onglet du Casting, à côté de Rôles, Silhouettes et Doublures. Pour organiser une session de casting en
           présentiel plutôt que par vidéo : renseigne le <strong className="text-text">lieu</strong> de la
           journée (clique dessus, en haut de la page). Les flèches de part et d&apos;autre de la date, en haut,
           passent à la journée précédente/suivante sans repasser par la liste. Crée des{" "}
