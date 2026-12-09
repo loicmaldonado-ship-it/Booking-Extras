@@ -650,3 +650,70 @@ export async function retirerPhotoProposition(propositionId: string, chemin: str
   revalidatePath("/casting/agents");
   return {};
 }
+
+// Nom de la personne d'après sa page : premier titre (h1), sinon le titre de la page sans le nom du site.
+function nomDepuisPage(page: { titre: string | null; entetes: string[] }): { prenom: string; nom: string } | null {
+  const brut = (page.entetes[0] || page.titre || "").split(/\s[|–—-]\s|\s*[|–—]\s*/)[0].replace(/\s+/g, " ").trim();
+  const mots = brut.split(" ").filter(Boolean);
+  if (mots.length < 2 || brut.length > 60) return null;
+  return { prenom: mots[0], nom: mots.slice(1).join(" ") };
+}
+
+export type ResultatAjoutLien = { lien: string; ok: boolean; nom?: string; message?: string };
+
+// Un agent propose des profils à l'oral : on colle les liens de leurs pages sur le site de l'agence, et chaque lien
+// devient une proposition de cet agent (nom et photos repris de la page), à traiter comme les autres dans
+// « 📥 Propositions ». Au plus 10 liens à la fois.
+export async function ajouterProfilsParLiens(
+  projetId: string,
+  lienAgentId: string,
+  roleId: string,
+  liensBruts: string
+): Promise<{ error?: string; resultats?: ResultatAjoutLien[] }> {
+  const accessError = await checkProjetAccess(projetId);
+  if (accessError) return { error: accessError };
+  const supabase = createAdminClient();
+  const [{ data: agent }, { data: role }] = await Promise.all([
+    supabase.from("casting_agents").select("id").eq("id", lienAgentId).eq("projet_id", projetId).maybeSingle(),
+    supabase.from("casting_roles").select("id").eq("id", roleId).eq("projet_id", projetId).maybeSingle(),
+  ]);
+  if (!agent) return { error: "Choisis l'agent." };
+  if (!role) return { error: "Choisis le rôle." };
+  const liens = [...new Set(liensBruts.split(/[\s,;]+/).map((l) => l.trim()).filter((l) => /^https?:\/\//i.test(l) || /^[\w-]+(\.[\w-]+)+\//.test(l)))]
+    .map((l) => (/^https?:\/\//i.test(l) ? l : `https://${l}`));
+  if (liens.length === 0) return { error: "Colle au moins un lien de page (https://…)." };
+  if (liens.length > 10) return { error: "10 liens au plus à la fois." };
+
+  const finMs = Date.now() + 50_000;
+  const resultats: ResultatAjoutLien[] = [];
+  for (const lien of liens) {
+    if (Date.now() > finMs) {
+      resultats.push({ lien, ok: false, message: "Pas eu le temps : relance avec ce lien." });
+      continue;
+    }
+    const { page, urlFinale, error } = await lirePage(lien);
+    if (error || !page) {
+      resultats.push({ lien, ok: false, message: error ?? "Page illisible." });
+      continue;
+    }
+    const nom = nomDepuisPage(page);
+    if (!nom) {
+      resultats.push({ lien, ok: false, message: "Nom introuvable sur la page : ajoute ce profil à la main." });
+      continue;
+    }
+    const { data: cree, error: insertError } = await supabase
+      .from("casting_propositions_agents")
+      .insert({ projet_id: projetId, agent_id: agent.id, role_id: role.id, prenom: nom.prenom, nom: nom.nom, lien_page: urlFinale ?? lien, note: "Ajouté·e depuis le site de l'agence (proposition à l'oral)." })
+      .select(COLONNES_PAGE)
+      .single<LignePropositionPage>();
+    if (insertError || !cree) {
+      resultats.push({ lien, ok: false, message: "Proposition non enregistrée." });
+      continue;
+    }
+    // Nom lu sur la page elle-même : photos importées sans redemander.
+    await importerPourProposition(cree, true, Math.min(finMs, Date.now() + 12_000));
+    resultats.push({ lien, ok: true, nom: `${nom.prenom} ${nom.nom.toUpperCase()}` });
+  }
+  revalidatePath("/casting/agents");
+  return { resultats };
+}
