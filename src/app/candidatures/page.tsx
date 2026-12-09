@@ -155,7 +155,7 @@ export default async function CandidaturesPage({
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, statut, date_recherchee, lieu, projet_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, projets(nom, confidentiel, nom_code)")
+    .select("id, titre, statut, date_recherchee, lieu, projet_id, casting_role_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, projets(nom, confidentiel, nom_code)")
     .order("created_at", { ascending: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
@@ -163,6 +163,7 @@ export default async function CandidaturesPage({
     {
       id: string;
       titre: string;
+      casting_role_id: string | null;
       statut: string;
       date_recherchee: string | null;
       lieu: string | null;
@@ -1079,6 +1080,7 @@ export default async function CandidaturesPage({
         recherche={recherche}
         jours={jours}
         annonceId={annonceId}
+        roleCastingLie={annonce?.casting_role_id ?? null}
         etiquettes={etiquettes}
         etiquettesParCandidature={Object.fromEntries(etiquettesParCandidature)}
         pagination={
