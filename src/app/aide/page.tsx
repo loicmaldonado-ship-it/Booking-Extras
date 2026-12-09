@@ -618,6 +618,15 @@ export default function AidePage() {
           <Steps
             items={[
               <>
+                <UI>⚙️ Calibrer</UI> sur un rôle ouvre une fenêtre rangée en blocs : <strong className="text-text">Le rôle</strong>{" "}
+                (nom, cachet, mode, jours de tournage), <strong className="text-text">Ce qu&apos;on demande aux candidat·es</strong>{" "}
+                (date limite, vidéos, photos, questions, bande démo), <strong className="text-text">Document du rôle</strong> (PDF),{" "}
+                <strong className="text-text">Qui voit le rôle</strong> (lien réal, agents : leurs champs n&apos;apparaissent que si{" "}
+                <UI>Ouvert aux agents</UI> est coché) et <strong className="text-text">Mail d&apos;invitation</strong> (replié tant
+                qu&apos;il n&apos;est pas personnalisé). <UI>Enregistrer</UI> reste visible en bas de la fenêtre. Les photos
+                demandées s&apos;ajoutent avec <UI>+ Ajouter</UI> ou la touche Entrée, et se retirent avec ×.
+              </>,
+              <>
                 <UI>+ Créer un rôle</UI>, donne-lui un nom, une{" "}
                 <strong className="text-text">catégorie de cachet</strong> (Rôle / Silhouette / Doublure) et un{" "}
                 <strong className="text-text">mode de casting</strong> (Présentiel / Selftape) — indicatif

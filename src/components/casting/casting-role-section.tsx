@@ -586,9 +586,15 @@ export function CastingRoleSection({
           </div>
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" onClick={() => setCalibrateOpen((v) => !v)}>
-            {calibrateOpen ? "Fermer" : "Calibrer"}
+          <Button type="button" variant="ghost" onClick={() => setCalibrateOpen(true)}>
+            ⚙️ Calibrer
           </Button>
+          {/* Calibrage dans une fenêtre : la carte du rôle et ses profils restent en place derrière. */}
+          {calibrateOpen && (
+            <Modale titre={`⚙️ Calibrer « ${role.nom} »`} sousTitre="Ce que contient le rôle et ce qu'on demande aux candidat·es" onClose={() => setCalibrateOpen(false)} large>
+              <CastingRoleForm projetId={projetId} role={role} />
+            </Modale>
+          )}
           <Button type="button" variant="ghost" disabled={pending} onClick={removeRole}>
             Supprimer le rôle
           </Button>
@@ -597,11 +603,6 @@ export function CastingRoleSection({
 
       {!collapsed && (
         <>
-      {calibrateOpen && (
-        <div className="rounded-xl border border-border bg-ink px-4 py-3">
-          <CastingRoleForm projetId={projetId} role={role} />
-        </div>
-      )}
 
       <div className="flex flex-wrap items-start gap-2">
         <QuickAddFigurantCasting
