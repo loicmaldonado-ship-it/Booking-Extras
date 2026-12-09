@@ -1,5 +1,6 @@
 "use server";
 
+import { formulaireAvecAptitudes, lireAptitudes } from "@/lib/figurants/aptitudes";
 import { supprimerFichierPhotoSiOrphelin } from "@/lib/figurants/photos-fichiers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -87,6 +88,7 @@ function buildFigurantPayload(fd: FormData) {
     agent_agence: str(fd, "agent_agence"),
     tranche_age: str(fd, "tranche_age"),
     ...buildVehiculePayload(fd),
+    ...(formulaireAvecAptitudes(fd) ? lireAptitudes(fd) : {}),
   };
 }
 

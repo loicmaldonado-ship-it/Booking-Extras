@@ -62,7 +62,7 @@ export type TriCandidature = {
     compte_myrole: boolean;
   };
   photos: { url: string; type: string }[];
-  questions: { label: string; reponse: boolean }[];
+  questions: { label: string; reponse: boolean; precision?: string | null }[];
   // Une entrée par date de l'annonce : dispo déclarée, jour prévu, déjà
   // dans la journée de tournage.
   jours: { id: string; date: string; disponible: boolean; prevu: boolean; dansLaJournee: boolean }[];

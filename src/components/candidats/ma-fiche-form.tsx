@@ -11,6 +11,7 @@ import { DateNaissanceField } from "@/components/ui/date-naissance-field";
 import { updateMaFiche } from "@/lib/candidats/actions";
 import { GENRES, PRONOMS, type Figurant } from "@/lib/figurants/types";
 import { formatDateShort } from "@/lib/format-date";
+import { AptitudesChamps, AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 
 // Champs obligatoires (mêmes que sur la candidature/fiche interne) — un
 // profil créé avant leur ajout, ou incomplet pour une autre raison, doit
@@ -195,6 +196,18 @@ export function MaFicheForm({
               </div>
             ))}
           </div>
+        </Card>
+
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Langues, sports et aptitudes</h2>
+          {figurant.langues?.length || figurant.sports?.length || figurant.aptitudes?.length ? (
+            <AptitudesLecture figurant={figurant} />
+          ) : (
+            <p className="text-sm text-text-muted">
+              Rien d&apos;indiqué pour l&apos;instant. Langues parlées, sports, permis, instrument, danse… : ajoute-les avec
+              « Modifier ma fiche », ça peut te faire choisir pour un rôle.
+            </p>
+          )}
         </Card>
       </>
     );
@@ -411,6 +424,13 @@ export function MaFicheForm({
                 </p>
               </>
             )}
+          </div>
+        </div>
+
+        <div>
+          <span className="mb-1.5 block text-xs font-medium text-text-muted">Langues, sports et aptitudes</span>
+          <div className="rounded-xl border border-border bg-ink px-3 py-3">
+            <AptitudesChamps initial={{ langues: figurant.langues, sports: figurant.sports, aptitudes: figurant.aptitudes }} />
           </div>
         </div>
 

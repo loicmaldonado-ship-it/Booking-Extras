@@ -25,7 +25,10 @@ export function lireContexteListe(params: ParamsListe) {
       ["oui", "non"].includes(filters.myrole ?? "") ||
       ["oui", "non", "voiture", "velo", "moto", "scooter"].includes(filters.vehicule ?? "") ||
       filters.age_min ||
-      filters.age_max
+      filters.age_max ||
+      filters.langue ||
+      filters.sport ||
+      filters.aptitude
     ) || hasActiveMensurationFilters(filters);
   const typeRecherche = lancee === "1" && ["figurants", "comediens"].includes(filters.profil ?? "");
   return {

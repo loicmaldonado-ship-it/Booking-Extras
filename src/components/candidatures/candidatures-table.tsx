@@ -52,7 +52,7 @@ export type Row = {
 export type CandidatureSummary = {
   // Hors du rayon du décor (annonce avec ciblage par lieu).
   alerteDistance?: { km: number; rayonKm: number } | null;
-  questions: { label: string; reponse: boolean }[];
+  questions: { label: string; reponse: boolean; precision?: string | null }[];
   message: string | null;
   age: number | null;
   tournages: number;
@@ -158,6 +158,7 @@ function Reponses({ questions }: { questions: CandidatureSummary["questions"] })
       {questions.map((q, i) => (
         <span key={i}>
           {q.label} <b className={q.reponse ? "text-turquoise" : "text-danger"}>{q.reponse ? "oui" : "non"}</b>
+          {q.precision && <span className="text-text"> : {q.precision}</span>}
         </span>
       ))}
     </p>
@@ -781,7 +782,10 @@ export function CandidaturesTable({
                                   {(s?.questions ?? []).map((q, i) => (
                                     <div key={i} className="flex items-start justify-between gap-2 text-xs leading-snug">
                                       <span className="min-w-0 break-words text-text-muted">{q.label}</span>
-                                      <b className={cn("shrink-0", q.reponse ? "text-turquoise" : "text-danger")}>{q.reponse ? "Oui" : "Non"}</b>
+                                      <b className={cn("shrink-0 text-right", q.reponse ? "text-turquoise" : "text-danger")}>
+                                        {q.reponse ? "Oui" : "Non"}
+                                        {q.precision && <span className="block font-normal text-text">{q.precision}</span>}
+                                      </b>
                                     </div>
                                   ))}
                                 </div>

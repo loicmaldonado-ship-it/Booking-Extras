@@ -13,6 +13,10 @@ export type FigurantFilters = {
   age_min?: string;
   age_max?: string;
   profil?: string;
+  // Langue parlée, sport pratiqué, aptitude particulière (valeur exacte, voir src/lib/figurants/aptitudes.ts).
+  langue?: string;
+  sport?: string;
+  aptitude?: string;
 } & MensurationFilters;
 
 // Pas de colonne "âge" — calculé depuis date_naissance directement dans la
@@ -98,6 +102,9 @@ export function buildFigurantsQuery(
     const value = params[f.key];
     if (value) query = query.ilike(f.key, `%${value}%`);
   }
+  if (params.langue) query = query.contains("langues", [params.langue]);
+  if (params.sport) query = query.contains("sports", [params.sport]);
+  if (params.aptitude) query = query.contains("aptitudes", [params.aptitude]);
   if (params.vehicule === "oui") {
     query = query.eq("a_vehicule", true);
   } else if (params.vehicule === "non") {

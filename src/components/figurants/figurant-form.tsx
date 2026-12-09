@@ -1,5 +1,6 @@
 "use client";
 
+import { AptitudesChamps } from "@/components/figurants/aptitudes-champs";
 import { formatPrenom } from "@/lib/noms";
 import { useActionState, useId, useState, useTransition } from "react";
 import { Card } from "@/components/ui/card";
@@ -394,6 +395,11 @@ export function FigurantForm({
           <p className="text-xs text-text-muted">Les autres photos (pied, selfie...) se gèrent depuis la fiche une fois le profil créé.</p>
         </Card>
       )}
+
+      <Card className="flex flex-col gap-4">
+        <h2 className="text-lg font-semibold">Langues, sports et aptitudes</h2>
+        <AptitudesChamps initial={{ langues: figurant?.langues, sports: figurant?.sports, aptitudes: figurant?.aptitudes }} tutoiement={false} />
+      </Card>
 
       <Card className="flex flex-col gap-4">
         <div className="flex items-center justify-between">

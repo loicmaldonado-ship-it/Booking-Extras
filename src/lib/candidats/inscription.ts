@@ -1,5 +1,6 @@
 "use server";
 
+import { formulaireAvecAptitudes, lireAptitudes } from "@/lib/figurants/aptitudes";
 import { consumePublicSignupAttempt, MESSAGE_LIMITE_PUBLIQUE } from "@/lib/candidats/rate-limit";
 import { readGuardians } from "@/lib/minors/model";
 import { saveGuardiansFromForm } from "@/lib/minors/data";
@@ -105,7 +106,7 @@ export async function inscrireCandidat(
 
   const { data: figurant, error } = await supabase
     .from("figurants")
-    .insert({ ...profil, acces_compte: true })
+    .insert({ ...profil, ...(formulaireAvecAptitudes(formData) ? lireAptitudes(formData) : {}), acces_compte: true })
     .select("id")
     .single();
   if (error || !figurant) {

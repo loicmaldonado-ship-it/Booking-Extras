@@ -27,6 +27,8 @@ type FigurantCard = {
   email?: string | null;
   portraitUrl: string | null;
   photos?: { url: string | null; type: PhotoType }[];
+  // Langues, sports, aptitudes en une ligne (voir resumeAptitudes).
+  aptitudes?: string | null;
 };
 
 export function FigurantsTrombiGrid({
@@ -140,6 +142,7 @@ export function FigurantsTrombiGrid({
               <Link href={`/figurants/${f.id}${ficheSuffixe}`} className="flex flex-col items-center gap-2">
                 <div className="text-sm font-medium">{nomComplet(f)}</div>
                 <div className="text-xs text-text-muted">{[f.age != null ? `${f.age} ans` : null, f.tailleCm ? `${f.tailleCm} cm` : null, f.poidsKg ? `${f.poidsKg} kg` : null, f.ville].filter(Boolean).join(" · ") || "—"}</div>
+                {f.aptitudes && <div className="line-clamp-2 text-xs text-text">{f.aptitudes}</div>}
               </Link>
             </div>
             <ContactIcons telephone={f.telephone} email={f.email} />

@@ -1,4 +1,6 @@
 import { nomComplet } from "@/lib/noms";
+import { getValeursAptitudes } from "@/lib/figurants/aptitudes-data";
+import { CHAMPS_APTITUDES, PARAM_APTITUDE, resumeAptitudes } from "@/lib/figurants/aptitudes";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
@@ -48,6 +50,8 @@ export default async function FigurantsPage({
   const profile = await getCurrentProfile();
   const accessibleIds = profile ? await getAccessibleProjetIds(profile) : null;
   const currentProjetId = await getCurrentProjetId();
+  // Menus « Langue / Sport / Aptitude » : seulement les valeurs déjà présentes dans la base.
+  const valeursAptitudes = await getValeursAptitudes();
   const { data: currentProjet } = currentProjetId
     ? await supabase.from("projets").select("nom").eq("id", currentProjetId).single()
     : { data: null };
@@ -256,6 +260,22 @@ export default async function FigurantsPage({
               </option>
             ))}
           </Select>
+          {CHAMPS_APTITUDES.map((champ) => {
+            const param = PARAM_APTITUDE[champ.cle];
+            const choisi = params[param];
+            const valeurs = valeursAptitudes[champ.cle];
+            return (
+              <Select key={champ.cle} aria-label={champ.label} name={param} defaultValue={choisi ?? ""}>
+                <option value="">{champ.tous}</option>
+                {choisi && !valeurs.some((v) => v.valeur === choisi) && <option value={choisi}>{choisi}</option>}
+                {valeurs.map((v) => (
+                  <option key={v.valeur} value={v.valeur}>
+                    {`${v.valeur} (${v.nombre})`}
+                  </option>
+                ))}
+              </Select>
+            );
+          })}
           <div className="col-span-2 flex gap-2 md:col-span-1">
             <Input aria-label="Âge minimum" type="number" name="age_min" placeholder="Âge min" defaultValue={params.age_min} min={0} />
             <Input aria-label="Âge maximum" type="number" name="age_max" placeholder="Âge max" defaultValue={params.age_max} min={0} />
@@ -337,6 +357,7 @@ export default async function FigurantsPage({
             email: f.email,
             portraitUrl: pickPortrait(portraitByFigurant.get(f.id))?.url ?? null,
             photos: portraitByFigurant.get(f.id) ?? [],
+            aptitudes: resumeAptitudes(f),
           }))}
           projets={projets ?? []}
           criteresActifs={criteresActifs}
@@ -362,6 +383,7 @@ export default async function FigurantsPage({
               <dt className="text-text-muted">Contact</dt><dd className="min-w-0 break-all">{f.email ?? f.telephone ?? "—"}</dd>
             </dl>
             <ContactIcons telephone={f.telephone} email={f.email} variant="inline" />
+            {resumeAptitudes(f) && <p className="text-sm">{resumeAptitudes(f)}</p>}
             {f.tags.length > 0 && <div className="flex flex-wrap gap-1">{f.tags.map((t) => <Badge key={t} tone="yellow">{t}</Badge>)}</div>}
           </Card>
         ))}
@@ -379,7 +401,7 @@ export default async function FigurantsPage({
               <th className="px-6 py-3 font-medium">Ville</th>
               <th className="px-6 py-3 font-medium">Contact</th>
               <th className="px-6 py-3 font-medium">Myrole</th>
-              <th className="px-6 py-3 font-medium">Tags</th>
+              <th className="px-6 py-3 font-medium">Aptitudes · tags</th>
             </tr>
           </thead>
           <tbody>
@@ -425,6 +447,7 @@ export default async function FigurantsPage({
                   )}
                 </td>
                 <td className="px-6 py-3">
+                  {resumeAptitudes(f) && <p className="mb-1 text-xs">{resumeAptitudes(f)}</p>}
                   <div className="flex flex-wrap gap-1">
                     {f.tags.map((t) => (
                       <Badge key={t} tone="yellow">
