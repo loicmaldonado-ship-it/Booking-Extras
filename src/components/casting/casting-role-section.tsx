@@ -82,7 +82,6 @@ export function CastingRoleSection({
   photosPartenaireByEntry,
   videoUrlsByEntry,
   entryPhotosByEntry,
-  allFigurants,
   templates,
   presentielJournees,
   presentielAssignments,
@@ -103,7 +102,6 @@ export function CastingRoleSection({
   photosPartenaireByEntry?: Map<string, GalleryPhoto[]>;
   videoUrlsByEntry: Map<string, { path: string; url: string; label: string }[]>;
   entryPhotosByEntry: Map<string, CastingEntryPhoto[]>;
-  allFigurants: { id: string; prenom: string; nom: string; est_comedien?: boolean }[];
   templates: MessageTemplate[];
   presentielJournees: PresentielJourneeAvecCreneaux[];
   presentielAssignments: Map<string, PresentielAssignment>;
@@ -607,7 +605,6 @@ export function CastingRoleSection({
       <div className="flex flex-wrap items-start gap-2">
         <QuickAddFigurantCasting
           roleId={role.id}
-          figurants={allFigurants}
           alreadyAddedIds={entries.map((e) => e.figurant_id)}
         />
         <AjoutDepuisAnnonce roleId={role.id} roleNom={role.nom} />

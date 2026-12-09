@@ -1,5 +1,4 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getModelesEquipe } from "@/lib/templates/equipe";
 import { Card } from "@/components/ui/card";
 import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
@@ -28,9 +27,6 @@ import { CastingRoleSection } from "@/components/casting/casting-role-section";
 import { CastingRolesListe, type EtatRole } from "@/components/casting/casting-roles-liste";
 import { getCurrentProjetId, setCurrentProjet } from "@/lib/projet-context";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
-import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
-import { completerChoix } from "@/lib/figurants/choix";
-import { fetchAll } from "@/lib/supabase/fetch-all";
 import { isOwner } from "@/lib/auth/owner";
 import { hasSectionAccess } from "@/lib/auth/sections";
 import { galeriePartenaire } from "@/lib/candidatures/galerie-partenaire";
@@ -75,10 +71,8 @@ export default async function CastingPage({
   // Onglet ouvert : une catégorie à la fois (rôles, silhouettes, doublures).
   const CATEGORIES = Object.keys(CATEGORIE_CACHET_LABELS) as CategorieCachet[];
 
-  // Liste soumise à la RLS (SEC-04/CAN-02) : profils sans compte et comédiens privés des autres équipes exclus.
-  let allFigurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom, est_comedien").order("nom").order("prenom").order("id");
-  const comedienClause = comedienPoolClause(profile);
-  if (comedienClause) allFigurantsQuery = allFigurantsQuery.or(comedienClause);
+  // La liste des profils pour « + Ajouter un profil depuis la base » n'est plus chargée ici : seulement à l'ouverture
+  // de la recherche (src/lib/figurants/choix-actions.ts).
 
   const [
     roles,
@@ -86,7 +80,6 @@ export default async function CastingPage({
     nbPropositions,
     entries,
     origin,
-    { data: allFigurantsRls },
     { data: templates },
     signature,
     presentielJournees,
@@ -98,14 +91,12 @@ export default async function CastingPage({
     compterPropositionsEnAttente(currentProjetId),
     getCastingEntries(currentProjetId),
     getSiteOrigin(),
-    fetchAll((a, b) => allFigurantsQuery.range(a, b)),
     getModelesEquipe().then((data) => ({ data })),
     getProjetSignatureOrOwnerName(supabase, currentProjetId),
     getPresentielJourneesWithCreneaux(currentProjetId),
     getPresentielAssignmentsByRole(currentProjetId),
     getRetourReel(currentProjetId),
   ]);
-  const allFigurants = await completerChoix(allFigurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom, est_comedien: false }));
 
   const roleIdsParCategorie = new Map<CategorieCachet, Set<string>>(CATEGORIES.map((c) => [c, new Set<string>()]));
   for (const role of roles) roleIdsParCategorie.get(role.categorie_cachet)?.add(role.id);
@@ -405,7 +396,6 @@ export default async function CastingPage({
                 photosPartenaireByEntry={photosPartenaireByEntry}
                 videoUrlsByEntry={videoUrlsByEntry}
                 entryPhotosByEntry={entryPhotosByEntry}
-                allFigurants={allFigurants ?? []}
                 templates={templates ?? []}
                 presentielJournees={presentielJournees}
                 presentielAssignments={presentielAssignments.get(role.id) ?? new Map()}

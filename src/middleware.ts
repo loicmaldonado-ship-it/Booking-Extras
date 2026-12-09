@@ -108,13 +108,20 @@ async function traiter(request: NextRequest, suivant: () => NextResponse): Promi
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Jeton vérifié sur place avec la clé publique du projet (getClaims, clé ES256 gardée en mémoire) au lieu d'un appel
+  // au service d'authentification ; la session est revérifiée en base juste après (session_equipe : non révoquée,
+  // moins d'une heure sans activité, compte non suspendu), avec la fiche du compte dans la même requête. Avant : trois
+  // allers-retours à la suite (getUser, staff_session_is_current, profiles) avant chaque page.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+  const user = userId ? { id: userId } : null;
+  type EtatSession = { role: string | null; sections_autorisees: string[] | null };
+  let etat: EtatSession | null = null;
 
   if (user) {
-    const { data: active, error: sessionError } = await supabase.rpc("staff_session_is_current");
-    if (sessionError || active !== true) {
+    const { data, error: sessionError } = await supabase.rpc("session_equipe");
+    etat = data as EtatSession | null;
+    if (sessionError || !etat) {
       await supabase.auth.signOut();
       const signedOutResponse = NextResponse.redirect(new URL("/login", request.url));
       // Preserve the auth cookie removals written by Supabase on the redirect.
@@ -142,14 +149,9 @@ async function traiter(request: NextRequest, suivant: () => NextResponse): Promi
   if (user) {
     const matchedSection = APP_SECTIONS.find((s) => request.nextUrl.pathname.startsWith(s.key));
     if (matchedSection) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role, sections_autorisees")
-        .eq("id", user.id)
-        .single();
       if (
-        profile?.role === "assistant" &&
-        !hasSectionAccess({ role: "assistant", sectionsAutorisees: profile.sections_autorisees }, matchedSection.key)
+        etat?.role === "assistant" &&
+        !hasSectionAccess({ role: "assistant", sectionsAutorisees: etat.sections_autorisees }, matchedSection.key)
       ) {
         const url = request.nextUrl.clone();
         url.pathname = "/";

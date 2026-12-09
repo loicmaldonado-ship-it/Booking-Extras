@@ -10,7 +10,6 @@ import { getModelesEquipe } from "@/lib/templates/equipe";
 import { piecesDesJournees, piecesDesModeles } from "@/lib/pieces/data";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -32,8 +31,6 @@ import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { getUnreviewedReplies } from "@/lib/email/inbox";
 import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
-import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
-import { completerChoix } from "@/lib/figurants/choix";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { lireParLots } from "@/lib/supabase/par-lots";
 import { COLONNES_GEO, type ProfilGeo } from "@/lib/geo/figurant-geo";
@@ -79,10 +76,7 @@ export default async function JourneeDashboardPage({
   const profile = await getCurrentProfile();
 
   const supabase = createAdminClient();
-  // Liste soumise à la RLS (SEC-04/CAN-02) : profils sans compte et comédiens privés des autres équipes exclus.
-  let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom").order("id");
-  const comedienClause = comedienPoolClause(profile);
-  if (comedienClause) figurantsQuery = figurantsQuery.or(comedienClause);
+  // La liste des profils pour « + Ajouter un profil » n'est plus chargée ici, seulement au clic (choix-actions.ts).
 
   // Audit du 05/12/2026 : la page enchaînait une vingtaine de lectures l'une après l'autre. Elles partent maintenant
   // en trois vagues — 1) tout ce qui ne dépend que du projet et de la date, 2) tout ce qui dépend des personnes
@@ -91,7 +85,6 @@ export default async function JourneeDashboardPage({
     { data: projet },
     { data: bookingsRaw },
     templates,
-    { data: allFigurantsRls },
     { data: projetIndemnites },
     resolvedSignature,
     journees,
@@ -121,7 +114,6 @@ export default async function JourneeDashboardPage({
         .returns<BookingRow[]>()
     ),
     getModelesEquipe(),
-    fetchAll((a, b) => figurantsQuery.range(a, b)),
     supabase
       .from("projet_indemnites")
       .select("*")
@@ -156,7 +148,6 @@ export default async function JourneeDashboardPage({
   type MajorationLiee = { booking_id: string; bareme_majorations: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null } | null };
 
   const [
-    allFigurants,
     ageAlerts,
     candidatureParFigurant,
     piecesConvocation,
@@ -175,7 +166,6 @@ export default async function JourneeDashboardPage({
     { data: rebookRaw },
     initialReplies,
   ] = await Promise.all([
-    completerChoix(allFigurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom })),
     Promise.all(bookingsRaw.filter(b => b.statut !== "annulé").map(async b => {
       const age = ageOnDate(b.figurants?.date_naissance, b.date);
       if (age === null) return `${nomComplet(b.figurants ?? { prenom: "Profil", nom: "" })} : date de naissance à compléter`;
@@ -402,7 +392,6 @@ export default async function JourneeDashboardPage({
             <QuickAddFigurant
               projetId={projet_id}
               date={date}
-              figurants={allFigurants ?? []}
               alreadyBookedIds={figurantIds}
             />
             <AjoutRapideBooking projetId={projet_id} date={date} />

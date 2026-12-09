@@ -1,6 +1,7 @@
 "use server";
 
 import { formulaireAvecAptitudes, fusionnerAptitudes, lireAptitudes } from "@/lib/figurants/aptitudes";
+import { lireDisposAnnonce } from "@/lib/candidatures/dispos-annonce";
 import { consumePublicSignupAttempt, MESSAGE_LIMITE_PUBLIQUE } from "@/lib/candidats/rate-limit";
 import { alerteDistancePourFigurant } from "@/lib/geo/alerte-candidature";
 import { revalidatePath } from "next/cache";
@@ -986,9 +987,7 @@ export async function getJoursDesCandidatures(
   const dateIds = dates.map((d) => d.id);
   const [onglets, dispos, bookings] = await Promise.all([
     getOngletsForAnnonce(annonceId),
-    fetchAll<{ candidature_id: string; positions: number[] }>((from, to) =>
-      supabase.rpc("dispos_par_candidature", { p_annonce_id: annonceId, p_dates: dateIds }).range(from, to)
-    ),
+    lireDisposAnnonce(supabase, annonceId, dateIds),
     fetchAll<{ figurant_id: string; date: string; statut: BookingStatut }>((from, to) =>
       supabase
         .from("bookings")
