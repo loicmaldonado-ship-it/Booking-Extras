@@ -118,6 +118,9 @@ export type PresentielAssignment = {
   creneauId: string | null;
   date: string;
   heureDebut: string | null;
+  // Convocation envoyée depuis le Casting (10/12/2026) : même suivi que dans la journée.
+  entryId: string;
+  convocationEnvoyeeLe: string | null;
 };
 
 // Pour le composeur de la page Casting (rôles) : retrouve, pour chaque
@@ -130,10 +133,19 @@ export async function getPresentielAssignmentsByRole(
   const supabase = createAdminClient();
   const { data: entries } = await supabase
     .from("casting_presentiel_entries")
-    .select("figurant_id, role_id, journee_id, creneau_id")
+    .select("id, figurant_id, role_id, journee_id, creneau_id, convocation_envoyee_le")
     .eq("projet_id", projetId)
     .not("role_id", "is", null)
-    .returns<{ figurant_id: string; role_id: string; journee_id: string; creneau_id: string | null }[]>();
+    .returns<
+      {
+        id: string;
+        figurant_id: string;
+        role_id: string;
+        journee_id: string;
+        creneau_id: string | null;
+        convocation_envoyee_le: string | null;
+      }[]
+    >();
   if (!entries || entries.length === 0) return new Map();
 
   const journeeIds = Array.from(new Set(entries.map((e) => e.journee_id)));
@@ -163,6 +175,8 @@ export async function getPresentielAssignmentsByRole(
       creneauId: creneau ? e.creneau_id : null,
       date: journee.date,
       heureDebut: creneau ? creneau.heure_debut.slice(0, 5) : null,
+      entryId: e.id,
+      convocationEnvoyeeLe: e.convocation_envoyee_le,
     });
     byRole.set(e.role_id, roleMap);
   }

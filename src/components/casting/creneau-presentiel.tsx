@@ -78,6 +78,14 @@ export function CreneauPresentiel({
           ? `📅 ${jourCourt(place.date)}${place.heureDebut ? ` · ${heure(place.heureDebut)}` : " · créneau à choisir"}`
           : "📅 Choisir jour et créneau"}
       </button>
+      {place && (
+        // Suivi de la convocation (envoyée depuis « 📨 Convocation » de la barre du bas, ou depuis la journée).
+        <p className="text-center text-xs">
+          {place.convocationEnvoyeeLe
+            ? `📨 Convoqué·e le ${new Date(place.convocationEnvoyeeLe).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })}`
+            : "📨 Pas encore convoqué·e"}
+        </p>
+      )}
 
       {ouvert && (
         <Modale

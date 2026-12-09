@@ -27,10 +27,11 @@ import {
 } from "@/lib/casting/actions";
 import { cn } from "@/lib/cn";
 import { decisionReouverture } from "@/lib/casting/rouvrir-envoi";
-import { placerPlusieursEnPresentiel } from "@/lib/casting-presentiel/actions";
+import { noterConvocationPresentiel, placerPlusieursEnPresentiel } from "@/lib/casting-presentiel/actions";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
 import { adresseVoletPresentiel } from "@/lib/casting-presentiel/volet";
-import { defaultCastingInviteMessage, defaultCastingPresentielMessage, defaultCastingRelanceMessage, MARQUE_A_REMPLIR } from "@/lib/casting/message-template";
+import { defaultCastingInviteMessage, defaultCastingRelanceMessage, MARQUE_A_REMPLIR } from "@/lib/casting/message-template";
+import { defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
 import { formatDateLong } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
 import type { AvisReel } from "@/lib/casting/avis";
@@ -73,6 +74,15 @@ const PASTILLE_TON: Record<string, string> = {
   bleu: "bg-[#1e3a8a]",
   rougePale: "bg-[#f4a3a3]",
 };
+
+// Fenêtre de message : selftape (lien de dépôt), message libre, ou convocation présentiel (10/12/2026). Chaque type
+// garde SON dernier message envoyé.
+type ModeMessage = "selftape" | "libre" | "convocation";
+const MEMOIRE_MODE: Record<ModeMessage, string> = { selftape: "casting-selftape", libre: "casting-libre", convocation: "casting-convocation" };
+
+function jourCourtIso(iso: string) {
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+}
 
 export function CastingRoleSection({
   projetId,
@@ -135,7 +145,7 @@ export function CastingRoleSection({
   const [sentBulk, setSentBulk] = useState<Set<string>>(new Set());
   // Deux messages distincts : « selftape » (avec le lien de dépôt, redemandable à volonté) et « libre » (proposition,
   // refus, infos…). Un envoi n'est marqué « Envoyé » que pour le texte exact envoyé : modifier le message réactive les envois.
-  const [modeMessage, setModeMessage] = useState<"selftape" | "libre">("selftape");
+  const [modeMessage, setModeMessage] = useState<ModeMessage>("selftape");
   const [sentAvec, setSentAvec] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [reouvertureMessage, setReouvertureMessage] = useState<string | null>(null);
@@ -275,8 +285,11 @@ export function CastingRoleSection({
   const envoiBloque = lienDansMessage && aRouvrir.length > 0;
   const texteEnvoi = `${bulkSubject}\n${bulkMessage}`;
   const estEnvoye = (id: string) => sentBulk.has(id) && sentAvec === texteEnvoi;
+  const dejaConvoque = (e: CastingEntry) => modeMessage === "convocation" && !!presentielAssignments.get(e.figurant_id)?.convocationEnvoyeeLe;
+  // Profils sélectionnés qui ont un jour de présentiel : le bouton « 📨 Convocation » n'apparaît que s'il y en a.
+  const nbPlacesSelection = entries.filter((e) => selected.has(e.id) && presentielAssignments.has(e.figurant_id)).length;
   const aCompleter = bulkMessage.includes(MARQUE_A_REMPLIR) || bulkSubject.includes(MARQUE_A_REMPLIR);
-  const memoireMessage = `${modeMessage === "selftape" ? "casting-selftape" : "casting-libre"}:${role.id}`;
+  const memoireMessage = `${MEMOIRE_MODE[modeMessage]}:${role.id}`;
   const allSelected = entries.length > 0 && selected.size === entries.length;
   // Profils au statut « Validé » : les seuls qu'on peut envoyer en booking.
   const valides = entries.filter((e) => e.statut === "valide");
@@ -316,9 +329,9 @@ export function CastingRoleSection({
     setBulkMessage(defaultCastingRelanceMessage(role));
   }
 
-  function applyPresentielTemplate() {
-    setBulkSubject(`Convocation casting — ${role.nom}`);
-    setBulkMessage(defaultCastingPresentielMessage());
+  function applyConvocationTemplate() {
+    setBulkSubject(`Convocation casting — ${projetNom}`);
+    setBulkMessage(defaultPresentielConvocationMessage());
   }
 
   function rouvrirEnvois() {
@@ -348,16 +361,32 @@ export function CastingRoleSection({
   }
 
   // On peut écrire à la personne : une adresse (la sienne ou celle de son agent) et une fiche de notre équipe.
+  // Une convocation ne part qu'aux profils qui ont un jour de présentiel.
   function joignable(entry: CastingEntry) {
-    return !entry.hors_equipe && !!(entry.figurants?.email || entry.figurants?.agent_email);
+    return !entry.hors_equipe && !!(entry.figurants?.email || entry.figurants?.agent_email) && (modeMessage !== "convocation" || presentielAssignments.has(entry.figurant_id));
+  }
+
+  // Convocations parties : notées sur la place de chaque profil (« 📨 Convoqué·e le … »).
+  async function noterConvocations(ids: string[]) {
+    if (modeMessage !== "convocation") return;
+    const entryIds = ids.flatMap((id) => {
+      const e = entries.find((x) => x.id === id);
+      const place = e ? presentielAssignments.get(e.figurant_id) : null;
+      return place ? [place.entryId] : [];
+    });
+    const res = await Promise.all(entryIds.map((id) => noterConvocationPresentiel(id)));
+    const erreur = res.find((r) => r.error)?.error;
+    if (erreur) setSendError(erreur);
+    router.refresh();
   }
 
   function sendTo(entry: CastingEntry) {
     if (!joignable(entry) || !bulkMessage.trim()) return;
     const tk = tokens(entry);
-    const body = substituteTokens(bulkMessage, tk);
+    const texte = bulkMessage;
+    const body = substituteTokens(texte, tk);
     const subj = substituteTokens(bulkSubject, tk);
-    const html = substituteTokensHtml(bulkMessage, tk, { bold: ["role", "projet"], italic: ["signature"] });
+    const html = substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] });
     setSendError(null);
     setEnvoiIds((prev) => new Set(prev).add(entry.id));
     startTransition(async () => {
@@ -378,22 +407,25 @@ export function CastingRoleSection({
       else {
         setSentBulk((prev) => new Set([...(sentAvec === texteEnvoi ? prev : []), entry.id]));
         setSentAvec(texteEnvoi);
+        enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
+        await noterConvocations([entry.id]);
       }
     });
   }
 
   // Ouvre la fenêtre : « selftape » (lien de dépôt) ou « libre » (messages communs). Chaque type reprend SON dernier message
   // (sur tous les appareils) ; sans historique, la selftape part de l'invitation et le libre d'un message vierge.
-  function ouvrirMessage(mode: "selftape" | "libre" = "libre") {
+  function ouvrirMessage(mode: ModeMessage = "libre") {
     setModeMessage(mode);
     setSentBulk(new Set());
     setSentAvec("");
     setReouvertureMessage(null);
     setSendError(null);
     if (mode === "selftape") applyInviteTemplate();
+    else if (mode === "convocation") applyConvocationTemplate();
     else applyTemplate();
     setMessageOuvert(true);
-    lireDernierMessage(`${mode === "selftape" ? "casting-selftape" : "casting-libre"}:${role.id}`).then((dernier) => {
+    lireDernierMessage(`${MEMOIRE_MODE[mode]}:${role.id}`).then((dernier) => {
       if (!dernier) return;
       if (dernier.sujet) setBulkSubject(dernier.sujet);
       setBulkMessage(dernier.corps);
@@ -401,20 +433,20 @@ export function CastingRoleSection({
   }
 
   function sendToAll() {
-    const targets = entries.filter(
-      (e) => selected.has(e.id) && joignable(e) && !estEnvoye(e.id)
-    );
+    // Une convocation ne repart pas d'elle-même à qui l'a déjà reçue (bouton « Renvoyer » sur sa ligne).
+    const targets = entries.filter((e) => selected.has(e.id) && joignable(e) && !estEnvoye(e.id) && !dejaConvoque(e));
     if (targets.length === 0 || !bulkMessage.trim()) return;
 
     const payload = targets.map((entry) => {
       const tk = tokens(entry);
+      const texte = bulkMessage;
       return {
         figurantId: entry.figurant_id,
         email: entry.figurants?.email ?? null,
         agentEmail: entry.figurants?.agent_email,
         subject: substituteTokens(bulkSubject, tk),
-        corps: substituteTokens(bulkMessage, tk),
-        html: substituteTokensHtml(bulkMessage, tk, { bold: ["role", "projet"], italic: ["signature"] }),
+        corps: substituteTokens(texte, tk),
+        html: substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] }),
       };
     });
     setSendError(null);
@@ -448,7 +480,10 @@ export function CastingRoleSection({
           .join(" ; ");
         setSendError(`${reussis.size} envoyé${reussis.size > 1 ? "s" : ""}, ${echecs.length} en échec : ${detail}`);
       }
-      if (reussis.size > 0) enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
+      if (reussis.size > 0) {
+        enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
+        await noterConvocations(targets.filter((e) => reussis.has(e.figurant_id)).map((e) => e.id));
+      }
     });
   }
 
@@ -802,6 +837,11 @@ export function CastingRoleSection({
               <Button type="button" variant="secondary" onClick={() => ouvrirMessage("libre")}>
                 💬 Message
               </Button>
+              {nbPlacesSelection > 0 && (
+                <Button type="button" variant="secondary" onClick={() => ouvrirMessage("convocation")}>
+                  📨 Convocation
+                </Button>
+              )}
               <Button type="button" variant="secondary" onClick={() => setFenetre("statut")}>
                 Statut
               </Button>
@@ -976,8 +1016,12 @@ export function CastingRoleSection({
           )}
           {messageOuvert && (
             <Modale
-              titre={modeMessage === "selftape" ? "📹 Demander une selftape (avec le lien)" : "💬 Message"}
-              sousTitre={`Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`}
+              titre={modeMessage === "selftape" ? "📹 Demander une selftape (avec le lien)" : modeMessage === "convocation" ? "📨 Convocation au casting présentiel" : "💬 Message"}
+              sousTitre={
+                modeMessage === "convocation"
+                  ? `${nbPlacesSelection} profil${nbPlacesSelection > 1 ? "s" : ""} avec un jour de présentiel sur ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""} — jour, heure et lieu remplis pour chacun·e`
+                  : `Pour ${selected.size} sélectionné·e${selected.size > 1 ? "s" : ""}`
+              }
               onClose={() => setMessageOuvert(false)}
               large
             >
@@ -1046,14 +1090,24 @@ export function CastingRoleSection({
                       Relance avec nouvelles indications
                     </button>
                   </>
-                ) : (
+                ) : modeMessage === "convocation" ? (
                   <button
                     type="button"
-                    onClick={applyPresentielTemplate}
+                    onClick={applyConvocationTemplate}
                     className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
                   >
                     Convocation présentiel
                   </button>
+                ) : (
+                  nbPlacesSelection > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => ouvrirMessage("convocation")}
+                      className="rounded-full border border-coral/60 bg-coral/10 px-3 py-1 text-xs font-medium text-coral hover:bg-coral/20"
+                    >
+                      📨 Passer en convocation présentiel
+                    </button>
+                  )
                 )}
                 <button
                   type="button"
@@ -1112,6 +1166,14 @@ export function CastingRoleSection({
                             {e.figurants?.email ? "— agent en copie" : "— envoyé à l'agent (pas de contact direct)"}
                           </span>
                         )}
+                        {modeMessage === "convocation" && !presentielAssignments.has(e.figurant_id) && (
+                          <span className="ml-2 text-xs font-medium text-text">— pas de jour de présentiel : place-le·la d&apos;abord (📅 sur sa carte)</span>
+                        )}
+                        {dejaConvoque(e) && (
+                          <span className="ml-2 text-xs font-medium text-text">
+                            — déjà convoqué·e le {jourCourtIso(presentielAssignments.get(e.figurant_id)!.convocationEnvoyeeLe!)}
+                          </span>
+                        )}
                         {presentielAssignments.get(e.figurant_id) && (
                           <span className="ml-2 text-xs text-text-muted">
                             — {presentielAssignments.get(e.figurant_id)!.dateLabel}
@@ -1128,7 +1190,7 @@ export function CastingRoleSection({
                         onClick={() => sendTo(e)}
                       >
                         <LibelleEnvoi etat={estEnvoye(e.id) ? "envoye" : envoiIds.has(e.id) ? "envoi" : "pret"}>
-                          Envoyer à {formatPrenom(e.figurants?.prenom)}
+                          {dejaConvoque(e) ? "Renvoyer" : "Envoyer"} à {formatPrenom(e.figurants?.prenom)}
                         </LibelleEnvoi>
                       </Button>
                     </div>
@@ -1143,7 +1205,7 @@ export function CastingRoleSection({
                   disabled={!bulkMessage.trim() || envoiBloque || aCompleter}
                   onEnvoye={() => enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage)}
                   destinataires={entries
-                    .filter((e) => selected.has(e.id) && e.figurants && !e.hors_equipe)
+                    .filter((e) => selected.has(e.id) && e.figurants && !e.hors_equipe && (modeMessage !== "convocation" || presentielAssignments.has(e.figurant_id)))
                     .map((e) => ({
                       nom: nomComplet(e.figurants),
                       telephone: e.figurants!.telephone,
@@ -1154,10 +1216,12 @@ export function CastingRoleSection({
                 />
                 <Button
                   type="button"
-                  disabled={!bulkMessage.trim() || envoiBloque || aCompleter || !entries.some((e) => selected.has(e.id) && joignable(e))}
+                  disabled={!bulkMessage.trim() || envoiBloque || aCompleter || !entries.some((e) => selected.has(e.id) && joignable(e) && !dejaConvoque(e))}
                   onClick={sendToAll}
                 >
-                  <LibelleEnvoi etat={envoiTous ? "envoi" : "pret"}>Envoyer à tous</LibelleEnvoi>
+                  <LibelleEnvoi etat={envoiTous ? "envoi" : "pret"}>
+                    {modeMessage === "convocation" ? "Convoquer tous ceux qui ne l'ont pas été" : "Envoyer à tous"}
+                  </LibelleEnvoi>
                 </Button>
               </div>
             </div>
