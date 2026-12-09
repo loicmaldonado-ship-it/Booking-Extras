@@ -341,8 +341,13 @@ export function CastingRoleSection({
     });
   }
 
+  // On peut écrire à la personne : une adresse (la sienne ou celle de son agent) et une fiche de notre équipe.
+  function joignable(entry: CastingEntry) {
+    return !entry.hors_equipe && !!(entry.figurants?.email || entry.figurants?.agent_email);
+  }
+
   function sendTo(entry: CastingEntry) {
-    if ((!entry.figurants?.email && !entry.figurants?.agent_email) || !bulkMessage.trim()) return;
+    if (!joignable(entry) || !bulkMessage.trim()) return;
     const tk = tokens(entry);
     const body = substituteTokens(bulkMessage, tk);
     const subj = substituteTokens(bulkSubject, tk);
@@ -384,7 +389,7 @@ export function CastingRoleSection({
 
   function sendToAll() {
     const targets = entries.filter(
-      (e) => selected.has(e.id) && (e.figurants?.email || e.figurants?.agent_email) && !estEnvoye(e.id)
+      (e) => selected.has(e.id) && joignable(e) && !estEnvoye(e.id)
     );
     if (targets.length === 0 || !bulkMessage.trim()) return;
 
@@ -933,6 +938,19 @@ export function CastingRoleSection({
               {aCompleter && <p className="text-sm font-medium text-danger">Remplace le passage « {MARQUE_A_REMPLIR} » par tes indications avant d&apos;envoyer.</p>}
               {reouvertureMessage && <p role="status" className="text-sm text-text">{reouvertureMessage}</p>}
               {sendError && <p className="text-sm text-danger">{sendError}</p>}
+              {(() => {
+                const horsEquipe = entries.filter((e) => selected.has(e.id) && e.hors_equipe);
+                if (horsEquipe.length === 0) return null;
+                return (
+                  <p role="note" className="rounded-lg border border-border-strong px-3 py-2 text-sm text-text">
+                    <strong>⚠️ {horsEquipe.map((e) => nomComplet(e.figurants)).join(", ")}</strong>{" "}
+                    {horsEquipe.length > 1 ? "sont des comédien·nes" : "est un·e comédien·ne"} d&apos;une autre équipe : ton
+                    compte ne peut pas {horsEquipe.length > 1 ? "leur" : "lui"} écrire. Demande à un·e administrateur·rice de
+                    te rattacher à cette équipe (Admin → <em>Rattacher à mon équipe</em>), puis recharge la page.
+                    {horsEquipe.length < selected.size ? " Les autres profils reçoivent le message normalement." : ""}
+                  </p>
+                );
+              })()}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-text-muted">Modèle :</span>
                 {modeMessage === "selftape" ? (
@@ -1008,10 +1026,12 @@ export function CastingRoleSection({
                     <div key={e.id} className="flex items-center justify-between gap-2 text-sm">
                       <span>
                         {nomComplet(e.figurants)}
-                        {!e.figurants?.email && !e.figurants?.agent_email && (
+                        {e.hors_equipe ? (
+                          <span className="ml-2 text-xs font-medium text-text">— autre équipe : envoi impossible</span>
+                        ) : !e.figurants?.email && !e.figurants?.agent_email && (
                           <span className="ml-2 text-xs text-text-muted">Pas d&apos;email</span>
                         )}
-                        {e.figurants?.agent_email && (
+                        {!e.hors_equipe && e.figurants?.agent_email && (
                           <span className="ml-2 text-xs text-text-muted">
                             {e.figurants?.email ? "— agent en copie" : "— envoyé à l'agent (pas de contact direct)"}
                           </span>
@@ -1028,7 +1048,7 @@ export function CastingRoleSection({
                       <Button
                         type="button"
                         variant={estEnvoye(e.id) ? "ghost" : "secondary"}
-                        disabled={(!e.figurants?.email && !e.figurants?.agent_email) || !bulkMessage.trim() || envoiBloque || aCompleter}
+                        disabled={!joignable(e) || !bulkMessage.trim() || envoiBloque || aCompleter}
                         onClick={() => sendTo(e)}
                       >
                         {estEnvoye(e.id) ? "Envoyé" : `Envoyer à ${formatPrenom(e.figurants?.prenom)}`}
@@ -1045,7 +1065,7 @@ export function CastingRoleSection({
                   disabled={!bulkMessage.trim() || envoiBloque || aCompleter}
                   onEnvoye={() => enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage)}
                   destinataires={entries
-                    .filter((e) => selected.has(e.id) && e.figurants)
+                    .filter((e) => selected.has(e.id) && e.figurants && !e.hors_equipe)
                     .map((e) => ({
                       nom: nomComplet(e.figurants),
                       telephone: e.figurants!.telephone,
@@ -1054,7 +1074,11 @@ export function CastingRoleSection({
                       projetId,
                     }))}
                 />
-                <Button type="button" disabled={!bulkMessage.trim() || envoiBloque || aCompleter} onClick={sendToAll}>
+                <Button
+                  type="button"
+                  disabled={!bulkMessage.trim() || envoiBloque || aCompleter || !entries.some((e) => selected.has(e.id) && joignable(e))}
+                  onClick={sendToAll}
+                >
                   Envoyer à tous
                 </Button>
               </div>

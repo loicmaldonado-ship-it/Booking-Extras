@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { getModelesEquipe } from "@/lib/templates/equipe";
 import { Card } from "@/components/ui/card";
 import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
@@ -97,6 +98,19 @@ export default async function CastingPage({
     getPresentielAssignmentsByRole(currentProjetId),
     getRetourReel(currentProjetId),
   ]);
+
+  // Comédien·nes privé·es à une autre équipe (projet partagé entre équipes) : visibles sur le rôle, mais on ne peut pas
+  // leur écrire — même règle que le serveur (requireStaffMessageAccess, recordFigurantMessage). La fenêtre d'envoi le
+  // dit tout de suite au lieu d'échouer sur « Profil introuvable ».
+  if (!isOwner(profile)) {
+    const pool = comedienPoolIdFor(profile);
+    const idsComediens = [...new Set(entries.filter((e) => e.figurants?.est_comedien).map((e) => e.figurant_id))];
+    if (idsComediens.length > 0) {
+      const { data: fiches } = await createAdminClient().from("figurants").select("id, comedien_pool_id").in("id", idsComediens);
+      const autres = new Set((fiches ?? []).filter((f) => f.comedien_pool_id !== pool).map((f) => f.id));
+      for (const e of entries) if (autres.has(e.figurant_id)) e.hors_equipe = true;
+    }
+  }
 
   const roleIdsParCategorie = new Map<CategorieCachet, Set<string>>(CATEGORIES.map((c) => [c, new Set<string>()]));
   for (const role of roles) roleIdsParCategorie.get(role.categorie_cachet)?.add(role.id);

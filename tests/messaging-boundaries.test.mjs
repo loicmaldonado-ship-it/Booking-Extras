@@ -9,14 +9,14 @@ function load(path,mocks){
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
  const exports={};new Function('require','exports',code)(name=>name in mocks?mocks[name]:require(name),exports);return exports;
 }
-function harness({actor={id:'staff'},denied=null,booking={projet_id:'project',figurant_id:'candidate'},person={id:'candidate',email:'fixture@example.test',agent_email:'agent@example.test'},insertError=null,mailError=null,pushThrows=false,mailThrows=false}={}){
+function harness({actor={id:'staff'},denied=null,booking={projet_id:'project',figurant_id:'candidate'},person={id:'candidate',email:'fixture@example.test',agent_email:'agent@example.test'},insertError=null,mailError=null,pushThrows=false,mailThrows=false,fiche={est_comedien:false}}={}){
  const trace=[],writes=[];
  const query=(data)=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data,error:null})});
  const mocks={
   'server-only':{},
   '@/lib/auth/session':{getCurrentProfile:async()=>actor,checkProjetAccess:async()=>denied},
   '@/lib/supabase/server':{createServerSupabaseClient:async()=>({from:()=>query(person)})},
-  '@/lib/supabase/admin':{createAdminClient:()=>{trace.push('admin');return{from(table){if(table==='bookings')return query(booking);if(table==='agents')return{select(){return this;},in(){return this;},ilike:async()=>({data:[],error:null})};if(table==='figurant_messages')return {insert:async row=>{trace.push('persist');writes.push(row);return{error:insertError};}};throw Error(table);}};}},
+  '@/lib/supabase/admin':{createAdminClient:()=>{trace.push('admin');return{from(table){if(table==='bookings')return query(booking);if(table==='figurants')return query(fiche);if(table==='agents')return{select(){return this;},in(){return this;},ilike:async()=>({data:[],error:null})};if(table==='figurant_messages')return {insert:async row=>{trace.push('persist');writes.push(row);return{error:insertError};}};throw Error(table);}};}},
   '@/lib/agents/equipe':{equipeAgents:async()=>({profile:actor,lecture:['equipe'],ecriture:'equipe'})},
   '@/lib/projets/email':{getProjetEmailCredentials:async()=>({credentials:null}),getOwnerEmailCredentials:async()=>({credentials:null})},
   '@/lib/push/send':{sendPushToFigurant:async()=>{trace.push('push');if(pushThrows)throw Error('push unavailable');}},
@@ -33,6 +33,11 @@ test('foreign project, foreign booking, invisible profile and forged recipient c
   const h=harness(options);assert.ok((await h.send(params)).error);assert.ok(!h.trace.includes('persist'));assert.ok(!h.trace.includes('mail'));
  }
  const h=harness();assert.ok((await h.send({...params,email:'outsider@example.test'})).error);assert.ok(!h.trace.includes('persist'));
+});
+test('profil caché par les règles d’accès : comédien·ne d’une autre équipe nommé·e clairement, sinon « Profil introuvable »',async()=>{
+ const autre=harness({person:null,fiche:{est_comedien:true}});const r1=await autre.send(params);
+ assert.match(r1.error,/autre équipe/);assert.match(r1.error,/Rattacher à mon équipe/);assert.ok(!autre.trace.includes('persist'));
+ const absent=harness({person:null,fiche:null});assert.equal((await absent.send(params)).error,'Profil introuvable.');
 });
 test('failed database insert never sends an email or push',async()=>{
  const h=harness({insertError:{message:'constraint'}});assert.ok((await h.send(params)).error);assert.deepEqual(h.trace,['admin','persist']);
