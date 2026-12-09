@@ -252,6 +252,8 @@ export function RepertoireAgents({ agents, peutModifier, peutSupprimer }: { agen
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<Filtre>("tous");
   const [nouveau, setNouveau] = useState(false);
+  // Rangement : par agence (tous les agents de Cineart ensemble…) ou par nom (A-Z).
+  const [rangement, setRangement] = useState<"agence" | "nom">("agence");
 
   const nbAssistant = agents.filter((a) => a.assistant_email).length;
   const nbSansEmail = agents.filter((a) => !a.email).length;
@@ -266,10 +268,24 @@ export function RepertoireAgents({ agents, peutModifier, peutSupprimer }: { agen
           [a.nom, a.agence, a.email, a.assistant_nom, a.assistant_email].some((v) => sansAccent(v).includes(q))
       )
       .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { sensitivity: "base" }));
-    const parLettre = new Map<string, Agent[]>();
-    for (const a of liste) parLettre.set(premiereLettre(a.nom), [...(parLettre.get(premiereLettre(a.nom)) ?? []), a]);
-    return Array.from(parLettre.entries());
-  }, [agents, recherche, filtre]);
+    if (rangement === "nom") {
+      const parLettre = new Map<string, Agent[]>();
+      for (const a of liste) parLettre.set(premiereLettre(a.nom), [...(parLettre.get(premiereLettre(a.nom)) ?? []), a]);
+      return Array.from(parLettre.entries());
+    }
+    // Même agence malgré majuscules, accents ou espaces (« CINEART », « Cinéart ») : un seul groupe.
+    const parAgence = new Map<string, { titre: string; liste: Agent[] }>();
+    for (const a of liste) {
+      const titre = a.agence?.trim() || "";
+      const cle = sansAccent(titre).replace(/\s+/g, " ");
+      const g = parAgence.get(cle) ?? { titre: titre || "Sans agence", liste: [] };
+      g.liste.push(a);
+      parAgence.set(cle, g);
+    }
+    return Array.from(parAgence.entries())
+      .sort(([ca, a], [cb, b]) => (ca === "" ? 1 : cb === "" ? -1 : a.titre.localeCompare(b.titre, "fr", { sensitivity: "base" })))
+      .map(([, g]) => [`${g.titre} (${g.liste.length})`, g.liste] as [string, Agent[]]);
+  }, [agents, recherche, filtre, rangement]);
   const nbAffiches = groupes.reduce((n, [, l]) => n + l.length, 0);
 
   const pastille = (valeur: Filtre, libelle: string) => (
@@ -327,6 +343,26 @@ export function RepertoireAgents({ agents, peutModifier, peutSupprimer }: { agen
           {pastille("assistant", `Avec assistant·e (${nbAssistant})`)}
           {pastille("sans_email", `Sans email (${nbSansEmail})`)}
         </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold">Ranger par :</span>
+          {(
+            [
+              ["agence", "🏢 Agence"],
+              ["nom", "🔤 Nom (A-Z)"],
+            ] as const
+          ).map(([valeur, libelle]) => (
+            <button
+              key={valeur}
+              type="button"
+              aria-pressed={rangement === valeur}
+              onClick={() => setRangement(valeur)}
+              className={`rounded-full border-2 px-3 py-1 font-medium ${rangement === valeur ? "border-text bg-text text-ink" : "border-border-strong"}`}
+            >
+              {rangement === valeur ? "✓ " : ""}
+              {libelle}
+            </button>
+          ))}
+        </div>
       </div>
 
       {nbAffiches === 0 ? (
@@ -334,7 +370,7 @@ export function RepertoireAgents({ agents, peutModifier, peutSupprimer }: { agen
       ) : (
         <div className="flex flex-col gap-4">
           {groupes.map(([lettre, liste]) => (
-            <section key={lettre} aria-label={`Lettre ${lettre}`} className="flex flex-col gap-2">
+            <section key={lettre} aria-label={rangement === "agence" ? `Agence ${lettre}` : `Lettre ${lettre}`} className="flex flex-col gap-2">
               <h3 className="border-b-2 border-border-strong pb-1 text-sm font-bold">{lettre}</h3>
               <ul className="flex flex-col gap-2">
                 {liste.map((a) => (

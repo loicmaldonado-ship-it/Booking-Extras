@@ -17,19 +17,26 @@ export function AddToCastingBar({
   figurantIds,
   candidatureIdByFigurant,
   projets,
+  projetParDefaut,
+  roleParDefaut,
   onDone,
 }: {
   figurantIds: string[];
   candidatureIdByFigurant?: Record<string, string>;
   projets: { id: string; nom: string }[];
+  // Depuis les candidatures d'une annonce liée à un rôle : projet et rôle déjà choisis.
+  projetParDefaut?: string;
+  roleParDefaut?: string;
   onDone?: () => void;
 }) {
   const router = useRouter();
-  const [projetId, setProjetId] = useState(projets[0]?.id ?? "");
+  const [projetId, setProjetId] = useState(
+    projetParDefaut && projets.some((p) => p.id === projetParDefaut) ? projetParDefaut : (projets[0]?.id ?? "")
+  );
   // Conserve l'identifiant du projet associé au dernier chargement pour
   // éviter d'afficher les rôles d'un autre projet pendant une requête.
   const [rolesData, setRolesData] = useState<RolesLoad | null>(null);
-  const [roleId, setRoleId] = useState("");
+  const [roleId, setRoleId] = useState(roleParDefaut ?? "");
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ ok: number; deja: number; echecs: number } | string | null>(null);
   const roles = rolesData?.projetId === projetId ? rolesData.roles : [];
