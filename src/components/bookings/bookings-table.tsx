@@ -549,6 +549,8 @@ export function BookingsTable({
   const [bulkStatut, setBulkStatut] = useState("");
   const [modifierOpen, setModifierOpen] = useState(false);
   const [toutesReponses, setToutesReponses] = useState(false);
+  const [cartesDetaillees, setCartesDetaillees] = useState(false);
+  const [cartesOuvertes, setCartesOuvertes] = useState<Set<string>>(new Set());
   const [recherche, setRecherche] = useState("");
   const [plusDeFiltres, setPlusDeFiltres] = useState(false);
   const [bulkFonction, setBulkFonction] = useState("");
@@ -1371,6 +1373,7 @@ export function BookingsTable({
   function renderTrombiCard(r: Row) {
     const cardDelai = convocationDelai(r, now);
     const tone = statutRowClasses(r.statut);
+    const ouverte = cartesDetaillees || cartesOuvertes.has(r.id);
     return (
       <div
         key={r.id}
@@ -1419,63 +1422,48 @@ export function BookingsTable({
           </div>
           <BadgeMesBooking mes={r.mes} />
           {ageEtVille(r) && <div className="-mt-1 text-xs text-text-muted">{ageEtVille(r)}</div>}
-          {projetId && r.figurant_id && (
-            // La carte entière est un lien : le choix des photos ne doit pas
-            // ouvrir le booking.
-            <span
+          <div className="flex flex-wrap justify-center gap-1" title="A répondu : à la proposition de booking (passe en CONFIRMÉ) / à la convocation (BIEN REÇU)">
+            <label
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
               }}
+              title="A accepté la proposition de booking : passe en CONFIRMÉ"
+              className={cn(
+                "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
+                r.reponse_booking ? "bg-turquoise font-semibold text-white" : "border border-border-strong bg-ink text-text"
+              )}
             >
-              <PhotosTrombiPicker
-                projetId={projetId}
-                figurantId={r.figurant_id}
-                nom={r.figurants ? nomComplet(r.figurants) : ""}
-                compact
+              <input
+                type="checkbox"
+                checked={!!r.reponse_booking}
+                disabled={pending}
+                onChange={(e) => updateRow(r.id, { reponse_booking: e.target.checked })}
+                className="h-3 w-3 rounded border-border accent-turquoise"
               />
-            </span>
-          )}
-          <label
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            title="A répondu à la convocation (BIEN REÇU)"
-            className={cn(
-              "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
-              r.reponse_recue ? "bg-yellow font-semibold text-white" : "border border-border-strong bg-ink text-text"
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={r.reponse_recue}
-              disabled={pending}
-              onChange={(e) => updateRow(r.id, { reponse_recue: e.target.checked })}
-              className="h-3 w-3 rounded border-border accent-yellow"
-            />
-            {r.reponse_recue ? "✓ Répondu convocation" : "Répondu convocation"}
-          </label>
-          <label
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            title="A accepté la proposition de booking : passe en CONFIRMÉ"
-            className={cn(
-              "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
-              r.reponse_booking ? "bg-turquoise font-semibold text-white" : "border border-border-strong bg-ink text-text"
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={!!r.reponse_booking}
-              disabled={pending}
-              onChange={(e) => updateRow(r.id, { reponse_booking: e.target.checked })}
-              className="h-3 w-3 rounded border-border accent-turquoise"
-            />
-            {r.reponse_booking ? "✓ Répondu booking" : "Répondu booking"}
-          </label>
+              {r.reponse_booking ? "✓ Booking" : "Booking"}
+            </label>
+            <label
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              title="A répondu à la convocation (BIEN REÇU)"
+              className={cn(
+                "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
+                r.reponse_recue ? "bg-yellow font-semibold text-white" : "border border-border-strong bg-ink text-text"
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={r.reponse_recue}
+                disabled={pending}
+                onChange={(e) => updateRow(r.id, { reponse_recue: e.target.checked })}
+                className="h-3 w-3 rounded border-border accent-yellow"
+              />
+              {r.reponse_recue ? "✓ Convoc" : "Convoc"}
+            </label>
+          </div>
           {cardDelai && (
             <div className={cn("text-[10px]", cardDelai.muted ? "text-yellow" : "text-turquoise")}>{cardDelai.text}</div>
           )}
@@ -1496,40 +1484,6 @@ export function BookingsTable({
             </Badge>
           ))}
         </Link>
-        {r.candidatureId && <LienCandidature id={r.candidatureId} />}
-        {expandedRaccord.has(r.id) && <RaccordDatesList dates={r.autresDates ?? []} />}
-        <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
-        <FonctionSelect
-          value={r.fonction}
-          besoins={fonctionsBesoins}
-          autres={autresFonctions}
-          disabled={pending}
-          className={cn(fieldClass, "text-center")}
-          onChange={(fonction) => updateRow(r.id, { fonction })}
-        />
-        <SelectMenu
-          value={r.cachet ?? ""}
-          disabled={pending}
-          className={cn(fieldClass, "text-center")}
-          onChange={(e) => updateRow(r.id, { cachet: e.target.value || null })}
-        >
-          <option value="">Cachet...</option>
-          {CACHETS.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </SelectMenu>
-        <input
-          type="time"
-          defaultValue={r.heure_convocation ? r.heure_convocation.slice(0, 5) : ""}
-          disabled={pending}
-          className={cn(fieldClass, "text-center")}
-          onBlur={(e) => {
-            const value = e.target.value || null;
-            if (value !== r.heure_convocation) updateRow(r.id, { heure_convocation: value });
-          }}
-        />
         <MenuStatut
           value={r.statut}
           options={STATUTS}
@@ -1537,17 +1491,94 @@ export function BookingsTable({
           onChange={(statut) => updateRow(r.id, { statut })}
           label={`Statut de ${r.figurants ? nomComplet(r.figurants) : "ce profil"}`}
         />
-        <NotesBooking r={r} disabled={pending} onSave={(notes) => updateRow(r.id, { notes })} />
-        {r.figurants && (
-          <button
-            type="button"
-            onClick={() => copyConvocationText(r)}
-            className="w-full truncate rounded-full border border-border-strong px-1.5 py-0.5 text-[10px] font-medium text-text hover:border-coral/60 hover:text-text"
-          >
-            <LibelleEnvoi etat={copiedId === r.id ? "envoye" : "pret"} envoye="Copié">Copier (SMS)</LibelleEnvoi>
-          </button>
+        <p className="text-xs font-medium">
+          {[r.fonction, r.cachet, r.heure_convocation?.slice(0, 5)].filter(Boolean).join(" · ") || (
+            <span className="text-text-muted">Fonction et heure à préciser</span>
+          )}
+        </p>
+        {r.notes && !ouverte && <p className="line-clamp-2 w-full text-left text-[11px] text-text-muted">📝 {r.notes}</p>}
+        <button
+          type="button"
+          aria-expanded={ouverte}
+          onClick={() =>
+            setCartesOuvertes((prev) => {
+              const n = new Set(prev);
+              if (n.has(r.id)) n.delete(r.id);
+              else n.add(r.id);
+              return n;
+            })
+          }
+          disabled={cartesDetaillees}
+          className="w-full rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-semibold text-text hover:border-text disabled:hidden"
+        >
+          {ouverte ? "▲ Moins" : "✏️ Modifier, notes, messages…"}
+        </button>
+        {ouverte && (
+          <div className="flex w-full flex-col items-center gap-2 border-t border-border pt-2">
+            {projetId && r.figurant_id && (
+              // La carte entière est un lien : le choix des photos ne doit pas
+              // ouvrir le booking.
+              <span
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+              >
+                <PhotosTrombiPicker
+                  projetId={projetId}
+                  figurantId={r.figurant_id}
+                  nom={r.figurants ? nomComplet(r.figurants) : ""}
+                  compact
+                />
+              </span>
+            )}
+            {r.candidatureId && <LienCandidature id={r.candidatureId} />}
+            {expandedRaccord.has(r.id) && <RaccordDatesList dates={r.autresDates ?? []} />}
+            <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
+            <FonctionSelect
+              value={r.fonction}
+              besoins={fonctionsBesoins}
+              autres={autresFonctions}
+              disabled={pending}
+              className={cn(fieldClass, "text-center")}
+              onChange={(fonction) => updateRow(r.id, { fonction })}
+            />
+            <SelectMenu
+              value={r.cachet ?? ""}
+              disabled={pending}
+              className={cn(fieldClass, "text-center")}
+              onChange={(e) => updateRow(r.id, { cachet: e.target.value || null })}
+            >
+              <option value="">Cachet...</option>
+              {CACHETS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </SelectMenu>
+            <input
+              type="time"
+              defaultValue={r.heure_convocation ? r.heure_convocation.slice(0, 5) : ""}
+              disabled={pending}
+              className={cn(fieldClass, "text-center")}
+              onBlur={(e) => {
+                const value = e.target.value || null;
+                if (value !== r.heure_convocation) updateRow(r.id, { heure_convocation: value });
+              }}
+            />
+            <NotesBooking r={r} disabled={pending} onSave={(notes) => updateRow(r.id, { notes })} />
+            {r.figurants && (
+              <button
+                type="button"
+                onClick={() => copyConvocationText(r)}
+                className="w-full truncate rounded-full border border-border-strong px-1.5 py-0.5 text-[10px] font-medium text-text hover:border-coral/60 hover:text-text"
+              >
+                <LibelleEnvoi etat={copiedId === r.id ? "envoye" : "pret"} envoye="Copié">Copier (SMS)</LibelleEnvoi>
+              </button>
+            )}
+            {renderMessageHistory(r)}
+          </div>
         )}
-        {renderMessageHistory(r)}
       </div>
     );
   }
@@ -1675,6 +1706,19 @@ export function BookingsTable({
             {v.label}
           </button>
         ))}
+        {viewMode === "trombi" && (
+          <button
+            type="button"
+            aria-pressed={cartesDetaillees}
+            onClick={() => setCartesDetaillees((v) => !v)}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              cartesDetaillees ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+            )}
+          >
+            {cartesDetaillees ? "✓ Cartes détaillées" : "Cartes détaillées"}
+          </button>
+        )}
         {projetId && date && (
           <div className="ml-auto flex items-center gap-2">
             <span className="text-xs text-text-muted">
@@ -2414,7 +2458,7 @@ export function BookingsTable({
                   </Button>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                 {[...group.rows]
                   .sort((a, b) => comparerNoms(a.figurants, b.figurants))
                   .map(renderTrombiCard)}
