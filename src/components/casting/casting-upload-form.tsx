@@ -69,7 +69,7 @@ function FileSlot({
         }}
         className={cn(
           "relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-dashed bg-ink-raised-2 px-4 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral",
-          dragOver ? "border-coral bg-coral/10" : "border-border hover:border-coral/60"
+          dragOver ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border hover:border-coral/60"
         )}
       >
         {preview ? (
@@ -153,7 +153,7 @@ function VideoSlot({
           }}
           className={cn(
             "flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-            dragOver ? "border-coral bg-coral/10" : "border-border-strong bg-ink-raised-2 hover:border-text"
+            dragOver ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border-strong bg-ink-raised-2 hover:border-text"
           )}
         >
           <span className="text-2xl">🎬</span>

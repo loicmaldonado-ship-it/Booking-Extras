@@ -129,7 +129,7 @@ export function ChargerPdfRoles({ roles }: { roles: RolePourPdf[] }) {
               setSurvol(false);
               ajouter(e.dataTransfer.files);
             }}
-            className={cn("flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed p-3", survol ? "border-coral bg-coral/10" : "border-border-strong")}
+            className={cn("flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed p-3", survol ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border-strong")}
           >
             <button
               type="button"

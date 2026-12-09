@@ -83,6 +83,13 @@ export function TriRapide({
 
   const currentId = ids[index];
   const current = currentId ? cache[currentId] : undefined;
+  // Fiche suivante / précédente : elle glisse depuis le côté où l'on va.
+  const [indexVu, setIndexVu] = useState(index);
+  const [sens, setSens] = useState<"suivant" | "precedent" | null>(null);
+  if (index !== indexVu) {
+    setIndexVu(index);
+    setSens(index > indexVu ? "suivant" : "precedent");
+  }
   const data = current && !("error" in current) ? current : null;
   const ongletActuel = currentId
     ? currentId in ongletOverride
@@ -271,7 +278,13 @@ export function TriRapide({
               ) : "error" in current ? (
                 <p className="p-10 text-center text-danger">{current.error}</p>
               ) : (
-                <div className="mx-auto grid max-w-6xl gap-6 p-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-6">
+                <div
+                  key={currentId}
+                  className={cn(
+                    "mx-auto grid max-w-6xl gap-6 p-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-6",
+                    sens === "suivant" ? "glisse-depuis-droite" : sens === "precedent" && "glisse-depuis-gauche"
+                  )}
+                >
                   <div className="flex flex-col gap-3">
                     <div
                       onWheel={(e) => {

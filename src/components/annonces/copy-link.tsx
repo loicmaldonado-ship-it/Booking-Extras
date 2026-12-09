@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 export function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
@@ -17,10 +18,10 @@ export function CopyLink({ url }: { url: string }) {
         onClick={async () => {
           await navigator.clipboard.writeText(url);
           setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
+          setTimeout(() => setCopied(false), 2000);
         }}
       >
-        {copied ? "Copié !" : "Copier"}
+        <LibelleEnvoi etat={copied ? "envoye" : "pret"} envoye="Copié">Copier</LibelleEnvoi>
       </Button>
     </div>
   );

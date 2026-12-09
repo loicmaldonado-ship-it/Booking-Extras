@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format-date";
 import { creerLienValidation, supprimerLienValidation, repondreSurLien } from "@/lib/validation/actions";
 import type { LienResume } from "@/lib/validation/data";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 const bouton = "rounded-full border border-border-strong px-3 py-1 text-xs font-medium hover:border-coral/60";
 
@@ -100,7 +101,7 @@ export function LiensValidation({
           <span className="font-medium text-turquoise">✓ Lien créé</span>
           <code className="min-w-0 flex-1 truncate text-xs">{url(cree)}</code>
           <button type="button" onClick={() => copier(cree)} className={bouton}>
-            {copie === cree ? "Copié ✓" : "Copier le lien"}
+            <LibelleEnvoi etat={copie === cree ? "envoye" : "pret"} envoye="Copié">Copier le lien</LibelleEnvoi>
           </button>
           <button
             type="button"
@@ -173,7 +174,7 @@ export function LiensValidation({
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" onClick={() => copier(l.token)} className={bouton}>
-                    {copie === l.token ? "Copié ✓" : "Copier le lien"}
+                    <LibelleEnvoi etat={copie === l.token ? "envoye" : "pret"} envoye="Copié">Copier le lien</LibelleEnvoi>
                   </button>
                   <a href={`${url(l.token)}?apercu=1`} target="_blank" rel="noreferrer" className={bouton}>
                     👀 Voir comme la MES

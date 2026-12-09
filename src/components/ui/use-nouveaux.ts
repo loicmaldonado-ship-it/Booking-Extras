@@ -15,3 +15,15 @@ export function useNouveaux(ids: string[]): Set<string> {
   }
   return nouveaux;
 }
+
+// Vrai seulement si `valeur` vient de passer à vrai pendant que la page est affichée (pas au premier affichage) :
+// sert à animer une seule fois « ✓ Complet », « CONFIRMÉ »…
+export function useDevientVrai(valeur: boolean): boolean {
+  const [precedente, setPrecedente] = useState(valeur);
+  const [devenu, setDevenu] = useState(false);
+  if (valeur !== precedente) {
+    setPrecedente(valeur);
+    setDevenu(valeur);
+  }
+  return devenu;
+}

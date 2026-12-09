@@ -12,12 +12,15 @@ export function CaseSelection({
   nom,
   disabled = false,
   className,
+  delaiMs = 0,
 }: {
   coche: boolean;
   onToggle: () => void;
   nom: string;
   disabled?: boolean;
   className?: string;
+  // « Tout cocher » : les cases se cochent l'une après l'autre (cascade).
+  delaiMs?: number;
 }) {
   return (
     <button
@@ -37,7 +40,7 @@ export function CaseSelection({
         className
       )}
     >
-      {coche && <span aria-hidden className="case-pop h-3 w-3 rounded-sm bg-white" />}
+      {coche && <span aria-hidden className="case-pop h-3 w-3 rounded-sm bg-white" style={delaiMs ? { animationDelay: `${delaiMs}ms`, animationFillMode: "backwards" } : undefined} />}
     </button>
   );
 }

@@ -55,8 +55,15 @@ function AvisProfil({ entryId, lang }: { entryId: string; lang: Lang }) {
   const reel = useReel();
   const [erreur, setErreur] = useState<string | null>(null);
   const [demanderNom, setDemanderNom] = useState(false);
+  const courant = reel?.mesAvis[entryId] ?? null;
+  // Avis qui vient d'être donné : le bouton choisi se remplit, les deux autres s'effacent un peu.
+  const [avisVu, setAvisVu] = useState(courant);
+  const [anime, setAnime] = useState(false);
+  if (courant !== avisVu) {
+    setAvisVu(courant);
+    setAnime(courant !== null);
+  }
   if (!reel?.avisActifs) return null;
-  const courant = reel.mesAvis[entryId] ?? null;
   const sansIdentite = !reel.moi && !reel.apercu;
 
   async function choisir(avis: Avis) {
@@ -84,8 +91,10 @@ function AvisProfil({ entryId, lang }: { entryId: string; lang: Lang }) {
               aria-pressed={actif}
               title={actif ? t(lang, "retirer_avis") : undefined}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-xl border-2 px-2 py-3 text-sm font-semibold transition-colors",
-                actif ? a.actif : "border-border-strong bg-ink hover:border-text"
+                "flex flex-col items-center gap-0.5 rounded-xl border-2 px-2 py-3 text-sm font-semibold transition-[color,background-color,border-color,opacity]",
+                actif ? a.actif : "border-border-strong bg-ink hover:border-text",
+                actif && anime && "pastille-remplie",
+                !actif && courant !== null && "opacity-60 hover:opacity-100"
               )}
             >
               <span className="text-lg leading-none">{a.symbole}</span>

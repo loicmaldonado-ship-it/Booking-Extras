@@ -211,6 +211,8 @@ export function CandidaturesTable({
   const [bulkPending, startBulk] = useTransition();
   const [, startRanger] = useTransition();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Vrai juste après « Tout cocher » : les cases se cochent en cascade.
+  const [cascade, setCascade] = useState(false);
   const [enCours, setEnCours] = useState<Set<string>>(new Set());
   const [erreur, setErreur] = useState<string | null>(null);
   const [messagesOuverts, setMessagesOuverts] = useState<Set<string>>(new Set());
@@ -251,8 +253,12 @@ export function CandidaturesTable({
   const quitteLOnglet = (cible: string | null) =>
     ongletAffiche === "tous" ? cible === (rapides.out?.id ?? null) && cible !== null : (cible ?? "a_trier") !== ongletAffiche;
   async function fairePartir(ids: string[], cible: string | null) {
-    if (!quitteLOnglet(cible) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const texte = destination(cible);
+    if (!quitteLOnglet(cible)) return;
+    await faireSortir(ids, destination(cible));
+  }
+  // Cartes qui quittent la liste (rangées ailleurs, mises en réserve) : elles partent avec leur destination écrite.
+  async function faireSortir(ids: string[], texte: string) {
+    if (ids.length === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setPartants((prev) => {
       const next = new Map(prev);
       for (const id of ids) next.set(id, texte);
@@ -366,6 +372,7 @@ export function CandidaturesTable({
       }
       setReserveInfo({ ok: true, texte: `✓ ${res.n} profil${(res.n ?? 0) > 1 ? "s" : ""} en réserve.` });
       setSelected(new Set());
+      await faireSortir(ids, "🗄️ Réserve");
       router.refresh();
     });
   }
@@ -475,7 +482,15 @@ export function CandidaturesTable({
             bas de l'écran (comme dans Casting), toujours visible tant que des profils sont cochés. */}
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-ink-raised px-3 py-2.5">
           {selectableIds.length > 0 && (
-            <Button type="button" variant="secondary" taille="petit" onClick={() => setSelected(tousCoches ? new Set() : new Set(selectableIds))}>
+            <Button
+              type="button"
+              variant="secondary"
+              taille="petit"
+              onClick={() => {
+                setCascade(!tousCoches);
+                setSelected(tousCoches ? new Set() : new Set(selectableIds));
+              }}
+            >
               {tousCoches ? "Tout décocher" : "Tout cocher"} ({selectableIds.length})
             </Button>
           )}
@@ -751,14 +766,15 @@ export function CandidaturesTable({
           />
         ) : vue === "trombi" ? (
           <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
-            {rows.map((r) => {
+            {rows.map((r, index) => {
               const s = summaries[r.id];
               const coche = selected.has(r.id);
               return (
                 <div
                   key={r.id}
+                  style={cascade ? { transitionDelay: `${Math.min(index * 30, 360)}ms` } : undefined}
                   className={cn(
-                    "relative flex flex-col gap-2 rounded-xl border-2 p-2.5 transition-colors",
+                    "carte-survol relative flex flex-col gap-2 rounded-xl border-2 p-2.5 transition-colors",
                     coche ? "border-coral bg-coral/10" : "border-border bg-ink-raised",
                     partants.has(r.id) ? "carte-partante" : enCours.has(r.id) && "opacity-50"
                   )}
@@ -771,8 +787,12 @@ export function CandidaturesTable({
                   <CaseSelection
                     coche={coche}
                     disabled={!r.figurants?.id}
-                    onToggle={() => setSelected((prev) => bascule(prev, r.id))}
+                    onToggle={() => {
+                      setCascade(false);
+                      setSelected((prev) => bascule(prev, r.id));
+                    }}
                     nom={nomComplet(r.figurants)}
+                    delaiMs={cascade ? Math.min(index * 30, 360) : 0}
                   />
                   {previewIndex.has(r.id) && (
                     <PreviewButton
