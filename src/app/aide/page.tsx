@@ -754,7 +754,7 @@ export default function AidePage() {
             items={[
               <>
                 <UI>🤝 Agents</UI> (en haut de Casting) : tout est en haut de la page, sous forme de boutons qui ouvrent une fenêtre —{" "}
-                <UI>✉️ Envoyer les liens par email</UI>, <UI>➕ Nouvel agent</UI>, <UI>📒 Répertoire des agents</UI> (tous les agents de l&apos;équipe, par ordre alphabétique : recherche, coordonnées, site de l&apos;agence avec <UI>🌐 Aperçu du site</UI>, et assistant·e mis·e en copie des mails Casting ; tout le monde le consulte, seuls les comptes à accès complet ajoutent ou modifient) et <UI>🔗 Liens des agents</UI> (la liste, avec copier le
+                <UI>✉️ Envoyer les liens par email</UI>, <UI>➕ Nouvel agent</UI>, <UI>📒 Répertoire des agents</UI> (tous les agents de l&apos;équipe, par ordre alphabétique : recherche, coordonnées, site de l&apos;agence avec <UI>🌐 Aperçu du site</UI>, et assistant·e mis·e en copie des mails Casting ; tout le monde le consulte, seuls les comptes propriétaires ajoutent ou modifient) et <UI>🔗 Liens des agents</UI> (la liste, avec copier le
                 lien, répliques d&apos;essai, couper et supprimer). Dans l&apos;onglet d&apos;un agent, tu retrouves aussi son lien à copier,
                 ses répliques d&apos;essai et <UI>Couper le lien</UI>. <UI>Créer son lien</UI> pour chaque agent — tape son nom pour le retrouver dans
                 ta base d&apos;agents (agence et email repris) ; un agent nouveau y est ajouté. Chaque agent a{" "}

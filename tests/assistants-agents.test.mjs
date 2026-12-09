@@ -65,17 +65,17 @@ test('aucun écran Booking ne lit l’adresse de l’agent', ()=>{
   assert.deepEqual(fichiers.filter(f=>/bookings|essayages|tenues|messages\/|textos/.test(f)),[]);
 });
 
-function actionsAssistant({profil={id:'mathieu',accesComplet:true},existants=[{id:'a1'}]}={}){
+function actionsAssistant({profil={id:'mathieu',isOwner:true},existants=[{id:'a1'}]}={}){
   const ecritures=[];
   const chaine=(table)=>{const q={table,ops:[]};const p=new Proxy(q,{get(c,n){if(n==='then'){ecritures.push(q);const lecture=q.ops.some(([o])=>o==='select');return(ok)=>Promise.resolve({data:lecture?existants:null,error:null}).then(ok);}if(n==='maybeSingle')return async()=>({data:{assistant_nom:'Lou',assistant_email:'lou@example.test',assistant_telephone:null},error:null});return(...a)=>{q.ops.push([n,...a]);return p;};}});return p;};
   const code=ts.transpileModule(readFileSync(new URL('../src/lib/agents/assistant-actions.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  const ex={};new Function('require','exports',code)(n=>({'next/cache':{revalidatePath(){}},'@/lib/supabase/admin':{createAdminClient:()=>({from:chaine})},'@/lib/auth/session':{getCurrentProfile:async()=>profil},'@/lib/auth/owner':{aAccesComplet:(p)=>!!(p?.isOwner||p?.accesComplet)}})[n],ex);
+  const ex={};new Function('require','exports',code)(n=>({'next/cache':{revalidatePath(){}},'@/lib/supabase/admin':{createAdminClient:()=>({from:chaine})},'@/lib/auth/session':{getCurrentProfile:async()=>profil},'@/lib/auth/owner':{isOwner:(p)=>!!p?.isOwner}})[n],ex);
   return {ex,ecritures};
 }
 
-test('accès complet (pas seulement le propriétaire) enregistre l’assistant·e ; autre équipe ou sans compte : refusé', async()=>{
-  const autreEquipe=actionsAssistant({profil:{id:'cheffe-b'}});
-  assert.match((await autreEquipe.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'x',email:'x@example.test',telephone:null})).error,/accès complet/);
+test('propriétaires (Loïc, Mathieu) enregistrent l’assistant·e ; accès complet d’une autre équipe ou sans compte : refusé', async()=>{
+  const autreEquipe=actionsAssistant({profil:{id:'cheffe-b',accesComplet:true}});
+  assert.match((await autreEquipe.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'x',email:'x@example.test',telephone:null})).error,/propriétaires/);
   assert.deepEqual(autreEquipe.ecritures,[]);
   assert.ok((await autreEquipe.ex.lireAssistantAgent('agent@example.test')).assistant,'la lecture reste ouverte');
   const m=actionsAssistant();
@@ -93,7 +93,7 @@ test('accès complet (pas seulement le propriétaire) enregistre l’assistant·
   assert.match((await m.ex.enregistrerAssistantAgent({email:'agent@example.test'},{nom:'',email:'agent@example.test',telephone:null})).error,/email de l'agent/);
 });
 
-test('répertoire : lecture pour tous, modification en accès complet, suppression au propriétaire ; site web nettoyé ; un seul endroit (Casting → Agents)', ()=>{
+test('répertoire : lecture pour tous, modification par les propriétaires, suppression au propriétaire ; site web nettoyé ; un seul endroit (Casting → Agents)', ()=>{
   const actions=readFileSync(new URL('../src/lib/agents/actions.ts',import.meta.url),'utf8');
   for(const fn of ['listAgents','createAgent','updateAgent']){
     const corps=actions.slice(actions.indexOf(`export async function ${fn}`)).split('export async function')[1];
@@ -103,7 +103,7 @@ test('répertoire : lecture pour tous, modification en accès complet, suppressi
   assert.match(suppr,/ownerAccessError\(\)/);
   const code=ts.transpileModule(actions,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const inserts=[];
-  const ex={};new Function('require','exports',code)(n=>({'next/cache':{revalidatePath(){}},'@/lib/auth/session':{getCurrentProfile:async()=>({id:'mathieu',accesComplet:true})},'@/lib/auth/owner':{isOwner:()=>false,aAccesComplet:(p)=>!!p?.accesComplet},'@/lib/supabase/admin':{createAdminClient:()=>({from:()=>({insert:async(v)=>{inserts.push(v);return{error:null};}})})}})[n],ex);
+  const ex={};new Function('require','exports',code)(n=>({'next/cache':{revalidatePath(){}},'@/lib/auth/session':{getCurrentProfile:async()=>({id:'mathieu',isOwner:true})},'@/lib/auth/owner':{isOwner:(p)=>!!p?.isOwner},'@/lib/supabase/admin':{createAdminClient:()=>({from:()=>({insert:async(v)=>{inserts.push(v);return{error:null};}})})}})[n],ex);
   return (async()=>{
     for(const [brut,attendu] of [['agence.fr','https://agence.fr/'],['http://x.fr/a','http://x.fr/a'],['javascript:alert(1)',null],['pas un site',null]]){
       const fd=new FormData();fd.set('nom','A');fd.set('site_web',brut);fd.set('email','AG@Ex.test');
@@ -112,6 +112,6 @@ test('répertoire : lecture pour tous, modification en accès complet, suppressi
       assert.equal(inserts.at(-1).email,'ag@ex.test');
     }
     assert.match(readFileSync(new URL('../src/app/admin/agents/page.tsx',import.meta.url),'utf8'),/redirect\("\/casting\/agents"\)/);
-    assert.match(readFileSync(new URL('../src/app/casting/agents/page.tsx',import.meta.url),'utf8'),/<RepertoireAgents agents=\{repertoire\} peutModifier=\{aAccesComplet\(profile\)\} peutSupprimer=\{isOwner\(profile\)\} \/>/);
+    assert.match(readFileSync(new URL('../src/app/casting/agents/page.tsx',import.meta.url),'utf8'),/<RepertoireAgents agents=\{repertoire\} peutModifier=\{isOwner\(profile\)\} peutSupprimer=\{isOwner\(profile\)\} \/>/);
   })();
 });

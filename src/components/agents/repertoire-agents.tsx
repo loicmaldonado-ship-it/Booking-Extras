@@ -291,7 +291,7 @@ export function RepertoireAgents({ agents, peutModifier, peutSupprimer }: { agen
       </p>
 
       {!peutModifier ? (
-        <p className="text-sm font-medium">Consultation seulement : l&apos;ajout et la modification sont réservés aux comptes à accès complet.</p>
+        <p className="text-sm font-medium">Consultation seulement : l&apos;ajout et la modification sont réservés aux comptes propriétaires.</p>
       ) : nouveau ? (
         <FormulaireAgent
           initial={vide}

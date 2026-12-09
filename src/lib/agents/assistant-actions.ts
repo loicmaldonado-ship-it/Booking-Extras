@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { aAccesComplet } from "@/lib/auth/owner";
+import { isOwner } from "@/lib/auth/owner";
 
 // Assistant·e d'un agent, lu·e et modifié·e par toute l'équipe depuis la fiche ou la carte Casting (et dans le répertoire
 // Casting → 🤝 Agents). L'agent est retrouvé par son email : c'est lui qui déclenche la copie des mails Casting.
@@ -30,8 +30,8 @@ export async function enregistrerAssistantAgent(
   agent: { email: string; nom?: string | null; agence?: string | null; telephone?: string | null },
   assistant: AssistantAgent
 ): Promise<{ error?: string }> {
-  // Répertoire commun à toutes les équipes : modification réservée à l'accès complet (voir agents/actions.ts).
-  if (!aAccesComplet(await getCurrentProfile())) return { error: "Modification réservée aux comptes à accès complet." };
+  // Répertoire commun à toutes les équipes : modification réservée aux comptes propriétaires (voir agents/actions.ts).
+  if (!isOwner(await getCurrentProfile())) return { error: "Modification réservée aux comptes propriétaires." };
   const agentEmail = agent.email?.trim().toLowerCase();
   if (!agentEmail) return { error: "Ajoute d'abord l'email de l'agent." };
   const propre = (v: string | null | undefined) => v?.trim() || null;
