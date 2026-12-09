@@ -24,6 +24,11 @@ const ETATS: { value: EtatRole; label: string; badge: string }[] = [
   { value: "valide", label: "Validé", badge: "bg-turquoise/15 text-turquoise" },
 ];
 
+// Minuscules sans accents : « Leroy » trouve « LÉROY », « fatou » trouve « Fatou ».
+function simplifier(t: string): string {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 export type ItemRole = {
   id: string;
   nom: string;
@@ -41,6 +46,8 @@ export type ItemRole = {
   pdfFilename: string | null;
   // Initiales des premiers profils, pour la carte.
   initiales: string[];
+  // « Prénom NOM » de tous les profils du rôle : la recherche les trouve aussi (10/12/2026).
+  nomsProfils: string[];
   // Carte complète du rôle (profils, vidéos, invitation…), affichée au clic.
   carte: ReactNode;
 };
@@ -159,19 +166,31 @@ export function CastingRolesListe({
     return c;
   }, [dansVue]);
 
+  // Profils dont le nom correspond à la recherche, par rôle (affichés sur la carte pour dire pourquoi elle est là).
+  const profilsTrouves = useMemo(() => {
+    const q = simplifier(recherche.trim());
+    const m = new Map<string, string[]>();
+    if (q.length < 2) return m;
+    for (const it of items) {
+      const noms = it.nomsProfils.filter((n) => simplifier(n).includes(q));
+      if (noms.length > 0) m.set(it.id, noms);
+    }
+    return m;
+  }, [items, recherche]);
+
   const visibles = useMemo(() => {
-    const q = recherche.trim().toLowerCase();
+    const q = simplifier(recherche.trim());
     const filtres = dansVue.filter(
       (it) =>
         (!filtre || it.etat === filtre) &&
         (!modeFiltre || it.mode === modeFiltre) &&
         (visFiltre === null || (it.id in visibilites ? visibilites[it.id] : it.visible) === visFiltre) &&
-        (!q || it.nom.toLowerCase().includes(q))
+        (!q || simplifier(it.nom).includes(q) || profilsTrouves.has(it.id))
     );
     if (!parAction) return filtres;
     const rang = new Map(ETATS.map((e, i) => [e.value, i]));
     return [...filtres].sort((a, b) => rang.get(a.etat)! - rang.get(b.etat)!);
-  }, [dansVue, filtre, recherche, parAction, modeFiltre, visFiltre, visibilites]);
+  }, [dansVue, filtre, recherche, parAction, modeFiltre, visFiltre, visibilites, profilsTrouves]);
 
   const sansOnglet = items.filter((it) => !(it.id in rangements ? rangements[it.id] : it.ongletId)).length;
   const nbDans = (id: string) => items.filter((it) => (it.id in rangements ? rangements[it.id] : it.ongletId) === id).length;
@@ -430,7 +449,7 @@ export function CastingRolesListe({
           type="search"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
-          placeholder="Chercher un rôle"
+          placeholder="Chercher un rôle ou un profil (nom, prénom)"
           className="min-w-48 flex-1 rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
         />
         {ETATS.map((e) => (
@@ -616,7 +635,15 @@ export function CastingRolesListe({
                     <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
                   </span>
                 </span>
-                <span className="flex-1 text-sm font-semibold leading-snug">{nomAffiche(it)}</span>
+                <span className="flex-1 text-sm font-semibold leading-snug">
+                  {nomAffiche(it)}
+                  {profilsTrouves.has(it.id) && (
+                    <span className="mt-1 block text-xs font-medium">
+                      👤 {profilsTrouves.get(it.id)!.slice(0, 3).join(", ")}
+                      {profilsTrouves.get(it.id)!.length > 3 ? ` +${profilsTrouves.get(it.id)!.length - 3}` : ""}
+                    </span>
+                  )}
+                </span>
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex">
                     {it.initiales.slice(0, 3).map((ini, i) => (

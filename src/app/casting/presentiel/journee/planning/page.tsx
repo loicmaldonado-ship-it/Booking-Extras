@@ -93,7 +93,7 @@ export default async function CastingPresentielPlanningPage({
         className="print-hide"
         surtitre={
           <>
-            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href={`/casting/presentiel/journee?projet_id=${projet_id}&date=${date}`}>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href={`/casting?journee=${date}`}>
               ← Retour à la journée
             </ButtonLink>
             📄 Planning du casting présentiel

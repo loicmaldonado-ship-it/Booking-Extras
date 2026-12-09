@@ -1027,10 +1027,10 @@ export default function AidePage() {
           Sous un profil en Présentiel, le bouton <UI>📅 Choisir jour et créneau</UI> ouvre les journées et créneaux déjà
           créés : un clic sur un créneau le place (ou le déplace), sans aller sur la page de la journée. Le bouton affiche
           ensuite son jour et son heure (ex. <UI>📅 Jeu. 17/12 · 10h00</UI>). Pour plusieurs profils d&apos;un coup, coche-les
-          puis <UI>📅 Placer en présentiel</UI> dans la barre du bas : choisis le jour, puis le créneau où ils vont tous. Les jours de présentiel sont des onglets à côté de Rôles, Silhouettes et Doublures : un jour affiche les
-          profils convoqués ce jour-là (rôles, silhouettes et doublures), par heure, avec le{" "}
-          <UI>📄 Planning du jour</UI> et les <UI>📨 Convocations du jour</UI>. Les journées et leurs créneaux se créent
-          dans le panneau <UI>📅 Présentiel</UI>, en haut du Casting à côté de <UI>Partager au réal</UI>, sans quitter la page. Repasser un profil en <UI>🎥 Selftape</UI> le sort du présentiel : son jour et son heure disparaissent (une
+          puis <UI>📅 Placer en présentiel</UI> dans la barre du bas : choisis le jour, puis le créneau où ils vont tous. Tout
+          le reste du présentiel s&apos;ouvre dans un volet sur le côté avec le bouton <UI>📅 Présentiel</UI>, en haut du
+          Casting : créer les journées et leurs créneaux, puis <UI>Ouvrir la journée</UI> pour les convocations, le suivi
+          des réponses, le planning par créneaux et le <UI>📄 Planning (PDF)</UI>. On ne quitte jamais le Casting. Repasser un profil en <UI>🎥 Selftape</UI> le sort du présentiel : son jour et son heure disparaissent (une
           confirmation le rappelle s&apos;il était déjà placé).
         </Callout>
         <Callout>

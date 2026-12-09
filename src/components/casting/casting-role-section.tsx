@@ -11,7 +11,7 @@ import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
 import { enregistrerDernierMessage, lireDernierMessage } from "@/lib/messages/derniers-actions";
 import { Modale } from "@/components/ui/modale";
 import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/field";
 import { substituteTokens, substituteTokensHtml } from "@/lib/bookings/convocation";
@@ -29,6 +29,7 @@ import { cn } from "@/lib/cn";
 import { decisionReouverture } from "@/lib/casting/rouvrir-envoi";
 import { placerPlusieursEnPresentiel } from "@/lib/casting-presentiel/actions";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
+import { adresseVoletPresentiel } from "@/lib/casting-presentiel/volet";
 import { defaultCastingInviteMessage, defaultCastingPresentielMessage, defaultCastingRelanceMessage, MARQUE_A_REMPLIR } from "@/lib/casting/message-template";
 import { formatDateLong } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
@@ -888,9 +889,17 @@ export function CastingRoleSection({
               {presentielJournees.length === 0 ? (
                 <p className="text-sm">
                   Aucune journée de présentiel sur ce projet.{" "}
-                  <ButtonLink href="/casting/presentiel" variant="secondary" taille="petit">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    taille="petit"
+                    onClick={() => {
+                      setFenetre(null);
+                      router.push(adresseVoletPresentiel(), { scroll: false });
+                    }}
+                  >
                     Créer des journées et des créneaux
-                  </ButtonLink>
+                  </Button>
                 </p>
               ) : (
                 <div className="flex flex-col gap-3">

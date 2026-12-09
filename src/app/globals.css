@@ -167,9 +167,15 @@ fieldset {
   to { opacity: 1; transform: none; }
 }
 .fenetre-entree { animation: fenetre-entree 190ms ease-out; }
+/* Volet du présentiel : glisse depuis la droite. */
+@keyframes volet-entree {
+  from { opacity: 0.6; transform: translateX(40px); }
+  to { opacity: 1; transform: none; }
+}
+.volet-entree { animation: volet-entree 200ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  .carte-partante, .compteur-saut, .plus-un, .points-envoi span, .envoye-pop, .fond-entree, .fenetre-entree { animation: none; }
+  .carte-partante, .compteur-saut, .plus-un, .points-envoi span, .envoye-pop, .fond-entree, .fenetre-entree, .volet-entree { animation: none; }
   .plus-un { display: none; }
   .coche-trace { animation: none; stroke-dashoffset: 0; }
 }

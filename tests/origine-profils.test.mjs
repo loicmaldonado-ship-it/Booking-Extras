@@ -58,7 +58,7 @@ test('chaque ajout enregistre son origine', () => {
 
 test('origine affichée seulement sur les pages de l’équipe', () => {
   assert.match(lire('../src/app/casting/page.tsx'), /getOriginesEntrees\(entryIds\)/);
-  assert.match(lire('../src/app/casting/presentiel/journee/page.tsx'), /getOriginesEntrees\(/);
+  assert.match(lire('../src/components/casting-presentiel/journee-contenu.tsx'), /getOriginesEntrees\(/);
   // Les liens de partage passent par getCastingEntries, qui ne lit ni l'origine ni l'auteur.
   const data = lire('../src/lib/casting/data.ts');
   const select = data.slice(data.indexOf('export async function getCastingEntries'), data.indexOf('.eq("projet_id", projetId)', data.indexOf('export async function getCastingEntries')));

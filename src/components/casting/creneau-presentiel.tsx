@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { cn } from "@/lib/cn";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
+import { adresseVoletPresentiel } from "@/lib/casting-presentiel/volet";
 import { placerEnPresentiel, retirerDuPresentiel } from "@/lib/casting-presentiel/actions";
 import type { PresentielAssignment, PresentielJourneeAvecCreneaux } from "@/lib/casting-presentiel/journees";
 
@@ -88,9 +89,17 @@ export function CreneauPresentiel({
           {journees.length === 0 ? (
             <p className="text-sm">
               Aucune journée de présentiel sur ce projet.{" "}
-              <ButtonLink href="/casting/presentiel" variant="secondary" taille="petit">
+              <Button
+                type="button"
+                variant="secondary"
+                taille="petit"
+                onClick={() => {
+                  setOuvert(false);
+                  router.push(adresseVoletPresentiel(), { scroll: false });
+                }}
+              >
                 Créer des journées et des créneaux
-              </ButtonLink>
+              </Button>
             </p>
           ) : (
             <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
@@ -162,9 +171,17 @@ export function CreneauPresentiel({
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <ButtonLink href="/casting/presentiel" variant="ghost" taille="petit">
+            <Button
+              type="button"
+              variant="ghost"
+              taille="petit"
+              onClick={() => {
+                setOuvert(false);
+                router.push(adresseVoletPresentiel(), { scroll: false });
+              }}
+            >
               ⚙ Gérer les journées et créneaux
-            </ButtonLink>
+            </Button>
             <div className="flex gap-2">
               {place && (
                 <Button type="button" variant="danger" disabled={pending} onClick={retirer}>

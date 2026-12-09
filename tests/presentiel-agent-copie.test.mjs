@@ -35,6 +35,6 @@ test('la fenêtre de convocation utilise ces règles et passe l\'agent au mail',
   );
   assert.match(src, /agentEmail: r\.figurants\?\.agent_email/);
   assert.doesNotMatch(src, /EnvoyerTextos/);
-  const page = readFileSync(new URL('../src/app/casting/presentiel/journee/page.tsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../src/components/casting-presentiel/journee-contenu.tsx', import.meta.url), 'utf8');
   assert.match(page, /agent_email, agent_telephone/);
 });
