@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Modale } from "@/components/ui/modale";
 import { Input } from "@/components/ui/field";
 import { PiecesJointes } from "@/components/pieces/pieces-jointes";
 import type { PieceJointe } from "@/lib/pieces/types";
@@ -55,19 +56,20 @@ export function ConvocationSettingsPanel({
 
   return (
     <Card className="flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center justify-between text-left"
-      >
-        <span className="text-sm font-semibold text-text-muted">
-          Calibrer le message de convocation
-          {customized && <span className="ml-2 text-xs font-normal text-coral">Personnalisé</span>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold">
+          ✉️ Message de convocation{" "}
+          <span className="text-xs font-normal text-text-muted">
+            {customized ? "— personnalisé pour cette journée" : "— texte par défaut"}
+          </span>
         </span>
-        <span className="text-text-muted">{open ? "▲" : "▼"}</span>
-      </button>
+        <Button type="button" variant="secondary" taille="petit" onClick={() => setOpen(true)}>
+          ⚙ Calibrer la convocation
+        </Button>
+      </div>
 
       {open && (
+        <Modale titre="⚙ Calibrer la convocation" sousTitre="Pour toutes les convocations de cette journée" onClose={() => setOpen(false)} bloquee={pending}>
         <form action={formAction} onInput={enregistrement.surModification} className="flex flex-col gap-3">
           <p className="text-xs text-text-muted">
             Laisse un champ vide pour garder le texte par défaut (affiché en filigrane). Ces réglages s&apos;appliquent
@@ -104,13 +106,12 @@ export function ConvocationSettingsPanel({
             </Button>
           </div>
         </form>
-      )}
-      {open && (
         <PiecesJointes
           cible={{ journee: journeeId }}
           pieces={pieces}
           aide="Ex. moodboard costumes, plan d'accès : joints à chaque convocation de cette journée (en lien pour les textos)."
         />
+        </Modale>
       )}
     </Card>
   );
