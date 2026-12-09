@@ -12,6 +12,7 @@ import {
   DEFAULT_CONVOCATION_HMC,
   DEFAULT_CONVOCATION_COMMENTAIRES,
 } from "@/lib/bookings/convocation";
+import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
 
 const FIELDS = [
   { name: "convocation_precisions", label: "Précisions", placeholder: DEFAULT_CONVOCATION_PRECISIONS },
@@ -41,6 +42,7 @@ export function ConvocationSettingsPanel({
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(updateConvocationSettings.bind(null, journeeId), undefined);
+  const enregistrement = useEtatEnregistrement(state, pending);
 
   const values: Record<string, string | null> = {
     convocation_precisions: precisions,
@@ -66,7 +68,7 @@ export function ConvocationSettingsPanel({
       </button>
 
       {open && (
-        <form action={formAction} className="flex flex-col gap-3">
+        <form action={formAction} onInput={enregistrement.surModification} className="flex flex-col gap-3">
           <p className="text-xs text-text-muted">
             Laisse un champ vide pour garder le texte par défaut (affiché en filigrane). Ces réglages s&apos;appliquent
             à toutes les convocations envoyées pour cette journée.
@@ -96,10 +98,9 @@ export function ConvocationSettingsPanel({
             </div>
           ))}
           {state?.error && <p className="text-xs text-danger">{state.error}</p>}
-          {state?.success && <p className="text-xs text-turquoise">Enregistré.</p>}
           <div className="flex justify-end">
             <Button type="submit" variant="secondary" disabled={pending}>
-              {pending ? "Enregistrement..." : "Enregistrer"}
+              <LibelleEnvoi etat={enregistrement.etat} enCours="Enregistrement" envoye="Enregistré">Enregistrer</LibelleEnvoi>
             </Button>
           </div>
         </form>

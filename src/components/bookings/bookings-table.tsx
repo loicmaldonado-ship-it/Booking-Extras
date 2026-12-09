@@ -52,6 +52,7 @@ import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
 import { texteAvecLiens, type PieceJointe } from "@/lib/pieces/types";
 import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
+import { useNouveaux } from "@/components/ui/use-nouveaux";
 
 export type MessageRow = {
   id: string;
@@ -528,6 +529,8 @@ export function BookingsTable({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Profils qui viennent d'arriver dans la journée : leur ligne « arrive » et reste encadrée un instant.
+  const arrives = useNouveaux(rows.map((r) => r.id));
   const [pending, startTransition] = useTransition();
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
@@ -1145,7 +1148,8 @@ export function BookingsTable({
           "border-b-2 border-l-4 border-border last:border-b-0 hover:bg-ink-raised-2",
           tone.rowBorderL,
           tone.rowBg,
-          r.reponse_recue && "bg-yellow-fluo/30 border-l-yellow-fluo"
+          r.reponse_recue && "bg-yellow-fluo/30 border-l-yellow-fluo",
+          arrives.has(r.id) && "ligne-arrivee"
         )}
       >
         <td className="px-4 py-4 align-middle">
@@ -1331,6 +1335,7 @@ export function BookingsTable({
         key={r.id}
         className={cn(
           "relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors hover:border-coral/60",
+          arrives.has(r.id) && "ligne-arrivee",
           r.reponse_recue ? "border-yellow-fluo bg-yellow-fluo/30 hover:border-yellow-fluo" : cn(tone.cardBorder, tone.cardBg)
         )}
       >

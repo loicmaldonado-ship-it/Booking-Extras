@@ -23,8 +23,8 @@ export function DeleteFigurantConfirm({ id, label }: { id: string; label: string
     </Button>;
   }
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4">
-    <section role="dialog" aria-modal="true" aria-labelledby={`delete-figurant-title-${id}`} className="w-full max-w-lg rounded-xl border border-danger bg-ink p-5 shadow-xl">
+    <div className="fond-entree fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby={`delete-figurant-title-${id}`} className="fenetre-entree w-full max-w-lg rounded-xl border border-danger bg-ink p-5 shadow-xl">
       <h2 id={`delete-figurant-title-${id}`} className="font-semibold text-danger">Confirmer la suppression définitive</h2>
       <p className="mt-2 text-sm">Profil : <strong>{label}</strong>. Cette action est irréversible. Les profils avec historique, photos ou candidatures ne peuvent pas être supprimés ici : utiliser le parcours RGPD.</p>
       <form action={async (data) => {

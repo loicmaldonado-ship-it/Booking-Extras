@@ -10,6 +10,7 @@ import { DateNaissanceField } from "@/components/ui/date-naissance-field";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
 import { CIVILITES, GENRES, PRONOMS, type Figurant, type FigurantLien } from "@/lib/figurants/types";
 import { addIndisponibilite } from "@/lib/figurants/disponibilites";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 const AGENT_NOM_CLASS =
   "w-full rounded-xl border border-border bg-ink px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted/60 outline-none transition-colors focus:border-coral";
@@ -442,7 +443,7 @@ export function FigurantForm({
 
       <div className="flex gap-3">
         <Button type="submit" disabled={pending || !!state?.createdFigurantId}>
-          {state?.createdFigurantId ? "Fiche déjà créée" : pending ? "Enregistrement..." : figurant ? "Enregistrer" : "Créer le profil"}
+          {state?.createdFigurantId ? "Fiche déjà créée" : <LibelleEnvoi etat={pending ? "envoi" : "pret"} enCours="Enregistrement">{figurant ? "Enregistrer" : "Créer le profil"}</LibelleEnvoi>}
         </Button>
       </div>
     </form>

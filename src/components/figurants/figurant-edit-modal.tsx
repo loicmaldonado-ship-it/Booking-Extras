@@ -7,6 +7,7 @@ import { FigurantForm } from "@/components/figurants/figurant-form";
 import { getFigurantForEdit } from "@/lib/figurants/edit";
 import { updateFigurantInline } from "@/lib/figurants/actions";
 import type { Figurant, FigurantLien } from "@/lib/figurants/types";
+import { Squelette } from "@/components/ui/squelette";
 
 // Isolé dans son propre composant, remonté via `key={figurantId}` par le
 // parent — un vrai remount réinitialise l'état tout seul si on rouvre sur
@@ -35,7 +36,7 @@ function EditModalBody({ figurantId, onSaved }: { figurantId: string; onSaved: (
 
   return (
     <>
-      {pending && !data && <p className="text-sm text-text-muted">Chargement...</p>}
+      {pending && !data && <Squelette forme="formulaire" n={4} />}
       {error && <p className="text-sm text-danger">{error}</p>}
       {data && <FigurantForm action={wrappedAction} figurant={data.figurant} liens={data.liens} />}
     </>
@@ -64,7 +65,7 @@ export function FigurantEditModal({ figurantId, onClose }: { figurantId: string;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/80 p-4 py-10"
+      className="fond-entree fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/80 p-4 py-10"
       onClick={(e) => {
         e.stopPropagation();
         onClose();
@@ -80,7 +81,7 @@ export function FigurantEditModal({ figurantId, onClose }: { figurantId: string;
       </button>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl rounded-2xl border border-border bg-ink-raised p-5"
+        className="fenetre-entree w-full max-w-3xl rounded-2xl border border-border bg-ink-raised p-5"
       >
         <h2 className="mb-4 text-xl font-semibold">Modifier le profil</h2>
         <EditModalBody key={figurantId} figurantId={figurantId} onSaved={handleSaved} />

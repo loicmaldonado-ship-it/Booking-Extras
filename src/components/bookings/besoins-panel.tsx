@@ -11,6 +11,7 @@ import { oublierFonctionProjet } from "@/lib/projets/fonctions";
 import { Modale } from "@/components/ui/modale";
 import type { JourneeBesoin } from "@/lib/bookings/besoins";
 import type { Row } from "@/components/bookings/bookings-table";
+import { CompteurAnime } from "@/components/ui/compteur-anime";
 
 const STATUTS_EXCLUS = new Set(["annulé", "indisponible", "a_rebooker"]);
 
@@ -35,7 +36,7 @@ function TotalJourneeField({
       <span className="flex items-center gap-1.5 text-xs text-text-muted">
         Total journée
         <Badge tone={totalBooked >= (totalRequis ?? 0) ? "turquoise" : "yellow"}>
-          {totalBooked}/{totalRequis}
+          <CompteurAnime n={totalBooked} />/{totalRequis}
         </Badge>
         <Button variant="ghost" taille="icone"
           type="button"
@@ -167,7 +168,7 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
     <div className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm">
       <span className="font-medium">{besoin.fonction}</span>
       <Badge tone={complet ? "turquoise" : "yellow"}>
-        {count}/{besoin.quantite}
+        <CompteurAnime n={count} />/{besoin.quantite}
       </Badge>
       <Button variant="ghost" taille="icone" type="button" onClick={ouvrir} title="Modifier cette fonction">
         ✎

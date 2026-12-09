@@ -15,6 +15,7 @@ import {
   type AnnonceAvecCandidats,
   type CandidatAnnonce,
 } from "@/lib/casting/actions";
+import { Squelette } from "@/components/ui/squelette";
 
 const PAR_PAGE = 30;
 
@@ -173,7 +174,7 @@ export function AjoutDepuisAnnonce({ roleId, roleNom }: { roleId: string; roleNo
           large
         >
           {chargement && !annonces ? (
-            <p className="text-sm text-text-muted">Chargement…</p>
+            <Squelette n={4} />
           ) : annonces && annonces.length === 0 ? (
             <p className="text-sm text-text-muted">Ce projet n&apos;a pas encore d&apos;annonce.</p>
           ) : (

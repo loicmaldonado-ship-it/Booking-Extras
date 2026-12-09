@@ -12,6 +12,7 @@ import { ACCEPT_IMAGES } from "@/lib/media/compress-image";
 import { updateMyProfile } from "@/lib/auth/profile-actions";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import type { CurrentProfile } from "@/lib/auth/session";
+import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
 
 function ChangePasswordCard() {
   const [password, setPassword] = useState("");
@@ -66,6 +67,7 @@ export function MyProfileForm({ profile, gate }: { profile: CurrentProfile; gate
   const [erreurFichier, setErreurFichier] = useState<string | null>(null);
   const [avatarState, avatarAction, avatarPending] = useActionState(updateMyAvatar, undefined);
   const [profileState, profileAction, profilePending] = useActionState(updateMyProfile, undefined);
+  const enregistrement = useEtatEnregistrement(profileState, profilePending);
   const inputRef = useRef<HTMLInputElement>(null);
   const manquants = [
     !profile.avatarUrl && "ta photo",
@@ -140,7 +142,7 @@ export function MyProfileForm({ profile, gate }: { profile: CurrentProfile; gate
 
       <Card className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Tes infos</h2>
-        <form action={profileAction} className="flex flex-col gap-4">
+        <form action={profileAction} onInput={enregistrement.surModification} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Prénom" required>
               <Input name="prenom" required defaultValue={profile.prenom ?? ""} />
@@ -156,9 +158,8 @@ export function MyProfileForm({ profile, gate }: { profile: CurrentProfile; gate
             </Field>
           </div>
           {profileState?.error && <p className="text-sm text-danger">{profileState.error}</p>}
-          {profileState?.success && <p className="text-sm text-turquoise">Enregistré.</p>}
           <Button type="submit" disabled={profilePending} className="w-full sm:w-auto">
-            {profilePending ? "Enregistrement..." : "Enregistrer"}
+            <LibelleEnvoi etat={enregistrement.etat} enCours="Enregistrement" envoye="Enregistré">Enregistrer</LibelleEnvoi>
           </Button>
         </form>
       </Card>

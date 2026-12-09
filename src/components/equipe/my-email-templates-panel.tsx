@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { updateMyEmailTemplates } from "@/lib/auth/email-actions";
+import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
 
 export function MyEmailTemplatesPanel({
   espacePerso,
@@ -14,6 +15,7 @@ export function MyEmailTemplatesPanel({
   magicLink: string | null;
 }) {
   const [state, formAction, pending] = useActionState(updateMyEmailTemplates, undefined);
+  const enregistrement = useEtatEnregistrement(state, pending);
 
   return (
     <Card className="flex flex-col gap-4">
@@ -26,7 +28,7 @@ export function MyEmailTemplatesPanel({
           (obligatoire).
         </p>
       </div>
-      <form action={formAction} className="flex flex-col gap-4">
+      <form action={formAction} onInput={enregistrement.surModification} className="flex flex-col gap-4">
         <Field label="Email d'activation de l'espace personnel">
           <textarea
             name="email_espace_perso_template"
@@ -50,9 +52,8 @@ export function MyEmailTemplatesPanel({
           />
         </Field>
         {state?.error && <p className="text-sm text-danger">{state.error}</p>}
-        {state?.success && <p className="text-sm text-turquoise">Enregistré.</p>}
         <Button type="submit" disabled={pending} className="w-full md:w-auto">
-          {pending ? "Enregistrement..." : "Enregistrer"}
+          <LibelleEnvoi etat={enregistrement.etat} enCours="Enregistrement" envoye="Enregistré">Enregistrer</LibelleEnvoi>
         </Button>
       </form>
     </Card>

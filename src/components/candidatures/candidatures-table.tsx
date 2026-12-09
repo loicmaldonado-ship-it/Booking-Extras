@@ -32,6 +32,7 @@ import { emojiOnglet, ongletsRapides, sansAccent } from "@/lib/candidatures/ongl
 import type { Cachet, CandidatureOnglet } from "@/lib/candidatures/types";
 import { CaseSelection } from "@/components/ui/case-selection";
 import { BoutonGalerie, type GalleryPhoto } from "@/components/ui/zoomable-image";
+import { Squelette } from "@/components/ui/squelette";
 
 export type Row = {
   id: string;
@@ -454,7 +455,7 @@ export function CandidaturesTable({
     joursErreur ? (
       <p className="text-sm text-danger" role="alert">{joursErreur}</p>
     ) : joursEnAttente ? (
-      <p className="text-sm text-text-muted" role="status">Chargement des jours…</p>
+      <Squelette n={4} />
     ) : (
       <JoursPanneau
         jours={jours}
@@ -499,7 +500,7 @@ export function CandidaturesTable({
         </div>
 
         {selected.size > 0 && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+          <div className="barre-montee pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
             <div
               role="region"
               aria-label="Actions sur la sélection"

@@ -430,7 +430,7 @@ export function PresentielJourneeTable({
       {selected.size > 0 && (
         <>
           {/* Barre d'actions flottante, comme au Casting : toujours visible tant que des profils sont sélectionnés. */}
-          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+          <div className="barre-montee pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
             <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2 shadow-lg">
               <span className="px-1 text-sm font-semibold">
                 {selected.size} sélectionné{selected.size > 1 ? "·es" : "·e"}

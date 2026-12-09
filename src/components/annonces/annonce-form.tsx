@@ -7,6 +7,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { Annonce } from "@/lib/annonces/types";
 import { CACHETS } from "@/lib/candidatures/types";
 import { AfficheEditor } from "./affiche-editor";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 
 type Action = (
   prevState: unknown,
@@ -184,7 +185,7 @@ export function AnnonceForm({
 
         <div className="flex gap-3">
           <Button type="submit" disabled={pending}>
-            {pending ? "Enregistrement..." : annonce ? "Enregistrer" : "Créer l'annonce"}
+            <LibelleEnvoi etat={pending ? "envoi" : "pret"} enCours="Enregistrement">{annonce ? "Enregistrer" : "Créer l'annonce"}</LibelleEnvoi>
           </Button>
         </div>
       </div>

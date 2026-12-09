@@ -22,6 +22,7 @@ import {
   retirerImageMoodboard,
 } from "@/lib/tenues/actions";
 import { ETAT_LIBELLE, ETAT_TON, MINIMUM_DEFAUT, consigneDefaut, etatDemande, type DemandeTenue, type ImageMoodboard } from "@/lib/tenues/types";
+import { Squelette } from "@/components/ui/squelette";
 
 // Onglet 🧥 Tenues d'une journée : moodboard, lien de l'équipe costume, demande aux personnes bookées, suivi.
 // Chargé à l'ouverture de l'onglet (rien de plus à la page Bookings tant qu'on ne s'en sert pas).
@@ -81,7 +82,7 @@ export function TenuesJournee({
           </p>
         </div>
         {demandes === null ? (
-          <p className="text-sm text-text-muted">Chargement…</p>
+          <Squelette n={3} />
         ) : (
           <Moodboard projetId={projetId} date={date} images={images} apres={charger} />
         )}
@@ -104,7 +105,7 @@ export function TenuesJournee({
           </p>
         </div>
         {demandes === null ? (
-          <p className="text-sm text-text-muted">Chargement…</p>
+          <Squelette n={3} />
         ) : (
           <Demander projetId={projetId} date={date} rows={rows} demandes={demandes} apres={charger} />
         )}
@@ -113,7 +114,7 @@ export function TenuesJournee({
       <Card className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold">Suivi des propositions</h2>
         {demandes === null ? (
-          <p className="text-sm text-text-muted">Chargement…</p>
+          <Squelette n={3} />
         ) : (
           <SuiviTenues demandes={demandes} actions={actions} vide="Personne n'a encore reçu de demande pour cette journée." />
         )}
