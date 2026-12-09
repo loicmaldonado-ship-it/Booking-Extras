@@ -35,6 +35,8 @@ export type StatutRelais = {
   // Le relais s'est mis en pause tout seul (Messages ne répond plus) : depuis quand, et pourquoi.
   pauseDepuis: string | null;
   pauseRaison: string | null;
+  // Le relais sait ranger les contacts (« 📇 Ajouter à mes contacts ») : sinon, il date d'avant le 09/12/2026.
+  contactsPret: boolean;
 };
 
 export async function statutRelais(): Promise<StatutRelais | null> {
@@ -49,7 +51,7 @@ export async function statutRelais(): Promise<StatutRelais | null> {
     return q;
   };
   const [{ data: relais }, { count: enAttente }, { count: envoi }, { count: erreurs }, { count: envoyes }] = await Promise.all([
-    supabase.from("relais_textos").select("derniere_activite, reponses_le, reponses_erreur, pause_depuis, pause_raison").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("relais_textos").select("derniere_activite, reponses_le, reponses_erreur, pause_depuis, pause_raison, contacts_le").eq("profile_id", profile.id).maybeSingle(),
     compter("en_attente"),
     compter("envoi"),
     compter("erreur"),
@@ -67,6 +69,7 @@ export async function statutRelais(): Promise<StatutRelais | null> {
     reponsesErreur: relais?.reponses_erreur ?? null,
     pauseDepuis: relais?.pause_depuis ?? null,
     pauseRaison: relais?.pause_raison ?? null,
+    contactsPret: !!relais?.contacts_le,
   };
 }
 

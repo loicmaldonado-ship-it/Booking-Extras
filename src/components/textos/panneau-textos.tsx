@@ -124,6 +124,13 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
             </p>
           </div>
         )}
+        {statut?.configure && statut.derniereActivite && !statut.contactsPret && (
+          <p role="alert" className="rounded-xl border border-border-strong p-3 text-sm font-medium">
+            📇 Nouveau : ton relais peut aussi ranger les profils dans l&apos;app Contacts du Mac et de l&apos;iPhone
+            (« Ajouter à mes contacts » dans Casting, Présentiel et Bookings). Pour l&apos;activer, réinstalle-le une fois avec
+            une nouvelle commande ci-dessous.
+          </p>
+        )}
         <p className="text-sm text-text-muted">
           Ton Mac envoie les textos avec l&apos;app Messages, un toutes les 8 à 15 secondes (pour ne pas être pris pour du
           spam par Apple). Ils partent tous en SMS, par ton iPhone : le Mac doit rester allumé, et sur l&apos;iPhone
