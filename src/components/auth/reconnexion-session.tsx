@@ -232,16 +232,31 @@ function FenetreReconnexion({
     >
       <form onSubmit={envoyer} className="flex flex-col gap-3">
         {email ? (
-          <p className="text-sm">
-            Compte : <strong>{email}</strong>
-          </p>
+          <>
+            <p className="text-sm">
+              Compte : <strong>{email}</strong>
+            </p>
+            {/* Identifiant présent dans le formulaire (invisible) : sans lui, le trousseau / Touch ID
+                ne sait pas quel compte proposer et ne remplit pas le mot de passe d'un geste. */}
+            <input
+              type="email"
+              name="email"
+              autoComplete="username"
+              value={email}
+              readOnly
+              tabIndex={-1}
+              aria-hidden="true"
+              className="sr-only"
+            />
+          </>
         ) : (
           <div>
             <Label htmlFor="reconnexion-email">Email</Label>
             <Input
               id="reconnexion-email"
+              name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               required
               value={adresse}
               onChange={(e) => setAdresse(e.target.value)}
@@ -252,6 +267,7 @@ function FenetreReconnexion({
           <Label htmlFor="reconnexion-mdp">Mot de passe</Label>
           <Input
             id="reconnexion-mdp"
+            name="password"
             ref={champ}
             type="password"
             autoComplete="current-password"
