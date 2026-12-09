@@ -73,18 +73,16 @@ test('casting : comédien·ne d’une autre équipe signalé·e avant l’envoi,
   assert.match(messaging, /fiche\?\.est_comedien \? MESSAGE_COMEDIEN_AUTRE_EQUIPE : "Profil introuvable\."/);
 });
 
-test('annonces + candidatures fusionnées : onglets Candidatures · L’annonce · Diffuser, une seule entrée de menu', () => {
+test('annonces + candidatures fusionnées (proposition A) : l’annonce s’ouvre sur ses candidatures, détail replié, modifier en fenêtre', () => {
   const lireF = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-  const entete = lireF('src/components/annonces/entete-annonce.tsx');
-  assert.match(entete, /href: `\/candidatures\?annonce_id=\$\{annonce\.id\}`,\s+visible: accesCandidatures/);
-  assert.match(entete, /href: `\/annonces\/\$\{annonce\.id\}`, visible: accesAnnonce/);
-  assert.match(entete, /href: `\/annonces\/\$\{annonce\.id\}\?vue=diffuser`, visible: accesAnnonce/);
   const cand = lireF('src/app/candidatures/page.tsx');
   assert.match(cand, /if \(hasSectionAccess\(profile, "\/annonces"\)\) redirect\(/, 'liste → /annonces');
-  assert.match(cand, /<EnteteAnnonce[\s\S]*?actif="candidatures"/);
-  const fiche = lireF('src/app/annonces/[id]/page.tsx');
-  assert.match(fiche, /\(await searchParams\)\.vue === "diffuser" \? "diffuser" : "annonce"/);
-  assert.match(fiche, /vue === "diffuser" \? \(/);
+  assert.match(cand, /<details className="group rounded-xl border border-border-strong bg-ink-raised">/);
+  assert.match(cand, /<ModifierAnnonceFenetre annonce=\{annonceComplete\}/);
+  const fenetre = lireF('src/components/annonces/modifier-annonce-fenetre.tsx');
+  assert.match(fenetre, /retour=\{`\/candidatures\?annonce_id=\$\{annonce\.id\}`\}/);
+  const actions = lireF('src/lib/annonces/actions.ts');
+  assert.match(actions, /redirect\(retour === `\/candidatures\?annonce_id=\$\{id\}` \? retour : `\/annonces\/\$\{id\}`\)/, 'pas de redirection ouverte');
   const liste = lireF('src/app/annonces/page.tsx');
   assert.match(liste, /accesCandidatures \? `\/candidatures\?annonce_id=\$\{id\}` : `\/annonces\/\$\{id\}`/);
   assert.match(liste, /\.is\("envoyee_en_booking_le", null\)/, 'mêmes comptes que le classeur');

@@ -116,7 +116,9 @@ export async function updateAnnonce(
 
   revalidatePath("/annonces");
   revalidatePath(`/annonces/${id}`);
-  redirect(`/annonces/${id}`);
+  // Modifiée depuis ses candidatures : on y revient (seule adresse acceptée, pour ne pas servir de redirection ouverte).
+  const retour = String(formData.get("retour") ?? "");
+  redirect(retour === `/candidatures?annonce_id=${id}` ? retour : `/annonces/${id}`);
 }
 
 export async function deleteAnnonce(id: string) {

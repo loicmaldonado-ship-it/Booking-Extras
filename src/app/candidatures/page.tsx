@@ -14,7 +14,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
 import { cn } from "@/lib/cn";
-import { EnteteAnnonce } from "@/components/annonces/entete-annonce";
+import { ModifierAnnonceFenetre } from "@/components/annonces/modifier-annonce-fenetre";
+import { CopyLink } from "@/components/annonces/copy-link";
+import { BackLink } from "@/components/ui/back-link";
+import type { Annonce } from "@/lib/annonces/types";
+import { getSiteOrigin } from "@/lib/partage/data";
 import { CandidaturesTable, type Row, type CandidatureSummary } from "@/components/candidatures/candidatures-table";
 import { FiltresCandidatures } from "@/components/candidatures/filtres-candidatures";
 import { AGES, ORDRES, type Ordre } from "@/lib/candidatures/filtres";
@@ -875,22 +879,36 @@ export default async function CandidaturesPage({
     </form>
   );
 
+  // Proposition A (fusion Annonces + Candidatures) : l'annonce s'ouvre sur ses candidatures ; son détail est un bandeau
+  // replié juste en dessous, « ✏️ Modifier l'annonce » ouvre le formulaire dans une fenêtre.
+  const accesAnnonce = hasSectionAccess(profile, "/annonces");
+  const [{ data: annonceComplete }, { data: projetsChoix }, origine] = annonce && accesAnnonce
+    ? await Promise.all([
+        supabase.from("annonces").select("*").eq("id", annonce.id).single<Annonce>(),
+        supabase.from("projets").select("id, nom").in("id", accessibleIds === null ? [annonce.projet_id] : idsOrNone(accessibleIds)).order("nom"),
+        getSiteOrigin(),
+      ])
+    : [{ data: null }, { data: [] as { id: string; nom: string }[] }, ""];
+  const lienPublic = annonceComplete ? `${origine}/postuler/${annonceComplete.public_token}` : null;
   const entete = annonce ? (
-    <EnteteAnnonce
-      annonce={annonce}
-      projetNom={projetNomPublic(annonce.projets) || "Sans projet"}
-      actif="candidatures"
-      nbCandidatures={candidaturesRaw.length}
-      accesCandidatures
-      accesAnnonce={hasSectionAccess(profile, "/annonces")}
-      infos={
-        <>
-          {annonce.lieu && <span>📍 {annonce.lieu}</span>}
-          {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
-        </>
-      }
-      actions={
-        <>
+    <div className="flex flex-col gap-3">
+      <BackLink href={accesAnnonce ? "/annonces" : "/candidatures"} label="Toutes les annonces" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">{projetNomPublic(annonce.projets) || "Sans projet"}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="min-w-0 break-words text-3xl font-semibold">{annonce.titre}</h1>
+            <Badge tone={annonce.statut === "ouverte" ? "turquoise" : "default"}>{annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}</Badge>
+            {annonce.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
+            <span className="font-medium text-text">📥 {candidaturesRaw.length} candidature{candidaturesRaw.length > 1 ? "s" : ""}</span>
+            {annonce.lieu && <span>📍 {annonce.lieu}</span>}
+            {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {annonceComplete && <ModifierAnnonceFenetre annonce={annonceComplete} projets={projetsChoix ?? []} />}
           {hasSectionAccess(profile, "/casting") && (
             <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
               <Button type="submit" variant="secondary">
@@ -903,9 +921,61 @@ export default async function CandidaturesPage({
               📋 Bookings
             </Button>
           </form>
-        </>
-      }
-    />
+        </div>
+      </div>
+      {annonceComplete && (
+        <details className="group rounded-xl border border-border-strong bg-ink-raised">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+            <span className="font-semibold text-text">
+              <span className="inline-block transition-transform group-open:rotate-90">▸</span> 📄 Détail de l&apos;annonce
+            </span>
+            <span className="text-text-muted">
+              lien public{annonceComplete.description ? ", description" : ""}
+              {annonceProfils.length > 0 ? `, ${annonceProfils.length} profil${annonceProfils.length > 1 ? "s" : ""} recherché${annonceProfils.length > 1 ? "s" : ""}` : ""}
+              {annonceQuestions.length > 0 ? `, ${annonceQuestions.length} question${annonceQuestions.length > 1 ? "s" : ""}` : ""}
+              {annonceDates.length > 0 ? `, ${annonceDates.length} date${annonceDates.length > 1 ? "s" : ""}` : ""}
+            </span>
+          </summary>
+          <div className="grid gap-4 border-t border-border px-4 py-3 text-sm md:grid-cols-2">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <p className="font-semibold">📣 Lien public à diffuser</p>
+                {lienPublic && <CopyLink url={lienPublic} />}
+              </div>
+              {annonceComplete.description && (
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold">Description</p>
+                  <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-text-muted">{annonceComplete.description}</p>
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col gap-3">
+              {annonceProfils.length > 0 && (
+                <div>
+                  <p className="font-semibold">Profils recherchés</p>
+                  <p className="text-text-muted">{annonceProfils.map((p) => `${emojiProfil(p)} ${p.nom}`).join(" · ")}</p>
+                </div>
+              )}
+              {annonceQuestions.length > 0 && (
+                <div>
+                  <p className="font-semibold">Questions</p>
+                  <ul className="list-inside list-disc text-text-muted">
+                    {annonceQuestions.map((q) => (
+                      <li key={q.id}>{q.label}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href={`/annonces/${annonce.id}`} variant="secondary" taille="petit">
+                  Questions, dates, moodboard, affiche, QR code →
+                </ButtonLink>
+              </div>
+            </div>
+          </div>
+        </details>
+      )}
+    </div>
   ) : null;
   // Onglet d'une journée ouvert : rappel de la journée de booking.
   const ongletActif = onglets.find((o) => o.id === onglet);

@@ -15,6 +15,7 @@ import { DatesManager } from "@/components/annonces/dates-manager";
 import { MoodboardPanel } from "@/components/annonces/moodboard-panel";
 import { getAnnoncePhotos } from "@/lib/annonces/moodboard";
 import { generateQrCodeDataUrl } from "@/lib/annonces/qrcode";
+import { BackLink } from "@/components/ui/back-link";
 import type { AnnonceAvecProjet } from "@/lib/annonces/types";
 import { deleteAnnonce } from "@/lib/annonces/actions";
 import { getQuestionTemplates } from "@/lib/annonces/questions";
@@ -22,20 +23,14 @@ import { getAnnonceQuestions, getAnnonceProfils } from "@/lib/annonces/data";
 import { getAnnonceDates } from "@/lib/annonces/data";
 import { formatDateShort } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
-import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
-import { hasSectionAccess } from "@/lib/auth/sections";
-import { EnteteAnnonce } from "@/components/annonces/entete-annonce";
+import { requireProjetAccess } from "@/lib/auth/session";
 
 export default async function AnnonceDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ vue?: string }>;
 }) {
   const { id } = await params;
-  // Onglets de l'annonce (fusion Annonces + Candidatures) : 📄 L'annonce par défaut, 📣 Diffuser avec ?vue=diffuser.
-  const vue = (await searchParams).vue === "diffuser" ? "diffuser" : "annonce";
   const supabase = createAdminClient();
 
   const { data: annonce } = await supabase
@@ -53,12 +48,10 @@ export default async function AnnonceDetailPage({
   const protocol = protoProxy === "http" || protoProxy === "https" ? protoProxy : host?.startsWith("localhost") || host?.startsWith("127.0.0.1") ? "http" : "https";
   const publicUrl = `${protocol}://${host}/postuler/${annonce.public_token}`;
 
-  const profile = await getCurrentProfile();
-  const [{ count: candidatureCount }, { count: enCours }] = await Promise.all([
-    supabase.from("candidatures").select("id", { count: "exact", head: true }).eq("annonce_id", id),
-    // Même compte que l'onglet 📥 Candidatures : hors profils déjà envoyés en booking.
-    supabase.from("candidatures").select("id", { count: "exact", head: true }).eq("annonce_id", id).is("envoyee_en_booking_le", null),
-  ]);
+  const { count: candidatureCount } = await supabase
+    .from("candidatures")
+    .select("id", { count: "exact", head: true })
+    .eq("annonce_id", id);
 
   const [questions, templates, dates, moodboardPhotos, qrCodeDataUrl, profils] = await Promise.all([
     getAnnonceQuestions(id),
@@ -82,124 +75,120 @@ export default async function AnnonceDetailPage({
   const shareText = shareLines.join("\n");
 
   return (
-    <div className="flex flex-col gap-6">
-      <EnteteAnnonce
-        annonce={annonce}
-        projetNom={projetNomPublic(annonce.projets) || null}
-        actif={vue}
-        nbCandidatures={enCours ?? 0}
-        accesCandidatures={hasSectionAccess(profile, "/candidatures")}
-        accesAnnonce
-        infos={
-          <>
-            {annonce.date_recherchee && <span>🗓️ {formatDateShort(annonce.date_recherchee)}</span>}
-            {annonce.lieu && <span>📍 {annonce.lieu}</span>}
-          </>
-        }
-        actions={
-          <>
-            {annonce.en_ligne !== false && <MasquerAnnonceButton id={id} />}
-            <ToggleStatutButton id={id} statut={annonce.statut} />
-          </>
-        }
-      />
+    <div className="flex max-w-3xl flex-col gap-6">
+      <BackLink href="/annonces" label="Annonces" />
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="min-w-0 break-words text-3xl font-semibold">{annonce.titre}</h1>
+            <Badge tone={annonce.statut === "ouverte" ? "turquoise" : "default"}>
+              {annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}
+            </Badge>
+            {annonce.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
+          </div>
+          <p className="mt-1 text-text-muted">
+            {annonce.projets?.nom}
+            {annonce.date_recherchee ? ` · ${formatDateShort(annonce.date_recherchee)}` : ""}
+            {annonce.lieu ? ` · ${annonce.lieu}` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href={`/candidatures?annonce_id=${id}`}>Voir les candidatures</ButtonLink>
+          <ButtonLink href={`/annonces/${id}/modifier`} variant="secondary">
+            Modifier
+          </ButtonLink>
+          <form action={boundDeleteAnnonce}>
+            <Button type="submit" variant="ghost">
+              Supprimer
+            </Button>
+          </form>
+        </div>
+      </div>
 
       {annonce.en_ligne === false && <BandeauAnnonceMasquee id={id} />}
 
-      {vue === "diffuser" ? (
-        <div className="flex max-w-3xl flex-col gap-6">
-        <Card className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Lien public à diffuser</h2>
-          {annonce.en_ligne === false && (
-            <p className="text-sm text-text-muted">
-              Tant que l&apos;annonce est masquée, ce lien montre « pas encore en ligne » aux candidat·es. Toi et
-              l&apos;équipe, vous voyez un aperçu du formulaire.
-            </p>
-          )}
-          <CopyLink url={publicUrl} />
-          <CopyAnnonceText text={shareText} />
-          <div className="flex flex-wrap items-center gap-4 border-t border-border pt-3">
-            {/* eslint-disable-next-line @next/next/no-img-element -- data URL générée côté serveur, pas une image optimisable */}
-            <img src={qrCodeDataUrl} alt="QR code vers l'annonce" width={96} height={96} className="rounded-lg" />
-            <div className="flex flex-col gap-2">
-              <a
-                href={qrCodeDataUrl}
-                download={`qr-${id}.png`}
-                className="rounded-full border border-border-strong px-4 py-2 text-sm font-medium text-text hover:border-coral/60 hover:text-text"
-              >
-                Télécharger le QR code
-              </a>
-            </div>
+      <Card className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Lien public à diffuser</h2>
+        {annonce.en_ligne === false && (
+          <p className="text-sm text-text-muted">
+            Tant que l&apos;annonce est masquée, ce lien montre « pas encore en ligne » aux candidat·es. Toi et
+            l&apos;équipe, vous voyez un aperçu du formulaire.
+          </p>
+        )}
+        <CopyLink url={publicUrl} />
+        <CopyAnnonceText text={shareText} />
+        <div className="flex flex-wrap items-center gap-4 border-t border-border pt-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- data URL générée côté serveur, pas une image optimisable */}
+          <img src={qrCodeDataUrl} alt="QR code vers l'annonce" width={96} height={96} className="rounded-lg" />
+          <div className="flex flex-col gap-2">
+            <a
+              href={qrCodeDataUrl}
+              download={`qr-${id}.png`}
+              className="rounded-full border border-border-strong px-4 py-2 text-sm font-medium text-text hover:border-coral/60 hover:text-text"
+            >
+              Télécharger le QR code
+            </a>
           </div>
-          <AffichePublier annonceId={id} titre={annonce.titre} texte={shareText} />
-          <div className="flex items-center justify-between">
-            <p className="flex items-center gap-2 text-sm text-text-muted">
-              <Link href={`/candidatures?annonce_id=${id}`} className="text-coral hover:underline">
-                {candidatureCount ?? 0}
-                {annonce.limite_candidatures !== null ? `/${annonce.limite_candidatures}` : ""} candidature
-                {(candidatureCount ?? 0) > 1 ? "s" : ""} reçue{(candidatureCount ?? 0) > 1 ? "s" : ""} →
-              </Link>
-              {annonce.limite_candidatures !== null && (candidatureCount ?? 0) >= annonce.limite_candidatures && (
-                <Badge tone="danger">Complet</Badge>
-              )}
-            </p>
+        </div>
+        <AffichePublier annonceId={id} titre={annonce.titre} texte={shareText} />
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-2 text-sm text-text-muted">
+            <Link href={`/candidatures?annonce_id=${id}`} className="text-coral hover:underline">
+              {candidatureCount ?? 0}
+              {annonce.limite_candidatures !== null ? `/${annonce.limite_candidatures}` : ""} candidature
+              {(candidatureCount ?? 0) > 1 ? "s" : ""} reçue{(candidatureCount ?? 0) > 1 ? "s" : ""} →
+            </Link>
+            {annonce.limite_candidatures !== null && (candidatureCount ?? 0) >= annonce.limite_candidatures && (
+              <Badge tone="danger">Complet</Badge>
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {annonce.en_ligne !== false && <MasquerAnnonceButton id={id} />}
+            <ToggleStatutButton id={id} statut={annonce.statut} />
           </div>
+        </div>
+      </Card>
+
+      {annonce.description && (
+        <Card className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Description</h2>
+          <p className="text-sm whitespace-pre-wrap">{annonce.description}</p>
         </Card>
-        </div>
-      ) : (
-        <div className="flex max-w-3xl flex-col gap-6">
-          <div className="flex flex-wrap gap-3">
-            <ButtonLink href={`/annonces/${id}/modifier`} variant="secondary">
-              ✏️ Modifier le titre, la description, les dates…
-            </ButtonLink>
-            <form action={boundDeleteAnnonce}>
-              <Button type="submit" variant="ghost">
-                Supprimer l&apos;annonce
-              </Button>
-            </form>
-          </div>
-          {annonce.description && (
-            <Card className="flex flex-col gap-2">
-              <h2 className="text-lg font-semibold">Description</h2>
-              <p className="text-sm whitespace-pre-wrap">{annonce.description}</p>
-            </Card>
-          )}
-
-          <MoodboardPanel annonceId={id} photos={moodboardPhotos} />
-
-          <Card className="flex flex-col gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Profils recherchés</h2>
-              <p className="text-sm text-text-muted">
-                Facultatif. La personne coche le ou les profils pour lesquels elle postule ; Candidatures affiche un onglet par
-                profil. « À deux » : elle saisit aussi son ou sa partenaire (une seule candidature, deux fiches).
-              </p>
-            </div>
-            <ProfilsManager annonceId={id} profils={profils} />
-          </Card>
-
-          <Card className="flex flex-col gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Questions (Oui/Non)</h2>
-              <p className="text-sm text-text-muted">
-                Posées aux candidats sur le formulaire public, en plus du message obligatoire.
-              </p>
-            </div>
-            <QuestionsManager annonceId={id} questions={questions} templates={templates} />
-          </Card>
-
-          <Card className="flex flex-col gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Dates de disponibilité à demander</h2>
-              <p className="text-sm text-text-muted">
-                Ajoute des jours un par un, ou toute une période de tournage (du … au …).
-              </p>
-            </div>
-            <DatesManager annonceId={id} dates={dates} disposParCalendrier={annonce.dispos_par_calendrier} />
-          </Card>
-        </div>
       )}
 
+      <MoodboardPanel annonceId={id} photos={moodboardPhotos} />
+
+      <Card className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Profils recherchés</h2>
+          <p className="text-sm text-text-muted">
+            Facultatif. La personne coche le ou les profils pour lesquels elle postule ; Candidatures affiche un onglet par
+            profil. « À deux » : elle saisit aussi son ou sa partenaire (une seule candidature, deux fiches).
+          </p>
+        </div>
+        <ProfilsManager annonceId={id} profils={profils} />
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Questions (Oui/Non)</h2>
+          <p className="text-sm text-text-muted">
+            Posées aux candidats sur le formulaire public, en plus du message obligatoire.
+          </p>
+        </div>
+        <QuestionsManager annonceId={id} questions={questions} templates={templates} />
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Dates de disponibilité à demander</h2>
+          <p className="text-sm text-text-muted">
+            Ajoute des jours un par un, ou toute une période de tournage (du … au …).
+          </p>
+        </div>
+        <DatesManager annonceId={id} dates={dates} disposParCalendrier={annonce.dispos_par_calendrier} />
+      </Card>
 
       <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${annonce.projet_id}`}>
         Voir le projet →

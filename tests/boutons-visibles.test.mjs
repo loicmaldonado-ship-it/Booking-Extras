@@ -16,7 +16,7 @@ test('le bouton a une taille « petit » et « icône », et un style cerclé ro
 // Annonces + Candidatures fusionnées (09/12/2026) : « Changer d'annonce » est devenu « ← Toutes les annonces » (BackLink,
 // un ButtonLink) dans l'en-tête commun de l'annonce.
 test('« ← Toutes les annonces » est un vrai bouton dans l\'en-tête de l\'annonce', () => {
-  const src = lire('src/components/annonces/entete-annonce.tsx');
+  const src = lire('src/app/candidatures/page.tsx');
   assert.match(src, /<BackLink href=\{accesAnnonce \? "\/annonces" : "\/candidatures"\} label="Toutes les annonces" \/>/);
   assert.match(lire('src/components/ui/back-link.tsx'), /<ButtonLink/);
 });
