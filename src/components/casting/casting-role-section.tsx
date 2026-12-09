@@ -261,6 +261,7 @@ export function CastingRoleSection({
       avisReel={avisReelByEntry[entry.id] ?? []}
       commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
       origine={origineByEntry?.[entry.id] ?? null}
+      presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
     />
   );
 

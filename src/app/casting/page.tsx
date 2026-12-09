@@ -36,6 +36,7 @@ import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type Cat
 import Link from "next/link";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { CastingOngletsNav } from "@/components/casting/casting-onglets-nav";
+import { jourCourt } from "@/lib/casting-presentiel/jour-court";
 import { cn } from "@/lib/cn";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export const dynamic = "force-dynamic";
 export default async function CastingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string }>;
+  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string; jour?: string }>;
 }) {
   const params = await searchParams;
   const supabase = createAdminClient();
@@ -145,7 +146,20 @@ export default async function CastingPage({
     filteredEntries = filteredEntries.filter((e) => e.mode === params.mode);
   }
   if (params.statut) filteredEntries = filteredEntries.filter((e) => e.statut === params.statut);
-  const entriesFiltered = params.mode || params.statut;
+  // Un jour de présentiel (09/12/2026) : seulement les profils convoqués ce jour-là, tous rôles confondus, par heure.
+  const placeDe = (e: { role_id: string; figurant_id: string }) => presentielAssignments.get(e.role_id)?.get(e.figurant_id) ?? null;
+  const jour = presentielJournees.some((j) => j.date === params.jour) ? params.jour! : null;
+  const nbParJour = new Map<string, number>();
+  for (const e of filteredEntries) {
+    const d = placeDe(e)?.date;
+    if (d) nbParJour.set(d, (nbParJour.get(d) ?? 0) + 1);
+  }
+  if (jour) {
+    filteredEntries = filteredEntries
+      .filter((e) => placeDe(e)?.date === jour)
+      .sort((a, b) => (placeDe(a)?.heureDebut ?? "99").localeCompare(placeDe(b)?.heureDebut ?? "99"));
+  }
+  const entriesFiltered = params.mode || params.statut || jour;
   const totalCategorie = comptes[categorie].profils;
 
   // + les partenaires des couples, pour « 📷 Ses photos » sur la carte.
@@ -295,9 +309,50 @@ export default async function CastingPage({
 
       <CastingOngletsNav actif={categorie} comptes={comptes} nbJourneesPresentiel={presentielJournees.length} />
 
-      <details className="group" open={Boolean(entriesFiltered)}>
+      {presentielJournees.length > 0 && (
+        // Jours de présentiel en onglets de classeur (09/12/2026) : un clic sur un jour = les profils convoqués ce
+        // jour-là, tous rôles confondus, par heure.
+        <nav aria-label="Jours de présentiel" className="flex flex-wrap items-end gap-1 border-b-2 border-border">
+          {[
+            { date: null as string | null, label: "👥 Tous les profils", n: null as number | null },
+            ...presentielJournees.map((j) => ({ date: j.date, label: `📅 ${jourCourt(j.date)}`, n: nbParJour.get(j.date) ?? 0 })),
+          ].map((o) => {
+            const actif = jour === o.date;
+            return (
+              <Link
+                key={o.date ?? "tous"}
+                href={o.date ? `/casting?cat=${categorie}&jour=${o.date}` : `/casting?cat=${categorie}`}
+                aria-current={actif ? "page" : undefined}
+                className={cn(
+                  "-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-semibold transition-colors",
+                  actif ? "border-border border-b-ink bg-ink text-text" : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text"
+                )}
+              >
+                {o.label}
+                {o.n !== null && (
+                  <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2")}>
+                    {o.n}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+          {jour && (
+            <div className="mb-1.5 ml-auto flex flex-wrap gap-2">
+              <ButtonLink href={`/casting/presentiel/journee/planning?projet_id=${currentProjetId}&date=${jour}`} variant="secondary" taille="petit">
+                📄 Planning du jour
+              </ButtonLink>
+              <ButtonLink href={`/casting/presentiel/journee?projet_id=${currentProjetId}&date=${jour}`} variant="secondary" taille="petit">
+                Convocations et suivi du jour →
+              </ButtonLink>
+            </div>
+          )}
+        </nav>
+      )}
+
+      <details className="group" open={Boolean(params.mode || params.statut)}>
         <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm font-semibold hover:border-coral [&::-webkit-details-marker]:hidden">
-          Filtres des profils{entriesFiltered ? " · actifs" : ""}
+          Filtres des profils{params.mode || params.statut ? " · actifs" : ""}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
       {[
@@ -351,7 +406,7 @@ export default async function CastingPage({
         projetId={currentProjetId}
         categorie={categorie}
         onglets={onglets.map((o) => ({ id: o.id, nom: o.nom }))}
-        items={rolesCategorie.map((role, i) => {
+        items={(jour ? rolesCategorie.filter((r) => entriesByRole.has(r.id)) : rolesCategorie).map((role, i) => {
           const profils = entries.filter((e) => e.role_id === role.id);
           const etat: EtatRole =
             profils.length === 0

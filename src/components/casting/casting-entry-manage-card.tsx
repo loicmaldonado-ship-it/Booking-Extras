@@ -1,5 +1,7 @@
 "use client";
 
+import { CreneauPresentiel } from "@/components/casting/creneau-presentiel";
+import type { PresentielAssignment, PresentielJourneeAvecCreneaux } from "@/lib/casting-presentiel/journees";
 import { AssistantAgentBouton } from "@/components/agents/assistant-agent-bouton";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet } from "@/lib/noms";
@@ -905,6 +907,7 @@ export function CastingEntryManageCard({
   commentairesReel = 0,
   ficheMensu = false,
   origine = null,
+  presentiel,
 }: {
   entry: CastingEntry;
   portraitUrl: string | null;
@@ -927,6 +930,8 @@ export function CastingEntryManageCard({
   ficheMensu?: boolean;
   // D'où vient le profil (agent, lien du rôle, ajouté par quelqu'un de l'équipe), pages de l'équipe seulement.
   origine?: string | null;
+  // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
+  presentiel?: { place: PresentielAssignment | null; journees: PresentielJourneeAvecCreneaux[] };
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -1135,6 +1140,16 @@ export function CastingEntryManageCard({
           </button>
         ))}
       </div>
+      {presentiel && (entry.mode === "presentiel" || presentiel.place) && (
+        <CreneauPresentiel
+          projetId={entry.projet_id}
+          roleId={entry.role_id}
+          figurantId={entry.figurant_id}
+          nom={entry.figurants ? nomComplet(entry.figurants) : "Ce profil"}
+          place={presentiel.place}
+          journees={presentiel.journees}
+        />
+      )}
       <div className="flex gap-1.5">
         <button
           type="button"

@@ -1024,6 +1024,11 @@ export default function AidePage() {
           <strong className="text-text">🎥 Selftape / 📅 Présentiel par profil.</strong> Chaque profil hérite du
           mode du rôle à l&apos;ajout, mais se rebascule individuellement d&apos;un clic — pratique pour repérer
           d&apos;un coup d&apos;œil qui doit recevoir un lien vidéo et qui doit avoir un créneau en présentiel.
+          Sous un profil en Présentiel, le bouton <UI>📅 Choisir jour et créneau</UI> ouvre les journées et créneaux déjà
+          créés : un clic sur un créneau le place (ou le déplace), sans aller sur la page de la journée. Le bouton affiche
+          ensuite son jour et son heure (ex. <UI>📅 Jeu. 17/12 · 10h00</UI>). En haut du Casting,{" "}
+          <UI>📅 Jours de présentiel</UI> n&apos;affiche que les profils convoqués un jour donné, tous rôles confondus, par
+          heure, avec le <UI>📄 Planning du jour</UI> et les convocations du jour.
         </Callout>
         <Callout>
           <strong className="text-text">Mails aux profils d&apos;un rôle.</strong> Quand un profil a un agent

@@ -53,7 +53,7 @@ test('chaque ajout enregistre son origine', () => {
   assert.equal((lire('../src/lib/casting/rejoindre-actions.ts').match(/origine: "lien"/g) ?? []).length, 2);
   assert.match(lire('../src/lib/casting/agents-fiche.ts'), /notes, origine: "agent" \}/);
   const presentiel = lire('../src/lib/casting-presentiel/actions.ts');
-  assert.equal((presentiel.match(/ajoute_par: /g) ?? []).length, 2);
+  assert.equal((presentiel.match(/ajoute_par: /g) ?? []).length, 3);
 });
 
 test('origine affichée seulement sur les pages de l’équipe', () => {

@@ -104,7 +104,16 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
   return journees.map((j) => ({ id: j.id, date: j.date, creneaux: creneauxByJournee.get(j.id) ?? [] }));
 }
 
-export type PresentielAssignment = { lieu: string | null; dateLabel: string; heureLabel: string | null };
+export type PresentielAssignment = {
+  lieu: string | null;
+  dateLabel: string;
+  heureLabel: string | null;
+  // Pour placer / déplacer le profil depuis sa carte du Casting et filtrer le Casting par jour.
+  journeeId: string;
+  creneauId: string | null;
+  date: string;
+  heureDebut: string | null;
+};
 
 // Pour le composeur de la page Casting (rôles) : retrouve, pour chaque
 // profil d'un rôle, où et quand son casting présentiel est programmé — afin
@@ -145,6 +154,10 @@ export async function getPresentielAssignmentsByRole(
       lieu: journee.lieu,
       dateLabel: formatDateLong(journee.date),
       heureLabel: creneau ? `${creneau.heure_debut.slice(0, 5)} à ${creneau.heure_fin.slice(0, 5)}` : null,
+      journeeId: e.journee_id,
+      creneauId: creneau ? e.creneau_id : null,
+      date: journee.date,
+      heureDebut: creneau ? creneau.heure_debut.slice(0, 5) : null,
     });
     byRole.set(e.role_id, roleMap);
   }
