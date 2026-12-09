@@ -22,6 +22,7 @@ import {
   updatePresentielEntryRole,
   updatePresentielEntryNotes,
   noterConvocationPresentiel,
+  marquerConvocationPresentiel,
   marquerReponsePresentiel,
 } from "@/lib/casting-presentiel/actions";
 import { EntryNotesField } from "@/components/casting/entry-notes-field";
@@ -135,6 +136,14 @@ export function PresentielJourneeTable({
     });
   }
 
+  function basculerConvocation(r: PresentielEntry) {
+    startTransition(async () => {
+      const result = await marquerConvocationPresentiel(r.id, !r.convocation_envoyee_le);
+      setRoleError(result.error ?? null);
+      if (!result.error) router.refresh();
+    });
+  }
+
   function basculerReponse(r: PresentielEntry) {
     startTransition(async () => {
       const result = await marquerReponsePresentiel(r.id, !r.reponse_recue_le);
@@ -228,7 +237,8 @@ export function PresentielJourneeTable({
     const body = substituteTokens(texte, tk);
     const subj = substituteTokens(subject, tk);
     const html = substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] });
-    const convocation = modeMessage === "convocation";
+    // Un message qui donne l'horaire est une convocation, quel que soit le modèle choisi.
+    const convocation = modeMessage === "convocation" || message.includes("{horaire}");
     setSendError(null);
     setEnCours((prev) => new Set(prev).add(r.id));
     startTransition(async () => {
@@ -401,9 +411,19 @@ export function PresentielJourneeTable({
                   Casting : <strong className="text-text">{r.statutCasting ? castingStatutLabel(r.statutCasting as BookingStatut) : "pas dans le rôle"}</strong>
                 </p>
               )}
-              <p className={r.convocation_envoyee_le ? "font-medium text-text" : "text-text-muted"}>
-                {r.convocation_envoyee_le ? `📨 Convocation envoyée le ${jourCourt(r.convocation_envoyee_le)}` : "📨 Pas encore convoqué·e"}
-              </p>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => basculerConvocation(r)}
+                title={r.convocation_envoyee_le ? "Décocher la convocation" : "Cocher si la convocation est partie autrement (texto, téléphone, agent…)"}
+                className={
+                  r.convocation_envoyee_le
+                    ? "self-start rounded-full border-2 border-text bg-text px-2 py-0.5 font-semibold text-ink disabled:opacity-50"
+                    : "self-start rounded-full border-2 border-border-strong px-2 py-0.5 font-semibold hover:border-coral disabled:opacity-50"
+                }
+              >
+                {r.convocation_envoyee_le ? `✓ 📨 Convoqué·e le ${jourCourt(r.convocation_envoyee_le)}` : "📨 Pas convoqué·e : cocher Convoqué·e"}
+              </button>
               <button
                 type="button"
                 disabled={pending}

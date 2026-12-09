@@ -7,7 +7,7 @@ import { Modale } from "@/components/ui/modale";
 import { cn } from "@/lib/cn";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
 import { adresseVoletPresentiel } from "@/lib/casting-presentiel/volet";
-import { placerEnPresentiel, retirerDuPresentiel } from "@/lib/casting-presentiel/actions";
+import { marquerConvocationPresentiel, placerEnPresentiel, retirerDuPresentiel } from "@/lib/casting-presentiel/actions";
 import type { PresentielAssignment, PresentielJourneeAvecCreneaux } from "@/lib/casting-presentiel/journees";
 
 const heure = (h: string) => h.slice(0, 5).replace(":", "h");
@@ -79,12 +79,28 @@ export function CreneauPresentiel({
           : "📅 Choisir jour et créneau"}
       </button>
       {place && (
-        // Suivi de la convocation (envoyée depuis « 📨 Convocation » de la barre du bas, ou depuis la journée).
-        <p className="text-center text-xs">
+        // Suivi de la convocation : noté tout seul quand un message avec l'horaire part (mail ou texto), ou coché à la
+        // main si elle est partie autrement (téléphone, agent…).
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const r = await marquerConvocationPresentiel(place.entryId, !place.convocationEnvoyeeLe);
+              if (r.error) alert(r.error);
+              else router.refresh();
+            })
+          }
+          title={place.convocationEnvoyeeLe ? "Décocher la convocation" : "Cocher si la convocation est partie autrement (téléphone, agent…)"}
+          className={cn(
+            "w-full rounded-full border-2 px-2 py-0.5 text-xs font-semibold disabled:opacity-50",
+            place.convocationEnvoyeeLe ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+          )}
+        >
           {place.convocationEnvoyeeLe
-            ? `📨 Convoqué·e le ${new Date(place.convocationEnvoyeeLe).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })}`
-            : "📨 Pas encore convoqué·e"}
-        </p>
+            ? `✓ 📨 Convoqué·e le ${new Date(place.convocationEnvoyeeLe).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })}`
+            : "📨 Pas convoqué·e : cocher"}
+        </button>
       )}
 
       {ouvert && (
