@@ -30,6 +30,8 @@ type FigurantCard = {
   photos?: { url: string | null; type: PhotoType }[];
   // Langues, sports, aptitudes en une ligne (voir resumeAptitudes).
   aptitudes?: string | null;
+  // « Projet · rôle » des castings où le profil a été envoyé (projets en cours).
+  castings?: string[];
 };
 
 export function FigurantsTrombiGrid({
@@ -145,6 +147,11 @@ export function FigurantsTrombiGrid({
                 <div className="text-sm font-medium">{nomComplet(f)}</div>
                 <div className="text-xs text-text-muted">{[f.age != null ? `${f.age} ans` : null, f.tailleCm ? `${f.tailleCm} cm` : null, f.poidsKg ? `${f.poidsKg} kg` : null, f.ville].filter(Boolean).join(" · ") || "—"}</div>
                 {f.aptitudes && <div className="line-clamp-2 text-xs text-text">{f.aptitudes}</div>}
+                {f.castings && f.castings.length > 0 && (
+                  <div className="line-clamp-2 text-xs font-medium text-text" title={f.castings.join("\n")}>
+                    🎬 Envoyé·e dans {f.castings.join(", ")}
+                  </div>
+                )}
               </Link>
             </div>
             <ContactIcons telephone={f.telephone} email={f.email} />

@@ -15,6 +15,7 @@ import { computeAge } from "@/lib/documents/fields";
 import { FigurantsTrombiGrid } from "@/components/figurants/figurants-trombi-grid";
 import { FigurantsCarte } from "@/components/figurants/figurants-carte";
 import { geoAJour } from "@/lib/geo/geocode";
+import { tracesCasting } from "@/lib/casting/traces";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { RECHERCHE_MIN } from "@/lib/figurants/search-required";
 import { hasActiveMensurationFilters, MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS } from "@/lib/figurants/mensuration-filters";
@@ -88,6 +89,8 @@ export default async function FigurantsPage({
   const portraitByFigurant = isTrombi
     ? await getPhotosByFigurantId((figurants ?? []).map((f) => f.id))
     : new Map();
+
+  const traces = isTrombi ? await tracesCasting((figurants ?? []).map((f) => f.id), profile ? accessibleIds : []) : new Map<string, string[]>();
 
   const portraitsCarte = isCarte ? await getPortraitsByFigurantId((figurants ?? []).map((f) => f.id)) : new Map<string, string>();
 
@@ -358,6 +361,7 @@ export default async function FigurantsPage({
             portraitUrl: pickPortrait(portraitByFigurant.get(f.id))?.url ?? null,
             photos: portraitByFigurant.get(f.id) ?? [],
             aptitudes: resumeAptitudes(f),
+            castings: traces.get(f.id) ?? [],
           }))}
           projets={projets ?? []}
           criteresActifs={criteresActifs}

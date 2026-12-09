@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const cases = [
   ["projets", "Liste des projets", "Aucun projet", "href={\"/projets/\" + p.id}"],
-  ["annonces", "Liste des annonces", "Aucune annonce", "href={\"/annonces/\" + a.id}"],
+  ["annonces", "Liste des annonces", "Aucune annonce", "href={hrefAnnonce(a.id)}"],
   ["rgpd", "Profils inactifs", "Aucun profil inactif", "AnonymiserButton"],
 ];
 
