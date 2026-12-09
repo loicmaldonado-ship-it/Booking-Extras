@@ -91,7 +91,7 @@ function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string })
         disabled={pending}
         className={cn(
           "flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-xs text-text-muted transition-colors disabled:opacity-60",
-          dragOver ? "border-coral bg-coral/10" : "border-border bg-ink-raised-2 hover:border-coral/60"
+          dragOver ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border bg-ink-raised-2 hover:border-coral/60"
         )}
       >
         <span className="text-lg">+</span>
@@ -170,7 +170,7 @@ function AjoutPhotoLibre({ entryId }: { entryId: string }) {
         }}
         className={cn(
           "rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors disabled:opacity-60",
-          dragOver ? "border-coral bg-coral/10" : "border-border-strong hover:border-coral"
+          dragOver ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border-strong hover:border-coral"
         )}
       >
         {pending ? "Envoi des photos…" : "＋ Ajouter des photos depuis mon ordinateur"}
@@ -501,7 +501,7 @@ function AddVideoButton({ entryId }: { entryId: string }) {
           setDragOver(false);
           ajouter(Array.from(e.dataTransfer.files ?? []));
         }}
-        className={cn("rounded-xl border-2 border-dashed p-1.5 transition-colors", dragOver ? "border-coral bg-coral/10" : "border-border-strong")}
+        className={cn("rounded-xl border-2 border-dashed p-1.5 transition-colors", dragOver ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border-strong")}
       >
         <Button type="button" variant="secondary" onClick={() => inputRef.current?.click()} className="w-full">
           ＋ Ajouter des vidéos
@@ -1012,7 +1012,7 @@ export function CastingEntryManageCard({
     <div
       className={cn(
         // Photo à gauche, réglages principaux à droite, le reste sur toute la largeur en dessous : pas de vide sous la photo.
-        "relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-[480px]:grid-cols-[38%_minmax(0,1fr)]",
+        "carte-survol relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-[480px]:grid-cols-[38%_minmax(0,1fr)]",
         selected ? "border-coral bg-coral/10" : "border-border bg-ink-raised"
       )}
     >

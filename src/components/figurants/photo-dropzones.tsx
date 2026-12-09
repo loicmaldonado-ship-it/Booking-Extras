@@ -99,8 +99,8 @@ export function PhotoDropzones({ figurantId, photos }: { figurantId: string; pho
                   if (file) upload(slot.key, slot.type, file);
                 }}
                 className={cn(
-                  "relative aspect-square cursor-pointer overflow-hidden rounded-xl border-2 border-dashed bg-ink-raised-2 transition-colors",
-                  isDragOver ? "border-coral bg-coral/10" : "border-border hover:border-coral/60",
+                  "zone-depot relative aspect-square cursor-pointer overflow-hidden rounded-xl border-2 border-dashed bg-ink-raised-2 transition-colors",
+                  isDragOver ? "zone-depot-active border-coral bg-coral/10" : "border-border hover:border-coral/60",
                   isBusy && "cursor-wait opacity-60"
                 )}
               >
@@ -111,7 +111,12 @@ export function PhotoDropzones({ figurantId, photos }: { figurantId: string; pho
                   onClick={() => inputRefs.current[slot.key]?.click()}
                   className="absolute inset-0 h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-coral disabled:cursor-wait"
                 >
-                {photo?.url ? (
+                {isDragOver ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-1 bg-ink/70 text-center text-sm font-semibold text-text">
+                    <span className="text-lg">⤓</span>
+                    <span>Lâche ici</span>
+                  </div>
+                ) : photo?.url ? (
                   <Image
                     src={photo.url}
                     alt={slot.label}

@@ -12,6 +12,7 @@ import { enregistrerDernierMessage, lireDernierMessage } from "@/lib/messages/de
 import { projetNomPublic } from "@/lib/projets/types";
 import type { Row } from "@/components/candidatures/candidatures-table";
 import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
+import { BarreProgression } from "@/components/ui/barre-progression";
 
 const CORPS_VIERGE = "Bonjour {prenom},\n\n";
 
@@ -41,6 +42,7 @@ export function MessageCandidatures({
   const [corps, setCorps] = useState(CORPS_VIERGE);
   const [envoyes, setEnvoyes] = useState<Set<string>>(new Set());
   const [enCours, setEnCours] = useState<Set<string>>(new Set());
+  const [progression, setProgression] = useState<{ fait: number; total: number } | null>(null);
   const [erreurs, setErreurs] = useState<string[]>([]);
   const [confirmer, setConfirmer] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -67,6 +69,7 @@ export function MessageCandidatures({
     setErreurs([]);
     setConfirmer(false);
     setEnCours(new Set(liste.map((r) => r.id)));
+    setProgression({ fait: 0, total: liste.length });
     startTransition(async () => {
       const ok: string[] = [];
       const ko: string[] = [];
@@ -90,7 +93,9 @@ export function MessageCandidatures({
           next.delete(r.id);
           return next;
         });
+        setProgression({ fait: ok.length + ko.length, total: liste.length });
       }
+      setProgression(null);
       setErreurs(ko);
       if (ok.length > 0 && plusieurs) enregistrerDernierMessage("candidatures", sujet, corps);
     });
@@ -140,6 +145,7 @@ export function MessageCandidatures({
           </div>
         )}
 
+        {progression && <BarreProgression fait={progression.fait} total={progression.total} />}
         {erreurs.map((e) => (
           <p key={e} className="text-sm text-danger">
             {e}

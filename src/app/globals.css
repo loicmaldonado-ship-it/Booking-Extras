@@ -218,3 +218,72 @@ fieldset {
   .case-pop, .barre-montee, .ligne-arrivee { animation: none; }
   .squelette::after { animation: none; display: none; }
 }
+
+/* ---- Animations, troisième série (09/12/2026). ---- */
+
+/* Saut d'un élément sans toucher à son affichage (pastille de la cloche…). */
+.saut { animation: compteur-saut 450ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+/* Cloche : se balance une fois quand une nouvelle notification arrive. */
+@keyframes cloche-balance {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(16deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-4deg); }
+}
+.cloche-balance { animation: cloche-balance 700ms ease-in-out; transform-origin: 50% 10%; }
+
+/* Pastille qui se remplit de gauche à droite (CONFIRMÉ, ✓ Complet, avis choisi). */
+@keyframes pastille-remplie {
+  from { clip-path: inset(0 100% 0 0 round 8px); }
+  to { clip-path: inset(0 0 0 0 round 8px); }
+}
+.pastille-remplie { animation: pastille-remplie 450ms ease-out; }
+
+/* Ligne retirée : se replie avant de disparaître. */
+@keyframes ligne-repli {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scaleY(0.4) translateY(-8px); }
+}
+.ligne-repli { animation: ligne-repli 280ms ease-in forwards; transform-origin: top; pointer-events: none; }
+
+/* Carte profil au survol (souris seulement) : se soulève légèrement. */
+@media (hover: hover) {
+  .carte-survol { transition: transform 150ms ease-out, box-shadow 150ms ease-out, border-color 150ms, background-color 150ms; }
+  .carte-survol:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgb(24 15 38 / 0.28); }
+}
+
+/* Fiche suivante / précédente : glisse depuis le côté de la flèche. */
+@keyframes glisse-depuis-droite { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes glisse-depuis-gauche { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.glisse-depuis-droite { animation: glisse-depuis-droite 200ms ease-out; }
+.glisse-depuis-gauche { animation: glisse-depuis-gauche 200ms ease-out; }
+
+/* Zone de dépôt de fichier survolée par un fichier. */
+.zone-depot { transition: transform 150ms ease-out, background-color 150ms, border-color 150ms; }
+.zone-depot-active { transform: scale(1.02); }
+
+/* Erreur : le message fait un léger va-et-vient en apparaissant. */
+@keyframes secousse {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+.text-danger[role="alert"], .secousse { animation: secousse 360ms ease-in-out; }
+
+/* Contenu d'onglet : arrive en fondu. */
+@keyframes contenu-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.contenu-entree { animation: contenu-entree 180ms ease-out; }
+
+/* Barre de progression d'un envoi groupé. */
+.barre-progression > span { display: block; height: 100%; transition: width 300ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .saut, .cloche-balance, .pastille-remplie, .ligne-repli, .glisse-depuis-droite, .glisse-depuis-gauche, .contenu-entree,
+  .text-danger[role="alert"], .secousse { animation: none; }
+  .carte-survol, .carte-survol:hover, .zone-depot, .zone-depot-active { transition: none; transform: none; }
+  .barre-progression > span { transition: none; }
+}

@@ -4,6 +4,7 @@ import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { cn } from "@/lib/cn";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
 import Link from "next/link";
@@ -246,6 +247,13 @@ function PreviewModal({
 }) {
   const hasMultiple = items.length > 1;
   const item = items[index] ?? items[0];
+  // Profil suivant / précédent : la fiche glisse depuis le côté de la flèche.
+  const [indexVu, setIndexVu] = useState(index);
+  const [sens, setSens] = useState<"suivant" | "precedent" | null>(null);
+  if (index !== indexVu) {
+    setIndexVu(index);
+    setSens(index === (indexVu + 1) % items.length ? "suivant" : "precedent");
+  }
 
   const goPrev = useCallback(
     () => onIndexChange((index - 1 + items.length) % items.length),
@@ -305,8 +313,12 @@ function PreviewModal({
       )}
 
       <div
+        key={item.id}
         onClick={(e) => e.stopPropagation()}
-        className="fenetre-entree flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5"
+        className={cn(
+          sens === "suivant" ? "glisse-depuis-droite" : sens === "precedent" ? "glisse-depuis-gauche" : "fenetre-entree",
+          "flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5"
+        )}
       >
         <div className="flex items-center gap-3">
           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-ink-raised-2">

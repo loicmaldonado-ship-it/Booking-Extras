@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
 
@@ -11,14 +11,37 @@ function LightboxPortal({
   index,
   onIndexChange,
   onClose,
+  origine = null,
 }: {
   photos: GalleryPhoto[];
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  // Place de la vignette cliquée : la photo grandit depuis là au lieu d'apparaître au centre.
+  origine?: DOMRect | null;
 }) {
   const hasMultiple = photos.length > 1;
   const photo = photos[index] ?? photos[0];
+  const indexDepart = useRef(index);
+  const dejaAnime = useRef(false);
+
+  function grandirDepuisLaVignette(img: HTMLImageElement) {
+    if (dejaAnime.current || !origine || index !== indexDepart.current) return;
+    dejaAnime.current = true;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = img.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dx = origine.left + origine.width / 2 - (r.left + r.width / 2);
+    const dy = origine.top + origine.height / 2 - (r.top + r.height / 2);
+    const echelle = Math.min(origine.width / r.width, origine.height / r.height);
+    img.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${echelle})`, opacity: 0.7 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+    );
+  }
 
   const goPrev = useCallback(
     () => onIndexChange((index - 1 + photos.length) % photos.length),
@@ -55,7 +78,7 @@ function LightboxPortal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[999] flex items-center justify-center bg-black/90 p-6"
+      className="fond-entree fixed inset-0 z-[999] flex items-center justify-center bg-black/90 p-6"
       onClick={(e) => {
         // Le portail rend hors de l'arbre DOM (document.body), mais React
         // fait quand même remonter l'événement à travers l'arbre JSX
@@ -95,6 +118,7 @@ function LightboxPortal({
         alt={photo.alt ?? ""}
         className="max-h-full max-w-full rounded-xl object-contain"
         onClick={(e) => e.stopPropagation()}
+        onLoad={(e) => grandirDepuisLaVignette(e.currentTarget)}
       />
 
       {hasMultiple && (
@@ -124,12 +148,15 @@ function LightboxPortal({
 function useLightbox(index: number) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(index);
+  const [origine, setOrigine] = useState<DOMRect | null>(null);
   return {
     open,
     current,
     setCurrent,
-    show: () => {
+    origine,
+    show: (depuis?: Element) => {
       setCurrent(index);
+      setOrigine(depuis ? depuis.getBoundingClientRect() : null);
       setOpen(true);
     },
     close: () => setOpen(false),
@@ -161,7 +188,7 @@ export function ZoomableImage({
   index?: number;
 }) {
   const photos = gallery && gallery.length > 0 ? gallery : [{ src, alt }];
-  const { open, current, setCurrent, show, close } = useLightbox(index);
+  const { open, current, setCurrent, origine, show, close } = useLightbox(index);
 
   return (
     <>
@@ -170,14 +197,14 @@ export function ZoomableImage({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          show();
+          show(e.currentTarget);
         }}
         className="absolute inset-0 cursor-zoom-in"
         aria-label="Agrandir la photo"
       >
         <Image src={src} alt={alt} fill sizes={sizes} className={imgClassName} />
       </button>
-      {open && <LightboxPortal photos={photos} index={current} onIndexChange={setCurrent} onClose={close} />}
+      {open && <LightboxPortal photos={photos} index={current} onIndexChange={setCurrent} onClose={close} origine={origine} />}
     </>
   );
 }

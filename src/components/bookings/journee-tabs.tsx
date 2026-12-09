@@ -98,6 +98,8 @@ export function JourneeTabs({
   lienTenues?: string | null;
 }) {
   const [tab, setTab] = useState<Tab>(ongletInitial ?? "bookings");
+  // Changement d'onglet : le contenu arrive en fondu (pas au premier affichage de la page).
+  const [ongletChange, setOngletChange] = useState(false);
   // Destinataires d'envois sans accusé ni réponse (pastille de l'onglet).
   const sansNouvelles = envois.reduce(
     (n, e) =>
@@ -124,7 +126,10 @@ export function JourneeTabs({
             id={`onglet-journee-${t.value}`}
             aria-selected={tab === t.value}
             aria-controls="panneau-journee"
-            onClick={() => setTab(t.value)}
+            onClick={() => {
+              if (t.value !== tab) setOngletChange(true);
+              setTab(t.value);
+            }}
             className={cn(
               "-mb-0.5 shrink-0 whitespace-nowrap rounded-t-xl border-2 px-5 text-base font-semibold transition-colors",
               tab === t.value
@@ -146,6 +151,7 @@ export function JourneeTabs({
         aria-labelledby={`onglet-journee-${tab}`}
         className="flex flex-col gap-4 rounded-b-2xl border-2 border-t-0 border-border-strong bg-ink p-4 sm:p-5"
       >
+      <div key={tab} className={ongletChange ? "contenu-entree flex flex-col gap-4" : "flex flex-col gap-4"}>
       {tab === "bookings" && (
         <div className="flex flex-col gap-4">
           {journeeId && (
@@ -290,6 +296,7 @@ export function JourneeTabs({
           />
         </Card>
       )}
+      </div>
       </div>
     </div>
   );

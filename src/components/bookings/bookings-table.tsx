@@ -53,6 +53,8 @@ import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
 import { texteAvecLiens, type PieceJointe } from "@/lib/pieces/types";
 import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
 import { useNouveaux } from "@/components/ui/use-nouveaux";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
+import { BarreProgression } from "@/components/ui/barre-progression";
 
 export type MessageRow = {
   id: string;
@@ -531,6 +533,7 @@ export function BookingsTable({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Profils qui viennent d'arriver dans la journée : leur ligne « arrive » et reste encadrée un instant.
   const arrives = useNouveaux(rows.map((r) => r.id));
+  const [repliees, setRepliees] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
@@ -569,6 +572,8 @@ export function BookingsTable({
   const piecesLibre = (libreModeleId ? (piecesModeles[libreModeleId] ?? []) : []).filter((p) => !libreRetirees.includes(p.id));
   const origineSite = () => (typeof window === "undefined" ? "" : window.location.origin);
   const [sendPending, setSendPending] = useState(false);
+  // Message libre envoyé un par un : on montre où en est l'envoi.
+  const [progressionLibre, setProgressionLibre] = useState<{ fait: number; total: number } | null>(null);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; skipped?: number; unmarked?: number; partiels?: number } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [repliesPending, setRepliesPending] = useState(false);
@@ -809,8 +814,16 @@ export function BookingsTable({
       }
       if (!retires) return;
       setSelected(new Set());
+      await replier(cibles.map((r) => r.id));
       router.refresh();
     });
+  }
+
+  // Lignes retirées de la journée : elles se replient avant de disparaître (on voit ce qui part).
+  async function replier(ids: string[]) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setRepliees(new Set(ids));
+    await new Promise((fin) => setTimeout(fin, 280));
   }
 
   // Met la sélection de côté : retirés de la journée, ils rejoignent la
@@ -836,13 +849,15 @@ export function BookingsTable({
         faits += lot.length;
       }
       setSelected(new Set());
+      await replier(cibles.map((r) => r.id));
       router.refresh();
     });
   }
 
   function hideSelection() {
-    setHiddenIds((prev) => new Set([...prev, ...selected]));
+    const ids = [...selected];
     setSelected(new Set());
+    void replier(ids).then(() => setHiddenIds((prev) => new Set([...prev, ...ids])));
   }
 
   function sendEspacePerso() {
@@ -1031,6 +1046,7 @@ export function BookingsTable({
     startTransition(async () => {
       let sent = 0;
       let failed = 0;
+      setProgressionLibre({ fait: 0, total: selectedWithEmail.length });
       for (const r of selectedWithEmail) {
         const tokens = rowTokens(r, journeeLieu);
         const subject = substituteTokens(libreSubject, tokens);
@@ -1038,7 +1054,9 @@ export function BookingsTable({
         const result = await recordBookingMessage(r.figurant_id!, body, r.figurants!.email, subject, projetId, r.id, piecesLibre.map((p) => p.id));
         if (result?.error) failed += 1;
         else sent += 1;
+        setProgressionLibre({ fait: sent + failed, total: selectedWithEmail.length });
       }
+      setProgressionLibre(null);
       setSendPending(false);
       setSendResult({ sent, failed });
       if (sent > 0) enregistrerDernierMessage("journee-libre", libreSubject, libreMessage);
@@ -1149,7 +1167,7 @@ export function BookingsTable({
           tone.rowBorderL,
           tone.rowBg,
           r.reponse_recue && "bg-yellow-fluo/30 border-l-yellow-fluo",
-          arrives.has(r.id) && "ligne-arrivee"
+          repliees.has(r.id) ? "ligne-repli" : arrives.has(r.id) && "ligne-arrivee"
         )}
       >
         <td className="px-4 py-4 align-middle">
@@ -1317,7 +1335,7 @@ export function BookingsTable({
                 onClick={() => copyConvocationText(r)}
                 className="w-fit rounded-full border border-border-strong px-2 py-0.5 text-[10px] font-medium text-text hover:border-coral/60 hover:text-text"
               >
-                {copiedId === r.id ? "Copié !" : "Copier (SMS)"}
+                <LibelleEnvoi etat={copiedId === r.id ? "envoye" : "pret"} envoye="Copié">Copier (SMS)</LibelleEnvoi>
               </button>
             )}
             {renderMessageHistory(r)}
@@ -1334,8 +1352,8 @@ export function BookingsTable({
       <div
         key={r.id}
         className={cn(
-          "relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors hover:border-coral/60",
-          arrives.has(r.id) && "ligne-arrivee",
+          "carte-survol relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors hover:border-coral/60",
+          repliees.has(r.id) ? "ligne-repli" : arrives.has(r.id) && "ligne-arrivee",
           r.reponse_recue ? "border-yellow-fluo bg-yellow-fluo/30 hover:border-yellow-fluo" : cn(tone.cardBorder, tone.cardBg)
         )}
       >
@@ -1503,7 +1521,7 @@ export function BookingsTable({
             onClick={() => copyConvocationText(r)}
             className="w-full truncate rounded-full border border-border-strong px-1.5 py-0.5 text-[10px] font-medium text-text hover:border-coral/60 hover:text-text"
           >
-            {copiedId === r.id ? "Copié !" : "Copier (SMS)"}
+            <LibelleEnvoi etat={copiedId === r.id ? "envoye" : "pret"} envoye="Copié">Copier (SMS)</LibelleEnvoi>
           </button>
         )}
         {renderMessageHistory(r)}
@@ -2113,7 +2131,7 @@ export function BookingsTable({
                   disabled={sendPending || convocationAEnvoyer.length === 0}
                   onClick={confirmSendConvocation}
                 >
-                  {sendPending ? "Envoi..." : `Confirmer et envoyer (${convocationAEnvoyer.length})`}
+                  <LibelleEnvoi etat={sendPending ? "envoi" : "pret"}>Confirmer et envoyer ({convocationAEnvoyer.length})</LibelleEnvoi>
                 </Button>
               </div>
             </div>
@@ -2212,6 +2230,7 @@ export function BookingsTable({
                       {sendResult.failed > 0 ? `, ${sendResult.failed} échec(s)` : ""}.
                     </p>
                   )}
+                  {progressionLibre && <BarreProgression fait={progressionLibre.fait} total={progressionLibre.total} />}
                   <div className="flex justify-end gap-2">
                     <Button
                       type="button"
@@ -2222,7 +2241,7 @@ export function BookingsTable({
                       Retour
                     </Button>
                     <Button type="button" disabled={sendPending} onClick={confirmSendLibre}>
-                      {sendPending ? "Envoi..." : `Confirmer et envoyer (${selectedWithEmail.length})`}
+                      <LibelleEnvoi etat={sendPending ? "envoi" : "pret"}>Confirmer et envoyer ({selectedWithEmail.length})</LibelleEnvoi>
                     </Button>
                   </div>
                 </>

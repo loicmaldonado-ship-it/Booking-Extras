@@ -9,6 +9,7 @@ import { MenuStatut } from "@/components/ui/menu-statut";
 import { Select, Input } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
+import { BarreProgression } from "@/components/ui/barre-progression";
 import { Button } from "@/components/ui/button";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -88,6 +89,8 @@ export function PresentielJourneeTable({
   const [pending, startTransition] = useTransition();
   // Lignes dont l'envoi est en cours (« Envoi… » sur leur bouton, puis « ✓ Envoyé » une fois confirmé par le serveur).
   const [enCours, setEnCours] = useState<Set<string>>(new Set());
+  // « Envoyer à tous » : nombre de mails du lot, pour la barre de progression.
+  const [lot, setLot] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [fenetre, setFenetre] = useState<"message" | "statut" | "booking" | null>(null);
   const [modeMessage, setModeMessage] = useState<ModeMessage>("convocation");
@@ -262,6 +265,7 @@ export function PresentielJourneeTable({
   );
 
   function sendToAll() {
+    setLot(aEnvoyer.length);
     for (const r of aEnvoyer) sendTo(r);
   }
 
@@ -325,7 +329,7 @@ export function PresentielJourneeTable({
         {rows.map((r, i) => (
           <div
             key={r.id}
-            className="relative flex flex-col items-center gap-2 rounded-xl border border-border bg-ink-raised p-3 text-center"
+            className="carte-survol relative flex flex-col items-center gap-2 rounded-xl border border-border bg-ink-raised p-3 text-center"
           >
             <input
               type="checkbox"
@@ -608,7 +612,10 @@ export function PresentielJourneeTable({
                         type="button"
                         variant={sent.has(r.id) ? "ghost" : "secondary"}
                         disabled={!joignableParMail(r.figurants) || !message.trim() || sent.has(r.id) || enCours.has(r.id)}
-                        onClick={() => sendTo(r)}
+                        onClick={() => {
+                          setLot(0);
+                          sendTo(r);
+                        }}
                       >
                         <LibelleEnvoi etat={sent.has(r.id) ? "envoye" : enCours.has(r.id) ? "envoi" : "pret"}>
                           {modeMessage === "convocation" && r.convocation_envoyee_le
@@ -619,6 +626,7 @@ export function PresentielJourneeTable({
                     </div>
                   ))}
                 </div>
+                {lot > 1 && enCours.size > 0 && <BarreProgression fait={lot - enCours.size} total={lot} />}
                 <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
                   <Button type="button" variant="ghost" onClick={() => setFenetre(null)}>
                     Fermer

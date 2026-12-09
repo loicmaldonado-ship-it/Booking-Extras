@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { MenuChoix, type OptionMenu } from "@/components/ui/menu-choix";
 
 // Menu de statut (Casting, Bookings, Essayages, Présentiel) : le menu déroulant du site (voir menu-choix.tsx),
@@ -23,7 +24,14 @@ export function MenuStatut<V extends string>({
   label?: string;
 }) {
   const courant = options.find((o) => o.value === value);
-  return (
+  // Statut qui change pendant qu'on regarde (CONFIRMÉ après une réponse…) : la pastille se remplit de gauche à droite.
+  const [vu, setVu] = useState(value);
+  const [changements, setChangements] = useState(0);
+  if (value !== vu) {
+    setVu(value);
+    setChangements((n) => n + 1);
+  }
+  const menu = (
     <MenuChoix
       value={value}
       options={options.map((o) => ({ ...o, tone: o.tone ?? "default" }))}
@@ -33,5 +41,12 @@ export function MenuStatut<V extends string>({
       tonBouton={tone ?? courant?.tone ?? "default"}
       className={["w-full", className].filter(Boolean).join(" ")}
     />
+  );
+  return changements > 0 ? (
+    <div key={changements} className="pastille-remplie w-full">
+      {menu}
+    </div>
+  ) : (
+    menu
   );
 }

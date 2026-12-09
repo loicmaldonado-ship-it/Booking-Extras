@@ -122,7 +122,7 @@ export function ProposerProfilAgent({
         }}
         className={cn(
           "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-4 text-center text-sm",
-          survol ? "border-coral bg-coral/10" : "border-border-strong"
+          survol ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border-strong"
         )}
       >
         <p className="font-medium">Glisse les photos ici</p>
