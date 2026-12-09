@@ -8,6 +8,7 @@ import Image from "@/components/ui/image";
 import { MenuStatut } from "@/components/ui/menu-statut";
 import { Select, Input } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
+import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 import { Button } from "@/components/ui/button";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -82,6 +83,8 @@ export function PresentielJourneeTable({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // Lignes dont l'envoi est en cours (« Envoi… » sur leur bouton, puis « ✓ Envoyé » une fois confirmé par le serveur).
+  const [enCours, setEnCours] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [fenetre, setFenetre] = useState<"message" | "statut" | "booking" | null>(null);
   const [modeMessage, setModeMessage] = useState<ModeMessage>("convocation");
@@ -219,11 +222,18 @@ export function PresentielJourneeTable({
     const html = substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] });
     const convocation = modeMessage === "convocation";
     setSendError(null);
+    setEnCours((prev) => new Set(prev).add(r.id));
     startTransition(async () => {
       const result = await recordCastingMessage(r.figurant_id, body, r.figurants?.email ?? null, subj, projetId, {
         html,
         agentEmail: r.figurants?.agent_email ?? null,
-      });
+      }).finally(() =>
+        setEnCours((prev) => {
+          const next = new Set(prev);
+          next.delete(r.id);
+          return next;
+        })
+      );
       if (result?.error) {
         setSendError(`Échec de l'envoi à ${formatPrenom(r.figurants?.prenom)} : ${result.error}`);
         setSent((prev) => {
@@ -233,16 +243,16 @@ export function PresentielJourneeTable({
         });
         return;
       }
+      setSent((prev) => new Set([...prev, r.id]));
       enregistrerDernierMessage(memoire, subject, message);
       if (convocation) await noterConvocationPresentiel(r.id);
       router.refresh();
     });
-    setSent((prev) => new Set([...prev, r.id]));
   }
 
   // « Envoyer à tous » : la convocation ne repart pas d'elle-même à qui l'a déjà reçue (bouton « Renvoyer » sur sa ligne).
   const aEnvoyer = selection.filter(
-    (r) => joignableParMail(r.figurants) && !sent.has(r.id) && !(modeMessage === "convocation" && r.convocation_envoyee_le)
+    (r) => joignableParMail(r.figurants) && !sent.has(r.id) && !enCours.has(r.id) && !(modeMessage === "convocation" && r.convocation_envoyee_le)
   );
 
   function sendToAll() {
@@ -420,7 +430,7 @@ export function PresentielJourneeTable({
       {selected.size > 0 && (
         <>
           {/* Barre d'actions flottante, comme au Casting : toujours visible tant que des profils sont sélectionnés. */}
-          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+          <div className="barre-montee pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
             <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2 shadow-lg">
               <span className="px-1 text-sm font-semibold">
                 {selected.size} sélectionné{selected.size > 1 ? "·es" : "·e"}
@@ -584,14 +594,14 @@ export function PresentielJourneeTable({
                       <Button
                         type="button"
                         variant={sent.has(r.id) ? "ghost" : "secondary"}
-                        disabled={!joignableParMail(r.figurants) || !message.trim() || sent.has(r.id)}
+                        disabled={!joignableParMail(r.figurants) || !message.trim() || sent.has(r.id) || enCours.has(r.id)}
                         onClick={() => sendTo(r)}
                       >
-                        {sent.has(r.id)
-                          ? "Envoyé"
-                          : modeMessage === "convocation" && r.convocation_envoyee_le
+                        <LibelleEnvoi etat={sent.has(r.id) ? "envoye" : enCours.has(r.id) ? "envoi" : "pret"}>
+                          {modeMessage === "convocation" && r.convocation_envoyee_le
                             ? `Renvoyer à ${formatPrenom(r.figurants?.prenom)}`
                             : `Envoyer à ${formatPrenom(r.figurants?.prenom)}`}
+                        </LibelleEnvoi>
                       </Button>
                     </div>
                   ))}
@@ -601,7 +611,7 @@ export function PresentielJourneeTable({
                     Fermer
                   </Button>
                   <Button type="button" disabled={!message.trim() || aEnvoyer.length === 0} onClick={sendToAll}>
-                    Envoyer à tous ({aEnvoyer.length})
+                    <LibelleEnvoi etat={enCours.size > 0 ? "envoi" : "pret"}>Envoyer à tous ({aEnvoyer.length})</LibelleEnvoi>
                   </Button>
                 </div>
               </div>

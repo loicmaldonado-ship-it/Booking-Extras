@@ -14,6 +14,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
 import { cn } from "@/lib/cn";
+import { CompteurAnime } from "@/components/ui/compteur-anime";
 import { ModifierAnnonceFenetre } from "@/components/annonces/modifier-annonce-fenetre";
 import { CopyLink } from "@/components/annonces/copy-link";
 import { BackLink } from "@/components/ui/back-link";
@@ -1090,7 +1091,7 @@ export default async function CandidaturesPage({
                   actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2"
                 )}
               >
-                {tabCounts[t.key] ?? 0}
+                <CompteurAnime n={tabCounts[t.key] ?? 0} />
               </span>
             </Link>
           );

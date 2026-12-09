@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { enregistrerAssistantAgent, lireAssistantAgent } from "@/lib/agents/assistant-actions";
+import { Squelette } from "@/components/ui/squelette";
 
 // « 👤 Assistant·e » à côté de l'agent (fiche, carte Casting) : ouvre une petite fenêtre pour voir ou saisir
 // l'assistant·e, mis·e en copie des mails Casting avec l'agent. Chargé au clic (rien de lu tant qu'on n'ouvre pas).
@@ -60,7 +61,7 @@ export function AssistantAgentBouton({
           bloquee={pending}
         >
           <div className="flex flex-col gap-3 text-sm">
-            {pending && !charge && !erreur && <p className="text-text-muted">Chargement…</p>}
+            {pending && !charge && !erreur && <Squelette n={3} />}
             {erreur && (
               <p role="alert" className="font-medium text-danger">
                 {erreur}

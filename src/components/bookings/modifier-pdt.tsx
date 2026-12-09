@@ -116,11 +116,11 @@ export function ModifierPdt({
             role="dialog"
             aria-modal="true"
             aria-label="Nouvelle journée PDT"
-            className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center"
+            className="fond-entree fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center"
             onClick={fermer}
           >
             <div
-              className="flex max-h-[90vh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5 shadow-xl"
+              className="fenetre-entree flex max-h-[90vh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-ink-raised p-5 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">

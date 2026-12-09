@@ -16,6 +16,7 @@ import { AlerteDistanceBadge } from "@/components/candidatures/alerte-distance";
 import { JourChipsView, JOUR_KEYS } from "@/components/candidatures/jour-chips";
 
 import { Button } from "@/components/ui/button";
+import { Squelette } from "@/components/ui/squelette";
 type Option = { id: string | null; nom: string; couleur: CandidatureOnglet["couleur"]; key: string };
 
 // Un·e candidat·e à la fois, tout visible sans survol (tablette/téléphone
@@ -202,7 +203,7 @@ export function TriRapide({
     <div
       className={
         popup
-          ? "fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-3 backdrop-blur-sm sm:p-6"
+          ? "fond-entree fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-3 backdrop-blur-sm sm:p-6"
           : "fixed inset-0 z-50"
       }
       onMouseDown={popup ? (e) => e.target === e.currentTarget && onClose() : undefined}
@@ -210,7 +211,7 @@ export function TriRapide({
       <div
         className={cn(
           "flex flex-col bg-ink",
-          popup ? "max-h-full w-full max-w-5xl overflow-hidden rounded-2xl border border-border shadow-2xl" : "h-full"
+          popup ? "fenetre-entree max-h-full w-full max-w-5xl overflow-hidden rounded-2xl border border-border shadow-2xl" : "h-full"
         )}
         role="dialog"
         aria-modal="true"
@@ -266,7 +267,7 @@ export function TriRapide({
           <>
             <div className="flex-1 overflow-y-auto">
               {!current ? (
-                <p className="p-10 text-center text-text-muted">Chargement…</p>
+                <Squelette forme="fiche" n={5} className="p-6" />
               ) : "error" in current ? (
                 <p className="p-10 text-center text-danger">{current.error}</p>
               ) : (

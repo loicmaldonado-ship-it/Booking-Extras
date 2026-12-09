@@ -6,9 +6,11 @@ import { Field, Input } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { updateMyGmailSmtp } from "@/lib/auth/email-actions";
 import { TesterBoiteButton } from "@/components/projets/tester-boite-button";
+import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
 
 export function MyEmailPanel({ gmailUser }: { gmailUser: string | null }) {
   const [state, formAction, pending] = useActionState(updateMyGmailSmtp, undefined);
+  const enregistrement = useEtatEnregistrement(state, pending);
 
   return (
     <Card className="flex flex-col gap-4">
@@ -20,7 +22,7 @@ export function MyEmailPanel({ gmailUser }: { gmailUser: string | null }) {
           toujours définir sa propre adresse pour l&apos;écraser ponctuellement.
         </p>
       </div>
-      <form action={formAction} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <form action={formAction} onInput={enregistrement.surModification} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="Adresse Gmail">
           <Input type="email" name="gmail_smtp_user" placeholder="prenom.nom@gmail.com" defaultValue={gmailUser ?? ""} />
         </Field>
@@ -59,10 +61,9 @@ export function MyEmailPanel({ gmailUser }: { gmailUser: string | null }) {
             </ol>
           </div>
           {state?.error && <p className="text-sm text-danger">{state.error}</p>}
-          {state?.success && <p className="text-sm text-turquoise">Enregistré.</p>}
           {gmailUser && <TesterBoiteButton />}
           <Button type="submit" disabled={pending} className="w-full md:w-auto">
-            {pending ? "Enregistrement..." : "Enregistrer"}
+            <LibelleEnvoi etat={enregistrement.etat} enCours="Enregistrement" envoye="Enregistré">Enregistrer</LibelleEnvoi>
           </Button>
         </div>
       </form>

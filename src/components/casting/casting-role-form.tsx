@@ -8,6 +8,7 @@ import { BandeauBrouillon, useBrouillon } from "@/components/ui/brouillon";
 import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { createCastingRole, updateCastingRoleCalibration } from "@/lib/casting/actions";
 import { CATEGORIE_CACHET_LABELS, CASTING_MODE_LABELS, type CastingRole, type CategorieCachet } from "@/lib/casting/types";
+import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
 
 const DEFAULT_LABELS = ["Portrait", "Pied", "Autre"];
 
@@ -28,6 +29,7 @@ export function CastingRoleForm({
 }) {
   const action = role ? updateCastingRoleCalibration.bind(null, role.id) : createCastingRole.bind(null, projetId);
   const [state, formAction, pending] = useActionState(action, undefined);
+  const enregistrement = useEtatEnregistrement(state, pending);
   const [labels, setLabels] = useState<string[]>(role?.photo_labels ?? DEFAULT_LABELS);
   const [labelInput, setLabelInput] = useState("");
   const [ouvertAgents, setOuvertAgents] = useState(role?.ouvert_agents ?? false);
@@ -122,7 +124,7 @@ export function CastingRoleForm({
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={handleCreateSubmit} className="flex flex-col gap-4">
+    <form ref={formRef} action={formAction} onSubmit={handleCreateSubmit} onInput={enregistrement.surModification} className="flex flex-col gap-4">
       <BandeauBrouillon propose={brouillon.propose} onReprendre={brouillon.reprendre} onEffacer={brouillon.effacer} />
       {ongletId && <input type="hidden" name="onglet_id" value={ongletId} />}
 
@@ -334,11 +336,12 @@ export function CastingRoleForm({
       {/* Toujours visible en bas de la fenêtre : on enregistre sans remonter tout le formulaire. */}
       <div className="sticky -bottom-5 -mx-1 -mb-5 flex flex-wrap items-center gap-3 border-t border-border bg-ink-raised px-1 pb-5 pt-3">
         <Button type="submit" disabled={pending || pdfUploading || !!(pdfError && state?.success)}>
-          {pending || pdfUploading ? "Enregistrement..." : role ? "Enregistrer" : "Créer le rôle"}
+          <LibelleEnvoi etat={pdfUploading ? "envoi" : role ? enregistrement.etat : pending ? "envoi" : "pret"} enCours="Enregistrement" envoye="Rôle enregistré">
+            {role ? "Enregistrer" : "Créer le rôle"}
+          </LibelleEnvoi>
         </Button>
         {state?.error && <p role="alert" className="text-sm font-medium text-danger">{state.error}</p>}
         {pdfError && <p role="alert" className="text-sm font-medium text-danger">{pdfError}</p>}
-        {state?.success && role && !pending && <p role="status" className="text-sm font-medium">✓ Rôle mis à jour.</p>}
       </div>
     </form>
   );
