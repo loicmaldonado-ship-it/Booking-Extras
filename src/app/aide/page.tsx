@@ -601,7 +601,7 @@ export default function AidePage() {
             </>,
             <>
               Depuis la fiche, <UI>+ Ajouter à un booking</UI> pour la faire passer directement en tournage, ou{" "}
-              <UI>🎬 Envoyer en casting</UI> (choisis le projet, puis le rôle déjà créé, rangé en Rôles / Silhouettes / Doublures ; la fenêtre se ferme à l&apos;envoi et la fiche garde la trace « Envoyé·e dans … ») si tu veux d&apos;abord une vidéo.
+              <UI>🎬 Envoyer en casting</UI> (choisis le projet, puis le rôle déjà créé, rangé en Rôles / Silhouettes / Doublures ; la fenêtre se ferme à l&apos;envoi et la fiche garde la trace « Envoyé·e dans … ») si tu veux d&apos;abord une vidéo. Astuce : sur la page de l&apos;annonce, choisis un <UI>🎬 Rôle lié au casting</UI> ; depuis ses candidatures, ce rôle est alors déjà sélectionné à l&apos;envoi.
               Les mêmes boutons, avec <UI>📇 Ajouter à mes contacts</UI>, sont aussi dans l&apos;aperçu{" "}
               <UI>👁️</UI> d&apos;un profil, depuis n&apos;importe quelle liste du site.
             </>,

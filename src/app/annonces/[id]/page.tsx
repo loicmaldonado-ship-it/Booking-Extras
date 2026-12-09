@@ -24,6 +24,7 @@ import { getAnnonceDates } from "@/lib/annonces/data";
 import { formatDateShort } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
 import { requireProjetAccess } from "@/lib/auth/session";
+import { RoleCastingLie } from "@/components/annonces/role-casting-lie";
 
 export default async function AnnonceDetailPage({
   params,
@@ -41,6 +42,11 @@ export default async function AnnonceDetailPage({
 
   if (!annonce) notFound();
   await requireProjetAccess(annonce.projet_id);
+  const { data: rolesCasting } = await supabase
+    .from("casting_roles")
+    .select("id, nom, categorie_cachet")
+    .eq("projet_id", annonce.projet_id)
+    .returns<{ id: string; nom: string; categorie_cachet: "role" | "silhouette" | "doublure" }[]>();
 
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
@@ -105,6 +111,8 @@ export default async function AnnonceDetailPage({
           </form>
         </div>
       </div>
+
+      <RoleCastingLie annonceId={id} roles={rolesCasting ?? []} roleId={annonce.casting_role_id ?? null} />
 
       {annonce.en_ligne === false && <BandeauAnnonceMasquee id={id} />}
 
