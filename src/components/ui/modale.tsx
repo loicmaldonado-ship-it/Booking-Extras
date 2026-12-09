@@ -14,6 +14,7 @@ export function Modale({
   bloquee = false,
   masquee = false,
   large = false,
+  superposee = false,
   children,
 }: {
   titre: ReactNode;
@@ -23,6 +24,8 @@ export function Modale({
   // Fenêtre fermée mais gardée en mémoire : ce qui a été saisi à l'intérieur est retrouvé à la réouverture.
   masquee?: boolean;
   large?: boolean;
+  // Ouverte par-dessus l'aperçu 👁️ d'un profil (lui-même au-dessus de tout) : passe devant.
+  superposee?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,6 +36,8 @@ export function Modale({
       // Fenêtres empilées : seule celle du dessus se ferme.
       const fenetres = document.querySelectorAll('[role="dialog"]');
       if (fenetres[fenetres.length - 1] !== ref.current) return;
+      // Ne va pas plus loin : un aperçu 👁️ ouvert dessous (qui écoute sur window) reste ouvert.
+      e.stopPropagation();
       onClose();
     }
     document.addEventListener("keydown", surTouche);
@@ -52,7 +57,7 @@ export function Modale({
       role="dialog"
       aria-modal="true"
       hidden={masquee}
-      className={cn("fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 sm:items-center", masquee && "hidden")}
+      className={cn("fixed inset-0 flex items-end justify-center bg-ink/60 p-4 sm:items-center", superposee ? "z-[1000]" : "z-50", masquee && "hidden")}
       onClick={() => !bloquee && onClose()}
     >
       <div

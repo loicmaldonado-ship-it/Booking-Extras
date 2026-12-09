@@ -590,8 +590,10 @@ export default function AidePage() {
               message est retiré.
             </>,
             <>
-              Depuis la fiche, <UI>+ Ajouter à un booking</UI> pour la faire passer directement en tournage, ou
-              envoie-la vers <strong className="text-text">Casting</strong> si tu veux d&apos;abord une vidéo.
+              Depuis la fiche, <UI>+ Ajouter à un booking</UI> pour la faire passer directement en tournage, ou{" "}
+              <UI>🎬 Envoyer en casting</UI> (choisis le projet, puis le rôle déjà créé) si tu veux d&apos;abord une vidéo.
+              Les mêmes boutons, avec <UI>📇 Ajouter à mes contacts</UI>, sont aussi dans l&apos;aperçu{" "}
+              <UI>👁️</UI> d&apos;un profil, depuis n&apos;importe quelle liste du site.
             </>,
           ]}
         />
@@ -1532,10 +1534,12 @@ export default function AidePage() {
               <>
                 <strong className="text-text">📇 Ajouter à mes contacts.</strong> Le relais Mac range aussi des profils dans
                 l&apos;app <UI>Contacts</UI> du Mac, puis sur ton iPhone par iCloud (si Contacts est synchronisé avec iCloud).
-                Le bouton est dans la barre de sélection d&apos;un rôle du Casting, d&apos;une journée de Présentiel, et dans
-                Bookings → Documents (tout le monde, ou les confirmé·es du jour). Une fenêtre dit combien de personnes et dans
+                Le bouton est partout où l&apos;on choisit des profils : la fiche d&apos;un profil et son aperçu{" "}
+                <UI>👁️</UI>, la sélection de la Base Profils (liste, trombi, carte), des Candidatures, d&apos;un rôle du
+                Casting, d&apos;une journée de Présentiel, et Bookings → Documents (tout le monde, ou les confirmé·es du jour). Une fenêtre dit combien de personnes et dans
                 quel groupe avant de confirmer. Chaque projet a son groupe (<UI>Booking Extras · nom du projet</UI>, nom de code
-                pour un projet confidentiel). Une personne déjà dans tes contacts (même numéro, quel que soit son format,
+                pour un projet confidentiel) ; depuis une fiche ou la Base Profils, hors projet, c&apos;est le groupe{" "}
+                <UI>Booking Extras</UI>. Une personne déjà dans tes contacts (même numéro, quel que soit son format,
                 sinon même email) est <strong className="text-text">mise à jour, jamais en double</strong> : son nom n&apos;est
                 pas changé, le téléphone ou l&apos;email manquant est ajouté, et le rôle ou la journée s&apos;ajoute en note.
                 Les contacts sont rangés dans la minute si le Mac est allumé, sinon dès qu&apos;il l&apos;est. Un relais installé

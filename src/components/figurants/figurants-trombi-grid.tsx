@@ -1,5 +1,6 @@
 "use client";
 
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useState } from "react";
 import Link from "next/link";
@@ -85,6 +86,7 @@ export function FigurantsTrombiGrid({
             <Button type="button" variant="secondary" onClick={() => setOutil({ type: "casting", ids: Array.from(selected) })}>
               🎬 Ajouter au casting ({selected.size})
             </Button>
+            <AjouterContactsMac libelle={`📇 Ajouter à mes contacts (${selected.size})`} demande={() => ({ type: "profils", figurantIds: Array.from(selected) })} />
           </>
         )}
       </div>

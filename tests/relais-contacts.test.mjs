@@ -193,3 +193,56 @@ test('migration, installation, fenêtre de confirmation', () => {
     assert.match(lire(f), /<AjouterContactsMac /, f);
   }
 });
+
+test('depuis une fiche ou une sélection de profils : groupe général, ou celui du projet', async () => {
+  const personnes = [
+    { prenom: 'zoé', nom: 'Bernard', telephone: '0611223344', email: null },
+    { prenom: 'Ali', nom: 'Amrani', telephone: null, email: 'ali@example.test' },
+  ];
+  const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
+  const projetId = '33333333-3333-4333-8333-333333333333';
+  const acces = [];
+  const from = (table) => ({
+    select() { return this; },
+    in() { return this; },
+    eq() { return this; },
+    returns: async () => ({ data: personnes, error: null }),
+    maybeSingle: async () => ({ data: table === 'projets' ? { nom: 'Les Heureux Gagnants', confidentiel: false, nom_code: null } : null, error: null }),
+  });
+  const mocks = {
+    'server-only': {},
+    '@/lib/supabase/admin': { createAdminClient: () => ({ from }) },
+    '@/lib/auth/session': { checkProjetAccess: async (id) => { acces.push(id); return null; } },
+    '@/lib/figurants/access': { checkVisibleFigurants: async (v) => { acces.push(v.length); return null; } },
+  };
+  const reels = { '@/lib/noms': '../src/lib/noms.ts', '@/lib/projets/types': '../src/lib/projets/types.ts', '@/lib/textos/telephone': '../src/lib/textos/telephone.ts' };
+  const charger = (n) => {
+    if (n in mocks) return mocks[n];
+    const m = {};
+    new Function('require', 'exports', transpiler(lire(reels[n])))(() => ({}), m);
+    return m;
+  };
+  const ex = {};
+  new Function('require', 'exports', transpiler(lire('../src/lib/contacts/sources.ts')))(charger, ex);
+  const general = await ex.contactsDeLaDemande({ type: 'profils', figurantIds: ids });
+  assert.equal(general.groupe, 'Booking Extras');
+  assert.deepEqual(general.contacts.map((c) => `${c.prenom} ${c.nom}`), ['Ali AMRANI', 'Zoé BERNARD']);
+  assert.deepEqual(acces, [2], 'visibilité des profils vérifiée');
+  const projet = await ex.contactsDeLaDemande({ type: 'profils', figurantIds: ids, projetId });
+  assert.equal(projet.groupe, 'Booking Extras · Les Heureux Gagnants');
+  assert.ok(acces.includes(projetId), 'accès au projet vérifié');
+});
+
+test('fiche et aperçu 👁️ : envoyer en casting et ajouter aux contacts ; Échap ne ferme que la fenêtre du dessus', () => {
+  const fiche = lire('../src/app/figurants/[id]/page.tsx');
+  assert.match(fiche, /<EnvoyerEnCasting figurantId=\{id\}/);
+  assert.match(fiche, /<AjouterContactsMac demande=\{\{ type: "profils", figurantIds: \[id\] \}\} \/>/);
+  const apercu = lire('../src/components/figurants/figurant-preview-modal.tsx');
+  assert.match(apercu, /<EnvoyerEnCasting [^>]*superposee/);
+  assert.match(apercu, /if \(document\.querySelector\('\[role="dialog"\]'\)\) return;/);
+  assert.match(lire('../src/components/ui/modale.tsx'), /e\.stopPropagation\(\);\s+onClose\(\);/);
+  assert.match(lire('../src/lib/projets/choix-actions.ts'), /\.eq\("archive", false\)/);
+  for (const f of ['../src/components/figurants/figurants-trombi-grid.tsx', '../src/components/figurants/figurants-carte.tsx', '../src/components/candidatures/candidatures-table.tsx']) {
+    assert.match(lire(f), /<AjouterContactsMac/, f);
+  }
+});

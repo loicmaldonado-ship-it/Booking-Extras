@@ -1,4 +1,6 @@
 import { nomComplet } from "@/lib/noms";
+import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
+import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 import { notFound } from "next/navigation";
 import { comedienPoolIdFor, estComedienDeLEquipe } from "@/lib/figurants/comedien-privacy";
@@ -235,6 +237,8 @@ export default async function FigurantDetailPage({
         </div>
         <div className="flex max-w-xl flex-wrap items-start gap-3 sm:justify-end">
           <ButtonLink href={`/bookings/nouveau?figurant_id=${id}`}>+ Ajouter à un booking</ButtonLink>
+          <EnvoyerEnCasting figurantId={id} nom={nomComplet(figurant)} />
+          <AjouterContactsMac demande={{ type: "profils", figurantIds: [id] }} />
           <AddDatesPanel figurantId={id} projets={projets ?? []} />
           <ButtonLink href={`/figurants/${id}/fiche`} variant="secondary">
             Fiche mensuration

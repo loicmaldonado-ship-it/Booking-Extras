@@ -17,11 +17,16 @@ export function AjouterContactsMac({
   demande,
   libelle = "📇 Ajouter à mes contacts",
   disabled = false,
+  taille,
+  superposee = false,
 }: {
-  // Lue au clic : la sélection du moment.
-  demande: () => DemandeContacts;
+  // Une fonction est lue au clic (la sélection du moment) ; un objet sert depuis une page serveur (une fiche).
+  demande: DemandeContacts | (() => DemandeContacts);
   libelle?: string;
   disabled?: boolean;
+  taille?: "petit";
+  // Ouverte depuis l'aperçu 👁️ d'un profil : la fenêtre passe devant.
+  superposee?: boolean;
 }) {
   const [ouverte, setOuverte] = useState(false);
   const [apercu, setApercu] = useState<Apercu | null>(null);
@@ -31,7 +36,7 @@ export function AjouterContactsMac({
   const [demandeFigee, setDemandeFigee] = useState<DemandeContacts | null>(null);
 
   function ouvrir() {
-    const d = demande();
+    const d = typeof demande === "function" ? demande() : demande;
     setDemandeFigee(d);
     setApercu(null);
     setErreur(null);
@@ -63,11 +68,11 @@ export function AjouterContactsMac({
 
   return (
     <>
-      <Button type="button" variant="secondary" disabled={disabled} onClick={ouvrir}>
+      <Button type="button" variant="secondary" taille={taille} disabled={disabled} onClick={ouvrir}>
         {libelle}
       </Button>
       {ouverte && (
-        <Modale titre="Ajouter à mes contacts" sousTitre="Dans l'app Contacts de ton Mac, puis sur ton iPhone (iCloud)" onClose={() => setOuverte(false)} bloquee={pending}>
+        <Modale titre="Ajouter à mes contacts" sousTitre="Dans l'app Contacts de ton Mac, puis sur ton iPhone (iCloud)" onClose={() => setOuverte(false)} bloquee={pending} superposee={superposee}>
           <div className="flex flex-col gap-3 text-sm">
             {pending && !apercu && !erreur && <p className="text-text-muted">Préparation…</p>}
             {erreur && (
