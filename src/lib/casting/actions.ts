@@ -310,7 +310,7 @@ async function createCastingEntry(
   // Rôle "cachet rôle" : la personne reste sur SA fiche (compte, photos, disponibilités), cochée « aussi
   // comédien·ne » — plus de deuxième fiche comédien·ne sans compte ni photos (demande de Loïc, 07/12/2026).
   const targetFigurantId = figurantId;
-  // Elle devient privée à l'équipe du projet : les autres équipes ne la voient plus dans la base commune.
+  // Notée « comédien·ne de l'équipe du projet » ; elle reste visible des autres équipes dans la base commune.
   if (role?.categorie_cachet === "role" && !figurant.est_comedien) {
     await marquerComedienEquipe(supabase, figurantId, await cleEquipeProjet(supabase, projetId));
   }

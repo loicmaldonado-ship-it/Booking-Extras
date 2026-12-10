@@ -121,10 +121,10 @@ export async function postulerCastingSansCompte(
   let existanteQuery = supabase.from("figurants").select("id, prenom").eq("est_comedien", true)
     .ilike("email", email.replace(/[\\%_]/g, "\\$&"));
   existanteQuery = poolId ? existanteQuery.eq("comedien_pool_id", poolId) : existanteQuery.is("comedien_pool_id", null);
-  // A déjà un compte avec cet email (que l'équipe voit) : c'est sa fiche qui est reprise, jamais une seconde fiche
-  // dans la base privée ; pour un « cachet rôle », elle devient comédien·ne privée de l'équipe. Même traitement
+  // A déjà un compte avec cet email : c'est sa fiche qui est reprise, jamais une seconde fiche dans la base
+  // privée ; pour un « cachet rôle », elle est notée comédien·ne de l'équipe. Même traitement
   // qu'une fiche existante : le lien part à son adresse.
-  const ficheCompte = await ficheAvecCompteParEmail(supabase, email, poolId);
+  const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
   if (ficheCompte && role.categorie_cachet === "role") await marquerComedienEquipe(supabase, ficheCompte.id, poolId);
   const { data: existante } = ficheCompte ? { data: ficheCompte } : await existanteQuery.maybeSingle();
 

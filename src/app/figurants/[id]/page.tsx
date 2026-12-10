@@ -3,7 +3,7 @@ import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 import { notFound } from "next/navigation";
-import { comedienPoolIdFor, estComedienDeLEquipe } from "@/lib/figurants/comedien-privacy";
+import { comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -65,13 +65,15 @@ export default async function FigurantDetailPage({
   const supabase = createAdminClient();
   const currentProjetId = await getCurrentProjetId();
 
-  const { data: figurant } = await (await createServerSupabaseClient())
+  const { data: ficheLue } = await (await createServerSupabaseClient())
     .from("figurants")
     .select("*")
     .eq("id", id)
     .single<Figurant>();
 
-  if (!figurant) notFound();
+  if (!ficheLue) notFound();
+  // Castée dans un rôle par une autre équipe : la fiche reste visible, sans son agent (10/12/2026).
+  const figurant = voitPartieRole(ficheLue, profile) ? ficheLue : sansPartieRole(ficheLue);
 
   const { data: photosRaw } = await (await createServerSupabaseClient())
     .from("figurant_photos")

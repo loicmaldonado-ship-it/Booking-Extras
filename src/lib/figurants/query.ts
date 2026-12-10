@@ -55,7 +55,7 @@ export function buildFigurantsQuery(
   // véhicule...), et inversement.
   // Onglet Comédien·nes : les fiches comédien·nes (base privée de chaque chef·fe, voir comedien-privacy.ts) + les
   // figurant·es avec compte que l'équipe a castées comme comédien·nes (equipes_comedien, 07/12/2026).
-  // Onglet Figurant·es : la base commune, sans les fiches privées d'une autre équipe.
+  // Onglet Figurant·es : toute la base commune, y compris les profils qu'une autre équipe a castés dans un rôle.
   const pool = comedienPoolClause(options?.profile ?? null) ? comedienPoolIdFor(options?.profile ?? null) : null;
   if (params.profil === "comediens") {
     query = query.or(
@@ -65,7 +65,6 @@ export function buildFigurantsQuery(
     );
   } else {
     query = query.eq("est_comedien", false);
-    if (pool) query = query.or(`equipes_comedien.is.null,equipes_comedien.cs.{${pool}}`);
   }
 
   const searchFilter = buildProfileSearchFilter(params.q);
