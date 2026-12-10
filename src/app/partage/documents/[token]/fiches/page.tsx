@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import {
   getConfirmedBookings,
   getProjetBookingDatesByFigurant,
+  type FutureBooking,
   pickFichePhotos,
 } from "@/lib/documents/data";
 import { PrintSheet } from "@/components/documents/print-sheet";
@@ -15,6 +17,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { computeAge, parseFields, formatHeureConvocation, type DocumentField } from "@/lib/documents/fields";
 import { formatDateShort, formatDateLong } from "@/lib/format-date";
 import { resolveDocumentsShareToken } from "@/lib/partage/data";
+import { commentairesProfilsDuLien, type CommentaireProfilDoc } from "@/lib/partage/suivi";
+import { CommentairesProfilPartage } from "@/components/partage/commentaires-profil-partage";
 import { projetNomPublic } from "@/lib/projets/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang, localeFor } from "@/lib/i18n/partage";
@@ -44,22 +48,22 @@ export default async function PartageFichesPage({
     );
   }
 
-  const { projet, showContacts } = share;
+  const { projet, showContacts, options } = share;
 
   const selectedFields = fields === undefined ? new Set(DEFAULT_FIELDS) : parseFields(fields);
-  if (!showContacts) {
-    selectedFields.delete("telephone");
-    selectedFields.delete("email");
-  }
+  // Réglages du lien : ce que l'équipe a retiré n'est ni affiché, ni proposé dans les cases.
+  const retires: DocumentField[] = ["sexe", ...(showContacts ? [] : (["telephone", "email"] as DocumentField[])), ...(options.age ? [] : (["age"] as DocumentField[])), ...(options.ville ? [] : (["ville"] as DocumentField[]))];
+  for (const champ of retires) selectedFields.delete(champ);
 
   const bookings = await getConfirmedBookings(projet.id, date);
   const figurantIds = bookings.map((b) => b.figurant.id);
   const today = new Date().toISOString().slice(0, 10);
-  const [photosByFigurant, futureBookingsByFigurant] = await Promise.all([
+  const [photosByFigurant, futureBookingsByFigurant, commentairesParProfil] = await Promise.all([
     getPhotosDocumentsProjet(projet.id, figurantIds),
     // Lien public : seulement les autres dates de CE projet. Les bookings de la personne sur d'autres projets
     // (d'autres équipes, parfois confidentiels) ne sortent jamais sur un lien de partage.
-    getProjetBookingDatesByFigurant(projet.id, figurantIds),
+    options.autresDates ? getProjetBookingDatesByFigurant(projet.id, figurantIds) : Promise.resolve(new Map<string, FutureBooking[]>()),
+    options.commentairesProfil ? commentairesProfilsDuLien(token) : Promise.resolve({} as Record<string, CommentaireProfilDoc[]>),
   ]);
   const documentTemplate = await getDocumentTemplate(createAdminClient(), projet.id);
 
@@ -86,7 +90,7 @@ export default async function PartageFichesPage({
         projetId={projet.id}
         date={date}
         selected={selectedFields}
-        excludeFields={showContacts ? ["sexe"] : ["telephone", "email", "sexe"]}
+        excludeFields={retires}
         lang={lang}
       />
 
@@ -108,7 +112,8 @@ export default async function PartageFichesPage({
         ].filter(Boolean);
 
         return (
-          <PrintSheet key={b.id} orientation="landscape">
+          <Fragment key={b.id}>
+          <PrintSheet orientation="landscape">
             <div className="break-after-page">
               <DocumentLetterhead
                 societe={projet.societe_production}
@@ -142,6 +147,11 @@ export default async function PartageFichesPage({
               />
             </div>
           </PrintSheet>
+          {/* Sous la fiche, jamais imprimé : le fil de commentaires de ce profil (réglage du lien). */}
+          {options.commentairesProfil && (
+            <CommentairesProfilPartage token={token} figurantId={f.id} initial={commentairesParProfil[f.id] ?? []} lang={lang} />
+          )}
+          </Fragment>
         );
       })}
     </div>

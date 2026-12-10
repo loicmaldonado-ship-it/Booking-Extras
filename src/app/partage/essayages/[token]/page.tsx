@@ -8,12 +8,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
-import { resolvePartageToken } from "@/lib/partage/data";
+import { resolvePartageToken, getDocOptions } from "@/lib/partage/data";
 import {
   getPhotosByFigurantId,
   pickPortrait,
   getCachetFonctionByFigurant,
   getProjetBookingDatesByFigurant,
+  type FutureBooking,
 } from "@/lib/documents/data";
 import { buildSlotItems, type PartageEssayageRow } from "@/lib/essayages/partage-planning";
 import { formatDateShort } from "@/lib/format-date";
@@ -64,7 +65,9 @@ export default async function PartageEssayagesPage({
     .order("date", { ascending: true, nullsFirst: false })
     .returns<PartageEssayageRow[]>();
 
-  const essayages = essayagesRaw ?? [];
+  // Réglages du lien : les notes et les dates de tournage que l'équipe a retirées ne quittent pas le serveur.
+  const options = await getDocOptions({ token, type: "essayages" });
+  const essayages = (essayagesRaw ?? []).map((e) => (options.notes ? e : { ...e, notes: null }));
 
   const creneauIds = essayages.map((e) => e.creneau_id).filter((id): id is string => !!id);
   const figurantIds = essayages.map((e) => e.figurants?.id).filter((id): id is string => !!id);
@@ -74,7 +77,7 @@ export default async function PartageEssayagesPage({
       : Promise.resolve({ data: [] as { id: string; heure_debut: string; heure_fin: string }[] }),
     getPhotosByFigurantId(figurantIds),
     getCachetFonctionByFigurant(projet.id, figurantIds),
-    getProjetBookingDatesByFigurant(projet.id, figurantIds),
+    options.autresDates ? getProjetBookingDatesByFigurant(projet.id, figurantIds) : Promise.resolve(new Map<string, FutureBooking[]>()),
     getEssayageLieuProjet(projet.id),
   ]);
   const creneauById = new Map((creneauxRaw ?? []).map((c) => [c.id, c]));

@@ -1453,7 +1453,8 @@ export default function AidePage() {
           <strong className="text-text">Lien pour la costumière</strong> : en bas de la page Essayages,{" "}
           <UI>Créer un lien de partage</UI> donne un planning en lecture seule, sans compte, avec les essayages
           confirmés et faits, rangés par créneau (les personnes sans heure en dernier), le numéro de costume, le
-          planning et les fiches mensuration à télécharger.
+          planning et les fiches mensuration à télécharger. Sous le lien, des cases règlent ce qu&apos;il montre
+          (téléphone et email, âge, ville, dates de tournage, notes) et si la costumière peut commenter un profil.
         </Callout>
       </GuideChapter>
 
@@ -1565,6 +1566,20 @@ export default function AidePage() {
               d&apos;écrire un commentaire). Tout est traduit avec le bouton FR/EN, lien de validation MES compris. Sous chaque lien, tu vois qui l&apos;a ouvert, qui est en
               ligne (point vert), et le fil de commentaires laissés avec le bouton <UI>💬 Commentaires</UI>, auquel tu peux
               répondre. Chaque commentaire arrive aussi dans la cloche (filtre « Liens partagés »).
+            </>,
+            <>
+              <strong className="text-text">Régler ce que montre un lien</strong> (lien Documents d&apos;un projet, page
+              Partage ; lien Essayages, en bas de la page Essayages) : sous le lien, des cases s&apos;appliquent tout de suite,
+              comme sur le lien réal. <UI>Téléphone et email</UI>, <UI>Âge</UI>, <UI>Ville</UI>, les{" "}
+              <UI>autres dates</UI> de la personne sur ce projet, et pour les essayages les <UI>Notes</UI>. Ce qui est
+              décoché n&apos;est plus affiché ni proposé au visiteur. Le nom, les photos et les mensurations restent
+              toujours. Un lien ne montre jamais les bookings d&apos;une personne sur un autre projet.
+            </>,
+            <>
+              <strong className="text-text">Commentaires par profil</strong> : case cochée, chaque fiche mensuration du
+              lien a son bouton <UI>💬 Commentaires sur ce profil</UI>. Le visiteur y écrit un mot sur cette personne
+              précise ; tu le reçois dans la cloche et tu le retrouves dans le suivi du lien, avec le nom du profil.
+              Ces commentaires ne sont jamais imprimés.
             </>,
           ]}
         />

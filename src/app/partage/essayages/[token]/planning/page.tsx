@@ -2,12 +2,13 @@ import { nomComplet } from "@/lib/noms";
 import { Fragment } from "react";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { resolvePartageToken } from "@/lib/partage/data";
+import { resolvePartageToken, getDocOptions } from "@/lib/partage/data";
 import {
   getPhotosByFigurantId,
   pickPortrait,
   getCachetFonctionByFigurant,
   getProjetBookingDatesByFigurant,
+  type FutureBooking,
 } from "@/lib/documents/data";
 import { buildSlotItems, type PartageEssayageRow } from "@/lib/essayages/partage-planning";
 import { PrintSheet } from "@/components/documents/print-sheet";
@@ -58,7 +59,9 @@ export default async function PartageEssayagesPlanningPage({
     .in("statut", ["confirmé", "fait"])
     .returns<PartageEssayageRow[]>();
 
-  const essayages = essayagesRaw ?? [];
+  // Réglages du lien : les notes et les dates de tournage que l'équipe a retirées ne quittent pas le serveur.
+  const options = await getDocOptions({ token, type: "essayages" });
+  const essayages = (essayagesRaw ?? []).map((e) => (options.notes ? e : { ...e, notes: null }));
 
   const creneauIds = essayages.map((e) => e.creneau_id).filter((id): id is string => !!id);
   const figurantIds = essayages.map((e) => e.figurants?.id).filter((id): id is string => !!id);
@@ -68,7 +71,7 @@ export default async function PartageEssayagesPlanningPage({
       : Promise.resolve({ data: [] as { id: string; heure_debut: string; heure_fin: string }[] }),
     getPhotosByFigurantId(figurantIds),
     getCachetFonctionByFigurant(projet.id, figurantIds),
-    getProjetBookingDatesByFigurant(projet.id, figurantIds),
+    options.autresDates ? getProjetBookingDatesByFigurant(projet.id, figurantIds) : Promise.resolve(new Map<string, FutureBooking[]>()),
     getEssayageLieuProjet(projet.id),
   ]);
   const creneauById = new Map((creneauxRaw ?? []).map((c) => [c.id, c]));

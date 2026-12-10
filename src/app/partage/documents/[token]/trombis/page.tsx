@@ -10,7 +10,7 @@ import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { FieldsToggle } from "@/components/documents/fields-toggle";
 import { DocumentLetterhead } from "@/components/documents/letterhead";
-import { computeAge, parseFields, formatHeureConvocation } from "@/lib/documents/fields";
+import { computeAge, parseFields, formatHeureConvocation, type DocumentField } from "@/lib/documents/fields";
 import { formatDateLong } from "@/lib/format-date";
 import { resolveDocumentsShareToken } from "@/lib/partage/data";
 import { projetNomPublic } from "@/lib/projets/types";
@@ -103,7 +103,7 @@ export default async function PartageTrombisPage({
     );
   }
 
-  const { projet, showContacts } = share;
+  const { projet, showContacts, options } = share;
 
   // Les trombis n'affichent téléphone/email que si le lien a été généré
   // "avec les contacts" (showContacts) — décision explicite prise au moment
@@ -113,6 +113,9 @@ export default async function PartageTrombisPage({
     selectedFields.delete("telephone");
     selectedFields.delete("email");
   }
+  // Réglages du lien : ce que l'équipe a retiré n'est ni affiché, ni proposé dans les cases.
+  const retires: DocumentField[] = ["sexe", ...(showContacts ? [] : (["telephone", "email"] as DocumentField[])), ...(options.age ? [] : (["age"] as DocumentField[])), ...(options.ville ? [] : (["ville"] as DocumentField[]))];
+  for (const champ of retires) selectedFields.delete(champ);
   const showFonction = selectedFields.has("fonction");
 
   const bookings = await getConfirmedBookings(projet.id, date);
@@ -146,7 +149,7 @@ export default async function PartageTrombisPage({
         projetId={projet.id}
         date={date}
         selected={selectedFields}
-        excludeFields={showContacts ? ["sexe"] : ["telephone", "email", "sexe"]}
+        excludeFields={retires}
         lang={lang}
       />
 
