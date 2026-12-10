@@ -272,24 +272,25 @@ export async function getProjetBookingDatesByFigurant(projetId: string, figurant
   const map = new Map<string, FutureBooking[]>();
   if (figurantIds.length === 0) return map;
 
-  const { data } = await lireParLots<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }>(
+  const { data } = await lireParLots<{ id: string; figurant_id: string; date: string }>(
     figurantIds,
     (lot, from, to) =>
       supabase
         .from("bookings")
-        .select("id, figurant_id, date, projets(nom)")
+        .select("id, figurant_id, date")
         .eq("projet_id", projetId)
         .in("figurant_id", lot)
         .neq("statut", "annulé")
         .order("date", { ascending: true })
         .order("id")
         .range(from, to)
-        .returns<{ id: string; figurant_id: string; date: string; projets: { nom: string } | null }[]>()
+        .returns<{ id: string; figurant_id: string; date: string }[]>()
   );
 
   for (const b of data.sort((x, y) => x.date.localeCompare(y.date))) {
     const list = map.get(b.figurant_id) ?? [];
-    list.push({ id: b.id, date: b.date, projetNom: b.projets?.nom ?? "" });
+    // Sans nom de projet : c'est celui du lien, et son vrai nom ne doit pas sortir si le projet a un nom de code.
+    list.push({ id: b.id, date: b.date, projetNom: "" });
     map.set(b.figurant_id, list);
   }
   return map;

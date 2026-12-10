@@ -1,7 +1,7 @@
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import {
   getConfirmedBookings,
-  getFutureBookingsByFigurant,
+  getProjetBookingDatesByFigurant,
   pickFichePhotos,
 } from "@/lib/documents/data";
 import { PrintSheet } from "@/components/documents/print-sheet";
@@ -57,7 +57,9 @@ export default async function PartageFichesPage({
   const today = new Date().toISOString().slice(0, 10);
   const [photosByFigurant, futureBookingsByFigurant] = await Promise.all([
     getPhotosDocumentsProjet(projet.id, figurantIds),
-    getFutureBookingsByFigurant(figurantIds, today),
+    // Lien public : seulement les autres dates de CE projet. Les bookings de la personne sur d'autres projets
+    // (d'autres équipes, parfois confidentiels) ne sortent jamais sur un lien de partage.
+    getProjetBookingDatesByFigurant(projet.id, figurantIds),
   ]);
   const documentTemplate = await getDocumentTemplate(createAdminClient(), projet.id);
 
@@ -136,7 +138,7 @@ export default async function PartageFichesPage({
                   [t(lang, "cachet"), tCachet(lang, b.cachet) ?? "—"],
                   [t(lang, "convocation"), b.heure_convocation ? formatHeureConvocation(b.heure_convocation) : "—"],
                 ]}
-                futureBookings={(futureBookingsByFigurant.get(f.id) ?? []).filter((fb) => fb.id !== b.id)}
+                futureBookings={(futureBookingsByFigurant.get(f.id) ?? []).filter((fb) => fb.id !== b.id && fb.date >= today)}
               />
             </div>
           </PrintSheet>
