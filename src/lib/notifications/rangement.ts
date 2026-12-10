@@ -175,3 +175,23 @@ export function libelleJour(iso: string, maintenant: Date): string {
   const semaine = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "short" }).format(d);
   return `${semaine} ${Number(j)}/${Number(mois)}`;
 }
+
+// « Traité » sur une ligne : ses notifications sortent du panneau. Une ligne d'annonce qui a encore des candidatures
+// à trier reste (c'est un rappel, pas une notification) : elle s'enlève toute seule une fois le tri fait.
+export function retirerTraitees(r: PanneauRange, ids: Set<string>): PanneauRange {
+  const ligne = (l: LigneNotif): LigneNotif | null => {
+    if (!l.items.some((n) => ids.has(n.id))) return l;
+    const items = l.items.filter((n) => !ids.has(n.id));
+    if (items.length === 0 && l.aTrier === 0) return null;
+    return {
+      ...l,
+      items,
+      nbNonLus: items.filter((n) => !n.lu_at).length,
+      latestAt: items.reduce<string | null>((m, n) => (!m || n.created_at > m ? n.created_at : m), null),
+      titre: items.length === 0 ? "" : l.titre,
+    };
+  };
+  const lignes = (ls: LigneNotif[]) => ls.map(ligne).filter((l): l is LigneNotif => l !== null);
+  const blocs = (bs: BlocProjet[]) => bs.map((b) => ({ ...b, lignes: lignes(b.lignes) })).filter((b) => b.lignes.length > 0);
+  return { aFaire: blocs(r.aFaire), pourInfo: blocs(r.pourInfo), ancien: lignes(r.ancien) };
+}

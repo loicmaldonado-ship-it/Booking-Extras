@@ -9,6 +9,8 @@ export type AppNotification = {
   annonce_id: string | null;
   lien: string | null;
   lu_at: string | null;
+  // « Traité » : sortie du panneau pour toute l'équipe (absent tant que la colonne n'est pas lue).
+  traite_at?: string | null;
   created_at: string;
 };
 

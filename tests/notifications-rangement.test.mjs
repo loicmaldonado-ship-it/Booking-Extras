@@ -48,3 +48,36 @@ test('jour sur chaque ligne, heure de Paris', () => {
   assert.match(libelleJour('2026-12-05T10:00:00Z', maintenant), /^sam\.? 5\/12$/);
   assert.equal(debutHierParis(maintenant), '2026-12-08T23:00:00.000Z');
 });
+
+test('cloche : « Traité » retire la ligne ; une annonce avec des candidatures à trier garde son rappel', async () => {
+  const { retirerTraitees } = await import('../src/lib/notifications/rangement.ts');
+  const r = rangerNotifications([
+    n('1', 'casting', '2026-12-10T12:00:00Z'),
+    n('2', 'casting', '2026-12-10T08:00:00Z', { lu_at: '2026-12-10T09:00:00Z' }),
+    n('3', 'validation', '2026-12-10T11:00:00Z', { projet_id: 'p2' }),
+    n('6', 'candidature', '2026-12-10T12:30:00Z', { annonce_id: 'a1' }),
+  ], annonces, projets, [{ annonce_id: 'a1', annonce_titre: 'Casting Silhouettes', count: 12, projet_id: 'p1' }], maintenant);
+  const apres = retirerTraitees(r, new Set(['1', '2', '6']));
+  assert.deepEqual(apres.aFaire.map((b) => b.projetNom), ['Série Britannique'], 'le bloc du projet vidé disparaît');
+  const rappel = apres.pourInfo[0].lignes[0];
+  assert.equal(rappel.items.length, 0);
+  assert.equal(rappel.aTrier, 12, 'le rappel « à trier » reste tant que le tri n’est pas fait');
+  assert.equal(rappel.nbNonLus, 0);
+  assert.equal(retirerTraitees(r, new Set(['inconnu'])).aFaire.length, 2, 'un id inconnu ne change rien');
+});
+
+test('cloche : « Traité » enregistré pour toute l’équipe, jamais hors de ses projets ; le panneau ne relit pas ce qui est traité', async () => {
+  const { readFileSync } = await import('node:fs');
+  const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const actions = lire('src/lib/notifications/actions.ts');
+  assert.match(actions, /\.is\("traite_at", null\)\s+\.or\(visibleFilter\)\s+\.order\("created_at"/);
+  assert.match(actions, /\.is\("lu_at", null\)\.is\("traite_at", null\)\.or\(visibleFilter\)/);
+  assert.match(actions, /update\(\{ traite_at: maintenant \}\)\.in\("id", lot\)\.is\("traite_at", null\)\.or\(visible\)/);
+  // Mode support : on regarde sans toucher.
+  assert.match(actions, /export async function markNotificationsTraitees[\s\S]{0,260}if \(await getSupportChefId\(profile\)\) return \{\};/);
+  const cloche = lire('src/components/notifications-bell.tsx');
+  assert.match(cloche, /onClick=\{\(\) => markRead\(l\.items\)\} className=\{BOUTON_LIGNE\}>\s+<Check size=\{12\}[^>]*\/> Lu/);
+  assert.match(cloche, /\/> Traité/);
+  assert.match(cloche, /S&apos;enlève quand tout est trié\./);
+  assert.match(lire('supabase/migrations/20261210000004_notifications_traitees.sql'), /add column if not exists traite_at timestamptz;/);
+});

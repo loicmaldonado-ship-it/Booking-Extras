@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, ChevronDown, Clapperboard, Share2, FileText, MessageCircle, UserPlus, Video, type LucideIcon } from "lucide-react";
+import { Bell, Check, CheckCheck, ChevronDown, Clapperboard, Share2, FileText, MessageCircle, UserPlus, Video, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   getNotificationsPanel,
   markAllNotificationsLues,
   markNotificationsLues,
+  markNotificationsTraitees,
 } from "@/lib/notifications/actions";
 import type { AppNotification, NotificationType } from "@/lib/notifications/types";
-import { libelleJour, type BlocProjet, type LigneNotif, type PanneauRange } from "@/lib/notifications/rangement";
+import { libelleJour, retirerTraitees, type BlocProjet, type LigneNotif, type PanneauRange } from "@/lib/notifications/rangement";
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -35,6 +36,10 @@ const FILTERS: { key: NotificationType | "tous"; label: string }[] = [
 ];
 
 
+// « Lu » et « Traité » : toujours visibles sous la ligne, avec leur texte.
+const BOUTON_LIGNE =
+  "flex items-center gap-1 rounded-full border border-border-strong bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-text transition-colors hover:border-text";
+
 const VIDE: PanneauRange = { aFaire: [], pourInfo: [], ancien: [] };
 
 // Marque lues des notifications dans le rangement affiché (tout de suite, avant l'enregistrement).
@@ -56,6 +61,7 @@ export function NotificationsBell() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [ancienOuvert, setAncienOuvert] = useState(false);
   const [, startTransition] = useTransition();
+  const [erreur, setErreur] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   async function refresh() {
@@ -101,6 +107,20 @@ export function NotificationsBell() {
     // Si la base refuse, on recharge l'état réel au lieu d'afficher des notifications lues à tort.
     startTransition(async () => {
       const res = await markNotificationsLues(ids);
+      if (res?.error) await refresh();
+    });
+  }
+
+  // « Traité » : la ligne sort du panneau tout de suite (pour toute l'équipe), l'enregistrement suit.
+  function markTraite(items: AppNotification[]) {
+    const ids = items.map((n) => n.id);
+    if (ids.length === 0) return;
+    const nonLus = items.filter((n) => !n.lu_at).length;
+    setRangement((r) => retirerTraitees(r, new Set(ids)));
+    setUnreadCount((c) => Math.max(0, c - nonLus));
+    startTransition(async () => {
+      const res = await markNotificationsTraitees(ids);
+      setErreur(res?.error ?? null);
       if (res?.error) await refresh();
     });
   }
@@ -204,6 +224,27 @@ export function NotificationsBell() {
             </button>
           )}
         </div>
+        {l.items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pb-2 pl-[3.25rem] pr-2.5">
+            {nouveau && (
+              <button type="button" onClick={() => markRead(l.items)} className={BOUTON_LIGNE}>
+                <Check size={12} strokeWidth={2.5} aria-hidden /> Lu
+              </button>
+            )}
+            {l.aTrier === 0 ? (
+              <button
+                type="button"
+                onClick={() => markTraite(l.items)}
+                title="Retire cette ligne du panneau, pour toute l'équipe"
+                className={BOUTON_LIGNE}
+              >
+                <CheckCheck size={12} strokeWidth={2.5} aria-hidden /> Traité
+              </button>
+            ) : (
+              <span className="text-[11px] text-text-muted">S&apos;enlève quand tout est trié.</span>
+            )}
+          </div>
+        )}
         {multiple && isOpen && (
           <ul className="flex flex-col pb-1.5 pl-8 pr-2">
             {l.items.map((n) => (
@@ -231,17 +272,6 @@ export function NotificationsBell() {
                 )}
               </li>
             ))}
-            {nouveau && (
-              <li className="px-1.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => markRead(l.items)}
-                  className="rounded-full border border-border-strong px-2.5 py-0.5 text-[11px] font-semibold text-text hover:border-text"
-                >
-                  Marquer comme lu
-                </button>
-              </li>
-            )}
           </ul>
         )}
       </div>
@@ -329,6 +359,15 @@ export function NotificationsBell() {
             })}
           </div>
 
+          {erreur && (
+            <p role="alert" className="border-b border-border bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
+              {erreur}
+            </p>
+          )}
+          <p className="border-b border-border px-3 py-1.5 text-[11px] text-text-muted">
+            <strong className="text-text">Lu</strong> : la ligne reste, sans « Nouveau ». <strong className="text-text">Traité</strong> : elle
+            s&apos;enlève, pour toute l&apos;équipe.
+          </p>
           <div className="flex-1 overflow-y-auto bg-ink-raised">
             {aFaire.length === 0 && pourInfo.length === 0 && ancien.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-text-muted">Aucune notification.</p>
