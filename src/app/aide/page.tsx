@@ -214,10 +214,13 @@ export default function AidePage() {
                 comptes créés), et dans chacune un bloc par projet. Une seule ligne par annonce ou par sorte : « 2
                 nouvelles » ou « Nouveau » dit ce qui n&apos;est pas lu, la ligne d&apos;une annonce donne aussi le nombre de
                 candidatures <UI>à trier</UI>, et chaque ligne dit le jour (« aujourd&apos;hui 14h02 », « hier », « sam.
-                5/12 »). La flèche d&apos;une ligne montre le détail et <UI>Marquer comme lu</UI>. Ce qui est déjà lu et
-                plus vieux qu&apos;hier est rangé dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de
-                nouvelles par sorte. Ce qui est lu l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres
-                cheffes. <UI>Tout marquer comme lu</UI> en haut du panneau.
+                5/12 »). La flèche d&apos;une ligne montre le détail. Sous chaque ligne : <UI>✓ Lu</UI> (la ligne reste,
+                sans « Nouveau ») et <UI>✓✓ Traité</UI> (la ligne s&apos;enlève du panneau et du tableau de bord). La
+                ligne d&apos;une annonce qui a encore des candidatures à trier n&apos;a pas de <UI>Traité</UI> : elle
+                s&apos;enlève toute seule une fois le tri fait. Ce qui est déjà lu et plus vieux qu&apos;hier est rangé
+                dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de nouvelles par sorte. Ce qui
+                est lu ou traité l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres cheffes.{" "}
+                <UI>Tout marquer comme lu</UI> en haut du panneau.
               </>,
               <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et
