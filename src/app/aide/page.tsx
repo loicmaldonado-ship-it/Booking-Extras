@@ -325,12 +325,15 @@ export default function AidePage() {
               disponibilités, liens, suivi interne.
             </>,
             <>
-              <strong className="text-text">Chercher par critères</strong> : dans{" "}
-              <UI>🔎 Chercher dans la base</UI>, choisis le <UI>Genre</UI> et donne des fourchettes{" "}
-              <UI>Âge</UI>, <UI>Taille</UI>, <UI>Poids</UI> (ex. Homme, 90 à 100 kg), puis{" "}
-              <UI>🔎 Rechercher</UI> : tous les profils de la base qui correspondent s&apos;affichent, avec leur taille
-              et leur poids sur la carte. <UI>Plus de critères</UI> ajoute pointure, tours de poitrine/taille/hanches,
-              veste, pantalon, code postal… Un profil sans la mensuration demandée n&apos;apparaît pas. Le genre seul ne suffit pas : ajoute-lui un autre critère (âge, taille, poids, ville…).
+              <strong className="text-text">Chercher par critères</strong> : sous le champ du nom, clique le{" "}
+              <UI>Genre</UI> (Femme, Homme…) : la recherche part tout de suite. Donne des fourchettes{" "}
+              <UI>Âge de … à … ans</UI>, <UI>Taille de … à … cm</UI>, <UI>Poids de … à … kg</UI> (ex. Homme, 90 à
+              100 kg), puis Entrée ou <UI>Rechercher</UI> ; un seul côté rempli veut dire « au moins » ou « au plus ».
+              Les menus (<UI>Compte Myrole</UI>, <UI>Véhicule</UI>, langues, sports, aptitudes) s&apos;appliquent dès
+              le choix. <UI>＋ Plus de critères</UI> ajoute code postal, pointure, tours de poitrine/taille/hanches,
+              veste, pantalon… Un critère en cours passe en couleur pleine ; <UI>✕ Tout effacer</UI> les retire tous
+              d&apos;un coup. Tous les profils de la base qui correspondent s&apos;affichent, avec leur taille et leur
+              poids sur la carte ; un profil sans la mensuration demandée n&apos;apparaît pas.
             </>,
             <>
               <strong className="text-text">Chercher par langue, sport ou aptitude</strong> : les menus{" "}

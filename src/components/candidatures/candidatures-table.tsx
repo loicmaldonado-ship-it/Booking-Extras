@@ -480,7 +480,7 @@ export function CandidaturesTable({
       <div className={cn("flex min-w-0 flex-1 flex-col gap-3", selected.size > 0 && "pb-56")}>
         {/* Barre du haut : tout cocher et tri un par un. Les actions sur la sélection sont dans la fenêtre flottante en
             bas de l'écran (comme dans Casting), toujours visible tant que des profils sont cochés. */}
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-ink-raised px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2.5 shadow-sm">
           {selectableIds.length > 0 && (
             <Button
               type="button"
@@ -494,7 +494,7 @@ export function CandidaturesTable({
               {tousCoches ? "Tout décocher" : "Tout cocher"} ({selectableIds.length})
             </Button>
           )}
-          <span className="text-sm text-text-muted">
+          <span className="text-sm text-text">
             {selected.size > 0
               ? `${selected.size} sélectionné${selected.size > 1 ? "·es" : "·e"} : les actions sont en bas de l'écran.`
               : "Coche des profils (case en haut à gauche de la photo) pour les ranger, leur écrire ou les envoyer en booking, ou change la place d'un profil depuis sa carte (📍)."}
@@ -774,8 +774,8 @@ export function CandidaturesTable({
                   key={r.id}
                   style={cascade ? { transitionDelay: `${Math.min(index * 30, 360)}ms` } : undefined}
                   className={cn(
-                    "carte-survol relative flex flex-col gap-2 rounded-xl border-2 p-2.5 transition-colors",
-                    coche ? "border-coral bg-coral/10" : "border-border bg-ink-raised",
+                    "carte-survol relative flex flex-col gap-2 rounded-2xl border-2 p-2.5 shadow-sm transition-colors",
+                    coche ? "border-coral bg-coral/10" : "border-border-strong bg-ink",
                     partants.has(r.id) ? "carte-partante" : enCours.has(r.id) && "opacity-50"
                   )}
                 >
@@ -823,8 +823,12 @@ export function CandidaturesTable({
                               aria-label={`Ouvrir la fiche de ${nomComplet(r.figurants)}${message ? " (message)" : ""}`}
                               className="absolute inset-0 overflow-hidden rounded-lg bg-ink-raised-2 [backface-visibility:hidden]"
                             >
-                              {r.portraitUrl && (
+                              {r.portraitUrl ? (
                                 <Image src={r.portraitUrl} alt="" fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
+                              ) : (
+                                <span className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm font-medium text-text-muted">
+                                  Pas de photo
+                                </span>
                               )}
                             </Link>
                             <div
@@ -934,7 +938,7 @@ export function CandidaturesTable({
             })}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border bg-ink-raised">
+          <div className="overflow-x-auto rounded-2xl border-2 border-border-strong bg-ink shadow-sm">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-text-muted">
