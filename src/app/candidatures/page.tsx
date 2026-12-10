@@ -24,6 +24,7 @@ import { CandidaturesTable, type Row, type CandidatureSummary } from "@/componen
 import { FiltresCandidatures } from "@/components/candidatures/filtres-candidatures";
 import { AGES, ORDRES, type Ordre } from "@/lib/candidatures/filtres";
 import { NouvelOnglet } from "@/components/candidatures/nouvel-onglet";
+import { RenommerOnglet } from "@/components/candidatures/renommer-onglet";
 import type { JourPanneau } from "@/components/candidatures/jours-panneau";
 import { getOngletsForAnnonce, getTournagesConfirmesCount } from "@/lib/candidatures/onglets";
 import { lireDisposAnnonce } from "@/lib/candidatures/dispos-annonce";
@@ -1097,6 +1098,9 @@ export default async function CandidaturesPage({
           );
         })}
         <NouvelOnglet annonceId={annonceId} hrefOnglet={hrefAvec({ onglet_id: "__ONGLET__" })} />
+        {ongletActif && !ongletActif.fixe && ongletActif.annonce_id && !ongletActif.annonce_date_id && (
+          <RenommerOnglet key={ongletActif.id} ongletId={ongletActif.id} nomActuel={ongletActif.nom} />
+        )}
       </nav>
 
       {barreFiltres}

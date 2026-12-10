@@ -938,6 +938,58 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
   };
 }
 
+// Renomme un onglet créé sur une annonce. Les onglets communs (Retenu, Peut-être), OUT et les journées
+// (nommés d'après leur date) gardent leur nom : le rangement rapide et le classeur s'appuient dessus.
+export async function renameCandidatureOnglet(id: string, nom: string) {
+  if (typeof id !== "string" || !UUID.test(id)) return { error: "Onglet invalide." };
+  const propre = typeof nom === "string" ? nom.trim().replace(/\s+/g, " ") : "";
+  if (!propre) return { error: "Nom d'onglet requis." };
+  if (propre.length > 60) return { error: "60 caractères au maximum." };
+
+  const supabase = createAdminClient();
+  const { data: onglet, error: lookupError } = await supabase
+    .from("candidature_onglets")
+    .select("fixe, annonce_id, annonce_date_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (lookupError) return { error: "Impossible de vérifier cet onglet." };
+  if (!onglet || onglet.fixe || !onglet.annonce_id || onglet.annonce_date_id) {
+    return { error: "Cet onglet ne peut pas être renommé." };
+  }
+  const { data: annonce, error: annonceError } = await supabase
+    .from("annonces")
+    .select("projet_id")
+    .eq("id", onglet.annonce_id)
+    .maybeSingle();
+  if (annonceError || !annonce) return { error: "Projet de l'onglet introuvable." };
+  const denied = await checkProjetAccess(annonce.projet_id);
+  if (denied) return { error: denied };
+
+  // Même règle qu'à la création : pas deux onglets du même nom sur l'annonce, onglets communs compris.
+  const { data: homonyme } = await supabase
+    .from("candidature_onglets")
+    .select("id")
+    .ilike("nom", echapperMotif(propre))
+    .or(`annonce_id.is.null,annonce_id.eq.${onglet.annonce_id}`)
+    .neq("id", id)
+    .limit(1)
+    .maybeSingle();
+  if (homonyme) return { error: "Un onglet porte déjà ce nom." };
+
+  const { data: renomme, error } = await supabase
+    .from("candidature_onglets")
+    .update({ nom: propre })
+    .eq("id", id)
+    .eq("fixe", false)
+    .eq("annonce_id", onglet.annonce_id)
+    .is("annonce_date_id", null)
+    .select("id, nom")
+    .maybeSingle();
+  if (error || !renomme) return { error: "Renommage impossible. Réessaie." };
+  revalidatePath("/candidatures");
+  return { onglet: renomme };
+}
+
 export async function deleteCandidatureOnglet(id: string) {
   const supabase = createAdminClient();
   const { data: onglet, error: lookupError } = await supabase.from("candidature_onglets")
