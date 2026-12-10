@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCurrentProfile, getAccessibleProjetIds, getSupportChefId, idsOrNone } from "@/lib/auth/session";
 import type { AppNotification, CandidatureATrier, NotificationGroup, NotificationType } from "./types";
+import { rangerNotifications, type AnnonceATrier, type PanneauRange } from "./rangement";
 
 const RECENT_LIMIT = 150;
 
@@ -86,9 +87,11 @@ export async function getNotificationsPanel(): Promise<{
   groups: NotificationGroup[];
   unreadCount: number;
   aTrier: CandidatureATrier[];
+  // Cloche (10/12/2026) : À faire / Pour info, par projet, jour sur chaque ligne, « Plus ancien ».
+  rangement: PanneauRange;
 }> {
   const profile = await getCurrentProfile();
-  if (!profile) return { groups: [], unreadCount: 0, aTrier: [] };
+  if (!profile) return { groups: [], unreadCount: 0, aTrier: [], rangement: { aFaire: [], pourInfo: [], ancien: [] } };
 
   const supabase = createAdminClient();
   const accessibleIds = (await getAccessibleProjetIds(profile)) ?? [];
@@ -103,10 +106,10 @@ export async function getNotificationsPanel(): Promise<{
       .limit(RECENT_LIMIT)
       .returns<AppNotification[]>(),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("lu_at", null).or(visibleFilter),
-    supabase.from("annonces").select("id, titre").eq("statut", "ouverte").in("projet_id", idsOrNone(accessibleIds)),
+    supabase.from("annonces").select("id, titre, projet_id").eq("statut", "ouverte").in("projet_id", idsOrNone(accessibleIds)),
   ]);
 
-  let aTrier: CandidatureATrier[] = [];
+  let aTrier: AnnonceATrier[] = [];
   const openIds = (annoncesOuvertes ?? []).map((a) => a.id);
   if (openIds.length > 0) {
     // Une candidature déjà envoyée en booking n'a plus besoin d'être
@@ -129,12 +132,14 @@ export async function getNotificationsPanel(): Promise<{
 
     aTrier = (annoncesOuvertes ?? [])
       .filter((a) => counts.has(a.id))
-      .map((a) => ({ annonce_id: a.id, annonce_titre: a.titre, count: counts.get(a.id)! }));
+      .map((a) => ({ annonce_id: a.id, annonce_titre: a.titre, count: counts.get(a.id)!, projet_id: a.projet_id }));
   }
 
   const list = notifs ?? [];
   const annonceIds = Array.from(new Set(list.map((n) => n.annonce_id).filter((id): id is string => !!id)));
-  const projetIds = Array.from(new Set(list.map((n) => n.projet_id).filter((id): id is string => !!id)));
+  const projetIds = Array.from(
+    new Set([...list.map((n) => n.projet_id), ...aTrier.map((a) => a.projet_id)].filter((id): id is string => !!id))
+  );
   const [{ data: annonces }, { data: projets }] = await Promise.all([
     annonceIds.length > 0
       ? supabase.from("annonces").select("id, titre").in("id", annonceIds)
@@ -144,14 +149,13 @@ export async function getNotificationsPanel(): Promise<{
       : Promise.resolve({ data: [] as { id: string; nom: string }[] }),
   ]);
 
+  const annonceTitres = new Map((annonces ?? []).map((a) => [a.id, a.titre]));
+  const projetNoms = new Map((projets ?? []).map((p) => [p.id, p.nom]));
   return {
-    groups: buildGroups(
-      list,
-      new Map((annonces ?? []).map((a) => [a.id, a.titre])),
-      new Map((projets ?? []).map((p) => [p.id, p.nom]))
-    ),
+    groups: buildGroups(list, annonceTitres, projetNoms),
     unreadCount: unreadCount ?? 0,
     aTrier,
+    rangement: rangerNotifications(list, annonceTitres, projetNoms, aTrier, new Date()),
   };
 }
 
