@@ -80,7 +80,7 @@ const GROUPES_SECTIONS: { titre: string; hrefs: string[] }[] = [
 ];
 
 const SECTIONS: { label: string; href: string; description: string; icon: LucideIcon; chefOnly?: boolean }[] = [
-  { label: "Base Profils", href: "/figurants", description: "Fiches figurant·es, photos, disponibilités", icon: Users },
+  { label: "Base Profils", href: "/figurants", description: "Fiches des profils, photos, disponibilités", icon: Users },
   { label: "Projets", href: "/projets", description: "Tournages et infos production", icon: Clapperboard },
   { label: "Annonces & candidatures", href: "/annonces", description: "Publier, diffuser, trier les candidatures", icon: Megaphone },
   { label: "Candidatures", href: "/candidatures", description: "Trier, répondre, ajouter au booking", icon: FileText },

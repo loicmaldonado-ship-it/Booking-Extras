@@ -164,7 +164,7 @@ export default async function AdminPage() {
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Inviter un·e chef·fe</h2>
         <p className="text-sm text-text-muted">
-          Un compte chef·fe indépendant : base Figurants commune, mais projets et bookings privés (invisibles
+          Un compte chef·fe indépendant : Base Profils commune, mais projets et bookings privés (invisibles
           des autres chef·fes, sauf partage explicite).
         </p>
         <InviteChefForm />

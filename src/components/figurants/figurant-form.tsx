@@ -79,9 +79,9 @@ export function FigurantForm({
             onChange={(e) => setEstComedien(e.target.checked)}
             className="h-4 w-4 rounded border-border accent-coral"
           />
-          Comédien·ne
+          Rôle (comédien·ne)
         </label>
-        {/* Profil avec compte que ton équipe caste aussi dans des rôles : il entre dans ton onglet Comédien·nes et
+        {/* Profil avec compte que ton équipe caste aussi dans des rôles : il entre dans ton onglet Rôle et
             reste visible des autres équipes dans la base commune. Coché tout seul quand on l'envoie vers un
             « cachet rôle ». */}
         {!estComedien && (
@@ -94,9 +94,9 @@ export function FigurantForm({
                 defaultChecked={figurant?.comedien_de_mon_equipe ?? false}
                 className="h-4 w-4 rounded border-border accent-coral"
               />
-              Figurant·e et aussi comédien·ne
+              Fait aussi des rôles
             </label>
-            <p className="pl-6 text-xs text-text-muted">Cochée, le profil est aussi dans ton onglet Comédien·nes. Les autres équipes continuent de le voir dans la base, sans rien de ton casting.</p>
+            <p className="pl-6 text-xs text-text-muted">Cochée, le profil est aussi dans ton onglet Rôle. Les autres équipes continuent de le voir dans la base, sans rien de ton casting.</p>
           </div>
         )}
         <p className="text-xs text-text-muted">
@@ -199,7 +199,7 @@ export function FigurantForm({
 
       {estComedien && (
         <Card className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Comédien·ne</h2>
+          <h2 className="text-lg font-semibold">Rôle</h2>
           <Field label="Tranche d'âge (optionnel)">
             <Input name="tranche_age" placeholder="Ex. 25-35 ans" defaultValue={figurant?.tranche_age ?? ""} />
           </Field>
