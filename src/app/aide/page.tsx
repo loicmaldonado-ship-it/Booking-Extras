@@ -266,6 +266,20 @@ export default function AidePage() {
             </>,
           ]}
         />
+        <p>
+          <strong className="text-text">La page Projets</strong> montre une carte par projet, rangée par moment du
+          tournage : <UI>🎬 En tournage</UI>, <UI>⏳ En préparation</UI>, <UI>✔ Tournage terminé</UI>. Chaque carte donne
+          les dates, le lieu, le nombre d&apos;annonces en ligne, de rôles au casting et de journées à venir, et emmène
+          directement vers <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI> ou <UI>🎬 Bookings</UI> de ce projet. La recherche et
+          les boutons de type (Film, Série…) s&apos;appliquent tout de suite ; <UI>📦 Voir les archivés</UI> affiche aussi
+          les projets archivés.
+        </p>
+        <p>
+          <strong className="text-text">Image du projet</strong> : sur la carte, <UI>📷 Ajouter une image</UI> (ou glisse
+          une image dessus) ; elle se change et se retire aussi dans la fiche du projet. Elle n&apos;est vue que par
+          l&apos;équipe. Sans image, la carte montre le logo des documents du projet, sinon la photo des annonces, sinon
+          les initiales du projet.
+        </p>
         <Callout tone="yellow">
           <strong className="text-text">Boîte Gmail du projet (optionnel).</strong> Tu peux donner à un projet
           sa propre adresse d&apos;envoi, différente de la tienne.

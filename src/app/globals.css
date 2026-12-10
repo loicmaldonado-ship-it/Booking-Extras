@@ -280,6 +280,12 @@ fieldset {
 }
 .text-danger[role="alert"], .secousse { animation: secousse 360ms ease-in-out; }
 
+/* Cartes d'une grille (projets) : arrivent l'une après l'autre ; l'image s'approche un peu au survol. */
+@keyframes carte-cascade { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.carte-cascade { animation: carte-cascade 320ms ease-out backwards; animation-delay: calc(var(--rang, 0) * 55ms); }
+.image-carte { transition: transform 400ms ease-out; }
+@media (hover: hover) { .carte-survol:hover .image-carte { transform: scale(1.04); } }
+
 /* Contenu d'onglet : arrive en fondu. */
 @keyframes contenu-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .contenu-entree { animation: contenu-entree 180ms ease-out; }
@@ -290,6 +296,8 @@ fieldset {
 @media (prefers-reduced-motion: reduce) {
   .saut, .cloche-balance, .pastille-remplie, .ligne-repli, .glisse-depuis-droite, .glisse-depuis-gauche, .contenu-entree,
   .text-danger[role="alert"], .secousse { animation: none; }
+  .carte-cascade { animation: none; }
+  .image-carte, .carte-survol:hover .image-carte { transition: none; transform: none; }
   .carte-survol, .carte-survol:hover, .zone-depot, .zone-depot-active { transition: none; transform: none; }
   .barre-progression > span { transition: none; }
 }

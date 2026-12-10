@@ -26,6 +26,8 @@ export type Projet = {
   covoiturage_tarif_base: number;
   covoiturage_tarif_passager: number;
   annonce_photo_storage_path: string | null;
+  // Image de la carte du projet (interne à l'équipe).
+  image_storage_path: string | null;
   archive: boolean;
   archive_le: string | null;
   created_at: string;
