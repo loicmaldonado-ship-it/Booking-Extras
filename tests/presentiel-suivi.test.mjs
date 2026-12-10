@@ -54,13 +54,19 @@ test('→ Booking depuis la journée : seulement les « Validé » de la journé
 
 test('journée : suivi sur la carte et actions de la barre comme au Casting', () => {
   const src = lire('../src/components/casting-presentiel/presentiel-journee-table.tsx');
-  for (const attendu of ['📨 Convocation envoyée le', '✓ Répondu le', 'Casting : ', '💬 Message', '📇 vCards', '→ Booking', 'Autres modèles…', 'Sélectionner les validés']) {
+  for (const attendu of ['📨 Convoqué·e le', 'cocher Convoqué·e', '✓ Répondu le', 'Casting : ', '💬 Message', '📇 vCards', '→ Booking', 'Autres modèles…', 'Sélectionner les validés']) {
     assert.ok(src.includes(attendu), attendu);
   }
   assert.match(src, /genererVcardsCasting\(ids, "presentiel"\)/);
   assert.match(src, /envoyerAvec=\{envoyerPresentielEnBooking\}/);
   assert.match(src, /role\.categorie_cachet === "silhouette" \|\| role\.categorie_cachet === "doublure"/);
   assert.match(src, /if \(convocation\) await noterConvocationPresentiel\(r\.id\)/);
+  // Un message qui donne l'horaire compte comme convocation ; sinon on coche « Convoqué·e » à la main (10/12/2026).
+  assert.match(src, /modeMessage === "convocation" \|\| message\.includes\("\{horaire\}"\)/);
+  assert.match(src, /marquerConvocationPresentiel\(r\.id, !r\.convocation_envoyee_le\)/);
+  const section = lire('../src/components/casting/casting-role-section.tsx');
+  assert.match(section, /bulkMessage\.includes\("\{horaire\}"\)/);
+  assert.match(section, /noterConvocations\(cles\)/, 'textos notés aussi');
   // La convocation ne repart pas d'elle-même à qui l'a déjà reçue.
   assert.match(src, /!\(modeMessage === "convocation" && r\.convocation_envoyee_le\)/);
   const vcards = lire('../src/lib/casting/vcards-actions.ts');

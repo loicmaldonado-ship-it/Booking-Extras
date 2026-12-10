@@ -1029,7 +1029,9 @@ export default function AidePage() {
           ensuite son jour et son heure (ex. <UI>📅 Jeu. 17/12 · 10h00</UI>). Pour plusieurs profils d&apos;un coup, coche-les
           puis <UI>📅 Placer en présentiel</UI> dans la barre du bas : choisis le jour, puis le créneau où ils vont tous. Pour
           les convoquer, coche-les puis <UI>📨 Convocation</UI> dans la même barre : le texte se remplit avec le jour,
-          l&apos;heure et le lieu de chacun·e, et la carte affiche ensuite <UI>📨 Convoqué·e le …</UI>. Qui a déjà été
+          l&apos;heure et le lieu de chacun·e, et la carte affiche ensuite <UI>📨 Convoqué·e le …</UI>. Tout message envoyé avec
+          l&apos;horaire (mail ou texto, quel que soit le modèle) compte comme convocation ; si elle est partie autrement
+          (téléphone, agent…), clique <UI>📨 Pas convoqué·e : cocher</UI> sur la carte ou dans la journée. Qui a déjà été
           convoqué·e n&apos;est pas reconvoqué·e par « Convoquer tous » (bouton <UI>Renvoyer</UI> sur sa ligne). Tout
           le reste du présentiel s&apos;ouvre dans un volet sur le côté avec le bouton <UI>📅 Présentiel</UI>, en haut du
           Casting : créer les journées et leurs créneaux, puis <UI>Ouvrir la journée</UI> pour les convocations, le suivi

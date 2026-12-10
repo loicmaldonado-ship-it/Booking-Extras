@@ -394,6 +394,22 @@ export async function noterConvocationPresentiel(entryId: string): Promise<{ err
   return {};
 }
 
+// « Convoqué·e » coché ou décoché à la main (10/12/2026) : convocation partie par texto, par téléphone, par l'agent ou
+// par un autre message que le bouton « 📨 Convocation ».
+export async function marquerConvocationPresentiel(entryId: string, convoque: boolean): Promise<{ error?: string }> {
+  const accessError = await checkEntryAccess(entryId);
+  if (accessError) return { error: accessError };
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("casting_presentiel_entries")
+    .update({ convocation_envoyee_le: convoque ? new Date().toISOString() : null })
+    .eq("id", entryId);
+  if (error) return { error: "Convocation non enregistrée, réessaie." };
+  revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
+  return {};
+}
+
 // « Répondu » coché ou décoché à la main (réponse par mail, par téléphone, de l'agent…).
 export async function marquerReponsePresentiel(entryId: string, recu: boolean): Promise<{ error?: string }> {
   const accessError = await checkEntryAccess(entryId);

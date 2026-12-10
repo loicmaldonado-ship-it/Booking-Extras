@@ -366,9 +366,11 @@ export function CastingRoleSection({
     return !entry.hors_equipe && !!(entry.figurants?.email || entry.figurants?.agent_email) && (modeMessage !== "convocation" || presentielAssignments.has(entry.figurant_id));
   }
 
-  // Convocations parties : notées sur la place de chaque profil (« 📨 Convoqué·e le … »).
+  // Convocations parties : notées sur la place de chaque profil (« 📨 Convoqué·e le … »). Un message qui donne
+  // l'horaire ({horaire}) est une convocation, par mail comme par texto, quel que soit le modèle choisi.
+  const estConvocation = modeMessage === "convocation" || bulkMessage.includes("{horaire}") || bulkSubject.includes("{horaire}");
   async function noterConvocations(ids: string[]) {
-    if (modeMessage !== "convocation") return;
+    if (!estConvocation) return;
     const entryIds = ids.flatMap((id) => {
       const e = entries.find((x) => x.id === id);
       const place = e ? presentielAssignments.get(e.figurant_id) : null;
@@ -1203,13 +1205,17 @@ export function CastingRoleSection({
                 <EnvoyerTextos
                   libelle={`📱 En textos (${selected.size})`}
                   disabled={!bulkMessage.trim() || envoiBloque || aCompleter}
-                  onEnvoye={() => enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage)}
+                  onEnvoye={(cles) => {
+                    enregistrerDernierMessage(memoireMessage, bulkSubject, bulkMessage);
+                    noterConvocations(cles);
+                  }}
                   destinataires={entries
                     .filter((e) => selected.has(e.id) && e.figurants && !e.hors_equipe && (modeMessage !== "convocation" || presentielAssignments.has(e.figurant_id)))
                     .map((e) => ({
                       nom: nomComplet(e.figurants),
                       telephone: e.figurants!.telephone,
                       texte: substituteTokens(bulkMessage, tokens(e)),
+                      cle: e.id,
                       figurantId: e.figurant_id,
                       projetId,
                     }))}
