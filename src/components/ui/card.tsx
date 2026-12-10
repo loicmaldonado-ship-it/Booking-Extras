@@ -18,7 +18,7 @@ export function Badge({
   tone = "default",
   ...props
 }: ComponentProps<"span"> & {
-  tone?: "default" | "coral" | "turquoise" | "confirme" | "yellow" | "danger" | "indispo" | "orange" | "bleu" | "rougePale";
+  tone?: "default" | "coral" | "turquoise" | "confirme" | "yellow" | "danger" | "indispo" | "orange" | "bleu" | "rougePale" | "jaune";
 }) {
   const tones = {
     default: "bg-ink-raised-2 text-text-muted",
@@ -31,6 +31,7 @@ export function Badge({
     orange: "bg-[#c2410c] font-semibold text-white",
     bleu: "bg-[#1e3a8a] font-semibold text-white",
     rougePale: "bg-[#fbd5d5] font-semibold text-[#9b1c1c]",
+    jaune: "bg-[#fde047] font-semibold text-[#3f2d00]",
   };
   return (
     <span
