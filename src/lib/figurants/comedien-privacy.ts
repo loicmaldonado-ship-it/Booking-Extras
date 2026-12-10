@@ -34,6 +34,13 @@ export function voitPartieRole(
   return equipes.length === 0 || equipes.includes(comedienPoolIdFor(profile) ?? "");
 }
 
+// Lien vers la page d'agence, posé par une proposition d'agent : il fait partie de la partie « rôle » (il dit chez
+// quel agent est la personne). Les équipes qui ne voient pas l'agent ne le voient pas non plus.
+export const LIEN_PAGE_COMEDIEN = "Page comédien·ne";
+export function sansLienDeRole<L extends { label: string }>(liens: L[], voitRole: boolean): L[] {
+  return voitRole ? liens : liens.filter((l) => l.label !== LIEN_PAGE_COMEDIEN);
+}
+
 // Fiche castée comme comédien·ne par cette équipe (badge, onglet Comédien·nes, case de la fiche).
 export function estComedienDeLEquipe(
   figurant: { est_comedien?: boolean | null; equipes_comedien?: string[] | null },

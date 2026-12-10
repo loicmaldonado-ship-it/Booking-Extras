@@ -8,7 +8,7 @@ import { updateFigurant } from "@/lib/figurants/actions";
 import type { Figurant, FigurantLien } from "@/lib/figurants/types";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { ficheAvecContactPourFormulaire } from "@/lib/figurants/sensibles";
-import { comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
+import { sansLienDeRole, comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 
 export default async function ModifierFigurantPage({
   params,
@@ -52,7 +52,7 @@ export default async function ModifierFigurantPage({
       <FigurantForm
         action={updateFigurant.bind(null, id)}
         figurant={fiche}
-        liens={liens ?? []}
+        liens={sansLienDeRole(liens ?? [], voitPartieRole(figurant, profile))}
       />
     </div>
   );

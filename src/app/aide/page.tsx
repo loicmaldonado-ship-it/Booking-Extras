@@ -888,6 +888,14 @@ export default function AidePage() {
                 (et la déplace si tu choisis un autre rôle) ; <UI>Refuser (retirer du rôle)</UI> la retire du Casting, avec ses
                 photos (après confirmation). Les photos importées de sa page vont directement sur sa fiche. Les propositions
                 plus anciennes, arrivées avant ce changement, gardent <UI>Ajouter au rôle</UI>.
+                Si la personne proposée porte <strong className="text-text">le même prénom et le même nom qu&apos;un profil de la base</strong>, sa
+                carte l&apos;annonce : <UI>⚠️ Même nom qu&apos;un profil de la base</UI>, avec l&apos;âge et la ville du profil (clique sur son
+                nom pour ouvrir sa fiche et comparer). Rien n&apos;est jamais réuni tout seul, deux personnes peuvent porter le même
+                nom. <UI>✓ C&apos;est la même personne</UI> (réservé aux chef·fes, avec confirmation) ne garde qu&apos;une fiche : le profil de
+                la base, avec son compte et ses photos, auquel sont rattachés le rôle, les photos et vidéos de casting et
+                l&apos;agent. Les autres équipes continuent de voir ce profil, sans ton casting, son agent ni sa page d&apos;agence ; sa
+                bande démo rejoint sa fiche. On ne peut pas revenir en arrière. <UI>✕ Ce n&apos;est pas elle</UI> fait disparaître
+                l&apos;alerte pour de bon.
                 Les propositions sont rangées par <strong className="text-text">onglets, un par agent</strong> (avec le nombre à traiter),
                 puis par <strong className="text-text">sous-onglets de rôle</strong> (un par rôle visé, plus <UI>Déjà traitées</UI>). Le menu <UI>Rôle</UI> de chaque proposition permet de la mettre dans{" "}
                 <strong className="text-text">un autre rôle</strong> que celui visé par l&apos;agent. Le sous-onglet <UI>Déjà traitées</UI> garde la

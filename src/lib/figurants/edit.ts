@@ -3,7 +3,7 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
+import { sansLienDeRole, comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { ficheAvecContactPourFormulaire } from "@/lib/figurants/sensibles";
 import type { Figurant, FigurantLien } from "./types";
 
@@ -40,6 +40,6 @@ export async function getFigurantForEdit(
   );
   return {
     figurant: { ...reste, comedien_de_mon_equipe: estComedienDeLEquipe({ est_comedien: figurant.est_comedien, equipes_comedien }, comedienPoolIdFor(profile)) },
-    liens: liens ?? [],
+    liens: sansLienDeRole(liens ?? [], voitPartieRole(figurant, profile)),
   };
 }

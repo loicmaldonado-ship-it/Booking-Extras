@@ -3,7 +3,7 @@ import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 import { notFound } from "next/navigation";
-import { comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
+import { comedienPoolIdFor, estComedienDeLEquipe, sansLienDeRole, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -88,11 +88,13 @@ export default async function FigurantDetailPage({
     .eq("figurant_id", id)
     .returns<FigurantPhoto[]>();
 
-  const { data: liens } = await supabase
+  const { data: liensLus } = await supabase
     .from("figurant_liens")
     .select("*")
     .eq("figurant_id", id)
     .returns<FigurantLien[]>();
+  // Le lien vers la page d'agence suit l'agent : caché aux équipes qui ne voient pas la partie « rôle ».
+  const liens = sansLienDeRole(liensLus ?? [], voitPartieRole(ficheLue, profile));
 
   let bookingsQuery = supabase
     .from("bookings")
@@ -579,11 +581,11 @@ export default async function FigurantDetailPage({
 
           <section className={BLOC} aria-label="Liens">
             <h2 className={TITRE}>🔗 Liens</h2>
-            {(liens ?? []).length === 0 ? (
+            {liens.length === 0 ? (
               <p className="text-sm text-text-muted">Aucun lien pour l&apos;instant.</p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {(liens ?? []).map((l) => (
+                {liens.map((l) => (
                   <li key={l.id} className="flex items-center justify-between gap-2 text-sm">
                     <a href={l.url} target="_blank" rel="noreferrer" className="min-w-0 break-all font-medium text-text hover:text-coral">
                       {l.label} — {l.url}

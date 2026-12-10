@@ -14,6 +14,7 @@ import { CastingReelOptions } from "@/components/casting/casting-reel-options";
 import { getReelOptions } from "@/lib/partage/data";
 import { getRetourReel } from "@/lib/casting/reel-data";
 import { getOriginesEntrees } from "@/lib/casting/origine-data";
+import { getHomonymesEntrees } from "@/lib/casting/homonymes";
 import {
   getCastingRoles,
   getCastingOnglets,
@@ -180,13 +181,15 @@ export default async function CastingPage({
     ...new Set([...filteredEntries.map((e) => e.figurant_id), ...filteredEntries.flatMap((e) => (e.partenaire_id ? [e.partenaire_id] : []))]),
   ];
   const entryIds = filteredEntries.map((e) => e.id);
-  const [photosByFigurant, videoPairsByEntry, entryPhotosByEntry, origineByEntry] = await Promise.all([
+  const [photosByFigurant, videoPairsByEntry, entryPhotosByEntry, origineByEntry, homonymesByEntry] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCastingVideoUrlPairsByEntries(
       filteredEntries.map((e) => ({ id: e.id, video_storage_paths: e.video_storage_paths, video_labels: e.video_labels }))
     ),
     getCastingEntryPhotos(entryIds),
     getOriginesEntrees(entryIds),
+    // Fiches de rôle sans compte qui portent le nom d'un profil de la base (proposition d'agent, par exemple).
+    getHomonymesEntrees(filteredEntries, !!profile && (profile.isOwner || profile.role === "chef")),
   ]);
   const vignetteByEntry = new Map(
     filteredEntries.map((e) => [e.id, photoCarteCasting(e, photosByFigurant.get(e.figurant_id), currentProjetId)])
@@ -430,6 +433,7 @@ export default async function CastingPage({
                 avisReelByEntry={retourReel.avisParEntry}
                 commentairesReelByEntry={retourReel.commentairesParEntry}
                 origineByEntry={origineByEntry}
+                homonymesByEntry={homonymesByEntry}
                 position={i + 1}
                 defaultOpen
               />

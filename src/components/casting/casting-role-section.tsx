@@ -58,6 +58,7 @@ import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
 import { grouperParMode, grouperParStatut, type Rangement } from "@/lib/casting/rangement";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
+import type { Homonymes } from "@/lib/casting/homonymes";
 
 const DEFAULT_BODY = "Bonjour {prenom},\n\n";
 
@@ -103,6 +104,7 @@ export function CastingRoleSection({
   avisReelByEntry,
   commentairesReelByEntry,
   origineByEntry,
+  homonymesByEntry,
   position,
   defaultOpen = false,
 }: {
@@ -125,6 +127,8 @@ export function CastingRoleSection({
   commentairesReelByEntry: Record<string, number>;
   // D'où vient le profil : « 🤝 Proposé·e par … », « ➕ Ajouté·e par … ».
   origineByEntry?: Record<string, string>;
+  // Fiche sans compte qui porte le même nom qu'un profil de la base : signalée sur la carte.
+  homonymesByEntry?: Record<string, Homonymes>;
   // Position 1-indexée dans l'ordre d'affichage actuel du projet — pas
   // juste role.ordre brut (qui peut être décalé/non contigu) : ce que le
   // champ numéro doit montrer et permettre de changer directement.
@@ -283,6 +287,7 @@ export function CastingRoleSection({
       avisReel={avisReelByEntry[entry.id] ?? []}
       commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
       origine={origineByEntry?.[entry.id] ?? null}
+      homonymes={homonymesByEntry?.[entry.id] ?? null}
       presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
     />
   );
