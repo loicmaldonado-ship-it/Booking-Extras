@@ -19,6 +19,8 @@ export type Annonce = {
   bande_demo_obligatoire: boolean;
   // Mail utilisé dans Myrole obligatoire pour postuler (sinon facultatif, proposé aux annonces figurant·es / silhouettes).
   myrole_obligatoire: boolean;
+  // Le formulaire demande le véhicule (type, marque, photo) ; sinon rien sur le véhicule, ni question ni photo.
+  demande_vehicule: boolean;
   // Ciblage par lieu (figurant·es / silhouettes) : les candidatures à plus de `lieu_decor_rayon_km` du décor reçoivent une alerte.
   ciblage_lieu: boolean;
   lieu_decor: string | null;

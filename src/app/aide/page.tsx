@@ -318,8 +318,9 @@ export default function AidePage() {
               l&apos;agrandit), le nom, l&apos;âge, les quatre repères (taille, poids, yeux, cheveux), le téléphone,
               l&apos;email et les actions (<UI>+ Ajouter à un booking</UI>, <UI>🎬 Envoyer en casting</UI>,{" "}
               <UI>✎ Modifier</UI>…). Dessous, à gauche : photos, mensurations (ce qui manque est listé dans « À
-              compléter »), langues et aptitudes, journées, messagerie. À droite : coordonnées, espace personnel,
-              disponibilités, liens, suivi interne.
+              compléter »), langues et aptitudes, journées, messagerie. À droite : coordonnées, <UI>🚗 Véhicule</UI> (type,
+              marque et photo du véhicule, à part des photos de la personne), espace personnel, disponibilités, liens,
+              suivi interne.
             </>,
             <>
               <strong className="text-text">Chercher par critères</strong> : dans{" "}
@@ -432,6 +433,14 @@ export default function AidePage() {
               casting lié et la suppression restent sur la page complète (<UI>Rôle lié, supprimer l&apos;annonce →</UI>).
             </>,
             "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi). Coche « Si la réponse est oui, demander de préciser » pour qu'un oui ouvre une case « Précise » obligatoire (ex. « Parles-tu une autre langue ? » → « wolof ») ; sur une question déjà posée, « + Demander de préciser ». La précision s'affiche avec la réponse dans Candidatures.",
+            <>
+              <strong className="text-text">Véhicule</strong> : coche <UI>🚗 Demander le véhicule</UI> dans
+              l&apos;annonce (covoiturage, véhicule à l&apos;image) pour que le formulaire demande le type, la marque et
+              une photo du véhicule. Décochée, rien n&apos;est demandé, et ni la photo ni la mention du véhicule
+              n&apos;apparaissent dans les candidatures de cette annonce. La photo d&apos;un véhicule n&apos;est jamais
+              dans un rôle de casting ni dans les galeries de photos : elle est dans la section{" "}
+              <UI>🚗 Véhicule</UI> de la fiche.
+            </>,
             <>
               Une nouvelle annonce est créée <strong className="text-text">🙈 masquée</strong> : elle n&apos;apparaît
               nulle part sur le site et son lien affiche « pas encore en ligne ». Prends le temps de la préparer

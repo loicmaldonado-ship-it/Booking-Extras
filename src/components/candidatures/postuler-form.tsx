@@ -333,6 +333,7 @@ export function PostulerForm({
   showAgent = false,
   demandeMyrole = false,
   myroleObligatoire = false,
+  demandeVehicule = true,
   guardians,
   profils = [],
 }: {
@@ -380,6 +381,8 @@ export function PostulerForm({
   // Annonces figurant·es / silhouettes : mail du compte Myrole proposé ; obligatoire (ou case « pas d'adresse ») si l'annonce le demande.
   demandeMyrole?: boolean;
   myroleObligatoire?: boolean;
+  // Annonce qui ne demande pas le véhicule : ni la question, ni la marque, ni la photo.
+  demandeVehicule?: boolean;
 }) {
   const [birthDate, setBirthDate] = useState(prefill?.date_naissance ?? "");
   const inscription = mode === "inscription";
@@ -723,6 +726,7 @@ export function PostulerForm({
             </Field>
           </div>
         </div>
+        {demandeVehicule && (
         <div className="flex flex-col gap-2">
           <span className="text-xs font-medium text-text-muted">As-tu un véhicule ? *</span>
           <div className="flex gap-4">
@@ -782,6 +786,7 @@ export function PostulerForm({
             </div>
           )}
         </div>
+        )}
 
         <details
           className="rounded-xl border border-border bg-ink px-3 py-2"
