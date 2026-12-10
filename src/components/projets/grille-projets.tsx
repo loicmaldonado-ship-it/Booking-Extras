@@ -121,7 +121,8 @@ const PASTILLE_MOMENT: Record<Moment, string> = {
   archive: "bg-ink-raised-2 text-text-muted",
 };
 
-function CarteProjet({
+// Exportée : le tableau de bord montre ses projets en cours avec la même carte.
+export function CarteProjet({
   projet: p,
   moment,
   libelleMoment,

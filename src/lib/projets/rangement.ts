@@ -108,6 +108,19 @@ export function rangerProjets<T extends Pick<ProjetCarte, "nom" | "date_debut" |
   return ORDRE.filter((m) => parMoment.has(m)).map((m) => ({ moment: m, projets: parMoment.get(m)!.sort(tris[m]) }));
 }
 
+// Projets « en cours » du tableau de bord : en tournage d'abord, puis en préparation (le plus proche d'abord).
+// Les tournages terminés et les archivés restent sur la page Projets.
+export function projetsEnCours<T extends { nom: string; date_debut: string | null; date_fin: string | null; archive: boolean }>(
+  projets: T[],
+  aujourdhui: string,
+  max: number
+): { visibles: (T & { libelleMoment: string; moment: Moment })[]; caches: number } {
+  const enCours = rangerProjets(projets, aujourdhui)
+    .filter((g) => g.moment === "tournage" || g.moment === "preparation")
+    .flatMap((g) => g.projets.map((p) => ({ ...p, moment: g.moment })));
+  return { visibles: enCours.slice(0, max), caches: Math.max(0, enCours.length - max) };
+}
+
 // Sans image ni logo : un fond de couleur tiré du nom (toujours le même pour un projet), avec ses initiales.
 const FONDS = ["#4c3a78", "#4a5f45", "#1e3a8a", "#7a2e4d", "#8a4b12", "#1f5f66"];
 export function fondProjet(nom: string, couleur: string | null): string {
