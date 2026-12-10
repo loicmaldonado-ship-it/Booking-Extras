@@ -4,15 +4,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, ChevronDown, Clapperboard, Share2, FileText, MessageCircle, UserPlus, Video, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { formatDelai } from "@/lib/format-date";
 import {
   getNotificationsPanel,
   markAllNotificationsLues,
   markNotificationsLues,
 } from "@/lib/notifications/actions";
-import type { AppNotification, CandidatureATrier, NotificationGroup, NotificationType } from "@/lib/notifications/types";
+import type { AppNotification, NotificationType } from "@/lib/notifications/types";
+import { libelleJour, type BlocProjet, type LigneNotif, type PanneauRange } from "@/lib/notifications/rangement";
 
-import { Button } from "@/components/ui/button";
 const POLL_INTERVAL_MS = 60_000;
 
 const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; tone: string }> = {
@@ -34,18 +33,27 @@ const FILTERS: { key: NotificationType | "tous"; label: string }[] = [
   { key: "partage", label: "Liens partagés" },
 ];
 
-function timeAgo(iso: string) {
-  const delai = formatDelai(iso, new Date().toISOString());
-  return delai === "à l'instant" ? delai : `il y a ${delai}`;
+
+const VIDE: PanneauRange = { aFaire: [], pourInfo: [], ancien: [] };
+
+// Marque lues des notifications dans le rangement affiché (tout de suite, avant l'enregistrement).
+function appliquerLu(r: PanneauRange, ids: Set<string>, now: string): PanneauRange {
+  const ligne = (l: LigneNotif): LigneNotif => {
+    if (!l.items.some((n) => ids.has(n.id) && !n.lu_at)) return l;
+    const items = l.items.map((n) => (ids.has(n.id) && !n.lu_at ? { ...n, lu_at: now } : n));
+    return { ...l, items, nbNonLus: items.filter((n) => !n.lu_at).length };
+  };
+  const bloc = (b: BlocProjet): BlocProjet => ({ ...b, lignes: b.lignes.map(ligne) });
+  return { aFaire: r.aFaire.map(bloc), pourInfo: r.pourInfo.map(bloc), ancien: r.ancien.map(ligne) };
 }
 
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
-  const [groups, setGroups] = useState<NotificationGroup[]>([]);
-  const [aTrier, setATrier] = useState<CandidatureATrier[]>([]);
+  const [rangement, setRangement] = useState<PanneauRange>(VIDE);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<NotificationType | "tous">("tous");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [ancienOuvert, setAncienOuvert] = useState(false);
   const [, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -56,8 +64,7 @@ export function NotificationsBell() {
     } catch {
       return; // appel interrompu (page quittée, réseau coupé) : nouvel essai au tour suivant
     }
-    setGroups(panel.groups);
-    setATrier(panel.aTrier);
+    setRangement(panel.rangement);
     setUnreadCount(panel.unreadCount);
   }
 
@@ -84,20 +91,11 @@ export function NotificationsBell() {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
 
-  // Marque lus localement tout de suite (compteur, points), l'enregistrement
-  // suit ; le prochain rafraîchissement regroupe ces lignes avec les lues.
+  // Marque lus localement tout de suite (compteur, mentions « nouveau »), l'enregistrement suit.
   function markRead(items: AppNotification[]) {
     const ids = items.filter((n) => !n.lu_at).map((n) => n.id);
     if (ids.length === 0) return;
-    const now = new Date().toISOString();
-    setGroups((prev) =>
-      prev.map((g) => {
-        const touched = g.items.some((n) => ids.includes(n.id));
-        if (!touched) return g;
-        const newItems = g.items.map((n) => (ids.includes(n.id) ? { ...n, lu_at: now } : n));
-        return { ...g, items: newItems, nonLu: newItems.some((n) => !n.lu_at) };
-      })
-    );
+    setRangement((r) => appliquerLu(r, new Set(ids), new Date().toISOString()));
     setUnreadCount((c) => Math.max(0, c - ids.length));
     // Si la base refuse, on recharge l'état réel au lieu d'afficher des notifications lues à tort.
     startTransition(async () => {
@@ -107,10 +105,8 @@ export function NotificationsBell() {
   }
 
   function handleMarkAllRead() {
-    const now = new Date().toISOString();
-    setGroups((prev) =>
-      prev.map((g) => ({ ...g, nonLu: false, items: g.items.map((n) => ({ ...n, lu_at: n.lu_at ?? now })) }))
-    );
+    const tous = [...rangement.aFaire, ...rangement.pourInfo].flatMap((b) => b.lignes).concat(rangement.ancien);
+    setRangement((r) => appliquerLu(r, new Set(tous.flatMap((l) => l.items.map((n) => n.id))), new Date().toISOString()));
     setUnreadCount(0);
     startTransition(async () => {
       const res = await markAllNotificationsLues();
@@ -118,7 +114,17 @@ export function NotificationsBell() {
     });
   }
 
-  const filtered = filter === "tous" ? groups : groups.filter((g) => g.type === filter);
+  // Filtres : seulement les sortes présentes, avec le nombre de nouvelles.
+  const toutesLignes = [...rangement.aFaire, ...rangement.pourInfo].flatMap((b) => b.lignes).concat(rangement.ancien);
+  const nouveauxParType = new Map<NotificationType, number>();
+  for (const l of toutesLignes) nouveauxParType.set(l.type, (nouveauxParType.get(l.type) ?? 0) + l.nbNonLus);
+  const garde = (l: LigneNotif) => filter === "tous" || l.type === filter;
+  const filtrer = (blocs: BlocProjet[]) =>
+    blocs.map((b) => ({ ...b, lignes: b.lignes.filter(garde) })).filter((b) => b.lignes.length > 0);
+  const aFaire = filtrer(rangement.aFaire);
+  const pourInfo = filtrer(rangement.pourInfo);
+  const ancien = rangement.ancien.filter(garde);
+  const maintenant = new Date();
 
   // Nouvelle notification : la cloche se balance une fois et le chiffre saute.
   const [compteVu, setCompteVu] = useState(unreadCount);
@@ -126,6 +132,134 @@ export function NotificationsBell() {
   if (unreadCount !== compteVu) {
     setCompteVu(unreadCount);
     if (unreadCount > compteVu) setBalance((b) => b + 1);
+  }
+
+  function ligne(l: LigneNotif, avecProjet = false) {
+    const meta = TYPE_META[l.type];
+    const Icon = meta.icon;
+    const multiple = l.items.length > 1;
+    const isOpen = expanded === l.cle;
+    const nouveau = l.nbNonLus > 0;
+    const principal = l.type === "candidature" && l.annonceTitre ? `« ${l.annonceTitre} »` : l.titre;
+    const details = [
+      l.type === "candidature" && l.annonceTitre && l.items.length > 0 ? l.titre : null,
+      l.aTrier > 0 ? `${l.aTrier.toLocaleString("fr-FR")} à trier` : null,
+    ].filter(Boolean);
+    const contenu = (
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+        <Icon size={15} strokeWidth={1.75} className={cn("mt-0.5 shrink-0", meta.tone)} />
+        <div className="min-w-0 flex-1">
+          <p className={cn("text-xs leading-snug text-text", nouveau && "font-semibold")}>
+            {avecProjet && <span className="text-text-muted">{l.projetNom} · </span>}
+            {principal}
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-text-muted">
+            {nouveau && (
+              <span className="rounded-full border border-text px-1.5 text-[10px] font-semibold text-text">
+                {l.nbNonLus > 1 ? `${l.nbNonLus} nouvelles` : "Nouveau"}
+              </span>
+            )}
+            {details.length > 0 && <span>{details.join(" · ")}</span>}
+            {l.latestAt && <span>{multiple ? "dernière " : ""}{libelleJour(l.latestAt, maintenant)}</span>}
+          </p>
+        </div>
+      </div>
+    );
+    return (
+      <div key={l.cle} className={cn("rounded-lg", nouveau && "bg-coral/5")}>
+        <div className="flex items-start gap-1 px-2 py-2 transition-colors hover:bg-ink-raised">
+          {l.lien ? (
+            <Link
+              href={l.lien}
+              onClick={() => {
+                markRead(l.items);
+                setOpen(false);
+              }}
+              className="flex min-w-0 flex-1"
+            >
+              {contenu}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => (multiple ? setExpanded(isOpen ? null : l.cle) : markRead(l.items))}
+              className="flex min-w-0 flex-1 text-left"
+            >
+              {contenu}
+            </button>
+          )}
+          {multiple && (
+            <button
+              type="button"
+              onClick={() => setExpanded(isOpen ? null : l.cle)}
+              aria-label={isOpen ? "Masquer le détail" : "Voir le détail"}
+              aria-expanded={isOpen}
+              className="-mr-1 flex shrink-0 items-center gap-0.5 rounded-full border border-border-strong px-1.5 py-0.5 text-[10px] text-text hover:border-text"
+            >
+              {l.items.length}
+              <ChevronDown size={12} className={cn("transition-transform", isOpen && "rotate-180")} />
+            </button>
+          )}
+        </div>
+        {multiple && isOpen && (
+          <ul className="flex flex-col pb-1.5 pl-8 pr-2">
+            {l.items.map((n) => (
+              <li key={n.id}>
+                {n.lien ? (
+                  <Link
+                    href={n.lien}
+                    onClick={() => {
+                      markRead([n]);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex items-baseline justify-between gap-2 rounded px-1.5 py-1 text-[11px] text-text hover:bg-ink-raised",
+                      !n.lu_at && "font-semibold"
+                    )}
+                  >
+                    <span className="truncate">{n.titre}</span>
+                    <span className="shrink-0 text-[10px] font-normal text-text-muted">{libelleJour(n.created_at, maintenant)}</span>
+                  </Link>
+                ) : (
+                  <div className={cn("flex items-baseline justify-between gap-2 px-1.5 py-1 text-[11px] text-text", !n.lu_at && "font-semibold")}>
+                    <span className="truncate">{n.titre}</span>
+                    <span className="shrink-0 text-[10px] font-normal text-text-muted">{libelleJour(n.created_at, maintenant)}</span>
+                  </div>
+                )}
+              </li>
+            ))}
+            {nouveau && (
+              <li className="px-1.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => markRead(l.items)}
+                  className="rounded-full border border-border-strong px-2.5 py-0.5 text-[11px] font-semibold text-text hover:border-text"
+                >
+                  Marquer comme lu
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  function partie(titre: string, aide: string, blocs: BlocProjet[]) {
+    return (
+      <section className="flex flex-col gap-2 px-2 py-2.5">
+        <div className="flex items-baseline justify-between gap-2 px-1">
+          <h3 className="text-sm font-bold text-text">{titre}</h3>
+          <span className="text-[11px] text-text-muted">{aide}</span>
+        </div>
+        {blocs.map((b) => (
+          <div key={b.projetId ?? "global"} className="flex flex-col">
+            <p className="px-1 pb-0.5 text-[11px] font-bold uppercase tracking-wide text-text">{b.projetNom}</p>
+            {b.lignes.map((l) => ligne(l))}
+          </div>
+        ))}
+      </section>
+    );
   }
 
   return (
@@ -147,14 +281,14 @@ export function NotificationsBell() {
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-16 z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-xl border border-border bg-ink-raised-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
+        <div className="fixed inset-x-3 top-16 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-xl border border-border-strong bg-ink-raised-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[27rem]">
           <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
             <span className="text-sm font-semibold">Notifications</span>
             {unreadCount > 0 ? (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-text transition-colors hover:border-coral/60"
+                className="flex items-center gap-1.5 rounded-full border border-border-strong px-2.5 py-1 text-xs font-semibold text-text transition-colors hover:border-text"
               >
                 <CheckCheck size={13} strokeWidth={2} />
                 Tout marquer comme lu
@@ -164,134 +298,53 @@ export function NotificationsBell() {
             )}
           </div>
 
-          {aTrier.length > 0 && (
-            <div className="flex flex-col gap-1.5 border-b border-border bg-ink-raised px-3 py-2.5">
-              {aTrier.map((a) => (
-                <Link
-                  key={a.annonce_id}
-                  href={`/candidatures?annonce_id=${a.annonce_id}&onglet_id=a_trier`}
-                  onClick={() => setOpen(false)}
-                  className="text-xs font-medium text-coral hover:underline"
-                >
-                  Vous avez {a.count} candidature{a.count > 1 ? "s" : ""} à trier dans « {a.annonce_titre} »
-                </Link>
-              ))}
-            </div>
-          )}
-
           <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-2 py-2">
-            {FILTERS.filter((f) => f.key === "tous" || groups.some((g) => g.type === f.key)).map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setFilter(f.key)}
-                className={cn(
-                  "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                  filter === f.key ? "bg-coral text-ink" : "text-text hover:bg-ink-raised hover:text-text"
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
+            {FILTERS.filter((f) => f.key === "tous" || nouveauxParType.has(f.key)).map((f) => {
+              const n = f.key === "tous" ? 0 : (nouveauxParType.get(f.key) ?? 0);
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFilter(f.key)}
+                  aria-pressed={filter === f.key}
+                  className={cn(
+                    "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    filter === f.key ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-text"
+                  )}
+                >
+                  {f.label}
+                  {n > 0 ? ` · ${n}` : ""}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex-1 overflow-y-auto">
-            {filtered.length === 0 ? (
+          <div className="flex-1 divide-y divide-border overflow-y-auto">
+            {aFaire.length === 0 && pourInfo.length === 0 && ancien.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-text-muted">Aucune notification.</p>
             ) : (
-              filtered.map((g) => {
-                const meta = TYPE_META[g.type];
-                const Icon = meta.icon;
-                const multiple = g.items.length > 1;
-                const isOpen = expanded === g.key;
-                const row = (
-                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                    <Icon size={15} strokeWidth={1.75} className={cn("mt-0.5 shrink-0", meta.tone)} />
-                    <div className="min-w-0 flex-1">
-                      <p className={cn("text-xs leading-snug text-text", g.nonLu && "font-semibold")}>{g.titre}</p>
-                      <p className="mt-0.5 text-[10px] text-text-muted">
-                        {multiple ? "dernière " : ""}
-                        {timeAgo(g.latestAt)}
-                      </p>
-                    </div>
-                  </div>
-                );
-                return (
-                  <div key={g.key} className={cn("border-b border-border/50 last:border-0", g.nonLu && "bg-coral/5")}>
-                    <div className="flex items-start gap-1 px-3 py-2.5 transition-colors hover:bg-ink-raised">
-                      {g.lien ? (
-                        <Link
-                          href={g.lien}
-                          onClick={() => {
-                            markRead(g.items);
-                            setOpen(false);
-                          }}
-                          className="flex min-w-0 flex-1"
-                        >
-                          {row}
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => (multiple ? setExpanded(isOpen ? null : g.key) : markRead(g.items))}
-                          className="flex min-w-0 flex-1 text-left"
-                        >
-                          {row}
-                        </button>
-                      )}
-                      {g.nonLu && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-coral" />}
-                      {multiple && (
-                        <button
-                          type="button"
-                          onClick={() => setExpanded(isOpen ? null : g.key)}
-                          aria-label={isOpen ? "Masquer le détail" : "Voir le détail"}
-                          aria-expanded={isOpen}
-                          className="-mr-1 flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] text-text hover:bg-ink-raised-2 hover:text-text"
-                        >
-                          {g.items.length}
-                          <ChevronDown size={12} className={cn("transition-transform", isOpen && "rotate-180")} />
-                        </button>
-                      )}
-                    </div>
-                    {multiple && isOpen && (
-                      <ul className="flex flex-col pb-1.5 pl-9 pr-3">
-                        {g.items.map((n) => (
-                          <li key={n.id}>
-                            {n.lien ? (
-                              <Link
-                                href={n.lien}
-                                onClick={() => {
-                                  markRead([n]);
-                                  setOpen(false);
-                                }}
-                                className="flex items-baseline justify-between gap-2 rounded px-1.5 py-1 text-[11px] text-text hover:bg-ink-raised hover:text-text"
-                              >
-                                <span className="truncate">{n.titre}</span>
-                                <span className="shrink-0 text-[10px]">{timeAgo(n.created_at)}</span>
-                              </Link>
-                            ) : (
-                              <div className="flex items-baseline justify-between gap-2 px-1.5 py-1 text-[11px] text-text-muted">
-                                <span className="truncate">{n.titre}</span>
-                                <span className="shrink-0 text-[10px]">{timeAgo(n.created_at)}</span>
-                              </div>
-                            )}
-                          </li>
-                        ))}
-                        {g.nonLu && (
-                          <li>
-                            <Button variant="ghost" taille="petit"
-                              type="button"
-                              onClick={() => markRead(g.items)}
-                            >
-                              Marquer ce groupe comme lu
-                            </Button>
-                          </li>
-                        )}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })
+              <>
+                {aFaire.length > 0 ? (
+                  partie("À faire", "castings, retours MES, commentaires, réponses", aFaire)
+                ) : (
+                  filter === "tous" && <p className="px-3 py-2.5 text-xs text-text-muted">À faire : rien pour l&apos;instant.</p>
+                )}
+                {pourInfo.length > 0 && partie("Pour info", "candidatures, comptes créés", pourInfo)}
+                {ancien.length > 0 && (
+                  <section className="px-2 py-2">
+                    <button
+                      type="button"
+                      onClick={() => setAncienOuvert((v) => !v)}
+                      aria-expanded={ancienOuvert}
+                      className="flex w-full items-center justify-between rounded-lg px-1 py-1 text-left text-sm font-bold text-text hover:bg-ink-raised"
+                    >
+                      Plus ancien (déjà lu) · {ancien.length}
+                      <ChevronDown size={14} className={cn("transition-transform", ancienOuvert && "rotate-180")} />
+                    </button>
+                    {ancienOuvert && ancien.map((l) => ligne(l, true))}
+                  </section>
+                )}
+              </>
             )}
           </div>
         </div>
