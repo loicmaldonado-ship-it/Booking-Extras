@@ -732,7 +732,9 @@ export default function AidePage() {
           regroupés sous des titres colorés avec leur nombre, du plus urgent au plus avancé : <UI>À traiter</UI> (la personne
           a tout envoyé, à relire), les relances et rappels, <UI>Incomplet</UI> (il manque des éléments),{" "}
           <UI>Complet</UI> (relu par l&apos;équipe), <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, puis les indisponibles et annulé·es.{" "}
-          <UI>Ranger par</UI> permet de revenir à l&apos;<UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
+          <UI>Ranger par</UI> permet aussi <UI>Selftape / Présentiel</UI> (les selftapes, puis le présentiel jour par jour,
+          dans l&apos;ordre des heures de passage, puis ceux dont le jour n&apos;est pas encore choisi) ou l&apos;
+          <UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
           <UI>Voir</UI> est un menu déroulant : il ne garde que les profils du statut choisi (<UI>Tout afficher</UI> pour revenir). <strong className="text-text">Les 13 statuts restent
           disponibles</strong> : un statut où personne n&apos;est ne s&apos;affiche pas (mais il reste dans le menu <UI>Voir</UI>), et le statut
           d&apos;un profil se change depuis sa carte. Chaque carte de profil montre sa photo en grand : un clic dessus,
@@ -1008,8 +1010,12 @@ export default function AidePage() {
           <strong className="text-text">🖼️ Photo de la vignette.</strong> Sur la carte d&apos;un profil, le bouton{" "}
           <UI>🖼️</UI> choisit la photo affichée en vignette, parmi les photos de sa fiche et celles envoyées pour
           ce rôle. Elle s&apos;applique dans Casting, sur le lien réal, les trombis et les documents du casting
-          (liste artistique, fiches rôles, distribution). <UI>Revenir à l&apos;automatique</UI> reprend la photo
-          d&apos;essayage du projet, sinon le portrait.
+          (liste artistique, fiches rôles, distribution), et c&apos;est aussi la photo du profil dans le présentiel.{" "}
+          <UI>Revenir à l&apos;automatique</UI> reprend la photo d&apos;essayage du projet, sinon le portrait. Pour{" "}
+          <strong className="text-text">ajouter une photo</strong> sans ouvrir la fiche : le bouton <UI>📷</UI> de la
+          carte (ou <UI>📷 Ajouter une photo</UI> quand il n&apos;y en a pas, ou dans la fenêtre <UI>🖼️</UI>), ou glisse
+          une image depuis l&apos;ordinateur sur la photo de la carte. Elle s&apos;ajoute aux photos de sa fiche (portrait)
+          et devient la photo de la carte.
         </Callout>
         <Callout>
           <strong className="text-text">D&apos;où vient chaque profil.</strong> Sous le nom, sur chaque carte du

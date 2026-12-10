@@ -9,6 +9,7 @@ import { validateImageUpload, validatePdfUpload } from "@/lib/media/validate-upl
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
 import { supprimerFichierPhotoSiOrphelin } from "@/lib/figurants/photos-fichiers";
+import { countFigurantPhotos, insertFigurantPhoto, MAX_PHOTOS_PAR_FIGURANT } from "@/lib/figurants/photos";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import type { CategorieCachet, CastingMode } from "./types";
 import { STATUTS, type BookingStatut } from "@/lib/bookings/types";
@@ -521,6 +522,37 @@ export async function choisirVignetteCasting(
   if (error) return { error: error.message };
 
   revalidatePath("/casting");
+  return { success: true };
+}
+
+// Ajout rapide d'une photo de profil depuis la carte du Casting (10/12/2026) : la photo devient un portrait de la
+// fiche (visible partout : Base Profils, Présentiel, documents) et la photo de cette carte. Une photo par appel.
+export async function ajouterPhotoCarteCasting(
+  entryId: string,
+  formData: FormData
+): Promise<{ error?: string; success?: true }> {
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choisis une photo." };
+  const supabase = createAdminClient();
+  const { data: entry } = await supabase
+    .from("casting_entries")
+    .select("projet_id, figurant_id")
+    .eq("id", entryId)
+    .maybeSingle();
+  if (!entry) return { error: "Introuvable." };
+  const accessError = (await checkProjetAccess(entry.projet_id)) ?? (await checkVisibleFigurants([entry.figurant_id]));
+  if (accessError) return { error: accessError };
+  const existantes = await countFigurantPhotos(supabase, entry.figurant_id);
+  if (existantes === null) return { error: "Impossible de vérifier le nombre de photos. Réessaie." };
+  if (existantes >= MAX_PHOTOS_PAR_FIGURANT) return { error: `Maximum ${MAX_PHOTOS_PAR_FIGURANT} photos par profil.` };
+
+  const ajout = await insertFigurantPhoto(supabase, entry.figurant_id, "portrait", file);
+  if (ajout.error || !ajout.id) return { error: ajout.error ?? "Photo non enregistrée." };
+  const { error } = await supabase.from("casting_entries").update({ photo_vignette_id: ajout.id }).eq("id", entryId);
+  if (error) return { error: "Photo ajoutée à la fiche, mais pas mise sur la carte. Choisis-la avec 🖼️." };
+
+  revalidatePath("/casting");
+  revalidatePath(`/figurants/${entry.figurant_id}`);
   return { success: true };
 }
 

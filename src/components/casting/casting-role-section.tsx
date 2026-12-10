@@ -56,7 +56,7 @@ import type { PhotoVignette } from "@/lib/casting/vignette";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
-import { grouperParStatut, type Rangement } from "@/lib/casting/rangement";
+import { grouperParMode, grouperParStatut, type Rangement } from "@/lib/casting/rangement";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 
 const DEFAULT_BODY = "Bonjour {prenom},\n\n";
@@ -165,7 +165,7 @@ export function CastingRoleSection({
       const memo = window.localStorage.getItem("casting-rangement");
       // Lecture du stockage après le premier rendu (sinon le serveur et le navigateur afficheraient deux ordres différents).
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (memo === "statut" || memo === "nom") setRangement(memo);
+      if (memo === "statut" || memo === "nom" || memo === "mode") setRangement(memo);
     } catch {
       /* stockage indisponible : on garde le rangement par défaut */
     }
@@ -218,7 +218,17 @@ export function CastingRoleSection({
   const filtreActif = statutFiltre && groupesTous.some((g) => g.statut === statutFiltre) ? statutFiltre : null;
   const visibles = filtreActif ? entries.filter((e) => e.statut === filtreActif) : entries;
   // Un statut sans personne n'est pas affiché (sauf si on l'a choisi dans « Voir », pour dire qu'il est vide).
-  const groupes = rangement === "statut" ? (filtreActif ? groupesTous.filter((g) => g.statut === filtreActif) : groupesTous.filter((g) => g.entries.length > 0)) : null;
+  const groupes =
+    rangement === "statut"
+      ? (filtreActif ? groupesTous.filter((g) => g.statut === filtreActif) : groupesTous.filter((g) => g.entries.length > 0)).map((g) => ({
+          cle: g.statut as string,
+          label: g.label,
+          tone: g.tone,
+          entries: g.entries,
+        }))
+      : rangement === "mode"
+        ? grouperParMode(visibles, (e) => presentielAssignments.get(e.figurant_id) ?? null)
+        : null;
   const ordreAffiche = groupes ? groupes.flatMap((g) => g.entries) : visibles;
 
   // Aperçu popup (bookings + échanges) — un item par profil affiché.
@@ -738,7 +748,7 @@ export function CastingRoleSection({
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-medium text-text-muted">Ranger par :</span>
-            {([["statut", "Statut"], ["nom", "Ordre alphabétique"]] as const).map(([valeur, libelle]) => (
+            {([["statut", "Statut"], ["mode", "Selftape / Présentiel"], ["nom", "Ordre alphabétique"]] as const).map(([valeur, libelle]) => (
               <button
                 key={valeur}
                 type="button"
@@ -793,7 +803,7 @@ export function CastingRoleSection({
           if (ids.length === 0) {
             // Statut vide : une seule ligne, pour ne pas allonger la page de 13 blocs.
             return (
-              <section key={g.statut} aria-label={g.label} className="flex items-center gap-2 border-b border-border pb-1">
+              <section key={g.cle} aria-label={g.label} className="flex items-center gap-2 border-b border-border pb-1">
                 <span aria-hidden className={cn("h-2 w-2 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
                 <h4 className="text-xs font-semibold text-text-muted">{g.label}</h4>
                 <span className="text-xs text-text-muted">0 · personne pour l&apos;instant</span>
@@ -801,7 +811,7 @@ export function CastingRoleSection({
             );
           }
           return (
-            <section key={g.statut} aria-label={g.label} className="flex flex-col gap-2">
+            <section key={g.cle} aria-label={g.label} className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2 border-b border-border pb-1">
                 <span aria-hidden className={cn("h-2.5 w-2.5 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
                 <h4 className="text-sm font-semibold">{g.label}</h4>

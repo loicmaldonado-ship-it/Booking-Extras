@@ -23,7 +23,7 @@ import {
 } from "@/lib/casting/data";
 import { getPresentielJourneesWithCreneaux, getPresentielAssignmentsByRole } from "@/lib/casting-presentiel/journees";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
-import { photosPourVignette, vignetteCasting } from "@/lib/casting/vignette";
+import { photoCarteCasting, photosPourVignette } from "@/lib/casting/vignette";
 import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { CastingRoleSection } from "@/components/casting/casting-role-section";
 import { CastingRolesListe, type EtatRole } from "@/components/casting/casting-roles-liste";
@@ -189,7 +189,7 @@ export default async function CastingPage({
     getOriginesEntrees(entryIds),
   ]);
   const vignetteByEntry = new Map(
-    filteredEntries.map((e) => [e.id, vignetteCasting(e, photosByFigurant.get(e.figurant_id), currentProjetId)])
+    filteredEntries.map((e) => [e.id, photoCarteCasting(e, photosByFigurant.get(e.figurant_id), currentProjetId)])
   );
   const photosVignetteByEntry = new Map(
     filteredEntries.map((e) => [e.id, photosPourVignette(e, photosByFigurant.get(e.figurant_id), currentProjetId)])

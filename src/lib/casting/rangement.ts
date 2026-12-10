@@ -44,4 +44,48 @@ export function grouperParStatut<T extends { statut: BookingStatut }>(
   }));
 }
 
-export type Rangement = "statut" | "nom";
+export type Rangement = "statut" | "nom" | "mode";
+
+// Rangement « Selftape / Présentiel » (10/12/2026, demande de Loïc) : d'abord les selftapes, puis le présentiel jour
+// par jour (dans l'ordre du calendrier, chaque jour trié par heure de passage), puis les présentiels pas encore placés.
+// L'ordre reçu (alphabétique) est gardé dans chaque groupe et à heure égale.
+export type GroupeMode<T> = { cle: string; label: string; tone: string; entries: T[] };
+export type PlaceMode = { date: string; dateLabel: string; heureDebut: string | null };
+
+export function grouperParMode<T extends { mode: string }>(entries: T[], placeDe: (e: T) => PlaceMode | null): GroupeMode<T>[] {
+  const selftape: T[] = [];
+  const nonPlaces: T[] = [];
+  const parJour = new Map<string, { label: string; entries: { e: T; heure: string | null; i: number }[] }>();
+  entries.forEach((e, i) => {
+    if (e.mode !== "presentiel") {
+      selftape.push(e);
+      return;
+    }
+    const place = placeDe(e);
+    if (!place) {
+      nonPlaces.push(e);
+      return;
+    }
+    const jour = parJour.get(place.date) ?? { label: place.dateLabel, entries: [] };
+    jour.entries.push({ e, heure: place.heureDebut, i });
+    parJour.set(place.date, jour);
+  });
+  const groupes: GroupeMode<T>[] = [];
+  if (selftape.length > 0) groupes.push({ cle: "selftape", label: "🎥 Selftape", tone: "default", entries: selftape });
+  for (const date of Array.from(parJour.keys()).sort()) {
+    const jour = parJour.get(date)!;
+    const tries = [...jour.entries].sort((a, b) => {
+      if (a.heure !== b.heure) {
+        if (a.heure === null) return 1;
+        if (b.heure === null) return -1;
+        return a.heure < b.heure ? -1 : 1;
+      }
+      return a.i - b.i;
+    });
+    groupes.push({ cle: `presentiel:${date}`, label: `📅 Présentiel · ${jour.label}`, tone: "bleu", entries: tries.map((x) => x.e) });
+  }
+  if (nonPlaces.length > 0) {
+    groupes.push({ cle: "presentiel:aucun", label: "📅 Présentiel · jour pas encore choisi", tone: "bleu", entries: nonPlaces });
+  }
+  return groupes;
+}

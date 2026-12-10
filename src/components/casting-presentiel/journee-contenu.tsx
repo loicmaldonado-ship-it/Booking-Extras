@@ -67,9 +67,11 @@ export async function JourneePresentielContenu({
     // n'importe qui de toute la base.
     supabase
       .from("casting_entries")
-      .select("id, role_id, statut, figurants(id, prenom, nom)")
+      .select("id, role_id, statut, photo_vignette_id, figurants(id, prenom, nom)")
       .eq("projet_id", projet_id)
-      .returns<{ id: string; role_id: string; statut: string; figurants: { id: string; prenom: string; nom: string } | null }[]>(),
+      .returns<
+        { id: string; role_id: string; statut: string; photo_vignette_id: string | null; figurants: { id: string; prenom: string; nom: string } | null }[]
+      >(),
     supabase
       .from("casting_roles")
       .select("id, nom, categorie_cachet, date_tournage, date_tournage_fin, pdf_storage_path, pdf_filename")
@@ -109,6 +111,12 @@ export async function JourneePresentielContenu({
   );
   const entreeDeLaCarte = (e: { figurant_id: string; role_id: string | null }) =>
     e.role_id ? (entreeCasting.get(`${e.figurant_id}:${e.role_id}`) ?? null) : null;
+  // Pour la photo : la même que sur la carte du Casting (vignette choisie comprise).
+  const vignetteParEntree = new Map((castingEntriesFigurants ?? []).map((e) => [e.id, e.photo_vignette_id]));
+  const carteCasting = (e: { figurant_id: string; role_id: string | null }) => {
+    const id = entreeDeLaCarte(e);
+    return id ? { id, photo_vignette_id: vignetteParEntree.get(id) ?? null } : null;
+  };
   const [photosByFigurant, signature, templates, publicOrigin, origineByEntry] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getProjetSignatureOrOwnerName(supabase, projet_id),
@@ -125,7 +133,7 @@ export async function JourneePresentielContenu({
     statutCasting: e.role_id ? (statutCasting.get(`${e.figurant_id}:${e.role_id}`) ?? null) : null,
     origineCasting: origineByEntry[entreeDeLaCarte(e) ?? ""] ?? null,
     misAuPresentiel: libelleMisAuPresentiel(e.mis_par ?? null, e.created_at ?? null),
-    portraitUrl: portraitPresentiel(photosByFigurant.get(e.figurant_id), projet_id, entreesDuProjet),
+    portraitUrl: portraitPresentiel(photosByFigurant.get(e.figurant_id), projet_id, entreesDuProjet, carteCasting(e)),
     photos: photosByFigurant.get(e.figurant_id) ?? [],
   }));
   // Bac des vidéos du jour (10/12/2026) : vidéos déposées, à ranger dans la carte du bon profil.
