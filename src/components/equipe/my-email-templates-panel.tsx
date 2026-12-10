@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { updateMyEmailTemplates } from "@/lib/auth/email-actions";
 import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
 
+// Affiché dans une fenêtre de la page Équipe (titre porté par la fenêtre).
 export function MyEmailTemplatesPanel({
   espacePerso,
   magicLink,
@@ -18,10 +18,9 @@ export function MyEmailTemplatesPanel({
   const enregistrement = useEtatEnregistrement(state, pending);
 
   return (
-    <Card className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold">Mails automatiques</h2>
-        <p className="mt-1 text-sm text-text-muted">
+        <p className="text-sm text-text-muted">
           Optionnel — calibre le texte envoyé automatiquement pour l&apos;activation de l&apos;espace perso et le
           renvoi du lien de connexion. Laisse vide pour garder le texte par défaut. Tokens disponibles :{" "}
           <code className="text-coral">{"{prenom}"}</code> et <code className="text-coral">{"{lien}"}</code>{" "}
@@ -56,6 +55,6 @@ export function MyEmailTemplatesPanel({
           <LibelleEnvoi etat={enregistrement.etat} enCours="Enregistrement" envoye="Enregistré">Enregistrer</LibelleEnvoi>
         </Button>
       </form>
-    </Card>
+    </div>
   );
 }

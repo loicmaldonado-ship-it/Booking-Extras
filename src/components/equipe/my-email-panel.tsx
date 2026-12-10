@@ -1,22 +1,21 @@
 "use client";
 
 import { useActionState } from "react";
-import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { updateMyGmailSmtp } from "@/lib/auth/email-actions";
 import { TesterBoiteButton } from "@/components/projets/tester-boite-button";
 import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
 
+// Affiché dans une fenêtre de la page Équipe (titre porté par la fenêtre).
 export function MyEmailPanel({ gmailUser }: { gmailUser: string | null }) {
   const [state, formAction, pending] = useActionState(updateMyGmailSmtp, undefined);
   const enregistrement = useEtatEnregistrement(state, pending);
 
   return (
-    <Card className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold">Ta boîte d&apos;envoi Gmail</h2>
-        <p className="mt-1 text-sm text-text-muted">
+        <p className="text-sm text-text-muted">
           Optionnel — si renseignée, tous les messages envoyés depuis tes projets (convocations, candidatures,
           casting, essayages...) partent de cette adresse au lieu de la boîte partagée par défaut. Un projet peut
           toujours définir sa propre adresse pour l&apos;écraser ponctuellement.
@@ -67,6 +66,6 @@ export function MyEmailPanel({ gmailUser }: { gmailUser: string | null }) {
           </Button>
         </div>
       </form>
-    </Card>
+    </div>
   );
 }

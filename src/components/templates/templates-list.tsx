@@ -2,60 +2,46 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
+import { Modale } from "@/components/ui/modale";
+import { cn } from "@/lib/cn";
 import { updateTemplate, deleteTemplate, copierModeleDeBase } from "@/lib/templates/actions";
+import { messageLong } from "@/lib/templates/recherche";
 import type { MessageTemplate } from "@/lib/templates/types";
 import { PiecesJointes } from "@/components/pieces/pieces-jointes";
 import type { PieceJointe } from "@/lib/pieces/types";
 
-function TemplateRow({ template, pieces }: { template: MessageTemplate; pieces: PieceJointe[] }) {
-  const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const boundUpdate = updateTemplate.bind(null, template.id);
-  const [state, formAction, submitting] = useActionState(boundUpdate, undefined);
+const CARTE = "carte-cascade flex flex-col gap-3 rounded-2xl border-2 border-border-strong bg-ink p-5 shadow-sm";
+
+// Corps du message : replié s'il est long, avec un bouton pour tout voir.
+function CorpsMessage({ corps }: { corps: string }) {
+  const long = messageLong(corps);
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-xl border border-border bg-ink-raised px-4 py-3">
+      <p className={cn("w-full whitespace-pre-wrap break-words text-sm text-text", long && !ouvert && "line-clamp-5")}>{corps}</p>
+      {long && (
+        <Button type="button" variant="ghost" taille="petit" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)}>
+          {ouvert ? "Réduire" : "Voir tout le message"}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function FenetreModifier({ template, onClose }: { template: MessageTemplate; onClose: () => void }) {
+  const [state, formAction, submitting] = useActionState(updateTemplate.bind(null, template.id), undefined);
 
   useEffect(() => {
-    async function closeOnSuccess() {
-      if (state?.success) setEditing(false);
+    async function fermerSiEnregistre() {
+      if (state?.success) onClose();
     }
-    closeOnSuccess();
-  }, [state]);
-
-  function remove() {
-    startTransition(async () => {
-      await deleteTemplate(template.id);
-      router.refresh();
-    });
-  }
-
-  if (!editing) {
-    return (
-      <Card className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="break-words font-semibold">{template.nom}</h3>
-            <p className="text-sm text-text-muted">{template.sujet}</p>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Button type="button" variant="secondary" onClick={() => setEditing(true)}>
-              Modifier
-            </Button>
-            <Button type="button" variant="ghost" disabled={pending} onClick={remove}>
-              Supprimer
-            </Button>
-          </div>
-        </div>
-        <p className="whitespace-pre-wrap text-sm text-text-muted">{template.corps}</p>
-        <PiecesJointes cible={{ modele: template.id }} pieces={pieces} />
-      </Card>
-    );
-  }
+    fermerSiEnregistre();
+  }, [state, onClose]);
 
   return (
-    <Card>
+    <Modale titre={`Modifier « ${template.nom} »`} onClose={onClose} bloquee={submitting} large>
       <form action={formAction} className="flex flex-col gap-3">
         <Field label="Nom du modèle" required>
           <Input name="nom" required defaultValue={template.nom} />
@@ -64,86 +50,141 @@ function TemplateRow({ template, pieces }: { template: MessageTemplate; pieces: 
           <Input name="sujet" required defaultValue={template.sujet} />
         </Field>
         <Field label="Corps du message" required>
-          <Textarea name="corps" required rows={5} defaultValue={template.corps} />
+          <Textarea name="corps" required rows={12} defaultValue={template.corps} />
         </Field>
-        {state?.error && <p className="text-sm text-danger">{state.error}</p>}
-        <div className="flex gap-2">
+        {state?.error && (
+          <p role="alert" className="text-sm text-danger">
+            {state.error}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={submitting}>
-            {submitting ? "Enregistrement..." : "Enregistrer"}
+            {submitting ? "Enregistrement…" : "Enregistrer"}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+          <Button type="button" variant="ghost" disabled={submitting} onClick={onClose}>
             Annuler
           </Button>
         </div>
       </form>
-    </Card>
+    </Modale>
+  );
+}
+
+function TemplateRow({ template, pieces, rang }: { template: MessageTemplate; pieces: PieceJointe[]; rang: number }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [aSupprimer, setASupprimer] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function remove() {
+    setErreur(null);
+    startTransition(async () => {
+      const r = await deleteTemplate(template.id);
+      if (r && "error" in r && r.error) setErreur(r.error);
+      else router.refresh();
+    });
+  }
+
+  return (
+    <article className={CARTE} style={{ "--rang": Math.min(rang, 8) } as React.CSSProperties}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="break-words text-lg font-bold leading-tight text-text">{template.nom}</h3>
+          <p className="mt-1 break-words text-sm text-text">
+            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Sujet · </span>
+            {template.sujet}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {aSupprimer ? (
+            <>
+              <Button type="button" variant="danger" taille="petit" disabled={pending} onClick={remove}>
+                {pending ? "Suppression…" : "Confirmer la suppression"}
+              </Button>
+              <Button type="button" variant="ghost" taille="petit" disabled={pending} onClick={() => setASupprimer(false)}>
+                Annuler
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="secondary" taille="petit" onClick={() => setEditing(true)}>
+                ✎ Modifier
+              </Button>
+              <Button type="button" variant="ghostDanger" taille="petit" onClick={() => setASupprimer(true)}>
+                Supprimer
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+      {erreur && (
+        <p role="alert" className="text-sm text-danger">
+          {erreur}
+        </p>
+      )}
+      <CorpsMessage corps={template.corps} />
+      <PiecesJointes cible={{ modele: template.id }} pieces={pieces} />
+      {editing && <FenetreModifier template={template} onClose={() => setEditing(false)} />}
+    </article>
   );
 }
 
 // Modèle prêt à l'emploi (commun à toutes les équipes) : lecture seule,
 // copiable dans les modèles de l'équipe pour le personnaliser.
-function ModeleDeBase({ template }: { template: MessageTemplate }) {
+function ModeleDeBase({ template, rang }: { template: MessageTemplate; rang: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [ouvert, setOuvert] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
 
   function copier() {
     setMessage(null);
     startTransition(async () => {
       const res = await copierModeleDeBase(template.id);
-      setMessage(res.error ?? "Copié dans tes modèles : tu peux le modifier ci-dessus.");
+      setMessage(res.error ? { texte: res.error, erreur: true } : { texte: "✓ Copié dans « Mes modèles » : tu peux le modifier.", erreur: false });
       if (!res.error) router.refresh();
     });
   }
 
   return (
-    <Card className="flex flex-col gap-2">
+    <article className={cn(CARTE, "bg-ink-raised")} style={{ "--rang": Math.min(rang, 8) } as React.CSSProperties}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <button type="button" onClick={() => setOuvert((v) => !v)} className="min-w-0 text-left">
-          <h3 className="font-semibold">⭐ {template.nom}</h3>
-          <p className="text-sm text-text-muted">{template.sujet}</p>
-        </button>
-        <Button type="button" variant="secondary" disabled={pending} onClick={copier} className="shrink-0">
-          {pending ? "Copie…" : "Copier dans mes modèles"}
+        <div className="min-w-0">
+          <h3 className="break-words text-lg font-bold leading-tight text-text">⭐ {template.nom}</h3>
+          <p className="mt-1 break-words text-sm text-text">
+            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Sujet · </span>
+            {template.sujet}
+          </p>
+        </div>
+        <Button type="button" variant="secondary" taille="petit" disabled={pending} onClick={copier} className="shrink-0">
+          {pending ? "Copie…" : "＋ Copier dans mes modèles"}
         </Button>
       </div>
-      {ouvert && <p className="whitespace-pre-wrap text-sm text-text-muted">{template.corps}</p>}
-      {!ouvert && (
-        <Button variant="ghost" taille="petit" className="self-start" type="button" onClick={() => setOuvert(true)}>
-          Voir le message
-        </Button>
+      <CorpsMessage corps={template.corps} />
+      {message && (
+        <p role={message.erreur ? "alert" : "status"} className={cn("text-sm font-semibold", message.erreur ? "text-danger" : "text-turquoise")}>
+          {message.texte}
+        </p>
       )}
-      {message && <p className="text-xs text-turquoise">{message}</p>}
-    </Card>
+    </article>
   );
 }
 
 export function ModelesDeBaseList({ templates }: { templates: MessageTemplate[] }) {
   return (
-    <div className="flex flex-col gap-3">
-      {templates.map((t) => (
-        <ModeleDeBase key={t.id} template={t} />
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      {templates.map((t, i) => (
+        <ModeleDeBase key={t.id} template={t} rang={i} />
       ))}
     </div>
   );
 }
 
 export function TemplatesList({ templates, pieces = {} }: { templates: MessageTemplate[]; pieces?: Record<string, PieceJointe[]> }) {
-  if (templates.length === 0) {
-    return (
-      <Card>
-        <p className="text-sm text-text-muted">
-          Aucun modèle à ton nom pour l&apos;instant : pars d&apos;un modèle prêt à l&apos;emploi ci-dessous.
-        </p>
-      </Card>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-3">
-      {templates.map((t) => (
-        <TemplateRow key={t.id} template={t} pieces={pieces[t.id] ?? []} />
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      {templates.map((t, i) => (
+        <TemplateRow key={t.id} template={t} pieces={pieces[t.id] ?? []} rang={i} />
       ))}
     </div>
   );
