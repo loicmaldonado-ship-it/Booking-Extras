@@ -12,6 +12,7 @@ export const TONE_CLASSES: Record<string, string> = {
   orange: "bg-[#c2410c] text-white font-semibold",
   bleu: "bg-[#1e3a8a] text-white font-semibold",
   rougePale: "bg-[#fbd5d5] text-[#9b1c1c] font-semibold",
+  jaune: "bg-[#fde047] text-[#3f2d00] font-semibold",
 };
 
 // Un <select> stylé comme un badge coloré : édition en ligne fluide, sans

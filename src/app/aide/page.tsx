@@ -738,7 +738,7 @@ export default function AidePage() {
           <UI>Ranger par</UI> permet aussi <UI>Selftape / Présentiel</UI> (les selftapes, puis le présentiel jour par jour,
           dans l&apos;ordre des heures de passage, puis ceux dont le jour n&apos;est pas encore choisi) ou l&apos;
           <UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
-          <UI>Voir</UI> est un menu déroulant : il ne garde que les profils du statut choisi (<UI>Tout afficher</UI> pour revenir). <strong className="text-text">Les 13 statuts restent
+          <UI>Voir</UI> est un menu déroulant : il ne garde que les profils du statut choisi (<UI>Tout afficher</UI> pour revenir). <strong className="text-text">Les 14 statuts restent
           disponibles</strong> : un statut où personne n&apos;est ne s&apos;affiche pas (mais il reste dans le menu <UI>Voir</UI>), et le statut
           d&apos;un profil se change depuis sa carte. Chaque carte de profil montre sa photo en grand : un clic dessus,
           ou sur <UI>📷 N photos</UI>, ouvre <strong className="text-text">toutes ses photos</strong> (celles envoyées
@@ -1223,7 +1223,8 @@ export default function AidePage() {
               Renseigne <strong className="text-text">fonction</strong>,{" "}
               <strong className="text-text">cachet</strong> et <strong className="text-text">statut</strong>{" "}
               pour chaque profil (dont <UI>Proposé MES</UI>, <UI>Attente réponse booking</UI> en orange foncé,{" "}
-              <UI>À rappeler</UI> en bleu foncé et <UI>À annuler</UI> en rouge pâle). Un profil venu d&apos;une annonce
+              <UI>À rappeler</UI> en bleu foncé, <UI>À annuler</UI> en rouge pâle et <UI>Créneau proposé</UI> en jaune
+              vif, aussi dans les déroulants du Casting et du présentiel). Un profil venu d&apos;une annonce
               du projet a un lien <UI>📄 Candidature</UI> (et <UI>📄 Voir sa candidature</UI> sur sa fiche booking) pour
               revoir ce qu&apos;il avait envoyé : message, photos, réponses aux questions. Dans <strong className="text-text">Besoins de la journée</strong>, ajoute les
               fonctions attendues avec leur quantité ; le <UI>✎</UI> d&apos;une fonction permet d&apos;en changer le

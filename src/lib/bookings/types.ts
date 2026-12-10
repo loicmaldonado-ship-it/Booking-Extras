@@ -8,6 +8,7 @@ import type { Cachet } from "@/lib/candidatures/types";
 export type BookingStatut =
   | "proposé"
   | "envoyé"
+  | "creneau_propose"
   | "attente_reponse_booking"
   | "a_relancer"
   | "doit_rappeler"
@@ -26,10 +27,12 @@ export const STATUTS: {
   // "confirme" : vert plein, plus marqué que "turquoise" (Validé).
   // "indispo" : rouge plein, plus franc que "danger".
   // "orange" foncé, "bleu" foncé, "rougePale" : statuts ajoutés le 19/10.
-  tone: "default" | "coral" | "turquoise" | "confirme" | "yellow" | "danger" | "indispo" | "orange" | "bleu" | "rougePale";
+  // "jaune" : jaune vif plein (Créneau proposé, 10/12/2026).
+  tone: "default" | "coral" | "turquoise" | "confirme" | "yellow" | "danger" | "indispo" | "orange" | "bleu" | "rougePale" | "jaune";
 }[] = [
   { value: "proposé", label: "Proposé MES", tone: "yellow" },
   { value: "envoyé", label: "PER (pas encore de réponse)", tone: "default" },
+  { value: "creneau_propose", label: "Créneau proposé", tone: "jaune" },
   { value: "attente_reponse_booking", label: "Attente réponse booking", tone: "orange" },
   { value: "a_relancer", label: "À relancer", tone: "yellow" },
   { value: "doit_rappeler", label: "Doit rappeler", tone: "yellow" },
