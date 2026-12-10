@@ -1558,12 +1558,18 @@ export default function AidePage() {
           <p className="mb-2 text-sm font-semibold">Inviter un·e assistant·e</p>
           <Steps
             items={[
-              "Va dans Équipe, choisis le projet concerné et l'email de la personne.",
+              <>
+                Va dans Équipe → <UI>＋ Inviter un·e assistant·e</UI> : choisis le projet concerné et l&apos;email de la
+                personne.
+              </>,
               "Il·elle reçoit une invitation par email pour créer son compte — son accès reste limité aux projets où iel est invité·e.",
               <>
-                Dans la colonne <UI>Sections</UI> de sa ligne, coche les sections précises auxquelles il·elle a
-                droit (Bookings, Casting...) plutôt que tout l&apos;outil — sans rien cocher, l&apos;accès reste
-                complet.
+                Chaque personne a sa carte : sa photo, si elle est en ligne, les projets où elle est invitée. Le bouton{" "}
+                <UI>Régler les sections</UI> ouvre une fenêtre où tu décoches ce qu&apos;elle ne doit pas voir
+                (Bookings, Casting…) ; tout coché, l&apos;accès reste complet.
+              </>,
+              <>
+                <UI>Retirer l&apos;accès</UI>, sur la ligne d&apos;un projet, demande une confirmation avant de retirer.
               </>,
             ]}
           />
@@ -1573,9 +1579,11 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                Toujours dans Équipe, section <UI>Ta boîte d&apos;envoi Gmail</UI>.
+                Toujours dans Équipe, en bas : <UI>✉️ Réglages des mails</UI> → <UI>Ta boîte d&apos;envoi Gmail</UI> →{" "}
+                <UI>Régler ma boîte</UI>. La tuile indique si la boîte est déjà réglée. Les textes des mails
+                automatiques se règlent à côté (<UI>Personnaliser</UI>).
               </>,
-              "Crée un mot de passe d'application sur ton compte Google (guide affiché juste en dessous), puis colle-le avec ton adresse.",
+              "Crée un mot de passe d'application sur ton compte Google (guide affiché dans la fenêtre), puis colle-le avec ton adresse.",
               <>
                 Clique <UI>Tester la boîte d&apos;envoi</UI> : si Gmail refuse (mot de passe faux ou révoqué, par
                 exemple après un changement du mot de passe Google), le message l&apos;indique — recrée alors un mot
@@ -1679,7 +1687,7 @@ export default function AidePage() {
       >
         <MiniGrid
           items={[
-            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser. Tu peux joindre à un modèle des PDF ou des photos (moodboard costumes, plan d'accès…), 5 au maximum : ils partent avec le message, joints aux mails, en lien pour les textos et dans l'espace de la personne. La convocation d'une journée a ses propres fichiers (« ⚙ Calibrer la convocation » dans Bookings). Les fichiers sont supprimés automatiquement 3 semaines après le dernier envoi : il faudra les rajouter ensuite." },
+            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. « ＋ Nouveau modèle » et « ✎ Modifier » ouvrent une fenêtre ; la recherche filtre tout de suite par nom, sujet ou mot du message ; un message long est replié (« Voir tout le message ») ; « Supprimer » demande une confirmation. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser. Tu peux joindre à un modèle des PDF ou des photos (moodboard costumes, plan d'accès…), 5 au maximum : ils partent avec le message, joints aux mails, en lien pour les textos et dans l'espace de la personne. La convocation d'une journée a ses propres fichiers (« ⚙ Calibrer la convocation » dans Bookings). Les fichiers sont supprimés automatiquement 3 semaines après le dernier envoi : il faudra les rajouter ensuite." },
             { title: "Barème", body: "Référence des cachets et majorations ACFDA appliqués automatiquement selon la convention du projet." },
             { title: "RGPD", body: "Outils d'anonymisation pour les profils qui demandent la suppression de leurs données." },
           ]}
