@@ -42,3 +42,30 @@ export function VisuelProjet({
     </>
   );
 }
+
+// Petite vignette carrée d'un projet (annonces et tournages du tableau de bord) : même image, sinon ses initiales.
+export function VignetteProjet({
+  nom,
+  image,
+  couleur,
+  className,
+}: {
+  nom: string;
+  image: ImageProjet | null;
+  couleur: string | null;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn("relative block shrink-0 overflow-hidden rounded-xl border border-border", className)}
+      style={{ backgroundColor: fondVisuelProjet(nom, image, couleur) }}
+    >
+      {image ? (
+        <Image src={image.url} alt="" fill sizes="64px" className={cn("image-carte", image.cadrage === "logo" ? "object-contain p-1" : "object-cover")} />
+      ) : (
+        <span className="flex h-full w-full select-none items-center justify-center text-sm font-bold text-white/90">{initialesProjet(nom)}</span>
+      )}
+    </span>
+  );
+}

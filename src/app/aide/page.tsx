@@ -171,16 +171,22 @@ export default function AidePage() {
                 Partage) et Outils (Modèles, Barème, RGPD, Équipe) : un clic et tu y es.
               </>,
               <>
-                <strong className="text-text">Notifications</strong> à gauche — les mêmes que la cloche : nouvelles
-                candidatures, réponses, comptes créés, envois de casting. Les non lues sont en gras avec un point ;
-                un clic ouvre la page concernée. <UI>Tout marquer comme lu</UI> les vide d&apos;un coup pour toute
-                l&apos;équipe. Dessous, tes <strong className="text-text">projets en cours</strong> (bouton{" "}
-                <UI>Booking</UI>).
+                <strong className="text-text">Projets en cours</strong> juste dessous — les mêmes cartes que la page
+                Projets (image, « En tournage » ou « Tournage dans N jours », annonces en ligne, rôles au casting,
+                journées à venir) avec leurs accès directs <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI>,{" "}
+                <UI>🎬 Bookings</UI>. Trois projets au plus : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
+                pour le reste.
               </>,
               <>
-                <strong className="text-text">À droite</strong> — les annonces ouvertes (un clic ouvre leurs
-                candidatures, avec le nombre à trier), puis les prochains tournages (confirmé·es et convocations
-                restant à envoyer).
+                <strong className="text-text">Notifications</strong> à gauche — les mêmes que la cloche : nouvelles
+                candidatures, réponses, comptes créés, envois de casting. Les non lues sont en gras avec la pastille{" "}
+                <UI>Nouveau</UI> ; un clic ouvre la page concernée. <UI>Tout marquer comme lu</UI> les vide d&apos;un
+                coup pour toute l&apos;équipe.
+              </>,
+              <>
+                <strong className="text-text">À droite</strong> — les annonces ouvertes avec l&apos;image de leur
+                projet (un clic ouvre leurs candidatures, avec le nombre à trier), puis les prochains tournages, la
+                date en gros (confirmé·es et convocations restant à envoyer).
               </>,
             ]}
           />
