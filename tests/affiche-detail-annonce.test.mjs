@@ -8,6 +8,11 @@ test('affiche et QR code directement dans « Détail de l’annonce » (Candidat
   const candidatures = lire('../src/app/candidatures/page.tsx');
   assert.match(candidatures, /<AffichePublier annonceId=\{annonceComplete\.id\}/);
   assert.match(candidatures, /Télécharger le QR code/);
+  // Questions, dates, moodboard : fenêtre, plus une autre page.
+  assert.match(candidatures, /<FenetreReglagesAnnonce/);
+  assert.doesNotMatch(candidatures, /Questions, dates, moodboard →/);
+  const fenetre = lire('../src/components/annonces/fenetre-reglages-annonce.tsx');
+  for (const c of ['<QuestionsManager', '<DatesManager', '<MoodboardPanel', '<ProfilsManager', '<Modale']) assert.ok(fenetre.includes(c), c);
   assert.match(candidatures, /texteDiffusionAnnonce\(annonceComplete, lienPublic\)/);
   assert.match(candidatures, /select\("\*, projets\(nom, confidentiel, nom_code\)"\)/, 'nom public du projet (confidentiel) dans le texte');
   const page = lire('../src/app/annonces/[id]/page.tsx');

@@ -50,6 +50,9 @@ import { getProjetSignaturesOrOwnerNames } from "@/lib/projets/signature";
 import { FileText } from "lucide-react";
 import { galeriePartenaire } from "@/lib/candidatures/galerie-partenaire";
 import { AffichePublier } from "@/components/annonces/affiche-publier";
+import { FenetreReglagesAnnonce } from "@/components/annonces/fenetre-reglages-annonce";
+import { getQuestionTemplates } from "@/lib/annonces/questions";
+import { getAnnoncePhotos } from "@/lib/annonces/moodboard";
 import { generateQrCodeDataUrl } from "@/lib/annonces/qrcode";
 import { texteDiffusionAnnonce } from "@/lib/annonces/texte-diffusion";
 import type { AnnonceAvecProjet } from "@/lib/annonces/types";
@@ -896,7 +899,13 @@ export default async function CandidaturesPage({
     : [{ data: null }, { data: [] as { id: string; nom: string }[] }, ""];
   const lienPublic = annonceComplete ? `${origine}/postuler/${annonceComplete.public_token}` : null;
   // Affiche et QR code directement dans le détail de l'annonce (10/12/2026) : plus besoin d'ouvrir la page de l'annonce.
-  const qrCodeAnnonce = lienPublic ? await generateQrCodeDataUrl(lienPublic) : null;
+  const [qrCodeAnnonce, modelesQuestions, moodboardPhotos] = annonceComplete && lienPublic
+    ? await Promise.all([
+        generateQrCodeDataUrl(lienPublic),
+        getQuestionTemplates(annonceComplete.id),
+        getAnnoncePhotos(supabase, annonceComplete.id),
+      ])
+    : [null, [], []];
   const texteDiffusion = annonceComplete && lienPublic ? texteDiffusionAnnonce(annonceComplete, lienPublic) : "";
   const entete = annonce ? (
     <div className="flex flex-col gap-3">
@@ -989,8 +998,17 @@ export default async function CandidaturesPage({
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                <ButtonLink href={`/annonces/${annonce.id}`} variant="secondary" taille="petit">
-                  Questions, dates, moodboard →
+                <FenetreReglagesAnnonce
+                  annonceId={annonceComplete.id}
+                  questions={annonceQuestions}
+                  templates={modelesQuestions}
+                  dates={annonceDates}
+                  disposParCalendrier={annonceComplete.dispos_par_calendrier}
+                  photos={moodboardPhotos}
+                  profils={annonceProfils}
+                />
+                <ButtonLink href={`/annonces/${annonce.id}`} variant="ghost" taille="petit">
+                  Rôle lié, supprimer l&apos;annonce →
                 </ButtonLink>
               </div>
             </div>

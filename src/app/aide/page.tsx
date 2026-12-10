@@ -382,8 +382,9 @@ export default function AidePage() {
               <strong className="text-text">affiche Instagram / Facebook</strong> (<UI>Partager l&apos;affiche</UI> sur
               téléphone, <UI>Télécharger</UI>, carré ou story), <UI>Télécharger le QR code</UI>, description, profils
               recherchés, questions. <UI>✏️ Modifier l&apos;annonce</UI> ouvre le formulaire dans une fenêtre et te
-              ramène aux candidatures. Questions, dates et moodboard se gèrent sur la page complète de l&apos;annonce
-              (lien dans le détail).
+              ramène aux candidatures. <UI>📝 Questions, dates, moodboard</UI> (dans le détail) ouvre une fenêtre pour les
+              profils recherchés, les questions, les dates et le moodboard, sans quitter les candidatures. Le rôle de
+              casting lié et la suppression restent sur la page complète (<UI>Rôle lié, supprimer l&apos;annonce →</UI>).
             </>,
             "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi). Coche « Si la réponse est oui, demander de préciser » pour qu'un oui ouvre une case « Précise » obligatoire (ex. « Parles-tu une autre langue ? » → « wolof ») ; sur une question déjà posée, « + Demander de préciser ». La précision s'affiche avec la réponse dans Candidatures.",
             <>
