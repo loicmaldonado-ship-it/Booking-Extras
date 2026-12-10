@@ -13,7 +13,7 @@ export function RattacherEquipeButton({ chefId, nom, dansMonEquipe }: { chefId: 
   function basculer() {
     const question = dansMonEquipe
       ? `Retirer ${nom} de ton équipe ? Elle ne verra plus votre répertoire d'agents, vos comédien·nes privé·es ni vos modèles de messages.`
-      : `Rattacher ${nom} à ton équipe ? Elle verra et pourra modifier votre répertoire d'agents, vos comédien·nes privé·es et vos modèles de messages.`;
+      : `Rattacher ${nom} à ton équipe ? Elle verra et pourra modifier votre répertoire d'agents, vos comédien·nes privé·es et vos modèles de messages. Ce qu'elle avait dans sa propre équipe (comédien·nes privé·es, agents, modèles) rejoint la vôtre.`;
     if (!confirm(question)) return;
     startTransition(async () => {
       const r = await rattacherAMonEquipe(chefId, !dansMonEquipe);

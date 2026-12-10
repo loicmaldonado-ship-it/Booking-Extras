@@ -42,8 +42,10 @@ import { hasSectionAccess } from "@/lib/auth/sections";
 import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, getPortraitsParCandidature, pickPortrait } from "@/lib/documents/data";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { computeAge } from "@/lib/documents/fields";
-import { formatDateLong, formatDateShort, formatDayMonth } from "@/lib/format-date";
-import { projetNomPublic } from "@/lib/projets/types";
+import { aujourdhuiIsoParis, formatDateLong, formatDateShort, formatDayMonth } from "@/lib/format-date";
+import { projetNomPublic, type Projet } from "@/lib/projets/types";
+import { chargerCartesProjets } from "@/lib/projets/cartes";
+import { VisuelProjet, VignetteProjet, fondVisuelProjet } from "@/components/projets/visuel-projet";
 import { getAnnonceQuestions, getAnnonceProfils } from "@/lib/annonces/data";
 import { emojiProfil } from "@/lib/annonces/profils-types";
 import { getAnnonceDates } from "@/lib/annonces/data";
@@ -920,41 +922,76 @@ export default async function CandidaturesPage({
       ])
     : [null, [], []];
   const texteDiffusion = annonceComplete && lienPublic ? texteDiffusionAnnonce(annonceComplete, lienPublic) : "";
+  // En-tête (10/12/2026) : l'image du projet, le titre, l'état et les candidatures à trier, comme les fiches projet et profil.
+  const { data: projetAnnonce } = annonce
+    ? await supabase.from("projets").select("*").eq("id", annonce.projet_id).maybeSingle<Projet>()
+    : { data: null };
+  const [carteProjet] = projetAnnonce ? await chargerCartesProjets(supabase, [projetAnnonce], aujourdhuiIsoParis(), { chiffres: false }) : [];
+  const nomProjetAnnonce = annonce ? projetNomPublic(annonce.projets) || "Sans projet" : "";
+  const aTrierEnTout = candidaturesRaw.filter((c) => c.onglet_id === null).length;
+  const PASTILLE_ENTETE = "whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold";
   const entete = annonce ? (
     <div className="flex flex-col gap-3">
       <BackLink href={accesAnnonce ? "/annonces" : "/candidatures"} label="Toutes les annonces" />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">{projetNomPublic(annonce.projets) || "Sans projet"}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="min-w-0 break-words text-3xl font-semibold">{annonce.titre}</h1>
-            <Badge tone={annonce.statut === "ouverte" ? "turquoise" : "default"}>{annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}</Badge>
-            {annonce.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
-            <span className="font-medium text-text">📥 {candidaturesRaw.length} candidature{candidaturesRaw.length > 1 ? "s" : ""}</span>
-            {annonce.lieu && <span>📍 {annonce.lieu}</span>}
-            {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
-          </div>
+      <header className="carte-cascade grid overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-sm md:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+        <div
+          className="relative hidden min-h-[132px] overflow-hidden md:block"
+          style={{ backgroundColor: fondVisuelProjet(nomProjetAnnonce, carteProjet?.image ?? null, carteProjet?.couleur ?? null) }}
+          aria-hidden
+        >
+          <VisuelProjet nom={nomProjetAnnonce} image={carteProjet?.image ?? null} sizes="200px" initiales="moyen" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {annonceComplete && <ModifierAnnonceFenetre annonce={annonceComplete} projets={projetsChoix ?? []} />}
-          {hasSectionAccess(profile, "/casting") && (
-            <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3 p-4 md:p-5">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <VignetteProjet
+                nom={nomProjetAnnonce}
+                image={carteProjet?.image ?? null}
+                couleur={carteProjet?.couleur ?? null}
+                className="h-8 w-8 md:hidden"
+              />
+              <p className="text-sm font-bold uppercase tracking-wide text-text">{nomProjetAnnonce}</p>
+              <span className={cn(PASTILLE_ENTETE, annonce.statut === "ouverte" ? "bg-turquoise text-white" : "bg-ink-raised-2 text-text")}>
+                {annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}
+              </span>
+              {annonce.en_ligne === false && <span className={cn(PASTILLE_ENTETE, "bg-[#fde047] text-[#3f2d00]")}>🙈 Masquée</span>}
+            </div>
+            <h1 className="min-w-0 break-words text-3xl font-bold leading-tight text-text">{annonce.titre}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-text">
+              <span className="flex items-baseline gap-1.5">
+                <strong className={cn("text-2xl font-bold leading-none tabular-nums", candidaturesRaw.length === 0 && "text-text-muted")}>
+                  {candidaturesRaw.length}
+                </strong>
+                candidature{candidaturesRaw.length > 1 ? "s" : ""}
+              </span>
+              {aTrierEnTout > 0 ? (
+                <span className={cn(PASTILLE_ENTETE, "bg-coral text-ink")}>📥 {aTrierEnTout} à trier</span>
+              ) : (
+                candidaturesRaw.length > 0 && <span className="text-xs text-text-muted">tout est trié</span>
+              )}
+              {annonce.lieu && <span>📍 {annonce.lieu}</span>}
+              {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {annonceComplete && <ModifierAnnonceFenetre annonce={annonceComplete} projets={projetsChoix ?? []} />}
+            {hasSectionAccess(profile, "/casting") && (
+              <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
+                <Button type="submit" variant="secondary">
+                  🎬 Casting
+                </Button>
+              </form>
+            )}
+            <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
               <Button type="submit" variant="secondary">
-                🎬 Casting
+                📋 Bookings
               </Button>
             </form>
-          )}
-          <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
-            <Button type="submit" variant="secondary">
-              📋 Bookings
-            </Button>
-          </form>
+          </div>
         </div>
-      </div>
+      </header>
       {annonceComplete && (
-        <details className="group rounded-xl border border-border-strong bg-ink-raised">
+        <details className="group rounded-2xl border-2 border-border-strong bg-ink shadow-sm">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
             <span className="font-semibold text-text">
               <span className="inline-block transition-transform group-open:rotate-90">▸</span> 📄 Détail de l&apos;annonce
