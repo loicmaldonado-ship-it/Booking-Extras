@@ -202,10 +202,16 @@ export default function AidePage() {
                 annonce par nom (raccourci <UI>⌘K</UI>).
               </>,
               <>
-                <strong className="text-text">Cloche</strong> — notifications de ton équipe (candidatures, comptes
-                candidat créés, vidéos de casting), regroupées par annonce ou par projet : la flèche d&apos;un
-                groupe montre le détail. Ce qui est lu l&apos;est pour toute l&apos;équipe du projet, jamais pour
-                les autres cheffes. <UI>Tout marquer comme lu</UI> en haut du panneau.
+                <strong className="text-text">Cloche</strong> — notifications de ton équipe, rangées en deux parties :{" "}
+                <strong className="text-text">À faire</strong> (envois de casting, retours de la MES, commentaires sur
+                les liens partagés, réponses) puis <strong className="text-text">Pour info</strong> (candidatures,
+                comptes créés), et dans chacune un bloc par projet. Une seule ligne par annonce ou par sorte : « 2
+                nouvelles » ou « Nouveau » dit ce qui n&apos;est pas lu, la ligne d&apos;une annonce donne aussi le nombre de
+                candidatures <UI>à trier</UI>, et chaque ligne dit le jour (« aujourd&apos;hui 14h02 », « hier », « sam.
+                5/12 »). La flèche d&apos;une ligne montre le détail et <UI>Marquer comme lu</UI>. Ce qui est déjà lu et
+                plus vieux qu&apos;hier est rangé dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de
+                nouvelles par sorte. Ce qui est lu l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres
+                cheffes. <UI>Tout marquer comme lu</UI> en haut du panneau.
               </>,
               <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et
