@@ -77,7 +77,7 @@ test('annonces + candidatures fusionnées (proposition A) : l’annonce s’ouvr
   const lireF = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   const cand = lireF('src/app/candidatures/page.tsx');
   assert.match(cand, /if \(hasSectionAccess\(profile, "\/annonces"\)\) redirect\(/, 'liste → /annonces');
-  assert.match(cand, /<details className="group rounded-xl border border-border-strong bg-ink-raised">/);
+  assert.match(cand, /<details className="group rounded-2xl border-2 border-border-strong bg-ink shadow-sm">/);
   assert.match(cand, /<ModifierAnnonceFenetre annonce=\{annonceComplete\}/);
   const fenetre = lireF('src/components/annonces/modifier-annonce-fenetre.tsx');
   assert.match(fenetre, /retour=\{`\/candidatures\?annonce_id=\$\{annonce\.id\}`\}/);
