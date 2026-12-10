@@ -5,7 +5,6 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { GENRES, type Figurant } from "@/lib/figurants/types";
 import { buildFigurantsQuery } from "@/lib/figurants/query";
@@ -18,7 +17,8 @@ import { geoAJour } from "@/lib/geo/geocode";
 import { tracesCasting } from "@/lib/casting/traces";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { RECHERCHE_MIN } from "@/lib/figurants/search-required";
-import { hasActiveMensurationFilters, MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS } from "@/lib/figurants/mensuration-filters";
+import { MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS } from "@/lib/figurants/mensuration-filters";
+import { RechercheProfils } from "@/components/figurants/recherche-profils";
 import { FIGURANTS_PAR_PAGE, RESULTATS_MAX, lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants/contexte-liste";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton } from "@/components/figurants/figurant-preview-modal";
@@ -31,6 +31,14 @@ import { Users } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 type SearchParams = ParamsListe;
+
+// Onglets « type de profil » et « affichage » : un groupe de boutons, celui en cours en couleur pleine.
+const GROUPE_ONGLETS = "flex overflow-hidden rounded-full border-2 border-border-strong";
+const ongletListe = (actif: boolean) =>
+  cn(
+    "border-r border-border-strong px-3.5 py-1.5 text-sm font-semibold transition-colors last:border-r-0",
+    actif ? "bg-coral text-ink" : "bg-ink text-text hover:bg-ink-raised"
+  );
 
 // Nombre maximal de repères chargés sur la carte.
 const CARTE_MAX = 3000;
@@ -181,133 +189,76 @@ export default async function FigurantsPage({
 
         {libreService && peutChercher && <DoublonsPanel groupes={doublons} canDelete={isOwner(profile)} />}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-text-muted">Profil :</span>
-        <Link
-          href={profilHref("figurants")}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            !isComediens ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
-          )}
-        >
-          Figurant·es
-        </Link>
-        <Link
-          href={profilHref("comediens")}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            isComediens ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
-          )}
-        >
-          Comédien·nes &amp; casting
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <nav className={GROUPE_ONGLETS} aria-label="Type de profil">
+          <Link href={profilHref("figurants")} aria-current={!isComediens ? "page" : undefined} className={ongletListe(!isComediens)}>
+            Figurant·es
+          </Link>
+          <Link href={profilHref("comediens")} aria-current={isComediens ? "page" : undefined} className={ongletListe(isComediens)}>
+            Comédien·nes &amp; casting
+          </Link>
+        </nav>
+        <nav className={GROUPE_ONGLETS} aria-label="Affichage">
+          <Link href={`/figurants${query ? `?${query}` : ""}`} aria-current={isTrombi ? "page" : undefined} className={ongletListe(isTrombi)}>
+            🖼️ Trombinoscope
+          </Link>
+          <Link href={`/figurants?${query ? `${query}&` : ""}vue=liste`} aria-current={!isTrombi && !isCarte ? "page" : undefined} className={ongletListe(!isTrombi && !isCarte)}>
+            ≡ Liste
+          </Link>
+          <Link href={`/figurants?${query ? `${query}&` : ""}vue=carte`} aria-current={isCarte ? "page" : undefined} className={ongletListe(isCarte)}>
+            📍 Carte
+          </Link>
+        </nav>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-text-muted">Vue :</span>
-        <Link
-          href={`/figurants?${query ? `${query}&` : ""}vue=liste`}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            !isTrombi ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
-          )}
-        >
-          Liste
-        </Link>
-        <Link
-          href={`/figurants${query ? `?${query}` : ""}`}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            isTrombi ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
-          )}
-        >
-          Trombinoscope
-        </Link>
-        <Link
-          href={`/figurants?${query ? `${query}&` : ""}vue=carte`}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            isCarte ? "border-coral bg-coral/15 text-coral" : "border-border-strong text-text hover:text-text"
-          )}
-        >
-          📍 Carte
-        </Link>
-      </div>
-
-      <Card>
-        <form autoComplete="off" key={query} className="flex flex-col gap-4" method="get">
-          {["figurants", "comediens"].includes(filters.profil ?? "") && <input type="hidden" name="profil" value={filters.profil} />}
-          <input type="hidden" name="lancee" value="1" />
-          {vueParam && <input type="hidden" name="vue" value={vueParam} />}
-          <Input aria-label="Nom, prénom ou email" name="q" placeholder="Nom, prénom, email..." defaultValue={params.q} />
-          <Input aria-label="Ville" name="ville" placeholder="Ville" defaultValue={params.ville} />
-          <Select aria-label="Compte Myrole" name="myrole" defaultValue={params.myrole ?? ""}>
-            <option value="">Compte Myrole (tous)</option>
-            <option value="oui">Avec compte Myrole</option>
-            <option value="non">Sans compte Myrole</option>
-          </Select>
-          <Select aria-label="Véhicule" name="vehicule" defaultValue={params.vehicule ?? ""}>
-            <option value="">Véhicule (tous)</option>
-            <option value="oui">A un véhicule</option>
-            <option value="non">Sans véhicule</option>
-            <option value="voiture">Voiture</option>
-            <option value="velo">Vélo</option>
-            <option value="moto">Moto</option>
-            <option value="scooter">Scooter</option>
-          </Select>
-          <Select aria-label="Genre" name="genre" defaultValue={params.genre ?? ""}>
-            <option value="">Genre (tous)</option>
-            {GENRES.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </Select>
-          {CHAMPS_APTITUDES.map((champ) => {
+      <RechercheProfils
+        key={query}
+        valeurs={filters as Record<string, string | undefined>}
+        fixes={{ profil: ["figurants", "comediens"].includes(filters.profil ?? "") ? filters.profil : null, vue: vueParam }}
+        genres={GENRES}
+        menus={[
+          {
+            param: "myrole",
+            label: "Compte Myrole",
+            options: [
+              { value: "", label: "Compte Myrole : tous" },
+              { value: "oui", label: "Avec compte Myrole" },
+              { value: "non", label: "Sans compte Myrole" },
+            ],
+          },
+          {
+            param: "vehicule",
+            label: "Véhicule",
+            options: [
+              { value: "", label: "Véhicule : tous" },
+              { value: "oui", label: "A un véhicule" },
+              { value: "non", label: "Sans véhicule" },
+              { value: "voiture", label: "Voiture" },
+              { value: "velo", label: "Vélo" },
+              { value: "moto", label: "Moto" },
+              { value: "scooter", label: "Scooter" },
+            ],
+          },
+          ...CHAMPS_APTITUDES.map((champ) => {
             const param = PARAM_APTITUDE[champ.cle];
             const choisi = params[param];
             const valeurs = valeursAptitudes[champ.cle];
-            return (
-              <Select key={champ.cle} aria-label={champ.label} name={param} defaultValue={choisi ?? ""}>
-                <option value="">{champ.tous}</option>
-                {choisi && !valeurs.some((v) => v.valeur === choisi) && <option value={choisi}>{choisi}</option>}
-                {valeurs.map((v) => (
-                  <option key={v.valeur} value={v.valeur}>
-                    {`${v.valeur} (${v.nombre})`}
-                  </option>
-                ))}
-              </Select>
-            );
-          })}
-          <div className="col-span-2 flex gap-2 md:col-span-1">
-            <Input aria-label="Âge minimum" type="number" name="age_min" placeholder="Âge min" defaultValue={params.age_min} min={0} />
-            <Input aria-label="Âge maximum" type="number" name="age_max" placeholder="Âge max" defaultValue={params.age_max} min={0} />
-          </div>
-          <div className="flex gap-2">
-            <Input aria-label="Taille minimum en centimètres" type="number" name="taille_min" placeholder="Taille min (cm)" defaultValue={params.taille_min} min={0} />
-            <Input aria-label="Taille maximum en centimètres" type="number" name="taille_max" placeholder="Taille max (cm)" defaultValue={params.taille_max} min={0} />
-          </div>
-          <details className="rounded-xl border border-border px-3 py-2" open={hasActiveMensurationFilters(filters)}>
-            <summary className="cursor-pointer text-sm font-medium">Autres mensurations et code postal</summary>
-            <div className="mt-3 flex flex-col gap-3">
-              <Input name="code_postal" aria-label="Code postal" placeholder="Code postal" defaultValue={params.code_postal} />
-              {MENSURATION_RANGE_FIELDS.filter((field) => field.key !== "taille").map((field) => (
-                <div className="flex gap-2" key={field.key}>
-                  <Input type="number" min={0} step="any" name={`${field.key}_min`} aria-label={`${field.label} minimum`} placeholder={`${field.label} min`} defaultValue={params[`${field.key}_min`]} />
-                  <Input type="number" min={0} step="any" name={`${field.key}_max`} aria-label={`${field.label} maximum`} placeholder={`${field.label} max`} defaultValue={params[`${field.key}_max`]} />
-                </div>
-              ))}
-              {MENSURATION_TEXT_FIELDS.map((field) => (
-                <Input key={field.key} name={field.key} aria-label={field.label} placeholder={field.label} defaultValue={params[field.key]} />
-              ))}
-            </div>
-          </details>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit">Rechercher</Button>
-            <Link className="text-sm text-text-muted hover:text-text" href={`/figurants${isComediens ? "?profil=comediens" : ""}${vueParam ? (isComediens ? `&vue=${vueParam}` : `?vue=${vueParam}`) : ""}`}>Réinitialiser</Link>
-          </div>
-        </form>
-      </Card>
+            return {
+              param,
+              label: champ.label,
+              options: [
+                { value: "", label: champ.tous },
+                // Valeur de l'adresse qui n'est plus dans la base : elle reste choisie, pour pouvoir la retirer.
+                ...(choisi && !valeurs.some((v) => v.valeur === choisi) ? [{ value: choisi, label: choisi }] : []),
+                ...valeurs.map((v) => ({ value: v.valeur, label: `${v.valeur} (${v.nombre})` })),
+              ],
+            };
+          }),
+        ]}
+        plages={MENSURATION_RANGE_FIELDS.filter((field) => field.key !== "taille" && field.key !== "poids").map((f) => ({ key: f.key, label: f.label }))}
+        textes={MENSURATION_TEXT_FIELDS}
+        reinitHref={`/figurants${isComediens ? "?profil=comediens" : ""}${vueParam ? (isComediens ? `&vue=${vueParam}` : `?vue=${vueParam}`) : ""}`}
+      />
 
       {error && (
         <div className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
