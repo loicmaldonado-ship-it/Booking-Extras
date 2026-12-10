@@ -3,6 +3,7 @@
 import {
   Children,
   Fragment,
+  useCallback,
   isValidElement,
   useEffect,
   useId,
@@ -68,17 +69,29 @@ export function MenuChoix<V extends string>({
   const courant = options.find((o) => o.value === value);
   const casse = majuscules ? "uppercase tracking-wide" : "";
 
-  // Sous le bouton s'il y a la place, sinon au-dessus.
-  useLayoutEffect(() => {
-    if (!ouvert || !bouton.current) return;
+  // Sous le bouton s'il y a la place, sinon au-dessus. Recalculé quand la page défile (10/12/2026, demande de Loïc :
+  // la liste reste ouverte tant qu'on n'a rien choisi) : elle suit son bouton et ne sort jamais de l'écran.
+  const placer = useCallback(() => {
+    if (!bouton.current) return;
     const r = bouton.current.getBoundingClientRect();
+    const h = window.innerHeight;
     const minWidth = Math.max(r.width, 200);
     const left = Math.max(8, r.left);
-    const dessous = window.innerHeight - r.bottom - 12;
+    const dessous = h - r.bottom - 12;
     const dessus = r.top - 12;
-    if (dessous >= 320 || dessous >= dessus) setPosition({ left, top: r.bottom + 4, minWidth, maxHeight: dessous });
-    else setPosition({ left, bottom: window.innerHeight - r.top + 4, minWidth, maxHeight: dessus });
-  }, [ouvert]);
+    // Au moins 160 px de liste visibles, même si le bouton est sorti de l'écran.
+    const borne = (v: number) => Math.min(Math.max(8, v), h - 160);
+    if (dessous >= 320 || dessous >= dessus) {
+      const top = borne(r.bottom + 4);
+      setPosition({ left, top, minWidth, maxHeight: h - top - 12 });
+    } else {
+      const bottom = borne(h - r.top + 4);
+      setPosition({ left, bottom, minWidth, maxHeight: h - bottom - 12 });
+    }
+  }, []);
+  useLayoutEffect(() => {
+    if (ouvert) placer();
+  }, [ouvert, placer]);
 
   // La liste prend la largeur de son plus long choix (pastilles sur une ligne) : si elle dépasse à droite, on la décale.
   useLayoutEffect(() => {
@@ -104,22 +117,25 @@ export function MenuChoix<V extends string>({
         bouton.current?.focus();
       }
     }
-    // La liste est posée à l'écran : si la page défile, on la referme plutôt que de la laisser flotter ailleurs.
+    // La page défile : la liste reste ouverte et suit son bouton (une fois par image affichée).
+    let image = 0;
     function defilement(e: Event) {
       if (liste.current && e.target instanceof Node && liste.current.contains(e.target)) return;
-      fermer();
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(placer);
     }
     document.addEventListener("pointerdown", dehors);
     document.addEventListener("keydown", touche);
     window.addEventListener("scroll", defilement, true);
-    window.addEventListener("resize", fermer);
+    window.addEventListener("resize", defilement);
     return () => {
+      cancelAnimationFrame(image);
       document.removeEventListener("pointerdown", dehors);
       document.removeEventListener("keydown", touche);
       window.removeEventListener("scroll", defilement, true);
-      window.removeEventListener("resize", fermer);
+      window.removeEventListener("resize", defilement);
     };
-  }, [ouvert]);
+  }, [ouvert, placer]);
 
   // Le choix en cours reçoit le focus à l'ouverture, pour enchaîner au clavier (↑ ↓, Entrée, ou taper les premières
   // lettres comme dans le menu du Mac).

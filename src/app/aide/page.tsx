@@ -202,10 +202,16 @@ export default function AidePage() {
                 annonce par nom (raccourci <UI>⌘K</UI>).
               </>,
               <>
-                <strong className="text-text">Cloche</strong> — notifications de ton équipe (candidatures, comptes
-                candidat créés, vidéos de casting), regroupées par annonce ou par projet : la flèche d&apos;un
-                groupe montre le détail. Ce qui est lu l&apos;est pour toute l&apos;équipe du projet, jamais pour
-                les autres cheffes. <UI>Tout marquer comme lu</UI> en haut du panneau.
+                <strong className="text-text">Cloche</strong> — notifications de ton équipe, rangées en deux parties :{" "}
+                <strong className="text-text">À faire</strong> (envois de casting, retours de la MES, commentaires sur
+                les liens partagés, réponses) puis <strong className="text-text">Pour info</strong> (candidatures,
+                comptes créés), et dans chacune un bloc par projet. Une seule ligne par annonce ou par sorte : « 2
+                nouvelles » ou « Nouveau » dit ce qui n&apos;est pas lu, la ligne d&apos;une annonce donne aussi le nombre de
+                candidatures <UI>à trier</UI>, et chaque ligne dit le jour (« aujourd&apos;hui 14h02 », « hier », « sam.
+                5/12 »). La flèche d&apos;une ligne montre le détail et <UI>Marquer comme lu</UI>. Ce qui est déjà lu et
+                plus vieux qu&apos;hier est rangé dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de
+                nouvelles par sorte. Ce qui est lu l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres
+                cheffes. <UI>Tout marquer comme lu</UI> en haut du panneau.
               </>,
               <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et
@@ -260,6 +266,20 @@ export default function AidePage() {
             </>,
           ]}
         />
+        <p>
+          <strong className="text-text">La page Projets</strong> montre une carte par projet, rangée par moment du
+          tournage : <UI>🎬 En tournage</UI>, <UI>⏳ En préparation</UI>, <UI>✔ Tournage terminé</UI>. Chaque carte donne
+          les dates, le lieu, le nombre d&apos;annonces en ligne, de rôles au casting et de journées à venir, et emmène
+          directement vers <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI> ou <UI>🎬 Bookings</UI> de ce projet. La recherche et
+          les boutons de type (Film, Série…) s&apos;appliquent tout de suite ; <UI>📦 Voir les archivés</UI> affiche aussi
+          les projets archivés.
+        </p>
+        <p>
+          <strong className="text-text">Image du projet</strong> : sur la carte, <UI>📷 Ajouter une image</UI> (ou glisse
+          une image dessus) ; elle se change et se retire aussi dans la fiche du projet. Elle n&apos;est vue que par
+          l&apos;équipe. Sans image, la carte montre le logo des documents du projet, sinon la photo des annonces, sinon
+          les initiales du projet.
+        </p>
         <Callout tone="yellow">
           <strong className="text-text">Boîte Gmail du projet (optionnel).</strong> Tu peux donner à un projet
           sa propre adresse d&apos;envoi, différente de la tienne.
@@ -738,7 +758,7 @@ export default function AidePage() {
           <UI>Ranger par</UI> permet aussi <UI>Selftape / Présentiel</UI> (les selftapes, puis le présentiel jour par jour,
           dans l&apos;ordre des heures de passage, puis ceux dont le jour n&apos;est pas encore choisi) ou l&apos;
           <UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
-          <UI>Voir</UI> est un menu déroulant : il ne garde que les profils du statut choisi (<UI>Tout afficher</UI> pour revenir). <strong className="text-text">Les 13 statuts restent
+          <UI>Voir</UI> est un menu déroulant : il ne garde que les profils du statut choisi (<UI>Tout afficher</UI> pour revenir). <strong className="text-text">Les 14 statuts restent
           disponibles</strong> : un statut où personne n&apos;est ne s&apos;affiche pas (mais il reste dans le menu <UI>Voir</UI>), et le statut
           d&apos;un profil se change depuis sa carte. Chaque carte de profil montre sa photo en grand : un clic dessus,
           ou sur <UI>📷 N photos</UI>, ouvre <strong className="text-text">toutes ses photos</strong> (celles envoyées
@@ -1223,7 +1243,8 @@ export default function AidePage() {
               Renseigne <strong className="text-text">fonction</strong>,{" "}
               <strong className="text-text">cachet</strong> et <strong className="text-text">statut</strong>{" "}
               pour chaque profil (dont <UI>Proposé MES</UI>, <UI>Attente réponse booking</UI> en orange foncé,{" "}
-              <UI>À rappeler</UI> en bleu foncé et <UI>À annuler</UI> en rouge pâle). Un profil venu d&apos;une annonce
+              <UI>À rappeler</UI> en bleu foncé, <UI>À annuler</UI> en rouge pâle et <UI>Créneau proposé</UI> en jaune
+              vif, aussi dans les déroulants du Casting et du présentiel). Un profil venu d&apos;une annonce
               du projet a un lien <UI>📄 Candidature</UI> (et <UI>📄 Voir sa candidature</UI> sur sa fiche booking) pour
               revoir ce qu&apos;il avait envoyé : message, photos, réponses aux questions. Dans <strong className="text-text">Besoins de la journée</strong>, ajoute les
               fonctions attendues avec leur quantité ; le <UI>✎</UI> d&apos;une fonction permet d&apos;en changer le

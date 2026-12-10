@@ -350,7 +350,7 @@ export default async function JourneeDashboardPage({
 
   const confirmes = bookings.filter((b) => b.statut === "confirmé").length;
   const enAttente = bookings.filter((b) =>
-    ["proposé", "envoyé", "attente_reponse_booking", "a_relancer", "doit_rappeler", "a_rappeler", "attente_validation", "valide"].includes(b.statut)
+    ["proposé", "envoyé", "creneau_propose", "attente_reponse_booking", "a_relancer", "doit_rappeler", "a_rappeler", "attente_validation", "valide"].includes(b.statut)
   ).length;
 
   return (

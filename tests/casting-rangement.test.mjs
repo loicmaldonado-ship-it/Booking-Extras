@@ -52,7 +52,7 @@ test('tous les statuts des bookings ont une place dans l\'ordre d\'avancement', 
   assert.equal(new Set(ORDRE_AVANCEMENT).size, ORDRE_AVANCEMENT.length, 'pas de doublon');
 });
 
-test('avec « tous les statuts » : les 13 statuts ont leur groupe, vides compris, dans l\'ordre d\'avancement', () => {
+test('avec « tous les statuts » : les 14 statuts ont leur groupe, vides compris, dans l\'ordre d\'avancement', () => {
   const groupes = plain(grouperParStatut([e('a', 'valide'), e('b', 'envoyé')], { tousLesStatuts: true }));
   assert.deepEqual(groupes.map((g) => g.statut), ORDRE_AVANCEMENT);
   assert.deepEqual(groupes.filter((g) => g.entries.length).map((g) => g.statut), ['envoyé', 'valide']);
@@ -80,4 +80,17 @@ test('rangement Selftape / Présentiel : selftapes, puis chaque jour dans l\'ord
   assert.deepEqual(plain(grouperParMode([], () => null)), []);
   const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
   assert.match(section, /\["mode", "Selftape \/ Présentiel"\]/);
+});
+
+test('statut « Créneau proposé » (jaune vif) partout, et accepté par la base pour Bookings, Casting et Présentiel', () => {
+  const types = readFileSync(new URL('../src/lib/bookings/types.ts', import.meta.url), 'utf8');
+  assert.match(types, /\{ value: "creneau_propose", label: "Créneau proposé", tone: "jaune" \}/);
+  assert.ok(ORDRE_AVANCEMENT.includes('creneau_propose'));
+  for (const f of ['../src/components/ui/status-select.tsx', '../src/components/ui/card.tsx', '../src/components/bookings/bookings-table.tsx', '../src/components/casting/casting-role-section.tsx']) {
+    assert.match(readFileSync(new URL(f, import.meta.url), 'utf8'), /jaune: /, f);
+  }
+  const migration = readFileSync(new URL('../supabase/migrations/20261210000002_statut_creneau_propose.sql', import.meta.url), 'utf8');
+  for (const t of ['bookings', 'casting_entries', 'casting_presentiel_entries']) {
+    assert.match(migration, new RegExp(`alter table public\\.${t} add constraint ${t}_statut_check[^;]*'creneau_propose'[^;]*'a_rebooker'`));
+  }
 });
