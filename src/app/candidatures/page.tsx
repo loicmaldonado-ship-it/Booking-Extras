@@ -85,7 +85,10 @@ type SearchParams = {
   page?: string;
 } & MensurationFilters;
 
-const CANDIDATURES_PAR_PAGE = 30;
+// 60 se divise par 2, 3, 4, 5 et 6 : quel que soit le nombre de colonnes de la grille (elle s'adapte à la largeur de
+// l'écran), la dernière rangée d'une page pleine est complète. À 30, un écran à 4 colonnes finissait chaque page
+// par 2 cartes et un grand vide (remarque de Loïc, 10/12/2026).
+const CANDIDATURES_PAR_PAGE = 60;
 // Personnes affichées au plus sur la carte.
 const CARTE_MAX = 1200;
 
