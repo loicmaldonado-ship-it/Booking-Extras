@@ -42,3 +42,18 @@ test('retours de page et boutons ✎ / × : composant bouton', () => {
   assert.ok(!/<button[^>]*className="text-text hover:text-coral"/.test(besoins));
   assert.match(besoins, /variant="ghostDanger" taille="icone"/);
 });
+
+// 10/12/2026 : style « Relief » choisi par Loïc parmi quatre propositions essayées sur le site local.
+test('boutons en relief : ombre douce, soulèvement au survol, enfoncement au clic, coupés si mouvement réduit', () => {
+  const src = lire('src/components/ui/button.tsx');
+  assert.match(src, /"btn inline-flex/);
+  for (const v of ['primary', 'turquoise', 'danger']) assert.match(src, new RegExp(`${v}: "btn-plein `));
+  assert.doesNotMatch(src, /bg-ink\/70/);
+  const css = lire('src/app/globals.css');
+  const bloc = css.slice(css.indexOf('Boutons en relief'));
+  assert.match(bloc, /@layer components \{/);
+  assert.match(bloc, /\.btn, :is\(button, a\)\[class\*="border-border-strong"\] \{\s*box-shadow:/);
+  assert.match(bloc, /:hover:not\(:disabled\) \{\s*transform: translateY\(-1\.5px\)/);
+  assert.match(bloc, /button:active:not\(:disabled\) \{ transform: scale\(0\.97\); \}/);
+  assert.match(bloc, /prefers-reduced-motion: reduce[^}]*\{[^}]*transition: none !important; transform: none !important/);
+});
