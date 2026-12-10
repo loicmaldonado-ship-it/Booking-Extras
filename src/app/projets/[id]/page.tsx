@@ -16,6 +16,7 @@ import { getDocumentTemplate } from "@/lib/documents/templates";
 import { DocumentTemplatePanel } from "@/components/projets/document-template-panel";
 import { getAnnoncePhotoUrl } from "@/lib/projets/annonce-photo";
 import { AnnoncePhotoPanel } from "@/components/projets/annonce-photo-panel";
+import { ImageProjetPanel } from "@/components/projets/image-projet-panel";
 
 export default async function ProjetDetailPage({
   params,
@@ -118,6 +119,8 @@ export default async function ProjetDetailPage({
           <div><span className="text-text-muted">Email : </span>{projet.contact_email ?? "—"}</div>
         </div>
       </Card>
+
+      <ImageProjetPanel projetId={id} imageUrl={getAnnoncePhotoUrl(supabase, projet.image_storage_path)} />
 
       <DocumentTemplatePanel
         projetId={id}
