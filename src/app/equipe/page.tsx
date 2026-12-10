@@ -3,11 +3,10 @@ import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth
 import { aAccesComplet } from "@/lib/auth/owner";
 import { getMyTeamPresence } from "@/lib/auth/team-presence";
 import { Card } from "@/components/ui/card";
-import { InviteAssistantForm } from "@/components/equipe/invite-assistant-form";
-import { MembresList, type Membre } from "@/components/equipe/membres-list";
-import { TeamPresenceList } from "@/components/equipe/team-presence-list";
-import { MyEmailPanel } from "@/components/equipe/my-email-panel";
-import { MyEmailTemplatesPanel } from "@/components/equipe/my-email-templates-panel";
+import { Users } from "lucide-react";
+import { EquipeCartes } from "@/components/equipe/equipe-cartes";
+import { ReglagesMails } from "@/components/equipe/reglages-mails";
+import { regrouperEquipe, type Invitation } from "@/lib/equipe/regrouper";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +38,7 @@ export default async function EquipePage() {
 
   const [{ data: projets }, { data: membresRaw }, teamPresence, { data: myProfile }] = await Promise.all([
     projetsQuery,
-    membresQuery.returns<Membre[]>(),
+    membresQuery.returns<Invitation[]>(),
     getMyTeamPresence(profile),
     supabase
       .from("profiles")
@@ -51,26 +50,23 @@ export default async function EquipePage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-3xl font-semibold">Équipe</h1>
+        <h1 className="flex items-center gap-2 text-3xl font-semibold"><Users size={28} strokeWidth={1.75} />Équipe</h1>
         <p className="mt-1 text-text-muted">
-          Invite des assistant·es sur des projets précis. Une invitation par projet — révocable à tout moment.
+          Invite des assistant·es sur des projets précis. Une invitation par projet, que tu peux retirer à tout moment.
         </p>
       </div>
 
-      <TeamPresenceList title="Qui est connecté·e" members={teamPresence} />
+      <EquipeCartes
+        personnes={regrouperEquipe(teamPresence, membresRaw ?? [])}
+        projets={projets ?? []}
+        peutRevoquer={aAccesComplet(profile)}
+      />
 
-      <MyEmailPanel gmailUser={myProfile?.gmail_smtp_user ?? null} />
-
-      <MyEmailTemplatesPanel
+      <ReglagesMails
+        gmailUser={myProfile?.gmail_smtp_user ?? null}
         espacePerso={myProfile?.email_espace_perso_template ?? null}
         magicLink={myProfile?.email_magic_link_template ?? null}
       />
-
-      <Card>
-        <InviteAssistantForm projets={projets ?? []} />
-      </Card>
-
-      <MembresList membres={membresRaw ?? []} peutRevoquer={aAccesComplet(profile)} />
     </div>
   );
 }
