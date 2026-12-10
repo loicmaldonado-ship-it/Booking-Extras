@@ -307,7 +307,7 @@ export default function AidePage() {
         icon={Users}
         title="Base Profils"
         audiences={["tous"]}
-        intro="Le carnet d'adresses partagé de toute l'équipe : chaque figurant·e n'existe qu'une fois, quel que soit le nombre de projets sur lesquels il·elle travaille."
+        intro="Le carnet d'adresses partagé de toute l'équipe : chaque profil n'existe qu'une fois, quel que soit le nombre de projets sur lesquels la personne travaille."
       >
         <Steps
           items={[
@@ -363,7 +363,7 @@ export default function AidePage() {
             </>,
             <>
               Le calendrier de <strong className="text-text">disponibilités</strong> peut être rempli par toi
-              ou directement par le figurant·e via son lien (à copier dans <UI>Disponibilités</UI>).
+              ou directement par la personne via son lien (à copier dans <UI>Disponibilités</UI>).
             </>,
             <>
               Pour une personne <strong className="text-text">ajoutée à la main</strong> (sans compte), active
@@ -374,17 +374,17 @@ export default function AidePage() {
           ]}
         />
         <Callout>
-          <strong className="text-text">Profil : Figurant·es / Comédien·nes.</strong> Les deux pools sont
-          toujours séparés — bascule d&apos;un clic en haut de la page. Coche <UI>Comédien·ne</UI> sur un profil
-          pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration. Un·e figurant·e qui joue aussi
-          des rôles garde sa fiche (compte, photos) : <UI>Figurant·e et aussi comédien·ne</UI> la montre dans les deux.
+          <strong className="text-text">Deux onglets : Profils / Rôle.</strong> Les rôles sont une catégorie à
+          part, toujours séparée — bascule d&apos;un clic en haut de la page. Coche <UI>Rôle (comédien·ne)</UI> sur un profil
+          pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration. Un profil qui joue aussi
+          des rôles garde sa fiche (compte, photos) : <UI>Fait aussi des rôles</UI> la montre dans les deux.
           C&apos;est coché tout seul quand tu l&apos;envoies vers un rôle depuis les candidatures. Coché, le profil{" "}
           <strong className="text-text">reste dans la base commune</strong> : les autres équipes continuent de le
           voir et de le booker en figuration. Elles ne voient rien de ton casting (rôle, photos et vidéos de casting,
           notes du rôle), ni l&apos;agent sur la fiche.
         </Callout>
         <Callout>
-          <strong className="text-text">Fiche incomplète.</strong> Depuis son espace, le·la figurant·e voit
+          <strong className="text-text">Fiche incomplète.</strong> Depuis son espace, la personne voit
           « Ma fiche » automatiquement ouverte en édition, avec la liste des champs obligatoires manquants —
           pratique quand tu renvoies le lien de connexion justement pour lui faire compléter une info.
         </Callout>
@@ -419,7 +419,7 @@ export default function AidePage() {
         icon={Megaphone}
         title="Annonces"
         audiences={["chef", "assistant"]}
-        intro="Une annonce est l'offre publique que tu diffuses pour recruter des figurant·es sur un projet — elle génère un lien de candidature et, si besoin, une affiche."
+        intro="Une annonce est l'offre publique que tu diffuses pour recruter des profils sur un projet — elle génère un lien de candidature et, si besoin, une affiche."
       >
         <Steps
           items={[
@@ -1575,7 +1575,7 @@ export default function AidePage() {
         icon={MessageCircle}
         title="Messagerie"
         audiences={["tous"]}
-        intro="Chaque fiche figurant·e a son propre fil de discussion, visible uniquement par les chef·fes concerné·es par ses projets en cours."
+        intro="Chaque fiche de profil a son propre fil de discussion, visible uniquement par les chef·fes concerné·es par ses projets en cours."
       >
         <Steps
           items={[
@@ -1586,7 +1586,7 @@ export default function AidePage() {
             </>,
             <>Coche <strong className="text-text">Notifier par email</strong> pour que le message parte aussi par mail.</>,
             <>
-              Côté figurant·e, l&apos;espace ne sert qu&apos;à consulter et cocher <UI>BIEN REÇU</UI> — pour
+              Côté profil, l&apos;espace ne sert qu&apos;à consulter et cocher <UI>BIEN REÇU</UI> — pour
               répondre, c&apos;est par email, pas depuis l&apos;appli. Ses messages y sont rangés par projet puis par
               catégorie, tout replié sauf ce qui reste à cocher (pastille « à cocher »). À l&apos;archivage d&apos;un
               projet, tous ses messages sont effacés définitivement (espace perso, historique des fiches et onglet{" "}

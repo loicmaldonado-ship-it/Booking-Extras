@@ -283,15 +283,15 @@ export default async function FigurantDetailPage({
         </div>
         <div className="flex min-w-0 flex-col gap-4 p-5 md:p-6">
           <div className="flex flex-wrap gap-1.5">
-            {figurant.est_comedien && <span className={cn(PASTILLE, "bg-coral text-ink")}>Comédien·ne</span>}
-            {/* Figurant·e que l'équipe caste aussi comme comédien·ne : les deux (07/12/2026). Seule cette équipe le voit. */}
+            {figurant.est_comedien && <span className={cn(PASTILLE, "bg-coral text-ink")}>Rôle</span>}
+            {/* Profil que l'équipe caste aussi dans des rôles : les deux pastilles (07/12/2026). Seule cette équipe le voit. */}
             {equipeComedien && (
               <>
-                <span className={cn(PASTILLE, "bg-text text-ink")}>Figurant·e</span>
-                <span className={cn(PASTILLE, "bg-coral text-ink")}>Comédien·ne</span>
+                <span className={cn(PASTILLE, "bg-text text-ink")}>Profil</span>
+                <span className={cn(PASTILLE, "bg-coral text-ink")}>Rôle</span>
               </>
             )}
-            {!figurant.est_comedien && !equipeComedien && <span className={cn(PASTILLE, "bg-text text-ink")}>Figurant·e</span>}
+            {!figurant.est_comedien && !equipeComedien && <span className={cn(PASTILLE, "bg-text text-ink")}>Profil</span>}
             {journeesAVenir > 0 && (
               <span className={cn(PASTILLE, "bg-turquoise text-white")}>
                 {journeesAVenir} journée{journeesAVenir > 1 ? "s" : ""} à venir
@@ -451,7 +451,7 @@ export default async function FigurantDetailPage({
             <div>
               <h2 className={TITRE}>💬 Messagerie interne</h2>
               <p className="mt-1 text-sm text-text-muted">
-                Message direct dans l&apos;espace du·de la figurant·e, sans passer par email ou SMS. Il·elle doit se connecter
+                Message direct dans l&apos;espace de la personne, sans passer par email ou SMS. Elle doit se connecter
                 sur son compte pour le lire.
               </p>
             </div>
@@ -568,7 +568,7 @@ export default async function FigurantDetailPage({
             <div>
               <h2 className={TITRE}>📅 Disponibilités</h2>
               <p className="mt-1 text-sm text-text-muted">
-                Envoie ce lien au·à la figurant·e pour qu&apos;il·elle déclare lui-même ses jours indisponibles.
+                Envoie ce lien à la personne pour qu&apos;elle déclare elle-même ses jours indisponibles.
               </p>
             </div>
             <CopyLink url={disponibiliteUrl} />

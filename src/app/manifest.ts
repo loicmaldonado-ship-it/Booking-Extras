@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Booking Extras",
     short_name: "Booking Extras",
     description:
-      "Gestion de casting figuration — figurants, projets, annonces, bookings.",
+      "Gestion de casting figuration — profils, projets, annonces, bookings.",
     start_url: "/",
     display: "standalone",
     background_color: "#10141f",

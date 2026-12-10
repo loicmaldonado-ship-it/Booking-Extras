@@ -20,7 +20,7 @@ test('envoi vers un rôle : la personne reste sur SA fiche, cochée aussi coméd
   assert.equal(existsSync(new URL('../src/lib/figurants/comedien-twin.ts', import.meta.url)), false);
 });
 
-test('Base Profils : onglet Comédien·nes = fiches du pool + figurant·es castées par l\'équipe ; onglet Figurant·es = toute la base commune', () => {
+test('Base Profils : onglet Rôle = fiches du pool + profils castés par l\'équipe ; onglet Profils = toute la base commune', () => {
   const q = lire('src/lib/figurants/query.ts');
   assert.match(q, /and\(est_comedien\.eq\.true,comedien_pool_id\.eq\.\$\{pool\}\),and\(est_comedien\.eq\.false,acces_compte\.eq\.true,equipes_comedien\.cs\.\{\$\{pool\}\}\)/);
   // 10/12/2026 : un profil casté par une autre équipe reste dans la base commune.
@@ -28,7 +28,7 @@ test('Base Profils : onglet Comédien·nes = fiches du pool + figurant·es cast�
   assert.doesNotMatch(q, /aussi_comedien/);
 });
 
-test('fiche : badges Figurant·e + Comédien·ne, case dans le formulaire', () => {
+test('fiche : pastilles Profil + Rôle, case dans le formulaire', () => {
   assert.match(lire('src/app/figurants/[id]/page.tsx'), /estComedienDeLEquipe\(figurant, comedienPoolIdFor\(profile\)\)/);
   assert.match(lire('src/components/figurants/figurant-form.tsx'), /name="aussi_comedien"/);
   assert.match(lire('src/components/figurants/figurant-form.tsx'), /defaultChecked=\{figurant\?\.comedien_de_mon_equipe \?\? false\}/);

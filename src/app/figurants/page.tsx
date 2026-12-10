@@ -171,7 +171,7 @@ export default async function FigurantsPage({
           <h1 className="flex items-center gap-2 text-3xl font-semibold"><Users size={28} strokeWidth={1.75} />Base Profils</h1>
           <p className="mt-1 text-text-muted">
             {libreService && peutChercher
-              ? `${totalCount ?? 0} ${isComediens ? "comédien·ne" : "figurant·e"}${(totalCount ?? 0) > 1 ? "s" : ""}`
+              ? `${totalCount ?? 0} profil${(totalCount ?? 0) > 1 ? "s" : ""}${isComediens ? " Rôle" : ""}`
               : "Cherche un profil par son nom, ou par critères (âge, taille, poids…)."}
           </p>
         </div>
@@ -192,10 +192,10 @@ export default async function FigurantsPage({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <nav className={GROUPE_ONGLETS} aria-label="Type de profil">
           <Link href={profilHref("figurants")} aria-current={!isComediens ? "page" : undefined} className={ongletListe(!isComediens)}>
-            Figurant·es
+            Profils
           </Link>
           <Link href={profilHref("comediens")} aria-current={isComediens ? "page" : undefined} className={ongletListe(isComediens)}>
-            Comédien·nes &amp; casting
+            Rôle &amp; casting
           </Link>
         </nav>
         <nav className={GROUPE_ONGLETS} aria-label="Affichage">
