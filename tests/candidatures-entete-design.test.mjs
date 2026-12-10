@@ -34,3 +34,9 @@ test('candidatures : filtres, barre de sélection et détail d’annonce en cart
   assert.match(lire('src/components/candidatures/filtres-candidatures.tsx'), /rounded-2xl border-2 border-border-strong bg-ink p-2\.5 shadow-sm/);
   assert.match(lire('src/app/candidatures/page.tsx'), /<details className="group rounded-2xl border-2 border-border-strong bg-ink shadow-sm">/);
 });
+
+test('cartes par page : un nombre qui remplit la dernière rangée, de 2 à 6 colonnes', () => {
+  const page = readFileSync(new URL('../src/app/candidatures/page.tsx', import.meta.url), 'utf8');
+  const parPage = Number(page.match(/const CANDIDATURES_PAR_PAGE = (\d+);/)[1]);
+  for (const colonnes of [2, 3, 4, 5, 6]) assert.equal(parPage % colonnes, 0, `${colonnes} colonnes`);
+});
