@@ -21,7 +21,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { CandidaturesTable, type Row, type CandidatureSummary } from "@/components/candidatures/candidatures-table";
 import { FiltresCandidatures } from "@/components/candidatures/filtres-candidatures";
-import { AGES, ORDRES, type Ordre } from "@/lib/candidatures/filtres";
+import { ORDRES, lireAge, type Ordre } from "@/lib/candidatures/filtres";
 import { NouvelOnglet } from "@/components/candidatures/nouvel-onglet";
 import { RenommerOnglet } from "@/components/candidatures/renommer-onglet";
 import type { JourPanneau } from "@/components/candidatures/jours-panneau";
@@ -483,8 +483,8 @@ export default async function CandidaturesPage({
   else if (params.vehicule === "velo") candidatures = candidatures.filter((c) => c.figurants?.vehicule_velo);
   else if (params.vehicule === "moto") candidatures = candidatures.filter((c) => c.figurants?.vehicule_moto);
   else if (params.vehicule === "scooter") candidatures = candidatures.filter((c) => c.figurants?.vehicule_scooter);
-  const ageMin = params.age_min ? Number(params.age_min) : null;
-  const ageMax = params.age_max ? Number(params.age_max) : null;
+  const ageMin = lireAge(params.age_min);
+  const ageMax = lireAge(params.age_max);
   if (ageMin !== null || ageMax !== null) {
     candidatures = candidatures.filter((c) => {
       const age = computeAge(c.figurants?.date_naissance ?? null);
@@ -803,8 +803,13 @@ export default async function CandidaturesPage({
   // Filtres actifs, chacun retirable d'un clic.
   const labelDate = (id: string) => formatDayMonth(dateIsoById.get(id) ?? "");
   const ageLabel =
-    AGES.find((a) => a.min === (params.age_min ?? "") && a.max === (params.age_max ?? ""))?.label ??
-    (params.age_min || params.age_max ? `${params.age_min || "…"}–${params.age_max || "…"} ans` : null);
+    ageMin !== null && ageMax !== null
+      ? `${ageMin}–${ageMax} ans`
+      : ageMin !== null
+        ? `${ageMin} ans et +`
+        : ageMax !== null
+          ? `Jusqu'à ${ageMax} ans`
+          : null;
   const question = annonceQuestions.find((q) => q.id === params.question_id);
   const actifs: { label: string; href: string }[] = [
     ...(recherche ? [{ label: `« ${recherche} »`, href: hrefAvec({ q: null }) }] : []),
