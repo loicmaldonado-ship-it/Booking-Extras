@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const cases = [
-  ["annonces", "Liste des annonces", "Aucune annonce", "href={hrefAnnonce(a.id)}"],
   ["rgpd", "Profils inactifs", "Aucun profil inactif", "AnonymiserButton"],
 ];
 
@@ -19,12 +18,17 @@ for (const [page, label, empty, linkOrAction] of cases) {
   });
 }
 
-test("BUG-17: both list filters remain usable on small screens", () => {
-  for (const page of ["annonces"]) {
-    const source = readFileSync(`src/app/${page}/page.tsx`, "utf8");
-    assert.ok(source.includes("grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4"));
-    assert.match(source, /className="sm:col-span-2[^"]*md:col-span-1"/);
-  }
+// 10/12/2026 : la liste des annonces est passée du tableau aux cartes, comme la page Projets.
+test("BUG-17: annonces shows one card per annonce, one column on phones, filters wrap", () => {
+  const page = readFileSync("src/app/annonces/page.tsx", "utf8");
+  const grille = readFileSync("src/components/annonces/grille-annonces.tsx", "utf8");
+  assert.doesNotMatch(page, /<table/);
+  assert.match(grille, /className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Liste des annonces"/);
+  assert.match(grille, /className="flex flex-wrap gap-2" role="group" aria-label="État des annonces"/);
+  assert.match(grille, /className="flex flex-wrap items-center gap-2" role="group" aria-label="Projet"/);
+  assert.match(grille, /aria-label="Chercher une annonce"/);
+  assert.ok(grille.includes("Aucune annonce pour l’instant."));
+  assert.ok(grille.includes("href={a.href}"));
 });
 
 // 10/12/2026 : la page Projets est passée du tableau aux cartes (une colonne sur téléphone, sans défilement horizontal).

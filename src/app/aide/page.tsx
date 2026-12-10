@@ -417,8 +417,12 @@ export default function AidePage() {
           items={[
             <>
               <strong className="text-text">Annonces et candidatures au même endroit</strong> : le menu{" "}
-              <UI>Annonces &amp; candidatures</UI> liste tes annonces par projet, avec le nombre de candidatures et
-              combien sont <UI>📥 à trier</UI>. Un clic ouvre l&apos;annonce sur ses candidatures. Juste en dessous du
+              <UI>Annonces &amp; candidatures</UI> montre tes annonces en cartes, rangées par projet (avec l&apos;image
+              du projet) : état <UI>Ouverte</UI> / <UI>Fermée</UI> / <UI>🙈 Masquée</UI>, date, lieu, nombre de
+              candidatures et combien sont <UI>📥 à trier</UI>. En haut, la recherche (titre, lieu, projet) et les
+              boutons <UI>Toutes</UI>, <UI>Ouvertes</UI>, <UI>📥 À trier</UI>, <UI>🙈 Masquées</UI>,{" "}
+              <UI>Fermées</UI> et un bouton par projet filtrent tout de suite ; <UI>Tout réafficher</UI> remet la
+              liste entière. Un clic sur une carte ouvre l&apos;annonce sur ses candidatures. Juste en dessous du
               titre, <UI>📄 Détail de l&apos;annonce</UI> se déplie : lien public à copier,{" "}
               <strong className="text-text">affiche Instagram / Facebook</strong> (<UI>Partager l&apos;affiche</UI> sur
               téléphone, <UI>Télécharger</UI>, carré ou story), <UI>Télécharger le QR code</UI>, description, profils
