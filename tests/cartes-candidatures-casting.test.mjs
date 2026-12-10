@@ -123,3 +123,11 @@ test('tous les menus déroulants du site passent par le menu au style du site (p
     .split('\n').filter(Boolean).filter((f) => !f.includes('components/ui/menu-choix.tsx') && !f.includes('components/ui/status-select.tsx'));
   assert.deepEqual(restants, []);
 });
+
+test('déroulants : la liste reste ouverte quand la page défile, suit son bouton et reste à l’écran (10/12/2026)', () => {
+  const menu = readFileSync(new URL('../src/components/ui/menu-choix.tsx', import.meta.url), 'utf8');
+  assert.match(menu, /image = requestAnimationFrame\(placer\)/);
+  assert.match(menu, /window\.addEventListener\("resize", defilement\)/);
+  assert.doesNotMatch(menu, /window\.addEventListener\("resize", fermer\)/);
+  assert.match(menu, /Math\.min\(Math\.max\(8, v\), h - 160\)/);
+});
