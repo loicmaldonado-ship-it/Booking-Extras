@@ -19,6 +19,7 @@ type EntryRow = {
   creneau_id: string | null;
   statut: string;
   figurant_id: string;
+  role_id: string | null;
   figurants: { prenom: string; nom: string; telephone: string | null } | null;
   casting_roles: { nom: string } | null;
 };
@@ -52,7 +53,7 @@ export default async function CastingPresentielPlanningPage({
   const [{ data: entries }, { data: creneaux }] = await Promise.all([
     supabase
       .from("casting_presentiel_entries")
-      .select("id, creneau_id, statut, figurant_id, figurants(prenom, nom, telephone), casting_roles!casting_presentiel_entries_role_id_fkey(nom)")
+      .select("id, creneau_id, statut, figurant_id, role_id, figurants(prenom, nom, telephone), casting_roles!casting_presentiel_entries_role_id_fkey(nom)")
       .eq("journee_id", journee.id)
       .returns<EntryRow[]>(),
     supabase
@@ -67,10 +68,20 @@ export default async function CastingPresentielPlanningPage({
   const sansCreneau = rows.filter((r) => !r.creneau_id);
   const [photosByFigurant, { data: entreesProjet }] = await Promise.all([
     getPhotosByFigurantId(rows.map((r) => r.figurant_id)),
-    supabase.from("casting_entries").select("id").eq("projet_id", projet_id).in("figurant_id", idsOrNone(rows.map((r) => r.figurant_id))),
+    supabase.from("casting_entries").select("id, figurant_id, role_id, photo_vignette_id").eq("projet_id", projet_id).in("figurant_id", idsOrNone(rows.map((r) => r.figurant_id))),
   ]);
   const entreesDuProjet = new Set((entreesProjet ?? []).map((e) => e.id as string));
-  const portraitUrl = (figurantId: string) => portraitPresentiel(photosByFigurant.get(figurantId), projet_id, entreesDuProjet);
+  // Même photo que sur la carte du Casting (même personne, même rôle).
+  const carteParPersonneRole = new Map(
+    (entreesProjet ?? []).map((e) => [`${e.figurant_id}:${e.role_id}`, { id: e.id as string, photo_vignette_id: (e.photo_vignette_id as string | null) ?? null }])
+  );
+  const portraitUrl = (r: EntryRow) =>
+    portraitPresentiel(
+      photosByFigurant.get(r.figurant_id),
+      projet_id,
+      entreesDuProjet,
+      r.role_id ? (carteParPersonneRole.get(`${r.figurant_id}:${r.role_id}`) ?? null) : null
+    );
 
   const baseUrl = `/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${date}`;
 
@@ -78,8 +89,8 @@ export default async function CastingPresentielPlanningPage({
     return (
       <div className="flex w-24 flex-col items-center gap-0.5 text-center">
         <div className="relative h-32 w-24 overflow-hidden rounded bg-gray-100">
-          {portraitUrl(r.figurant_id) && (
-            <Image src={portraitUrl(r.figurant_id)!} alt="" fill className="object-cover" />
+          {portraitUrl(r) && (
+            <Image src={portraitUrl(r)!} alt="" fill className="object-cover" />
           )}
         </div>
         <span className="block w-24 break-words text-[10px] font-medium leading-tight">
@@ -152,8 +163,8 @@ export default async function CastingPresentielPlanningPage({
                             <tr key={r.id} className="border-b border-gray-100">
                               <td className="w-10 py-1">
                                 <div className="relative h-8 w-8 overflow-hidden rounded-full bg-gray-100">
-                                  {portraitUrl(r.figurant_id) && (
-                                    <Image src={portraitUrl(r.figurant_id)!} alt="" fill className="object-cover" />
+                                  {portraitUrl(r) && (
+                                    <Image src={portraitUrl(r)!} alt="" fill className="object-cover" />
                                   )}
                                 </div>
                               </td>
@@ -192,8 +203,8 @@ export default async function CastingPresentielPlanningPage({
                       <tr key={r.id} className="border-b border-gray-100">
                         <td className="w-10 py-1">
                           <div className="relative h-8 w-8 overflow-hidden rounded-full bg-gray-100">
-                            {portraitUrl(r.figurant_id) && (
-                              <Image src={portraitUrl(r.figurant_id)!} alt="" fill className="object-cover" />
+                            {portraitUrl(r) && (
+                              <Image src={portraitUrl(r)!} alt="" fill className="object-cover" />
                             )}
                           </div>
                         </td>

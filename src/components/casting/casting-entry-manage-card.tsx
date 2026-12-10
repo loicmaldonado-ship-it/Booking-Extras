@@ -38,6 +38,7 @@ import {
   updateCastingEntryNotes,
   updateCastingEntryVisiblePartage,
   choisirVignetteCasting,
+  ajouterPhotoCarteCasting,
   listerPhotosReprenables,
   reprendrePhotoPourRole,
   type GroupePhotosReprenables,
@@ -672,6 +673,48 @@ function DeplacerProfil({
   );
 }
 
+// Ajout rapide d'une photo de profil depuis la carte (10/12/2026) : bouton, glisser-déposer sur la photo, ou dans la
+// fenêtre 🖼️. La photo rejoint la fiche (portrait) et devient celle de la carte.
+function useAjoutPhotoCarte(entryId: string, apres?: () => void) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [erreur, setErreur] = useState<string | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+  function envoyer(file: File) {
+    setErreur(null);
+    startTransition(async () => {
+      const prepare = await prepareImage(file);
+      if ("error" in prepare) {
+        setErreur(prepare.error);
+        return;
+      }
+      const fd = new FormData();
+      fd.set("photo", prepare.file);
+      const res = await ajouterPhotoCarteCasting(entryId, fd);
+      if (res.error) {
+        setErreur(res.error);
+        return;
+      }
+      router.refresh();
+      apres?.();
+    });
+  }
+  const input = (
+    <input
+      ref={ref}
+      type="file"
+      accept={ACCEPT_IMAGES}
+      className="hidden"
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) envoyer(f);
+      }}
+    />
+  );
+  return { input, ouvrir: () => ref.current?.click(), envoyer, pending, erreur };
+}
+
 function ChoixVignette({
   entryId,
   photos,
@@ -687,6 +730,7 @@ function ChoixVignette({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const choisie = photos.some((p) => p.id === choisieId) ? choisieId : null;
+  const ajout = useAjoutPhotoCarte(entryId, onClose);
 
   function choisir(photoId: string | null) {
     setError(null);
@@ -706,8 +750,16 @@ function ChoixVignette({
       titre="🖼️ Photo de la vignette"
       sousTitre="Celle qui apparaît dans Casting, sur le lien réal, les trombis et les documents du casting."
       onClose={onClose}
-      bloquee={pending}
+      bloquee={pending || ajout.pending}
     >
+      {ajout.input}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="secondary" disabled={pending || ajout.pending} onClick={ajout.ouvrir}>
+          {ajout.pending ? "Envoi de la photo…" : "📷 Ajouter une nouvelle photo"}
+        </Button>
+        <span className="text-xs text-text-muted">Elle va sur sa fiche et devient la photo de la carte.</span>
+      </div>
+      {ajout.erreur && <p className="text-sm text-danger">{ajout.erreur}</p>}
       {photos.length === 0 ? (
         <p className="text-sm text-text-muted">Aucune photo sur ce profil pour l&apos;instant.</p>
       ) : (
@@ -938,6 +990,8 @@ export function CastingEntryManageCard({
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [vignetteOpen, setVignetteOpen] = useState(false);
+  const ajoutPhoto = useAjoutPhotoCarte(entry.id);
+  const [photoSurvolee, setPhotoSurvolee] = useState(false);
   const [deplacerOpen, setDeplacerOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [statutPending, startStatutTransition] = useTransition();
@@ -1035,7 +1089,37 @@ export function CastingEntryManageCard({
       {onToggleSelect && <CaseSelection coche={!!selected} onToggle={onToggleSelect} nom={nomComplet(entry.figurants)} />}
       {/* Grande photo (la vignette du rôle) : un clic ouvre toutes ses photos en grand — celles envoyées pour le rôle
           et celles de son profil, comme sur le lien réal. */}
-      <div className="relative aspect-[4/5] w-full self-start overflow-hidden rounded-lg bg-ink-raised-2">
+      <div
+        className={cn(
+          "relative aspect-[4/5] w-full self-start overflow-hidden rounded-lg bg-ink-raised-2",
+          photoSurvolee && "outline outline-2 outline-offset-2 outline-coral"
+        )}
+        // Glisser une image depuis l'ordinateur sur la photo : elle devient la photo du profil.
+        onDragOver={(e) => {
+          if (!Array.from(e.dataTransfer.types).includes("Files")) return;
+          e.preventDefault();
+          setPhotoSurvolee(true);
+        }}
+        onDragLeave={() => setPhotoSurvolee(false)}
+        onDrop={(e) => {
+          const f = e.dataTransfer.files?.[0];
+          setPhotoSurvolee(false);
+          if (!f) return;
+          e.preventDefault();
+          ajoutPhoto.envoyer(f);
+        }}
+      >
+        {ajoutPhoto.input}
+        {photoSurvolee && (
+          <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-ink/80 text-sm font-semibold text-text">
+            ⤓ Lâche ici : nouvelle photo
+          </span>
+        )}
+        {ajoutPhoto.pending && (
+          <span className="absolute inset-0 z-10 flex items-center justify-center bg-ink/80 text-sm font-semibold text-text">
+            Envoi de la photo…
+          </span>
+        )}
         {portraitUrl ? (
           <BoutonGalerie
             photos={toutesLesPhotos}
@@ -1045,7 +1129,22 @@ export function CastingEntryManageCard({
             <Image src={portraitUrl} alt={`Photo de ${nomComplet(entry.figurants)}`} fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover" />
           </BoutonGalerie>
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center text-sm text-text-muted">Pas de photo</span>
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-center text-sm text-text-muted">
+            Pas de photo
+            <button
+              type="button"
+              onClick={ajoutPhoto.ouvrir}
+              disabled={ajoutPhoto.pending}
+              className="rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-xs font-semibold text-text hover:border-text disabled:opacity-60"
+            >
+              📷 Ajouter une photo
+            </button>
+          </span>
+        )}
+        {ajoutPhoto.erreur && (
+          <span role="alert" className="absolute inset-x-1 top-1 z-10 rounded-md border-2 border-danger bg-white px-2 py-1 text-xs font-semibold text-danger">
+            {ajoutPhoto.erreur}
+          </span>
         )}
         {entry.statut === "valide" && (
           <span className="absolute bottom-2 left-2 rounded-full border-2 border-text bg-white px-2.5 py-1 text-xs font-bold text-text shadow">
@@ -1220,6 +1319,16 @@ export function CastingEntryManageCard({
           className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border-strong bg-ink text-sm text-text hover:border-text"
         >
           🖼️
+        </button>
+        <button
+          type="button"
+          onClick={ajoutPhoto.ouvrir}
+          disabled={ajoutPhoto.pending}
+          title="Ajouter une photo de profil (elle devient la photo de la carte)"
+          aria-label="Ajouter une photo de profil"
+          className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border-strong bg-ink text-sm text-text hover:border-text disabled:opacity-60"
+        >
+          📷
         </button>
         {editOpen && <FigurantEditModal figurantId={entry.figurant_id} onClose={() => setEditOpen(false)} />}
         {vignetteOpen && (

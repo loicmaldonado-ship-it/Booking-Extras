@@ -40,3 +40,18 @@ export function vignetteCasting(
   const choisie = entry.photo_vignette_id ? photos?.find((p) => p.id === entry.photo_vignette_id)?.url : null;
   return choisie ?? pickPortrait(photos, projetId)?.url ?? null;
 }
+
+// Photo de la carte d'un profil dans un rôle, au Casting ET au Présentiel (toujours la même, 10/12/2026) : la vignette
+// (choisie à la main, sinon essayage du projet, sinon portrait) ; à défaut, une photo envoyée pour CE rôle (profil
+// proposé par un agent, sans photo sur sa fiche).
+export function photoCarteCasting(
+  entry: { id: string; photo_vignette_id: string | null },
+  photos: FigurantPhotoWithUrl[] | undefined,
+  projetId: string
+): string | null {
+  return (
+    vignetteCasting(entry, photos, projetId) ??
+    photos?.find((p) => p.type === "casting" && p.url && p.casting_entry_id === entry.id)?.url ??
+    null
+  );
+}

@@ -64,3 +64,20 @@ test('avec « tous les statuts » : les 13 statuts ont leur groupe, vides compri
   assert.equal(grouperParStatut([], { tousLesStatuts: true }).length, ORDRE_AVANCEMENT.length);
   assert.equal(grouperParStatut([e('x', 'statut_futur')], { tousLesStatuts: true }).at(-1).entries[0].id, 'x');
 });
+
+test('rangement Selftape / Présentiel : selftapes, puis chaque jour dans l\'ordre (par heure), puis jour pas choisi', () => {
+  const { grouperParMode } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes });
+  const m = (id, mode) => ({ id, mode, figurant_id: id });
+  const places = {
+    b: { date: '2026-12-18', dateLabel: 'Ven. 18/12', heureDebut: '11:00' },
+    c: { date: '2026-12-17', dateLabel: 'Jeu. 17/12', heureDebut: '10:30' },
+    d: { date: '2026-12-18', dateLabel: 'Ven. 18/12', heureDebut: '09:00' },
+    f: { date: '2026-12-18', dateLabel: 'Ven. 18/12', heureDebut: null },
+  };
+  const groupes = plain(grouperParMode([m('a', 'selftape'), m('b', 'presentiel'), m('c', 'presentiel'), m('d', 'presentiel'), m('e', 'presentiel'), m('f', 'presentiel'), m('g', 'selftape')], (x) => places[x.id] ?? null));
+  assert.deepEqual(groupes.map((g) => g.label), ['🎥 Selftape', '📅 Présentiel · Jeu. 17/12', '📅 Présentiel · Ven. 18/12', '📅 Présentiel · jour pas encore choisi']);
+  assert.deepEqual(groupes.map((g) => g.entries.map((x) => x.id)), [['a', 'g'], ['c'], ['d', 'b', 'f'], ['e']]);
+  assert.deepEqual(plain(grouperParMode([], () => null)), []);
+  const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
+  assert.match(section, /\["mode", "Selftape \/ Présentiel"\]/);
+});

@@ -19,10 +19,13 @@ export function ListeJourneesPresentiel({
   projetId,
   journees,
   lienJournee,
+  videosARanger = {},
 }: {
   projetId: string;
   journees: PresentielJourneeAvecCreneaux[];
   lienJournee: (date: string) => string;
+  // Vidéos déposées dans le bac de chaque journée, pas encore rangées (par id de journée).
+  videosARanger?: Record<string, number>;
 }) {
   return (
     <>
@@ -40,6 +43,11 @@ export function ListeJourneesPresentiel({
                 {j.creneaux.length} créneau{j.creneaux.length > 1 ? "x" : ""} · {nbProfils}/{places} place{places > 1 ? "s" : ""} prise
                 {nbProfils > 1 ? "s" : ""}
               </span>
+              {(videosARanger[j.id] ?? 0) > 0 && (
+                <span className="rounded-full border-2 border-text px-2 py-0.5 text-xs font-semibold">
+                  📹 {videosARanger[j.id]} vidéo{videosARanger[j.id] > 1 ? "s" : ""} à ranger
+                </span>
+              )}
               <ButtonLink href={lienJournee(j.date)} scroll={false} taille="petit" className="ml-auto">
                 Ouvrir la journée →
               </ButtonLink>
