@@ -281,7 +281,7 @@ export default function AidePage() {
           les dates, le lieu, le nombre d&apos;annonces en ligne, de rôles au casting et de journées à venir, et emmène
           directement vers <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI> ou <UI>🎬 Bookings</UI> de ce projet. La recherche et
           les boutons de type (Film, Série…) s&apos;appliquent tout de suite ; <UI>📦 Voir les archivés</UI> affiche aussi
-          les projets archivés.
+          les projets archivés. Les annonces d&apos;un projet archivé disparaissent de la page Annonces.
         </p>
         <p>
           <strong className="text-text">Image du projet</strong> : sur la carte, <UI>📷 Ajouter une image</UI> (ou glisse
