@@ -2,8 +2,10 @@ import { cn } from "@/lib/cn";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
+// « btn » : relief commun à tous les boutons (ombre douce, se soulève au survol, s'enfonce au clic) — style choisi par
+// Loïc le 10/12/2026 parmi quatre propositions ; défini dans globals.css (« Boutons en relief »).
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:opacity-40 disabled:pointer-events-none";
+  "btn inline-flex items-center justify-center gap-2 rounded-full font-semibold disabled:opacity-40 disabled:pointer-events-none";
 
 // « petit » : pour les actions secondaires d'une ligne ou d'un en-tête (Changer de projet, Annuler, Modifier, ×…) —
 // toujours un vrai bouton avec contour, jamais un simple texte (demande de Loïc, 05/12/2026).
@@ -18,13 +20,14 @@ type Taille = keyof typeof tailles;
 const variants = {
   // Boutons francs, visibles d'un coup d'œil : plein (action principale),
   // cerclé noir (secondaire), cerclé neutre (annuler / retour).
-  primary: "bg-coral text-ink shadow-sm hover:bg-coral-hover",
-  secondary: "bg-ink text-coral border-2 border-text shadow-sm hover:bg-coral/10",
-  ghost: "bg-ink/70 text-text border border-border-strong hover:border-text",
+  // « btn-plein » : boutons de couleur pleine, avec un reflet en haut et une arête en bas.
+  primary: "btn-plein bg-coral text-ink hover:bg-coral-hover",
+  secondary: "bg-ink text-coral border-2 border-text hover:bg-ink-raised",
+  ghost: "bg-ink text-text border border-border-strong hover:border-text",
   // Même bouton cerclé, pour retirer / supprimer / révoquer.
-  ghostDanger: "bg-ink/70 text-danger border border-border-strong hover:border-danger",
-  turquoise: "bg-turquoise text-ink shadow-sm hover:brightness-110",
-  danger: "bg-danger text-ink shadow-sm hover:brightness-110",
+  ghostDanger: "bg-ink text-danger border border-border-strong hover:border-danger",
+  turquoise: "btn-plein bg-turquoise text-ink hover:brightness-110",
+  danger: "btn-plein bg-danger text-ink hover:brightness-110",
 };
 
 type Variant = keyof typeof variants;
