@@ -85,9 +85,25 @@ export async function rattacherAMonEquipe(chefId: string, rattacher: boolean) {
   const moi = await requireOwner();
   if (chefId === moi.id) return { error: "C'est ton propre compte." };
   const admin = createAdminClient();
-  const { data: cible } = await admin.from("profiles").select("id, role, is_owner").eq("id", chefId).maybeSingle();
+  const { data: cible } = await admin.from("profiles").select("id, role, is_owner, comedien_pool_id").eq("id", chefId).maybeSingle();
   if (!cible || cible.role !== "chef" || cible.is_owner) return { error: "Compte cheffe introuvable." };
   const equipe = moi.comedienPoolId ?? moi.id;
+  // Ce qu'elle avait rangé dans sa propre équipe (comédien·nes privé·es, agents, modèles de messages et de questions,
+  // modèles de mail aux agents) rejoint d'abord l'équipe : sinon plus personne ne peut s'en servir, pas même elle (09/12,
+  // fiches ajoutées par Jodie avant son rattachement). Seulement si elle était dans sa propre équipe, jamais celle
+  // d'une autre cheffe. Le barème, propre à chaque équipe, n'est pas déplacé.
+  if (rattacher && !cible.comedien_pool_id && equipe !== cible.id) {
+    const deplacements = await Promise.all([
+      admin.from("figurants").update({ comedien_pool_id: equipe }).eq("comedien_pool_id", cible.id),
+      admin.from("agents").update({ equipe_id: equipe }).eq("equipe_id", cible.id),
+      admin.from("message_templates").update({ equipe_id: equipe }).eq("equipe_id", cible.id),
+      admin.from("question_templates").update({ equipe_id: equipe }).eq("equipe_id", cible.id),
+      admin.from("casting_agents_modeles").update({ equipe_id: equipe }).eq("equipe_id", cible.id),
+    ]);
+    if (deplacements.some((d) => d.error)) {
+      return { error: "Sa base n'a pas pu rejoindre l'équipe en entier : son compte n'est pas encore rattaché, réessaie." };
+    }
+  }
   const { error } = await admin.from("profiles").update({ comedien_pool_id: rattacher ? equipe : null }).eq("id", chefId);
   if (error) return { error: "Le rattachement n'a pas pu être enregistré." };
   revalidatePath("/admin");
