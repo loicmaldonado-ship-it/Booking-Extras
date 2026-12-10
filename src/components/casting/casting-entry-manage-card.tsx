@@ -51,6 +51,8 @@ import { statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, type CastingEntry, type CastingMode } from "@/lib/casting/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
 import { formatDateLong } from "@/lib/format-date";
+import { AlerteHomonyme } from "@/components/casting/alerte-homonyme";
+import type { Homonymes } from "@/lib/casting/homonymes";
 
 function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string }) {
   const router = useRouter();
@@ -960,6 +962,7 @@ export function CastingEntryManageCard({
   commentairesReel = 0,
   ficheMensu = false,
   origine = null,
+  homonymes = null,
   presentiel,
 }: {
   entry: CastingEntry;
@@ -983,6 +986,8 @@ export function CastingEntryManageCard({
   ficheMensu?: boolean;
   // D'où vient le profil (agent, lien du rôle, ajouté par quelqu'un de l'équipe), pages de l'équipe seulement.
   origine?: string | null;
+  // Même nom qu'un profil de la base (fiche sans compte, proposée par un agent par exemple).
+  homonymes?: Homonymes | null;
   // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
   presentiel?: { place: PresentielAssignment | null; journees: PresentielJourneeAvecCreneaux[] };
 }) {
@@ -1182,6 +1187,7 @@ export function CastingEntryManageCard({
           {open ? "▾ Replier" : "▸ Vidéos / photos"}
         </span>
       </button>
+      {homonymes && <AlerteHomonyme homonymes={homonymes} />}
       {entry.partenaire && photosPartenaire.length > 0 && (
         <BoutonGalerie
           photos={photosPartenaire}
