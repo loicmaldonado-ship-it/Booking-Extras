@@ -14,13 +14,14 @@ import { libelleJour, type BlocProjet, type LigneNotif, type PanneauRange } from
 
 const POLL_INTERVAL_MS = 60_000;
 
-const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; tone: string }> = {
-  candidature: { label: "Candidatures", icon: FileText, tone: "text-coral" },
-  reponse: { label: "Réponses", icon: MessageCircle, tone: "text-turquoise" },
-  compte_cree: { label: "Comptes", icon: UserPlus, tone: "text-text" },
-  casting: { label: "Casting", icon: Video, tone: "text-yellow" },
-  validation: { label: "Validation MES", icon: Clapperboard, tone: "text-turquoise" },
-  partage: { label: "Liens partagés", icon: Share2, tone: "text-coral" },
+// Chaque sorte a sa pastille de couleur (repère visuel) ; le texte de la ligne dit toujours de quoi il s'agit.
+const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; tuile: string }> = {
+  candidature: { label: "Candidatures", icon: FileText, tuile: "bg-[#fce7f3] text-[#9d174d] border-[#f9a8d4]" },
+  reponse: { label: "Réponses", icon: MessageCircle, tuile: "bg-[#ccfbf1] text-[#115e59] border-[#5eead4]" },
+  compte_cree: { label: "Comptes", icon: UserPlus, tuile: "bg-[#ede9fe] text-[#5b21b6] border-[#c4b5fd]" },
+  casting: { label: "Casting", icon: Video, tuile: "bg-[#fef3c7] text-[#92400e] border-[#fcd34d]" },
+  validation: { label: "Validation MES", icon: Clapperboard, tuile: "bg-[#dcfce7] text-[#166534] border-[#86efac]" },
+  partage: { label: "Liens partagés", icon: Share2, tuile: "bg-[#dbeafe] text-[#1e3a8a] border-[#93c5fd]" },
 };
 
 const FILTERS: { key: NotificationType | "tous"; label: string }[] = [
@@ -147,15 +148,17 @@ export function NotificationsBell() {
     ].filter(Boolean);
     const contenu = (
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
-        <Icon size={15} strokeWidth={1.75} className={cn("mt-0.5 shrink-0", meta.tone)} />
+        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border", meta.tuile)}>
+          <Icon size={16} strokeWidth={2} />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className={cn("text-xs leading-snug text-text", nouveau && "font-semibold")}>
+          <p className={cn("text-[13px] leading-snug", nouveau ? "font-bold text-text" : "text-text-muted")}>
             {avecProjet && <span className="text-text-muted">{l.projetNom} · </span>}
             {principal}
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-text-muted">
             {nouveau && (
-              <span className="rounded-full border border-text px-1.5 text-[10px] font-semibold text-text">
+              <span className="rounded-full bg-coral px-2 py-px text-[10px] font-bold text-ink">
                 {l.nbNonLus > 1 ? `${l.nbNonLus} nouvelles` : "Nouveau"}
               </span>
             )}
@@ -166,8 +169,8 @@ export function NotificationsBell() {
       </div>
     );
     return (
-      <div key={l.cle} className={cn("rounded-lg", nouveau && "bg-coral/5")}>
-        <div className="flex items-start gap-1 px-2 py-2 transition-colors hover:bg-ink-raised">
+      <div key={l.cle} className={cn(nouveau ? "bg-ink" : "bg-ink/60")}>
+        <div className="flex items-start gap-1 px-2.5 py-2 transition-colors hover:bg-ink-raised">
           {l.lien ? (
             <Link
               href={l.lien}
@@ -245,17 +248,24 @@ export function NotificationsBell() {
     );
   }
 
-  function partie(titre: string, aide: string, blocs: BlocProjet[]) {
+  // Une partie = un bandeau de couleur (À faire : vert plein ; Pour info : violet) puis une carte en relief par projet.
+  function partie(titre: string, aide: string, blocs: BlocProjet[], bandeau: string) {
+    const nouveaux = blocs.flatMap((b) => b.lignes).reduce((t, l) => t + l.nbNonLus, 0);
     return (
-      <section className="flex flex-col gap-2 px-2 py-2.5">
-        <div className="flex items-baseline justify-between gap-2 px-1">
-          <h3 className="text-sm font-bold text-text">{titre}</h3>
-          <span className="text-[11px] text-text-muted">{aide}</span>
+      <section className="flex flex-col gap-2.5 px-2.5 py-3">
+        <div className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 shadow-sm", bandeau)}>
+          <h3 className="text-sm font-bold">{titre}</h3>
+          <span className="text-[11px] font-semibold">{nouveaux > 0 ? `${nouveaux} nouvelle${nouveaux > 1 ? "s" : ""}` : aide}</span>
         </div>
         {blocs.map((b) => (
-          <div key={b.projetId ?? "global"} className="flex flex-col">
-            <p className="px-1 pb-0.5 text-[11px] font-bold uppercase tracking-wide text-text">{b.projetNom}</p>
-            {b.lignes.map((l) => ligne(l))}
+          <div
+            key={b.projetId ?? "global"}
+            className="flex flex-col overflow-hidden rounded-xl border-2 border-border-strong bg-ink shadow-[0_2px_6px_rgba(24,15,38,0.12)]"
+          >
+            <p className="border-b-2 border-border bg-ink-raised px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-text">
+              🎬 {b.projetNom}
+            </p>
+            <div className="flex flex-col divide-y divide-border">{b.lignes.map((l) => ligne(l))}</div>
           </div>
         ))}
       </section>
@@ -319,29 +329,33 @@ export function NotificationsBell() {
             })}
           </div>
 
-          <div className="flex-1 divide-y divide-border overflow-y-auto">
+          <div className="flex-1 overflow-y-auto bg-ink-raised">
             {aFaire.length === 0 && pourInfo.length === 0 && ancien.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-text-muted">Aucune notification.</p>
             ) : (
               <>
                 {aFaire.length > 0 ? (
-                  partie("À faire", "castings, retours MES, commentaires, réponses", aFaire)
+                  partie("⚡ À faire", "castings, retours MES, commentaires, réponses", aFaire, "bg-coral text-ink")
                 ) : (
-                  filter === "tous" && <p className="px-3 py-2.5 text-xs text-text-muted">À faire : rien pour l&apos;instant.</p>
+                  filter === "tous" && (
+                    <p className="mx-2.5 mt-3 rounded-lg border-2 border-dashed border-border-strong px-3 py-2 text-xs font-semibold text-text">
+                      ⚡ À faire : rien pour l&apos;instant.
+                    </p>
+                  )
                 )}
-                {pourInfo.length > 0 && partie("Pour info", "candidatures, comptes créés", pourInfo)}
+                {pourInfo.length > 0 && partie("📬 Pour info", "candidatures, comptes créés", pourInfo, "bg-[#4c3a78] text-ink")}
                 {ancien.length > 0 && (
-                  <section className="px-2 py-2">
+                  <section className="mx-2.5 mb-3 mt-1 overflow-hidden rounded-xl border-2 border-border bg-ink/70">
                     <button
                       type="button"
                       onClick={() => setAncienOuvert((v) => !v)}
                       aria-expanded={ancienOuvert}
-                      className="flex w-full items-center justify-between rounded-lg px-1 py-1 text-left text-sm font-bold text-text hover:bg-ink-raised"
+                      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-bold text-text-muted hover:bg-ink-raised"
                     >
                       Plus ancien (déjà lu) · {ancien.length}
                       <ChevronDown size={14} className={cn("transition-transform", ancienOuvert && "rotate-180")} />
                     </button>
-                    {ancienOuvert && ancien.map((l) => ligne(l, true))}
+                    {ancienOuvert && <div className="flex flex-col divide-y divide-border border-t border-border">{ancien.map((l) => ligne(l, true))}</div>}
                   </section>
                 )}
               </>
