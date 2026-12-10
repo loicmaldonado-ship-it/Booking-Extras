@@ -179,6 +179,15 @@ export function AnnonceForm({
             />
             Mail utilisé dans Myrole obligatoire pour postuler (sinon facultatif)
           </label>
+          <label className="flex w-fit items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="demande_vehicule"
+              defaultChecked={annonce?.demande_vehicule ?? false}
+              className="h-4 w-4 rounded border-border accent-coral"
+            />
+            🚗 Demander le véhicule (type, marque, photo) : pour le covoiturage ou un véhicule à l&apos;image
+          </label>
         </Card>
 
         {!annonce && <AfficheEditor formRef={formRef} initial={styleAffiche} />}

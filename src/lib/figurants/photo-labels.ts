@@ -13,9 +13,14 @@ export const PHOTO_TYPE_LABELS: Record<PhotoType, string> = {
 
 // Galerie des photos d'UNE personne (pas de toute une liste) — les flèches
 // du lightbox ne doivent parcourir que le trombi de ce profil précis.
-export function toGalleryPhotos(photos: { url: string | null; type: PhotoType }[] | undefined): GalleryPhoto[] {
+// La photo du véhicule n'est pas une photo de la personne : hors galerie (elle est dans la section Véhicule de la
+// fiche), sauf demande explicite (`vehicule`).
+export function toGalleryPhotos(
+  photos: { url: string | null; type: PhotoType }[] | undefined,
+  options: { vehicule?: boolean } = {}
+): GalleryPhoto[] {
   return (photos ?? [])
-    .filter((p): p is { url: string; type: PhotoType } => !!p.url)
+    .filter((p): p is { url: string; type: PhotoType } => !!p.url && (p.type !== "vehicule" || options.vehicule === true))
     .map((p) => ({ src: p.url, alt: PHOTO_TYPE_LABELS[p.type] }));
 }
 

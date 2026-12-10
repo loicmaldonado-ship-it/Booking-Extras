@@ -169,7 +169,7 @@ export default async function CandidaturesPage({
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, statut, en_ligne, date_recherchee, lieu, projet_id, casting_role_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, projets(nom, confidentiel, nom_code)")
+    .select("id, titre, statut, en_ligne, date_recherchee, lieu, projet_id, casting_role_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, demande_vehicule, projets(nom, confidentiel, nom_code)")
     .order("created_at", { ascending: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
@@ -189,6 +189,7 @@ export default async function CandidaturesPage({
       lieu_decor_lng: number | null;
       lieu_decor_rayon_km: number;
       types_cachet: string[];
+      demande_vehicule: boolean;
       projets: { nom: string; confidentiel: boolean; nom_code: string | null } | null;
     }[]
   >();
@@ -748,7 +749,7 @@ export default async function CandidaturesPage({
     photos: photosDe(c) ?? [],
     // « 📷 Ses photos » sur chaque carte (demande de Loïc, 07/12/2026) : celles envoyées avec la candidature + toutes
     // celles de sa fiche, sans doublon (ni les photos d'essayage d'autres projets).
-    galerie: vue === "carte" ? [] : galeriePartenaire(sansDoublon([...(photosParCandidature.get(c.id) ?? []), ...(c.figurants ? (portraitByFigurant.get(c.figurants.id) ?? []) : [])]), c.annonces?.projet_id),
+    galerie: vue === "carte" ? [] : galeriePartenaire(sansDoublon([...(photosParCandidature.get(c.id) ?? []), ...(c.figurants ? (portraitByFigurant.get(c.figurants.id) ?? []) : [])]), c.annonces?.projet_id, { vehicule: annonce?.demande_vehicule === true }),
   }));
 
   // Adresse de la page avec quelques paramètres changés (les autres

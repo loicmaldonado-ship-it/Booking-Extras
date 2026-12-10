@@ -349,7 +349,7 @@ export default async function FigurantDetailPage({
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <section className={BLOC} aria-label="Photos">
             <h2 className={TITRE}>📷 Photos</h2>
-            <PhotoDropzones figurantId={id} photos={photos} />
+            <PhotoDropzones figurantId={id} photos={photos} partie="personne" />
           </section>
 
           <section className={BLOC} aria-label="Mensurations">
@@ -484,16 +484,6 @@ export default async function FigurantDetailPage({
                   )}
                 </dd>
               </div>
-              <div>
-                <dt className={LIBELLE}>Véhicule</dt>
-                <dd className="text-base font-medium text-text">
-                  {figurant.a_vehicule === null
-                    ? "Non renseigné"
-                    : figurant.a_vehicule
-                      ? `Oui${vehicules ? ` : ${vehicules}` : ""}${figurant.vehicule_marque ? ` (${figurant.vehicule_marque})` : ""}`
-                      : "Non"}
-                </dd>
-              </div>
               {figurant.logement_france && (
                 <div>
                   <dt className={LIBELLE}>Peut loger en France</dt>
@@ -515,6 +505,25 @@ export default async function FigurantDetailPage({
                 </div>
               )}
             </dl>
+          </section>
+
+          {/* Véhicule à part (10/12/2026) : le type, la marque et la photo, jamais mêlée aux photos de la personne. */}
+          <section className={BLOC} aria-label="Véhicule">
+            <h2 className={TITRE}>🚗 Véhicule</h2>
+            <p className="text-base font-medium text-text">
+              {figurant.a_vehicule === null
+                ? "Non renseigné"
+                : figurant.a_vehicule
+                  ? `Oui${vehicules ? ` : ${vehicules}` : ""}${figurant.vehicule_marque ? ` (${figurant.vehicule_marque})` : ""}`
+                  : "Pas de véhicule"}
+            </p>
+            {(figurant.a_vehicule !== false || photos.some((p) => p.type === "vehicule")) && (
+              <PhotoDropzones figurantId={id} photos={photos} partie="vehicule" />
+            )}
+            <p className="text-xs text-text-muted">
+              La photo du véhicule reste ici : elle n&apos;apparaît dans les candidatures que si l&apos;annonce demande le
+              véhicule, jamais dans un rôle de casting.
+            </p>
           </section>
 
           <section className={BLOC} aria-label="Espace personnel">

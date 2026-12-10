@@ -49,7 +49,7 @@ export default async function CandidatureDetailPage({
   const { data: candidature } = await supabase
     .from("candidatures")
     .select(
-      "id, onglet_id, fonction_assignee, cachet_assigne, message, created_at, figurants(*), annonces(id, titre, projet_id, projets(nom, confidentiel, nom_code))"
+      "id, onglet_id, fonction_assignee, cachet_assigne, message, created_at, figurants(*), annonces(id, titre, projet_id, demande_vehicule, projets(nom, confidentiel, nom_code))"
     )
     .eq("id", id)
     .single<CandidatureDetail>();
@@ -117,7 +117,9 @@ export default async function CandidatureDetailPage({
   const lienBandeDemo = (liens ?? []).find((l) => l.label === LIEN_BANDE_DEMO)?.url ?? null;
   const lienInstagram = (liens ?? []).find((l) => l.label === LIEN_INSTAGRAM)?.url ?? null;
 
-  const photos = photosResultat.data;
+  // Le véhicule (photo et mention) n'apparaît que si l'annonce le demande ; il reste sur la fiche du profil.
+  const demandeVehicule = (candidature.annonces as { demande_vehicule?: boolean } | null)?.demande_vehicule === true;
+  const photos = photosResultat.data.filter((p) => p.type !== "vehicule" || demandeVehicule);
   const photosPropres = photosResultat.propres;
   const portrait = pickPortrait(photos);
   const age = computeAge(f.date_naissance);
@@ -316,6 +318,7 @@ export default async function CandidatureDetailPage({
               "—"
             )}
           </div>
+          {demandeVehicule && (
           <div>
             <span className="text-text-muted">Véhicule : </span>
             {f.a_vehicule === null ? (
@@ -332,6 +335,7 @@ export default async function CandidatureDetailPage({
               <Badge>Non</Badge>
             )}
           </div>
+          )}
         </div>
       </Card>
 

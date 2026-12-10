@@ -264,6 +264,7 @@ export default async function PostulerPage({
           showAgent={annonce.types_cachet.includes("Rôle")}
           demandeMyrole={annonce.myrole_obligatoire || annonce.types_cachet.some((t) => ["Figurant", "Silhouette", "Silhouette parlante"].includes(t))}
           myroleObligatoire={annonce.myrole_obligatoire}
+          demandeVehicule={annonce.demande_vehicule === true}
         />
       ) : (
         <Card>
