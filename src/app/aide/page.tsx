@@ -378,10 +378,12 @@ export default function AidePage() {
               <strong className="text-text">Annonces et candidatures au même endroit</strong> : le menu{" "}
               <UI>Annonces &amp; candidatures</UI> liste tes annonces par projet, avec le nombre de candidatures et
               combien sont <UI>📥 à trier</UI>. Un clic ouvre l&apos;annonce sur ses candidatures. Juste en dessous du
-              titre, <UI>📄 Détail de l&apos;annonce</UI> se déplie (lien public à copier, description, profils
-              recherchés, questions) ; <UI>✏️ Modifier l&apos;annonce</UI> ouvre le formulaire dans une fenêtre et te
-              ramène aux candidatures. Questions, dates, moodboard, affiche et QR code se gèrent sur la page complète de
-              l&apos;annonce (lien dans le détail).
+              titre, <UI>📄 Détail de l&apos;annonce</UI> se déplie : lien public à copier,{" "}
+              <strong className="text-text">affiche Instagram / Facebook</strong> (<UI>Partager l&apos;affiche</UI> sur
+              téléphone, <UI>Télécharger</UI>, carré ou story), <UI>Télécharger le QR code</UI>, description, profils
+              recherchés, questions. <UI>✏️ Modifier l&apos;annonce</UI> ouvre le formulaire dans une fenêtre et te
+              ramène aux candidatures. Questions, dates et moodboard se gèrent sur la page complète de l&apos;annonce
+              (lien dans le détail).
             </>,
             "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi). Coche « Si la réponse est oui, demander de préciser » pour qu'un oui ouvre une case « Précise » obligatoire (ex. « Parles-tu une autre langue ? » → « wolof ») ; sur une question déjà posée, « + Demander de préciser ». La précision s'affiche avec la réponse dans Candidatures.",
             <>

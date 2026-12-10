@@ -21,8 +21,8 @@ import { deleteAnnonce } from "@/lib/annonces/actions";
 import { getQuestionTemplates } from "@/lib/annonces/questions";
 import { getAnnonceQuestions, getAnnonceProfils } from "@/lib/annonces/data";
 import { getAnnonceDates } from "@/lib/annonces/data";
+import { texteDiffusionAnnonce } from "@/lib/annonces/texte-diffusion";
 import { formatDateShort } from "@/lib/format-date";
-import { projetNomPublic } from "@/lib/projets/types";
 import { requireProjetAccess } from "@/lib/auth/session";
 import { RoleCastingLie } from "@/components/annonces/role-casting-lie";
 
@@ -70,15 +70,7 @@ export default async function AnnonceDetailPage({
 
   const boundDeleteAnnonce = deleteAnnonce.bind(null, id);
 
-  const shareLines = [
-    annonce.titre,
-    [projetNomPublic(annonce.projets), annonce.lieu, annonce.date_recherchee ? formatDateShort(annonce.date_recherchee) : null]
-      .filter(Boolean)
-      .join(" · "),
-  ];
-  if (annonce.description) shareLines.push("", annonce.description);
-  shareLines.push("", `Merci de suivre ce lien pour postuler : ${publicUrl}`);
-  const shareText = shareLines.join("\n");
+  const shareText = texteDiffusionAnnonce(annonce, publicUrl);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
