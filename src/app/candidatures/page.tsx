@@ -18,7 +18,6 @@ import { CompteurAnime } from "@/components/ui/compteur-anime";
 import { ModifierAnnonceFenetre } from "@/components/annonces/modifier-annonce-fenetre";
 import { CopyLink } from "@/components/annonces/copy-link";
 import { BackLink } from "@/components/ui/back-link";
-import type { Annonce } from "@/lib/annonces/types";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { CandidaturesTable, type Row, type CandidatureSummary } from "@/components/candidatures/candidatures-table";
 import { FiltresCandidatures } from "@/components/candidatures/filtres-candidatures";
@@ -50,6 +49,13 @@ import { getAnnonceDates } from "@/lib/annonces/data";
 import { getProjetSignaturesOrOwnerNames } from "@/lib/projets/signature";
 import { FileText } from "lucide-react";
 import { galeriePartenaire } from "@/lib/candidatures/galerie-partenaire";
+import { AffichePublier } from "@/components/annonces/affiche-publier";
+import { FenetreReglagesAnnonce } from "@/components/annonces/fenetre-reglages-annonce";
+import { getQuestionTemplates } from "@/lib/annonces/questions";
+import { getAnnoncePhotos } from "@/lib/annonces/moodboard";
+import { generateQrCodeDataUrl } from "@/lib/annonces/qrcode";
+import { texteDiffusionAnnonce } from "@/lib/annonces/texte-diffusion";
+import type { AnnonceAvecProjet } from "@/lib/annonces/types";
 
 export const dynamic = "force-dynamic";
 
@@ -886,12 +892,21 @@ export default async function CandidaturesPage({
   const accesAnnonce = hasSectionAccess(profile, "/annonces");
   const [{ data: annonceComplete }, { data: projetsChoix }, origine] = annonce && accesAnnonce
     ? await Promise.all([
-        supabase.from("annonces").select("*").eq("id", annonce.id).single<Annonce>(),
+        supabase.from("annonces").select("*, projets(nom, confidentiel, nom_code)").eq("id", annonce.id).single<AnnonceAvecProjet>(),
         supabase.from("projets").select("id, nom").in("id", accessibleIds === null ? [annonce.projet_id] : idsOrNone(accessibleIds)).order("nom"),
         getSiteOrigin(),
       ])
     : [{ data: null }, { data: [] as { id: string; nom: string }[] }, ""];
   const lienPublic = annonceComplete ? `${origine}/postuler/${annonceComplete.public_token}` : null;
+  // Affiche et QR code directement dans le détail de l'annonce (10/12/2026) : plus besoin d'ouvrir la page de l'annonce.
+  const [qrCodeAnnonce, modelesQuestions, moodboardPhotos] = annonceComplete && lienPublic
+    ? await Promise.all([
+        generateQrCodeDataUrl(lienPublic),
+        getQuestionTemplates(annonceComplete.id),
+        getAnnoncePhotos(supabase, annonceComplete.id),
+      ])
+    : [null, [], []];
+  const texteDiffusion = annonceComplete && lienPublic ? texteDiffusionAnnonce(annonceComplete, lienPublic) : "";
   const entete = annonce ? (
     <div className="flex flex-col gap-3">
       <BackLink href={accesAnnonce ? "/annonces" : "/candidatures"} label="Toutes les annonces" />
@@ -932,18 +947,32 @@ export default async function CandidaturesPage({
               <span className="inline-block transition-transform group-open:rotate-90">▸</span> 📄 Détail de l&apos;annonce
             </span>
             <span className="text-text-muted">
-              lien public{annonceComplete.description ? ", description" : ""}
+              lien public, affiche, QR code{annonceComplete.description ? ", description" : ""}
               {annonceProfils.length > 0 ? `, ${annonceProfils.length} profil${annonceProfils.length > 1 ? "s" : ""} recherché${annonceProfils.length > 1 ? "s" : ""}` : ""}
               {annonceQuestions.length > 0 ? `, ${annonceQuestions.length} question${annonceQuestions.length > 1 ? "s" : ""}` : ""}
               {annonceDates.length > 0 ? `, ${annonceDates.length} date${annonceDates.length > 1 ? "s" : ""}` : ""}
             </span>
           </summary>
           <div className="grid gap-4 border-t border-border px-4 py-3 text-sm md:grid-cols-2">
-            <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-3">
               <div className="flex flex-col gap-1.5">
                 <p className="font-semibold">📣 Lien public à diffuser</p>
                 {lienPublic && <CopyLink url={lienPublic} />}
               </div>
+              {qrCodeAnnonce && (
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- data URL générée côté serveur, pas une image optimisable */}
+                  <img src={qrCodeAnnonce} alt="QR code vers l'annonce" width={72} height={72} className="rounded-lg" />
+                  <a
+                    href={qrCodeAnnonce}
+                    download={`qr-${annonceComplete.id}.png`}
+                    className="rounded-full border-2 border-border-strong px-4 py-1.5 text-sm font-semibold text-text hover:border-text"
+                  >
+                    Télécharger le QR code
+                  </a>
+                </div>
+              )}
+              <AffichePublier annonceId={annonceComplete.id} titre={annonceComplete.titre} texte={texteDiffusion} />
               {annonceComplete.description && (
                 <div className="flex flex-col gap-1">
                   <p className="font-semibold">Description</p>
@@ -969,8 +998,17 @@ export default async function CandidaturesPage({
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                <ButtonLink href={`/annonces/${annonce.id}`} variant="secondary" taille="petit">
-                  Questions, dates, moodboard, affiche, QR code →
+                <FenetreReglagesAnnonce
+                  annonceId={annonceComplete.id}
+                  questions={annonceQuestions}
+                  templates={modelesQuestions}
+                  dates={annonceDates}
+                  disposParCalendrier={annonceComplete.dispos_par_calendrier}
+                  photos={moodboardPhotos}
+                  profils={annonceProfils}
+                />
+                <ButtonLink href={`/annonces/${annonce.id}`} variant="ghost" taille="petit">
+                  Rôle lié, supprimer l&apos;annonce →
                 </ButtonLink>
               </div>
             </div>
