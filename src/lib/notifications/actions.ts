@@ -101,11 +101,13 @@ export async function getNotificationsPanel(): Promise<{
     supabase
       .from("notifications")
       .select("*")
+      // Ce qui a été marqué « Traité » ne revient plus dans la cloche ni sur le tableau de bord.
+      .is("traite_at", null)
       .or(visibleFilter)
       .order("created_at", { ascending: false })
       .limit(RECENT_LIMIT)
       .returns<AppNotification[]>(),
-    supabase.from("notifications").select("id", { count: "exact", head: true }).is("lu_at", null).or(visibleFilter),
+    supabase.from("notifications").select("id", { count: "exact", head: true }).is("lu_at", null).is("traite_at", null).or(visibleFilter),
     supabase.from("annonces").select("id, titre, projet_id").eq("statut", "ouverte").in("projet_id", idsOrNone(accessibleIds)),
   ]);
 
@@ -176,6 +178,29 @@ export async function markNotificationsLues(ids: string[]) {
     .is("lu_at", null)
     .or(visibleToProfileFilter(accessibleIds));
   return error ? { error: "Les notifications n'ont pas pu être marquées comme lues." } : {};
+}
+
+// « Traité » : la notification sort du panneau, pour toute l'équipe (comme « lu »). Elle compte aussi comme lue.
+// Rien n'est supprimé. Même garde que pour « lu » : un id d'un autre projet passé à la main est ignoré.
+export async function markNotificationsTraitees(ids: string[]): Promise<{ error?: string }> {
+  const profile = await getCurrentProfile();
+  if (!profile || ids.length === 0) return {};
+  if (await getSupportChefId(profile)) return {};
+
+  const supabase = createAdminClient();
+  const accessibleIds = (await getAccessibleProjetIds(profile)) ?? [];
+  const visible = visibleToProfileFilter(accessibleIds);
+  const maintenant = new Date().toISOString();
+  const refus = { error: "Les notifications n'ont pas pu être marquées comme traitées." };
+  // Par lots : une ligne de la cloche peut regrouper jusqu'à 150 notifications.
+  for (let i = 0; i < ids.length; i += 100) {
+    const lot = ids.slice(i, i + 100);
+    const { error: erreurLu } = await supabase.from("notifications").update({ lu_at: maintenant }).in("id", lot).is("lu_at", null).or(visible);
+    if (erreurLu) return refus;
+    const { error } = await supabase.from("notifications").update({ traite_at: maintenant }).in("id", lot).is("traite_at", null).or(visible);
+    if (error) return refus;
+  }
+  return {};
 }
 
 export async function markAllNotificationsLues() {

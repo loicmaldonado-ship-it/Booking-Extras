@@ -214,10 +214,13 @@ export default function AidePage() {
                 comptes créés), et dans chacune un bloc par projet. Une seule ligne par annonce ou par sorte : « 2
                 nouvelles » ou « Nouveau » dit ce qui n&apos;est pas lu, la ligne d&apos;une annonce donne aussi le nombre de
                 candidatures <UI>à trier</UI>, et chaque ligne dit le jour (« aujourd&apos;hui 14h02 », « hier », « sam.
-                5/12 »). La flèche d&apos;une ligne montre le détail et <UI>Marquer comme lu</UI>. Ce qui est déjà lu et
-                plus vieux qu&apos;hier est rangé dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de
-                nouvelles par sorte. Ce qui est lu l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres
-                cheffes. <UI>Tout marquer comme lu</UI> en haut du panneau.
+                5/12 »). La flèche d&apos;une ligne montre le détail. Sous chaque ligne : <UI>✓ Lu</UI> (la ligne reste,
+                sans « Nouveau ») et <UI>✓✓ Traité</UI> (la ligne s&apos;enlève du panneau et du tableau de bord). La
+                ligne d&apos;une annonce qui a encore des candidatures à trier n&apos;a pas de <UI>Traité</UI> : elle
+                s&apos;enlève toute seule une fois le tri fait. Ce qui est déjà lu et plus vieux qu&apos;hier est rangé
+                dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de nouvelles par sorte. Ce qui
+                est lu ou traité l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres cheffes.{" "}
+                <UI>Tout marquer comme lu</UI> en haut du panneau.
               </>,
               <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et
@@ -323,12 +326,15 @@ export default function AidePage() {
               suivi interne.
             </>,
             <>
-              <strong className="text-text">Chercher par critères</strong> : dans{" "}
-              <UI>🔎 Chercher dans la base</UI>, choisis le <UI>Genre</UI> et donne des fourchettes{" "}
-              <UI>Âge</UI>, <UI>Taille</UI>, <UI>Poids</UI> (ex. Homme, 90 à 100 kg), puis{" "}
-              <UI>🔎 Rechercher</UI> : tous les profils de la base qui correspondent s&apos;affichent, avec leur taille
-              et leur poids sur la carte. <UI>Plus de critères</UI> ajoute pointure, tours de poitrine/taille/hanches,
-              veste, pantalon, code postal… Un profil sans la mensuration demandée n&apos;apparaît pas. Le genre seul ne suffit pas : ajoute-lui un autre critère (âge, taille, poids, ville…).
+              <strong className="text-text">Chercher par critères</strong> : sous le champ du nom, clique le{" "}
+              <UI>Genre</UI> (Femme, Homme…) : la recherche part tout de suite. Donne des fourchettes{" "}
+              <UI>Âge de … à … ans</UI>, <UI>Taille de … à … cm</UI>, <UI>Poids de … à … kg</UI> (ex. Homme, 90 à
+              100 kg), puis Entrée ou <UI>Rechercher</UI> ; un seul côté rempli veut dire « au moins » ou « au plus ».
+              Les menus (<UI>Compte Myrole</UI>, <UI>Véhicule</UI>, langues, sports, aptitudes) s&apos;appliquent dès
+              le choix. <UI>＋ Plus de critères</UI> ajoute code postal, pointure, tours de poitrine/taille/hanches,
+              veste, pantalon… Un critère en cours passe en couleur pleine ; <UI>✕ Tout effacer</UI> les retire tous
+              d&apos;un coup. Tous les profils de la base qui correspondent s&apos;affichent, avec leur taille et leur
+              poids sur la carte ; un profil sans la mensuration demandée n&apos;apparaît pas.
             </>,
             <>
               <strong className="text-text">Chercher par langue, sport ou aptitude</strong> : les menus{" "}

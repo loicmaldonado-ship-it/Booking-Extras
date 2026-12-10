@@ -92,7 +92,7 @@ export function FiltresCandidatures({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-ink-raised p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border-strong bg-ink p-2.5 shadow-sm">
         <label className="flex min-w-[13rem] flex-1 items-center gap-2 rounded-full border border-border-strong bg-ink px-3 py-1.5 focus-within:border-coral sm:max-w-xs">
           <Search size={14} className="shrink-0 text-text-muted" />
           <input
