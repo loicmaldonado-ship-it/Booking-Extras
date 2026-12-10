@@ -16,7 +16,18 @@ test('renaming a candidature tab is limited to custom tabs of the annonce, with 
   assert.match(body, /\.is\("annonce_date_id", null\)/);
 });
 
-test('the rename button only shows on custom tabs of the annonce', () => {
+test('renaming happens inside the tab itself, only on custom tabs of the annonce', () => {
   const page = src('src/app/candidatures/page.tsx');
-  assert.match(page, /ongletActif && !ongletActif\.fixe && ongletActif\.annonce_id && !ongletActif\.annonce_date_id && \(\s*<RenommerOnglet/);
+  // Ni onglet commun (annonce_id nul), ni onglet de journée, ni OUT (fixe).
+  assert.match(page, /renommable: o\.annonce_id && !o\.annonce_date_id \? \{ nom: o\.nom, emoji: emojiOnglet\(o\) \} : undefined/);
+  assert.match(page, /\.filter\(\(o\) => !o\.fixe\)\s+\.map\(/);
+  assert.match(page, /if \(t\.renommable\) \{\s+return \(\s+<OngletRenommable/);
+  assert.doesNotMatch(page, /RenommerOnglet/);
+  const onglet = src('src/components/candidatures/onglet-renommable.tsx');
+  assert.match(onglet, /aria-label=\{`Renommer l'onglet « \$\{nom\} »`\}/);
+  assert.match(onglet, /onDoubleClick=\{\(e\) => \{\s+e\.preventDefault\(\);\s+ouvrir\(\);/);
+  assert.match(onglet, /if \(e\.key === "Enter"\) enregistrer\(\);\s+if \(e\.key === "Escape"\) setEdition\(false\);/);
+  assert.match(onglet, /await renameCandidatureOnglet\(ongletId, propre\)/);
+  // L'erreur (nom déjà pris…) s'affiche dans l'onglet, et le champ reste ouvert.
+  assert.match(onglet, /role="alert"/);
 });
