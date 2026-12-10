@@ -22,13 +22,14 @@ export type ProjetCarte = {
   journeesAVenir: number;
 };
 
-export type ImageProjet = { url: string; cadrage: "plein" | "logo" };
+// « source » : d'où vient l'image (seule l'image ajoutée pour le projet peut être retirée depuis la carte).
+export type ImageProjet = { url: string; cadrage: "plein" | "logo"; source: "image" | "logo" | "annonces" };
 
 // Un logo se montre en entier sur fond clair ; une image ajoutée ou une photo remplit le cadre.
 export function imageProjet(sources: { image: string | null; logo: string | null; photoAnnonces: string | null }): ImageProjet | null {
-  if (sources.image) return { url: sources.image, cadrage: "plein" };
-  if (sources.logo) return { url: sources.logo, cadrage: "logo" };
-  if (sources.photoAnnonces) return { url: sources.photoAnnonces, cadrage: "plein" };
+  if (sources.image) return { url: sources.image, cadrage: "plein", source: "image" };
+  if (sources.logo) return { url: sources.logo, cadrage: "logo", source: "logo" };
+  if (sources.photoAnnonces) return { url: sources.photoAnnonces, cadrage: "plein", source: "annonces" };
   return null;
 }
 

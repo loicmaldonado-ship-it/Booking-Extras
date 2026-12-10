@@ -46,9 +46,9 @@ test('recherche sans accents ni majuscules, sur nom, nom de code, réalisation, 
 });
 
 test('image de la carte : image ajoutée, sinon logo de la production (entier), sinon photo des annonces ; sinon initiales sur fond', () => {
-  assert.deepEqual(imageProjet({ image: 'i', logo: 'l', photoAnnonces: 'p' }), { url: 'i', cadrage: 'plein' });
-  assert.deepEqual(imageProjet({ image: null, logo: 'l', photoAnnonces: 'p' }), { url: 'l', cadrage: 'logo' });
-  assert.deepEqual(imageProjet({ image: null, logo: null, photoAnnonces: 'p' }), { url: 'p', cadrage: 'plein' });
+  assert.deepEqual(imageProjet({ image: 'i', logo: 'l', photoAnnonces: 'p' }), { url: 'i', cadrage: 'plein', source: 'image' });
+  assert.deepEqual(imageProjet({ image: null, logo: 'l', photoAnnonces: 'p' }), { url: 'l', cadrage: 'logo', source: 'logo' });
+  assert.deepEqual(imageProjet({ image: null, logo: null, photoAnnonces: 'p' }), { url: 'p', cadrage: 'plein', source: 'annonces' });
   assert.equal(imageProjet({ image: null, logo: null, photoAnnonces: null }), null);
   assert.equal(initialesProjet('Les Heureux Gagnants'), 'LHG');
   assert.equal(initialesProjet('Le Dernier Métro Bleu'), 'DMB');
@@ -65,11 +65,36 @@ test('page Projets : cartes, filtres immédiats (pas de bouton Filtrer), image a
   assert.match(page, /<GrilleProjets projets=\{cartes\}/);
   assert.doesNotMatch(page, />\s*Filtrer\s*</);
   assert.match(grille, /aria-pressed=\{type === t\}/);
-  assert.match(grille, /updateProjetImage\(p\.id, fd\)/);
+  assert.match(grille, /<ImageProjetModifiable/);
+  const image = readFileSync(new URL('../src/components/projets/image-projet-modifiable.tsx', import.meta.url), 'utf8');
+  assert.match(image, /updateProjetImage\(projetId, fd\)/);
+  assert.match(image, /retirable && image\?\.source === "image"/);
   assert.match(grille, /setCurrentProjet\.bind\(null, p\.id, "\/casting"\)/);
   const actions = readFileSync(new URL('../src/lib/projets/image-actions.ts', import.meta.url), 'utf8');
   assert.match(actions, /checkProjetAccess\(projetId\)/);
   assert.match(actions, /validateImageUpload\(photo\)/);
   const migration = readFileSync(new URL('../supabase/migrations/20261210000003_projet_image.sql', import.meta.url), 'utf8');
   assert.match(migration, /add column if not exists image_storage_path text/);
+});
+
+test('choix du projet : une carte par projet (toute la carte est le bouton), rangées par moment, sans chiffres à charger', () => {
+  const picker = readFileSync(new URL('../src/components/bookings/projet-picker.tsx', import.meta.url), 'utf8');
+  assert.match(picker, /chargerCartesProjets\(supabase, data \?\? \[\], aujourdhui, \{ chiffres: false \}\)/);
+  assert.match(picker, /rangerProjets\(cartes, aujourdhui\)/);
+  assert.match(picker, /action=\{setCurrentProjet\.bind\(null, p\.id, redirectTo\)\}/);
+  assert.match(picker, /aria-label=\{`Travailler sur \$\{p\.nom\}`\}/);
+  assert.match(picker, /<VisuelProjet/);
+  assert.match(picker, /grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4/);
+});
+
+test('fiche projet : pleine largeur, image modifiable en tête, chiffres cliquables, lignes vides résumées en « À compléter »', () => {
+  const fiche = readFileSync(new URL('../src/app/projets/[id]/page.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(fiche, /max-w-3xl/);
+  assert.match(fiche, /<ImageProjetModifiable[\s\S]*?retirable/);
+  assert.match(fiche, /setCurrentProjet\.bind\(null, id, c\.cible\)/);
+  assert.match(fiche, /À compléter : \{manquantes\.join\(", "\)\}/);
+  assert.match(fiche, /requireProjetAccess\(id\)/);
+  assert.match(fiche, /peutArchiver && \(projet\.archive \?/);
+  const cartes = readFileSync(new URL('../src/lib/projets/cartes.ts', import.meta.url), 'utf8');
+  assert.match(cartes, /options\.chiffres/);
 });

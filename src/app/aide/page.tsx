@@ -276,9 +276,16 @@ export default function AidePage() {
         </p>
         <p>
           <strong className="text-text">Image du projet</strong> : sur la carte, <UI>📷 Ajouter une image</UI> (ou glisse
-          une image dessus) ; elle se change et se retire aussi dans la fiche du projet. Elle n&apos;est vue que par
-          l&apos;équipe. Sans image, la carte montre le logo des documents du projet, sinon la photo des annonces, sinon
+          une image dessus) ; elle se change et se retire aussi en tête de la fiche du projet. Elle n&apos;est vue que
+          par l&apos;équipe. Sans image, la carte montre le logo des documents du projet, sinon la photo des annonces, sinon
           les initiales du projet.
+        </p>
+        <p>
+          <strong className="text-text">La fiche d&apos;un projet</strong> s&apos;ouvre sur son image, son titre et ses
+          dates, puis trois grands chiffres qui emmènent vers ses annonces, son casting et ses bookings. Les blocs{" "}
+          <UI>Identité</UI>, <UI>Tournage</UI> et <UI>Contact projet</UI> ne montrent que ce qui est rempli ; ce qui
+          manque est résumé dans <UI>À compléter</UI>, avec un bouton <UI>Compléter</UI>. Quand Bookings, Casting ou
+          Essayages te demandent <UI>Sur quel projet veux-tu travailler ?</UI>, clique simplement la carte du projet.
         </p>
         <Callout tone="yellow">
           <strong className="text-text">Boîte Gmail du projet (optionnel).</strong> Tu peux donner à un projet
