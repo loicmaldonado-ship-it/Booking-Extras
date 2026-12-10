@@ -7,12 +7,16 @@ import { getOwnerEmailCredentials, getProjetEmailCredentials } from "@/lib/proje
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import type { FigurantMessageCategorie } from "./types";
 import { equipeAgents } from "@/lib/agents/equipe";
+import { contactsReserves, voitProfilsSensibles } from "@/lib/figurants/sensibles";
 
 // Si un email est fourni, le message part réellement (Gmail SMTP, boîte
 // partagée) au lieu d'ouvrir le client mail de la personne qui clique — ainsi
 // Loïc et les assistants envoient tous depuis la même adresse.
 export const MESSAGE_COMEDIEN_AUTRE_EQUIPE =
   "Comédien·ne d'une autre équipe : ton compte ne peut pas lui écrire. Demande à un·e administrateur·rice de te rattacher à son équipe (Admin → Rattacher à mon équipe).";
+
+export const MESSAGE_CONTACT_RESERVE =
+  "Contact réservé : ce profil ne peut recevoir un message que de la direction de casting. Rien n'a été envoyé.";
 
 export async function recordFigurantMessage(params: {
   figurantId: string;
@@ -43,19 +47,34 @@ export async function recordFigurantMessage(params: {
     if (denied) return { error: denied };
   }
   const scoped = await createServerSupabaseClient();
-  const { data: person, error: personError } = await scoped.from("figurants").select("id, email, agent_email").eq("id", params.figurantId).maybeSingle();
+  const { data: person, error: personError } = await scoped.from("figurants").select("id, email, agent_email, sensible").eq("id", params.figurantId).maybeSingle();
   if (personError) return { error: "Profil introuvable." };
   if (!person) {
     // Fiche cachée par les règles d'accès : le plus souvent un·e comédien·ne privé·e à une autre équipe (projet partagé).
     const { data: fiche } = await supabase.from("figurants").select("est_comedien").eq("id", params.figurantId).maybeSingle();
     return { error: fiche?.est_comedien ? MESSAGE_COMEDIEN_AUTRE_EQUIPE : "Profil introuvable." };
   }
+  // Profil sensible : son email n'est pas sur la fiche. Un compte désigné le retrouve dans la table réservée, et le
+  // mail part à cette adresse même si l'écran d'où il écrit ne la connaît pas. Un envoi qui vise seulement l'agent
+  // reste tel quel. Sans aucun destinataire, on le dit au lieu de se taire : sans compte sur le site, un message sans
+  // email n'arriverait jamais à la personne.
+  let emailDemande = params.email ?? null;
+  if (person.sensible) {
+    const reserve = (await contactsReserves([person.id])).get(person.id)?.email?.trim().toLowerCase() || null;
+    const sansDestinataire = !emailDemande && !params.cc;
+    if (reserve) {
+      person.email = reserve;
+      if (sansDestinataire) emailDemande = reserve;
+    } else if (sansDestinataire) {
+      return { error: (await voitProfilsSensibles()) ? "Ce profil n'a pas d'email dans son contact réservé. Rien n'a été envoyé." : MESSAGE_CONTACT_RESERVE };
+    }
+  }
   // L'agent (et son assistant·e) ne sont en copie que des mails du Casting : jamais d'un envoi Booking (comédien·ne venu·e
   // en figuration, silhouette ou doublure), d'un essayage, d'une tenue… (rappel de Loïc, 09/12/2026).
   const casting = params.categorie === "casting";
   const agentEmail = casting ? person.agent_email?.trim().toLowerCase() || null : null;
   const allowed = new Set([person.email, agentEmail].filter(Boolean).map((x) => String(x).trim().toLowerCase()));
-  const targets = [params.email, params.cc].filter(Boolean).flatMap(x => String(x).split(/[,;]/)).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const targets = [emailDemande, params.cc].filter(Boolean).flatMap(x => String(x).split(/[,;]/)).map(x => x.trim().toLowerCase()).filter(Boolean);
   if (targets.some(x => !allowed.has(x))) {
     return { error: casting ? "Le destinataire doit correspondre au profil ou à son agent." : "Ce message part à la personne seulement (l'agent n'est en copie que des mails du Casting)." };
   }
@@ -92,7 +111,7 @@ export async function recordFigurantMessage(params: {
   } catch {
     return { error: "Message enregistré ; notification impossible et email non envoyé. Vérifie avant de réessayer.", messageEnregistre: true };
   }
-  const to = params.email || params.cc;
+  const to = emailDemande || params.cc;
   if (to) {
     let credentials;
     try {
@@ -108,7 +127,7 @@ export async function recordFigurantMessage(params: {
       if (jointes.error) return { error: "Message enregistré ; " + jointes.error + " Aucun email envoyé.", messageEnregistre: true };
       const corpsMail = jointes.enLiens ? corpsEnregistre : params.corps;
       sent = await sendEmail(to, params.subject ?? "Booking Extras", corpsMail, credentials.credentials, {
-        cc: [params.email ? params.cc : null, ...assistants].filter(Boolean).join(", ") || undefined,
+        cc: [emailDemande ? params.cc : null, ...assistants].filter(Boolean).join(", ") || undefined,
         attachments: [...(params.attachments ?? []), ...(jointes.attachments ?? [])],
         html: params.html,
       });

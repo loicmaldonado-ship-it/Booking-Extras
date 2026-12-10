@@ -21,6 +21,8 @@ import { computeAge } from "@/lib/documents/fields";
 import { BackLink } from "@/components/ui/back-link";
 import { MessageriePanel } from "@/components/figurants/messagerie-panel";
 import { FigurantAgentPanel } from "@/components/figurants/figurant-agent-panel";
+import { ContactReserve } from "@/components/figurants/contact-reserve";
+import { avecContactReserve, contactsReserves, voitProfilsSensibles } from "@/lib/figurants/sensibles";
 import { CopyEmailButton } from "@/components/figurants/copy-email-button";
 import { AccesCompteToggle } from "@/components/figurants/acces-compte-toggle";
 import { SendEspacePersoButton } from "@/components/figurants/send-espace-perso-button";
@@ -73,7 +75,12 @@ export default async function FigurantDetailPage({
 
   if (!ficheLue) notFound();
   // Castée dans un rôle par une autre équipe : la fiche reste visible, sans son agent (10/12/2026).
-  const figurant = voitPartieRole(ficheLue, profile) ? ficheLue : sansPartieRole(ficheLue);
+  const ficheRole = voitPartieRole(ficheLue, profile) ? ficheLue : sansPartieRole(ficheLue);
+  // Profil sensible : le contact n'est pas sur la fiche. Les comptes désignés le retrouvent à sa place habituelle ;
+  // pour les autres, la fiche n'a simplement pas de contact (10/12/2026).
+  const voitSensibles = await voitProfilsSensibles();
+  const figurant =
+    ficheRole.sensible && voitSensibles ? avecContactReserve(ficheRole, (await contactsReserves([id])).get(id)) : ficheRole;
 
   const { data: photosRaw } = await (await createServerSupabaseClient())
     .from("figurant_photos")
@@ -315,9 +322,16 @@ export default async function FigurantDetailPage({
           </dl>
 
           <div className="flex flex-col gap-2 text-sm text-text">
+            {figurant.sensible && (
+              <p className="w-fit rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-sm font-semibold text-text">
+                {voitSensibles
+                  ? "🔒 Contact réservé : visible de Loïc, Mathieu, Marie et Jodie seulement"
+                  : "🔒 Contact réservé : les coordonnées de ce profil ne sont pas affichées"}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <span aria-hidden>📞</span>
-              <span className="font-semibold">{figurant.telephone ?? "Téléphone non renseigné"}</span>
+              <span className="font-semibold">{figurant.telephone ?? (figurant.sensible && !voitSensibles ? "Téléphone réservé" : "Téléphone non renseigné")}</span>
               {figurant.telephone && (
                 <AnchorButton variant="ghost" taille="petit" href={smsConversationHref(figurant.telephone)}>
                   Ouvrir la conversation ↗
@@ -326,7 +340,7 @@ export default async function FigurantDetailPage({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span aria-hidden>✉️</span>
-              <span className="break-all font-semibold">{figurant.email ?? "Email non renseigné"}</span>
+              <span className="break-all font-semibold">{figurant.email ?? (figurant.sensible && !voitSensibles ? "Email réservé" : "Email non renseigné")}</span>
               {figurant.email && <CopyEmailButton email={figurant.email} />}
             </div>
           </div>
@@ -342,6 +356,9 @@ export default async function FigurantDetailPage({
             <ButtonLink href={`/figurants/${id}/modifier`} variant="secondary">
               ✎ Modifier
             </ButtonLink>
+            {voitSensibles && !figurant.acces_compte && (
+              <ContactReserve figurantId={id} nom={nomComplet(figurant)} reserve={!!figurant.sensible} />
+            )}
             {profile?.isOwner && <DeleteFigurantConfirm id={id} label={`${figurant.prenom} ${figurant.nom}`} />}
           </div>
         </div>

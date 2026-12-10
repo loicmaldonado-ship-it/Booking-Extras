@@ -323,7 +323,8 @@ export default function AidePage() {
               <UI>✎ Modifier</UI>…). Dessous, à gauche : photos, mensurations (ce qui manque est listé dans « À
               compléter »), langues et aptitudes, journées, messagerie. À droite : coordonnées, <UI>🚗 Véhicule</UI> (type,
               marque et photo du véhicule, à part des photos de la personne), espace personnel, disponibilités, liens,
-              suivi interne.
+              suivi interne. Si une fiche affiche <UI>🔒 Contact réservé</UI>, ses coordonnées ne sont pas
+              affichées et le site ne lui envoie rien depuis ton compte : passe par la direction de casting.
             </>,
             <>
               <strong className="text-text">Chercher par critères</strong> : sous le champ du nom, clique le{" "}

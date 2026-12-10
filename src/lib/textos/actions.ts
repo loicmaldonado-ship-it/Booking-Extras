@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { hacherCle } from "./relais";
 import { telephoneInternational, type DestinataireTexto } from "./telephone";
+import { contactsReserves } from "@/lib/figurants/sensibles";
 
 const MAX_PAR_ENVOI = 500;
 
@@ -153,6 +154,21 @@ export async function noterTextosEnvoyesIphone(destinataires: DestinataireTexto[
     .insert(lignes.map((l) => ({ ...l, statut: "envoye", pris_le: maintenant, envoye_le: maintenant })));
 }
 
+// Profils sensibles : leur numéro n'est pas sur la fiche, l'écran ne peut donc pas l'envoyer. Un compte désigné le
+// retrouve ici dans la table réservée (lue avec sa session : vide pour tout autre compte). Le numéro ne va que dans
+// sa propre file d'envoi, que seul son relais lit.
+async function avecNumerosReserves(destinataires: DestinataireTexto[]): Promise<DestinataireTexto[]> {
+  if (!Array.isArray(destinataires)) return destinataires;
+  const sansNumero = destinataires.filter((d) => d && typeof d === "object" && !d.telephone && typeof d.figurantId === "string");
+  if (sansNumero.length === 0) return destinataires;
+  const reserves = await contactsReserves(sansNumero.map((d) => d.figurantId as string));
+  if (reserves.size === 0) return destinataires;
+  return destinataires.map((d) => {
+    const numero = d && typeof d === "object" && !d.telephone && typeof d.figurantId === "string" ? reserves.get(d.figurantId)?.telephone : null;
+    return numero ? { ...d, telephone: numero } : d;
+  });
+}
+
 // Met des textos en file pour le relais Mac de la personne connectée.
 export async function mettreEnFileTextos(
   destinataires: DestinataireTexto[]
@@ -163,7 +179,7 @@ export async function mettreEnFileTextos(
   const { data: relais } = await supabase.from("relais_textos").select("profile_id").eq("profile_id", profile.id).maybeSingle();
   if (!relais) return { error: "Relais Mac pas encore installé (Mon compte → Textos).", enFile: 0, sansNumero: [] };
 
-  const { lignes: brutes, sansNumero } = lignesTextos(profile.id, destinataires);
+  const { lignes: brutes, sansNumero } = lignesTextos(profile.id, await avecNumerosReserves(destinataires));
   const lignes = await rattachementsVerifies(brutes);
   if (lignes.length > 0) {
     const { error } = await supabase.from("textos_file").insert(lignes);

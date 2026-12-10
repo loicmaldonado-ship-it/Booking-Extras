@@ -9,6 +9,8 @@ import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { getProjetEmailCredentials, getOwnerEmailCredentials, type EmailCredentialsResult } from "@/lib/projets/email";
 import type { FigurantMessageCategorie } from "@/lib/candidats/types";
+import { contactsReserves, voitProfilsSensibles } from "@/lib/figurants/sensibles";
+import { MESSAGE_CONTACT_RESERVE } from "@/lib/candidats/messaging";
 
 // Base Profils est partagé entre cheffes, sans projet "propriétaire" du
 // message — on rattache donc le message au projet actuellement sélectionné
@@ -36,10 +38,18 @@ async function requireStaffMessageAccess(figurantId: string, projetId: string | 
   }
   const { data: figurant } = await createAdminClient()
     .from("figurants")
-    .select("email, prenom, est_comedien, comedien_pool_id")
+    .select("email, prenom, est_comedien, comedien_pool_id, sensible")
     .eq("id", figurantId)
     .maybeSingle();
   if (!figurant) return { error: "Profil introuvable." } as const;
+  // Profil sensible : son email est dans la table réservée, lue avec la session de la personne connectée. Un compte
+  // désigné le retrouve ; pour les autres, rien ne part (sans compte sur le site, un message ne lui arriverait pas).
+  if (figurant.sensible) {
+    figurant.email = (await contactsReserves([figurantId])).get(figurantId)?.email ?? null;
+    if (!figurant.email) {
+      return { error: (await voitProfilsSensibles()) ? "Ce profil n'a pas d'email dans son contact réservé. Rien n'a été envoyé." : MESSAGE_CONTACT_RESERVE } as const;
+    }
+  }
   if (figurant.est_comedien && !actor.isOwner &&
       figurant.comedien_pool_id !== comedienPoolIdFor(actor)) {
     return { error: "Profil introuvable." } as const;

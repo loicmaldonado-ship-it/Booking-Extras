@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { voitProfilsSensibles } from "@/lib/figurants/sensibles";
 import { validateImageUpload } from "@/lib/media/validate-upload";
 import { countFigurantPhotos, insertFigurantPhoto, MAX_PHOTOS_PAR_FIGURANT } from "./photos";
 import { upsertAgent } from "@/lib/agents/upsert";
@@ -112,15 +113,16 @@ function buildVehiculePayload(fd: FormData) {
 // Un profil comédien·ne saute toute cette liste — seul le nom est
 // obligatoire : souvent créé vite depuis un book/une fiche d'agence, avant
 // même d'avoir ses coordonnées directes (l'agent fait l'intermédiaire).
-function requireBaseFields(payload: ReturnType<typeof buildFigurantPayload>): string | null {
+function requireBaseFields(payload: ReturnType<typeof buildFigurantPayload>, sensible = false): string | null {
   if (!payload.prenom || !payload.nom) {
     return "Prénom et nom sont obligatoires.";
   }
   if (payload.est_comedien) return null;
-  if (!payload.email || !payload.telephone) {
+  // Profil sensible : son contact n'est pas sur la fiche (voir sensibles.ts), il n'est donc pas exigé ici.
+  if (!sensible && (!payload.email || !payload.telephone)) {
     return "Email et téléphone sont obligatoires.";
   }
-  if (!payload.adresse || !payload.code_postal || !payload.ville) {
+  if ((!sensible && !payload.adresse) || !payload.code_postal || !payload.ville) {
     return "L'adresse de résidence complète (rue, code postal, ville) est obligatoire.";
   }
   if (!payload.commune_naissance) {
@@ -206,8 +208,6 @@ async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ err
   const accessError = await requireStaffFigurantAccess(id);
   if (accessError) return { error: accessError };
   const payload = buildFigurantPayload(formData);
-  const fieldsError = requireBaseFields(payload);
-  if (fieldsError) return { error: fieldsError };
 
   const supabase = createAdminClient();
 
@@ -216,8 +216,24 @@ async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ err
   // prendre le compte ; la passer en comédien·ne la cachait des autres équipes et bloquait la connexion de la
   // personne. Ces deux champs ne se changent donc que par la personne elle-même (espace candidat) ou par le compte
   // propriétaire ; les autres champs restent modifiables comme avant.
-  const { data: actuel, error: actuelError } = await supabase.from("figurants").select("email, est_comedien, acces_compte").eq("id", id).maybeSingle();
+  const { data: actuel, error: actuelError } = await supabase.from("figurants").select("email, est_comedien, acces_compte, sensible").eq("id", id).maybeSingle();
   if (actuelError || !actuel) return { error: "Impossible de vérifier cette fiche. Réessaie." };
+  const fieldsError = requireBaseFields(payload, actuel.sensible === true);
+  if (fieldsError) return { error: fieldsError };
+  // Profil sensible : le contact saisi par un compte désigné va dans la table réservée (la fiche, elle, reste sans
+  // contact : la base le vide). Les champs fermés des autres comptes n'arrivent pas ici, rien n'est touché.
+  if (actuel.sensible && formData.has("email") && (await voitProfilsSensibles())) {
+    const { error: coffreError } = await (await createServerSupabaseClient()).from("figurant_contacts_reserves").upsert({
+      figurant_id: id,
+      email: payload.email,
+      telephone: payload.telephone,
+      adresse: payload.adresse,
+      email_myrole: payload.email_myrole,
+      updated_at: new Date().toISOString(),
+      updated_by: (await getCurrentProfile())?.id ?? null,
+    });
+    if (coffreError) return { error: "Le contact réservé n'a pas pu être enregistré. Rien n'a été changé." };
+  }
   const actor = await getCurrentProfile();
   // L'agent et la tranche d'âge ne sont dans le formulaire que pour une fiche comédien·ne. Absents, on n'y touche
   // pas : sinon modifier la fiche d'un profil avec compte effaçait l'agent noté par l'équipe qui l'a casté.
