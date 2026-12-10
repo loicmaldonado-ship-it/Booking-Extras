@@ -6,6 +6,7 @@ import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { insertFigurantPhoto } from "@/lib/figurants/photos";
 import { ficheAvecCompteParEmail } from "@/lib/figurants/fiche-compte";
+import { ficheSensibleParEmail } from "@/lib/figurants/sensibles";
 import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
 import { cleEquipeProjet } from "@/lib/bareme/equipe";
 
@@ -53,7 +54,8 @@ export async function ajoutRapideCasting(
       .ilike("email", email.replace(/[\\%_]/g, "\\$&"));
     q = poolId ? q.eq("comedien_pool_id", poolId) : q.is("comedien_pool_id", null);
     const { data: existante } = await q.maybeSingle();
-    figurantId = existante?.id ?? null;
+    // Profil sensible de l'équipe (son email n'est pas sur sa fiche) : sa fiche est reprise.
+    figurantId = existante?.id ?? (await ficheSensibleParEmail(supabase, email, poolId))?.id ?? null;
   }
   if (!figurantId) {
     const { data: creee, error } = await supabase

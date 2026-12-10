@@ -8,6 +8,7 @@ import { getSiteOrigin } from "@/lib/partage/data";
 import { sendEmail } from "@/lib/email/send";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { ficheAvecCompteParEmail } from "@/lib/figurants/fiche-compte";
+import { ficheSensibleParEmail } from "@/lib/figurants/sensibles";
 import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
 import { cleEquipeProjet } from "@/lib/bareme/equipe";
 
@@ -126,7 +127,10 @@ export async function postulerCastingSansCompte(
   // qu'une fiche existante : le lien part à son adresse.
   const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
   if (ficheCompte && role.categorie_cachet === "role") await marquerComedienEquipe(supabase, ficheCompte.id, poolId);
-  const { data: existante } = ficheCompte ? { data: ficheCompte } : await existanteQuery.maybeSingle();
+  const { data: trouvee } = ficheCompte ? { data: ficheCompte } : await existanteQuery.maybeSingle();
+  // Profil sensible de l'équipe (son email n'est pas sur sa fiche) : sa fiche est reprise, jamais une seconde fiche
+  // qui porterait son contact à la vue de tous.
+  const existante = trouvee ?? (await ficheSensibleParEmail(supabase, email, poolId));
 
   let figurantId: string;
   let ficheExistante = false;

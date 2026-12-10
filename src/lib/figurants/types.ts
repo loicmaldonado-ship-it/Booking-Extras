@@ -68,6 +68,11 @@ export type Figurant = {
   created_at: string;
   updated_at: string;
   est_comedien: boolean;
+  // Profil sensible (10/12/2026) : son contact (email, téléphone, adresse, mail Myrole) n'est pas sur la fiche mais
+  // dans une table réservée à quelques comptes (voir src/lib/figurants/sensibles.ts). Pas de compte sur le site.
+  sensible?: boolean;
+  // Calculé côté serveur pour le formulaire : profil sensible ouvert par un compte qui ne voit pas son contact.
+  contact_reserve_masque?: boolean;
   // Figurant·e avec compte castée comme comédien·ne : équipes qui l'ont castée (sa fiche leur devient privée,
   // 07/12/2026). Différent de est_comedien (fiche comédien·ne sans compte, base privée d'une équipe).
   // Jamais envoyé au navigateur : seulement `comedien_de_mon_equipe`, calculé côté serveur.

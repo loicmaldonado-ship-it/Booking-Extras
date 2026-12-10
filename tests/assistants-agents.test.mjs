@@ -23,6 +23,7 @@ function montage({person={id:'p',email:'awa@example.test',agent_email:'Agent@Exa
       if(t==='agents')return{select(){return this;},in(c,v){assert.deepEqual(v,['equipe-loic'],'seulement le répertoire de l’équipe qui envoie');return this;},ilike:async(c,v)=>{assert.equal(v,'agent@example.test');return{data:assistants,error:null};}};
       throw Error(t);}})},
     '@/lib/projets/email':{getProjetEmailCredentials:async()=>({credentials:{}})},
+    '@/lib/figurants/sensibles':{contactsReserves:async()=>new Map(),voitProfilsSensibles:async()=>false},
     '@/lib/agents/equipe':{equipeAgents:async()=>({profile:{id:'staff'},lecture:['equipe-loic'],ecriture:'equipe-loic'})},
     '@/lib/push/send':{sendPushToFigurant:async()=>{}},
     '@/lib/email/send':{sendEmail:async(to,s,c,cr,o)=>{mails.push({to,cc:o?.cc});return{};}},

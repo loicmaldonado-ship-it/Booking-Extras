@@ -51,7 +51,7 @@ test('fiche vue par une autre équipe : sans l\'agent, le reste intact', () => {
   assert.deepEqual(sansPartieRole(f), { id: '1', prenom: 'Sacha', telephone: '0600000000', agent_nom: null, agent_email: null, agent_telephone: null, agent_agence: null });
   assert.equal(f.agent_nom, 'X');
   const page = lire('src/app/figurants/[id]/page.tsx');
-  assert.match(page, /const figurant = voitPartieRole\(ficheLue, profile\) \? ficheLue : sansPartieRole\(ficheLue\);/);
+  assert.match(page, /const ficheRole = voitPartieRole\(ficheLue, profile\) \? ficheLue : sansPartieRole\(ficheLue\);/);
   assert.match(lire('src/app/figurants/[id]/modifier/page.tsx'), /voitPartieRole\(figurant, profile\) \? figurant : sansPartieRole\(figurant\)/);
   assert.match(lire('src/lib/figurants/edit.ts'), /voitPartieRole\(figurant, profile\) \? figurant : sansPartieRole\(figurant\)/);
 });

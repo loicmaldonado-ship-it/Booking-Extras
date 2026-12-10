@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
+import { ficheAvecContactPourFormulaire } from "@/lib/figurants/sensibles";
 import type { Figurant, FigurantLien } from "./types";
 
 // Données complètes pour le grand formulaire d'édition — chargées à la
@@ -34,7 +35,9 @@ export async function getFigurantForEdit(
     .eq("figurant_id", figurantId)
     .returns<FigurantLien[]>();
 
-  const { equipes_comedien, ...reste } = voitPartieRole(figurant, profile) ? figurant : sansPartieRole(figurant);
+  const { equipes_comedien, ...reste } = await ficheAvecContactPourFormulaire(
+    voitPartieRole(figurant, profile) ? figurant : sansPartieRole(figurant)
+  );
   return {
     figurant: { ...reste, comedien_de_mon_equipe: estComedienDeLEquipe({ est_comedien: figurant.est_comedien, equipes_comedien }, comedienPoolIdFor(profile)) },
     liens: liens ?? [],

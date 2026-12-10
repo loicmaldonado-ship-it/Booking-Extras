@@ -39,6 +39,8 @@ where u.id in ('00000000-0000-4000-8000-00000000c0c0', '00000000-0000-4000-8000-
 -- chemin d'avatar n'a pas de fichier derrière, l'image sera juste vide.
 update public.profiles
 set role = 'chef', is_owner = true, prenom = 'Camille', nom = 'Cheffe-Test', telephone = '0600000001',
+    -- Voit les contacts réservés des profils sensibles (en prod : Loïc, Mathieu, Marie, Jodie).
+    voit_profils_sensibles = true,
     avatar_storage_path = 'seed/avatar-cheffe.png'
 where id = '00000000-0000-4000-8000-00000000c0c0';
 
