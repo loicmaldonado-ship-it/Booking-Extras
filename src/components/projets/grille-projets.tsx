@@ -1,25 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import Image from "@/components/ui/image";
+import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { formatDateShort } from "@/lib/format-date";
-import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { setCurrentProjet } from "@/lib/projet-context";
-import { updateProjetImage } from "@/lib/projets/image-actions";
 import {
   TITRES_MOMENT,
   filtrerProjets,
-  fondProjet,
-  initialesProjet,
   rangerProjets,
   type Moment,
   type ProjetCarte,
 } from "@/lib/projets/rangement";
 import { classeTitreProjet } from "@/components/projets/polices-titre";
+import { ImageProjetModifiable } from "@/components/projets/image-projet-modifiable";
 
 // Page Projets (10/12/2026) : une carte par projet, avec son image (ou le logo de la production), rangées par moment
 // du tournage. Recherche et filtres s'appliquent tout de suite, sans bouton « Filtrer ».
@@ -137,29 +132,6 @@ function CarteProjet({
   libelleMoment: string;
   rang: number;
 }) {
-  const router = useRouter();
-  const fichier = useRef<HTMLInputElement>(null);
-  const [envoi, startEnvoi] = useTransition();
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [depot, setDepot] = useState(false);
-
-  function envoyer(f: File | undefined) {
-    if (!f) return;
-    setErreur(null);
-    startEnvoi(async () => {
-      const prepare = await prepareImage(f);
-      if ("error" in prepare) {
-        setErreur(prepare.error);
-        return;
-      }
-      const fd = new FormData();
-      fd.set("photo", prepare.file);
-      const r = await updateProjetImage(p.id, fd);
-      if (r?.error) setErreur(r.error);
-      else router.refresh();
-    });
-  }
-
   const dates = p.date_debut
     ? `${formatDateShort(p.date_debut)}${p.date_fin && p.date_fin !== p.date_debut ? ` → ${formatDateShort(p.date_fin)}` : ""}`
     : null;
@@ -175,69 +147,18 @@ function CarteProjet({
       )}
       style={{ "--rang": Math.min(rang, 8) } as React.CSSProperties}
     >
-      <div
-        className={cn("zone-depot relative aspect-[16/9] overflow-hidden", depot && "zone-depot-active ring-4 ring-inset ring-coral")}
-        style={{ backgroundColor: p.image?.cadrage === "logo" ? "#ffffff" : fondProjet(p.nom, p.couleur) }}
-        onDragOver={(e) => {
-          if (!e.dataTransfer.types.includes("Files")) return;
-          e.preventDefault();
-          setDepot(true);
-        }}
-        onDragLeave={() => setDepot(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDepot(false);
-          envoyer(e.dataTransfer.files?.[0]);
-        }}
+      <ImageProjetModifiable
+        projetId={p.id}
+        nom={p.nom}
+        image={p.image}
+        couleur={p.couleur}
+        href={`/projets/${p.id}`}
+        sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw"
+        className="aspect-[16/9]"
       >
-        <Link href={`/projets/${p.id}`} aria-label={`Ouvrir le projet ${p.nom}`} className="absolute inset-0 block">
-          {p.image ? (
-            <Image
-              src={p.image.url}
-              alt=""
-              fill
-              sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw"
-              className={cn("image-carte", p.image.cadrage === "logo" ? "object-contain p-6" : "object-cover")}
-            />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center">
-              <span className={cn("select-none text-white/90", classeTitreProjet("grand"))}>{initialesProjet(p.nom)}</span>
-            </span>
-          )}
-          {p.image?.cadrage !== "logo" && (
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" aria-hidden />
-          )}
-        </Link>
-
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {p.type && <span className="rounded-full bg-text px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink">{p.type}</span>}
-          {p.confidentiel && <span className="rounded-full bg-coral px-2.5 py-1 text-xs font-bold text-ink">🔒 Confidentiel</span>}
-        </div>
-
-        <input
-          ref={fichier}
-          type="file"
-          accept={ACCEPT_IMAGES}
-          className="hidden"
-          onChange={(e) => {
-            envoyer(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          disabled={envoi}
-          onClick={() => fichier.current?.click()}
-          className="absolute bottom-3 right-3 rounded-full border-2 border-text bg-ink px-3 py-1 text-xs font-semibold text-text shadow-sm transition-colors hover:bg-ink-raised disabled:opacity-60"
-        >
-          {envoi ? "Envoi…" : p.image?.cadrage === "plein" ? "📷 Changer l’image" : "📷 Ajouter une image"}
-        </button>
-        {depot && (
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink/85 text-sm font-bold text-text">
-            Dépose l’image ici
-          </span>
-        )}
-      </div>
+        {p.type && <span className="rounded-full bg-text px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink">{p.type}</span>}
+        {p.confidentiel && <span className="rounded-full bg-coral px-2.5 py-1 text-xs font-bold text-ink">🔒 Confidentiel</span>}
+      </ImageProjetModifiable>
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-col gap-1">
@@ -254,12 +175,6 @@ function CarteProjet({
           {dates && <span>📅 {dates}</span>}
           {p.lieu && <span>📍 {p.lieu}</span>}
         </div>
-
-        {erreur && (
-          <p role="alert" className="text-sm text-danger">
-            {erreur}
-          </p>
-        )}
 
         <dl className="mt-auto grid grid-cols-3 gap-2 text-center">
           {[
