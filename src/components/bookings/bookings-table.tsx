@@ -314,6 +314,7 @@ const STATUT_ROW_CLASSES: Record<string, { rowBorderL: string; rowBg: string; ca
   orange: { rowBorderL: "border-l-[#c2410c]", rowBg: "bg-[#c2410c]/10", cardBorder: "border-[#c2410c]", cardBg: "bg-[#c2410c]/15" },
   bleu: { rowBorderL: "border-l-[#1e3a8a]", rowBg: "bg-[#1e3a8a]/10", cardBorder: "border-[#1e3a8a]", cardBg: "bg-[#1e3a8a]/15" },
   rougePale: { rowBorderL: "border-l-[#f4a3a3]", rowBg: "bg-[#fbd5d5]/40", cardBorder: "border-[#f4a3a3]", cardBg: "bg-[#fbd5d5]/50" },
+  jaune: { rowBorderL: "border-l-[#eab308]", rowBg: "bg-[#fde047]/20", cardBorder: "border-[#eab308]", cardBg: "bg-[#fde047]/30" },
 };
 
 function statutRowClasses(statut: BookingStatut) {

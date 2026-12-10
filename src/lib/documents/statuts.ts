@@ -15,6 +15,7 @@ export const DOC_STATUTS: { key: DocStatut; label: string; statuts: BookingStatu
     statuts: [
       "proposé",
       "envoyé",
+      "creneau_propose",
       "attente_reponse_booking",
       "a_relancer",
       "doit_rappeler",

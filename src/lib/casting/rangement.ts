@@ -8,6 +8,7 @@ import { CASTING_STATUTS, castingStatutLabel } from "./types";
 // (la balle est chez la personne), puis ce qui avance (complet, validé, confirmé), puis les sorties.
 export const ORDRE_AVANCEMENT: BookingStatut[] = [
   "envoyé",
+  "creneau_propose",
   "a_relancer",
   "doit_rappeler",
   "a_rappeler",

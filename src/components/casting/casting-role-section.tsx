@@ -73,6 +73,7 @@ const PASTILLE_TON: Record<string, string> = {
   orange: "bg-[#c2410c]",
   bleu: "bg-[#1e3a8a]",
   rougePale: "bg-[#f4a3a3]",
+  jaune: "bg-[#facc15]",
 };
 
 // Fenêtre de message : selftape (lien de dépôt), message libre, ou convocation présentiel (10/12/2026). Chaque type
@@ -213,7 +214,7 @@ export function CastingRoleSection({
 
   // Profils affichés : filtrés sur un statut si demandé, puis rangés par statut ou par nom. L'aperçu (flèches
   // précédent / suivant) suit exactement l'ordre affiché.
-  // Les 13 statuts sont toujours proposés (même sans profil) : on peut ranger ou filtrer sur n'importe lequel.
+  // Les 14 statuts sont toujours proposés (même sans profil) : on peut ranger ou filtrer sur n'importe lequel.
   const groupesTous = grouperParStatut(entries, { tousLesStatuts: true });
   const filtreActif = statutFiltre && groupesTous.some((g) => g.statut === statutFiltre) ? statutFiltre : null;
   const visibles = filtreActif ? entries.filter((e) => e.statut === filtreActif) : entries;
