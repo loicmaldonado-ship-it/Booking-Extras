@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { hasSectionAccess } from "@/lib/auth/sections";
 import {
-  ArrowRight,
   ChevronRight,
   Clapperboard as ClapIcon,
   MessageCircle,
@@ -24,11 +23,15 @@ import {
 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { Card, Badge } from "@/components/ui/card";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
-import { setCurrentProjet } from "@/lib/projet-context";
-import { projetNomPublic } from "@/lib/projets/types";
-import { formatDateShort } from "@/lib/format-date";
+import { projetNomPublic, type Projet } from "@/lib/projets/types";
+import { aujourdhuiIsoParis, formatDateShort } from "@/lib/format-date";
+import { chargerCartesProjets } from "@/lib/projets/cartes";
+import { CarteProjet } from "@/components/projets/grille-projets";
+import { VignetteProjet } from "@/components/projets/visuel-projet";
+import { dansCombien, tuileDate } from "@/lib/accueil/tableau";
+import { projetsEnCours } from "@/lib/projets/rangement";
+import { cn } from "@/lib/cn";
 import { AccueilPublic } from "@/components/accueil/accueil-public";
 import { ToutMarquerLu } from "@/components/accueil/tout-marquer-lu";
 import { getNotificationsPanel } from "@/lib/notifications/actions";
@@ -40,16 +43,6 @@ import { ChiffreDefilant } from "@/components/ui/chiffre-defilant";
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Booking Extras — casting rôles et figuration" };
-
-type DashboardProjet = {
-  id: string;
-  nom: string;
-  confidentiel: boolean;
-  nom_code: string | null;
-  lieu: string | null;
-  date_debut: string | null;
-  date_fin: string | null;
-};
 
 type DashboardAnnonce = {
   id: string;
@@ -108,14 +101,10 @@ export default async function Home() {
   if (!profile) return <AccueilPublic />;
   const supabase = createAdminClient();
   const accessibleIds = profile ? await getAccessibleProjetIds(profile) : null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = aujourdhuiIsoParis();
 
-  let projetsQuery = supabase
-    .from("projets")
-    .select("id, nom, confidentiel, nom_code, lieu, date_debut, date_fin")
-    .eq("archive", false)
-    .or(`date_fin.is.null,date_fin.gte.${today}`)
-    .order("date_debut", { ascending: true, nullsFirst: false });
+  // Tous les projets non archivés : les « en cours » ont leur carte, les autres prêtent leur image aux annonces.
+  let projetsQuery = supabase.from("projets").select("*").eq("archive", false);
   if (accessibleIds !== null) projetsQuery = projetsQuery.in("id", idsOrNone(accessibleIds));
 
   let annoncesQuery = supabase
@@ -134,7 +123,7 @@ export default async function Home() {
   if (accessibleIds !== null) journeesQuery = journeesQuery.in("projet_id", idsOrNone(accessibleIds));
 
   const [{ data: projets }, { data: annoncesRaw }, { data: journeesRaw }, panneau] = await Promise.all([
-    projetsQuery.returns<DashboardProjet[]>(),
+    projetsQuery.returns<Projet[]>(),
     annoncesQuery.returns<DashboardAnnonce[]>(),
     journeesQuery.returns<ProchaineJournee[]>(),
     getNotificationsPanel(),
@@ -164,9 +153,12 @@ export default async function Home() {
     .sort((a, b) => (aTrierParAnnonce.get(b.id) ?? 0) - (aTrierParAnnonce.get(a.id) ?? 0))
     .slice(0, NB_ANNONCES);
   const annoncesCachees = annoncesToutes.length - annonces.length;
-  const NB_PROJETS = 5;
-  const projetsVisibles = (projets ?? []).slice(0, NB_PROJETS);
-  const projetsCaches = (projets ?? []).length - projetsVisibles.length;
+  // Mêmes cartes que la page Projets (image, moment du tournage, chiffres, accès directs) : une rangée ici.
+  const NB_PROJETS = 3;
+  const cartes = await chargerCartesProjets(supabase, projets ?? [], today);
+  const carteParId = new Map(cartes.map((c) => [c.id, c]));
+  const { visibles: projetsVisibles, caches: projetsCaches } = projetsEnCours(cartes, today, NB_PROJETS);
+  const nbProjetsEnCours = projetsVisibles.length + projetsCaches;
 
   // Bookings des prochaines journées : confirmé·es et convocations pas encore parties.
   const bookingsParJournee = new Map<string, { confirmes: number; aConvoquer: number }>();
@@ -205,11 +197,23 @@ export default async function Home() {
   );
   const parHref = new Map(sections.map((s) => [s.href, s]));
 
-  const LISTE = "flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border-strong bg-ink-raised";
-  const LIGNE = "group flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-ink-raised-2";
+  const CARTE = "carte-survol carte-cascade flex items-center gap-3 rounded-2xl border-2 border-border-strong bg-ink p-3 shadow-sm";
+  const PASTILLE = "whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold";
+  const VIDE = "rounded-2xl border border-border bg-ink-raised px-5 py-4 text-sm text-text-muted";
+  const rang = (i: number) => ({ "--rang": Math.min(i, 8) }) as React.CSSProperties;
+  // Même intertitre que les pages Projets, Équipe, Modèles : titre en noir, nombre en pastille, trait dessous.
+  const titre = (texte: string, n: number | null, droite?: React.ReactNode) => (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-border-strong pb-2">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-xl font-bold text-text">{texte}</h2>
+        {n !== null && <span className="rounded-full bg-text px-2.5 py-0.5 text-xs font-bold text-ink">{n}</span>}
+      </div>
+      {droite}
+    </div>
+  );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-7">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-3xl font-semibold">
@@ -226,7 +230,7 @@ export default async function Home() {
         </ButtonLink>
       </div>
 
-      {/* Sur écran étroit, les notifications passent avant les raccourcis (order-last) ; sur grand écran, les raccourcis restent en haut. */}
+      {/* Sur écran étroit, les raccourcis passent tout en bas (order-last) ; sur grand écran, ils restent en haut. */}
       <div className="order-last grid grid-cols-1 gap-3 md:order-none md:grid-cols-3">
         {GROUPES_SECTIONS.map((g) => (
           <div key={g.titre} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-ink-raised/60 p-3">
@@ -251,46 +255,74 @@ export default async function Home() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <div className="flex flex-col gap-5 md:col-span-2">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold">
-              Annonces en cours{annoncesToutes.length > NB_ANNONCES ? ` (${annoncesToutes.length})` : ""}
-            </h2>
+      <section className="flex flex-col gap-4" aria-label="Projets en cours">
+        {titre(
+          "🎬 Projets en cours",
+          nbProjetsEnCours,
+          <ButtonLink variant="secondary" taille="petit" href="/projets">
+            Tous les projets →
+          </ButtonLink>
+        )}
+        {nbProjetsEnCours === 0 ? (
+          <div className={cn(VIDE, "flex flex-wrap items-center justify-between gap-3")}>
+            <span>Aucun projet en cours.</span>
+            <ButtonLink taille="petit" href="/projets/nouveau">
+              ＋ Nouveau projet
+            </ButtonLink>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {projetsVisibles.map((p, i) => (
+              <CarteProjet key={p.id} projet={p} moment={p.moment} libelleMoment={p.libelleMoment} rang={i} />
+            ))}
+          </div>
+        )}
+        {projetsCaches > 0 && (
+          <ButtonLink variant="ghost" taille="petit" className="self-start" href="/projets">
+            Voir les {projetsCaches} autre{projetsCaches > 1 ? "s" : ""} projet{projetsCaches > 1 ? "s" : ""} en cours →
+          </ButtonLink>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-3">
+        <div className="flex flex-col gap-7 lg:col-span-2">
+          <section className="flex flex-col gap-4" aria-label="Annonces en cours">
+            {titre(
+              "📣 Annonces en cours",
+              annoncesToutes.length,
+              <ButtonLink variant="secondary" taille="petit" href="/annonces">
+                Toutes les annonces →
+              </ButtonLink>
+            )}
             {annonces.length === 0 ? (
-              <Card>
-                <p className="text-sm text-text-muted">Aucune annonce ouverte pour l&apos;instant.</p>
-              </Card>
+              <p className={VIDE}>Aucune annonce ouverte pour l&apos;instant.</p>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {annonces.map((a) => {
+                {annonces.map((a, i) => {
                   const total = candidatureCounts.get(a.id) ?? 0;
                   const aTrier = aTrierParAnnonce.get(a.id) ?? 0;
+                  const carte = carteParId.get(a.projet_id);
+                  const nomProjet = projetNomPublic(a.projets, "Projet confidentiel");
                   return (
-                    <Link
-                      key={a.id}
-                      href={`/candidatures?annonce_id=${a.id}`}
-                      className="group flex items-start justify-between gap-3 rounded-2xl border border-border-strong bg-ink-raised px-4 py-3.5 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-coral hover:shadow-md"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-[15px] font-semibold">{a.titre}</p>
+                    <Link key={a.id} href={`/candidatures?annonce_id=${a.id}`} className={CARTE} style={rang(i)}>
+                      <VignetteProjet nom={nomProjet} image={carte?.image ?? null} couleur={carte?.couleur ?? null} className="h-14 w-14" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-bold text-text">{a.titre}</p>
                         <p className="truncate text-xs text-text-muted">
-                          {projetNomPublic(a.projets, "Projet confidentiel")}
+                          {nomProjet}
                           {a.date_recherchee ? ` · ${formatDateShort(a.date_recherchee)}` : ""}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-0.5">
-                        <Badge tone="turquoise">
-                          <span>
-                            <ChiffreDefilant n={total} /> candidature{total > 1 ? "s" : ""}
-                          </span>
-                        </Badge>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className={cn(PASTILLE, total > 0 ? "bg-turquoise text-white" : "bg-ink-raised-2 text-text-muted")}>
+                          <ChiffreDefilant n={total} /> candidature{total > 1 ? "s" : ""}
+                        </span>
                         {aTrier > 0 && (
-                          <span className="text-xs text-coral">
+                          <span className={cn(PASTILLE, "bg-coral text-ink")}>
                             <ChiffreDefilant n={aTrier} /> à trier
                           </span>
                         )}
-                        {a.en_ligne === false && <span className="text-xs font-medium text-yellow">🙈 Masquée</span>}
+                        {a.en_ligne === false && <span className={cn(PASTILLE, "bg-[#fde047] text-[#3f2d00]")}>🙈 Masquée</span>}
                       </div>
                     </Link>
                   );
@@ -302,55 +334,52 @@ export default async function Home() {
                 Voir les {annoncesCachees} autre{annoncesCachees > 1 ? "s" : ""} annonce{annoncesCachees > 1 ? "s" : ""} →
               </ButtonLink>
             )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">Prochains tournages</h2>
+          </section>
+
+          <section className="flex flex-col gap-4" aria-label="Prochains tournages">
+            {titre("📅 Prochains tournages", journees.length)}
             {journees.length === 0 ? (
-              <Card>
-                <p className="text-sm text-text-muted">Aucune journée à venir.</p>
-              </Card>
+              <p className={VIDE}>Aucune journée à venir.</p>
             ) : (
-              <div className={LISTE}>
-                {journees.map((j) => {
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {journees.map((j, i) => {
                   const etat = bookingsParJournee.get(`${j.projet_id}|${j.date}`) ?? { confirmes: 0, aConvoquer: 0 };
+                  const d = tuileDate(j.date);
                   return (
-                    <Link key={j.id} href={`/bookings/documents?projet_id=${j.projet_id}&date=${j.date}`} className={LIGNE}>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{projetNomPublic(j.projets, "Projet confidentiel")}</p>
-                        <p className="text-xs text-text-muted">{formatDateShort(j.date)}</p>
+                    <Link key={j.id} href={`/bookings/documents?projet_id=${j.projet_id}&date=${j.date}`} className={CARTE} style={rang(i)}>
+                      <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border-2 border-border-strong bg-ink-raised leading-none" aria-hidden>
+                        <span className="text-[10px] font-bold uppercase text-text-muted">{d.jourSemaine}</span>
+                        <span className="text-xl font-bold text-text">{d.jour}</span>
+                        <span className="text-[10px] font-bold uppercase text-text-muted">{d.mois}</span>
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-bold text-text">{projetNomPublic(j.projets, "Projet confidentiel")}</p>
+                        <p className="truncate text-xs text-text-muted">
+                          {formatDateShort(j.date)} · {dansCombien(j.date, today)}
+                        </p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-0.5">
-                        <Badge tone="turquoise">
-                          <span>
-                            <ChiffreDefilant n={etat.confirmes} />
-                            {j.total_requis ? ` / ${j.total_requis}` : ""} confirmé{etat.confirmes > 1 ? "·es" : "·e"}
-                          </span>
-                        </Badge>
-                        {etat.aConvoquer > 0 && <span className="text-xs text-coral">{etat.aConvoquer} à convoquer</span>}
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className={cn(PASTILLE, etat.confirmes > 0 ? "bg-turquoise text-white" : "bg-ink-raised-2 text-text-muted")}>
+                          <ChiffreDefilant n={etat.confirmes} />
+                          {j.total_requis ? ` / ${j.total_requis}` : ""} confirmé{etat.confirmes > 1 ? "·es" : "·e"}
+                        </span>
+                        {etat.aConvoquer > 0 && <span className={cn(PASTILLE, "bg-coral text-ink")}>{etat.aConvoquer} à convoquer</span>}
                       </div>
                     </Link>
                   );
                 })}
               </div>
             )}
-          </div>
+          </section>
         </div>
-        {/* Grand écran : colonne de gauche (notifications puis projets). Téléphone : le conteneur s'efface (contents) et l'ordre est annonces, tournages, projets, notifications. */}
-        <div className="contents md:order-first md:flex md:flex-col md:gap-5">
-          <div className="order-2 flex flex-col gap-2 md:order-none">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold">Notifications</h2>
-              {panneau.unreadCount > 0 && <Badge tone="coral" className="whitespace-nowrap">{panneau.unreadCount} non lue{panneau.unreadCount > 1 ? "s" : ""}</Badge>}
-            </div>
-            {panneau.unreadCount > 0 && <ToutMarquerLu />}
-          </div>
+
+        {/* Grand écran : notifications dans la colonne de gauche. Téléphone : après les annonces et les tournages. */}
+        <section id="notifications" className="flex flex-col gap-4 lg:order-first" aria-label="Notifications">
+          {titre("🔔 Notifications", panneau.unreadCount > 0 ? panneau.unreadCount : null, panneau.unreadCount > 0 ? <ToutMarquerLu /> : undefined)}
           {activite.length === 0 ? (
-            <Card>
-              <p className="text-sm text-text-muted">Rien de nouveau pour l&apos;instant : tout est à jour.</p>
-            </Card>
+            <p className={VIDE}>Rien de nouveau pour l&apos;instant : tout est à jour.</p>
           ) : (
-            <div className={LISTE}>
+            <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-sm">
               {activite.map((g) => {
                 const meta = TYPE_ACTIVITE[g.type];
                 const Icone = meta.icon;
@@ -359,71 +388,26 @@ export default async function Home() {
                   <>
                     <Icone size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${meta.tone}`} />
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-sm ${g.nonLu ? "font-medium" : "text-text-muted"}`}>{g.titre}</span>
+                      <span className={`block text-sm ${g.nonLu ? "font-semibold text-text" : "text-text-muted"}`}>{g.titre}</span>
                       <span className="block text-xs text-text-muted">{delai === "à l'instant" ? delai : `il y a ${delai}`}</span>
                     </span>
-                    {g.nonLu && <span aria-label="Non lu" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />}
+                    {g.nonLu && <span className={cn(PASTILLE, "mt-0.5 bg-coral text-ink")}>Nouveau</span>}
                   </>
                 );
                 return g.lien ? (
-                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-3 py-2.5 transition-colors hover:bg-ink-raised-2">
+                  <Link key={g.key} href={g.lien} className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink-raised">
                     {contenu}
                     <ChevronRight size={16} className="mt-0.5 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-coral" />
                   </Link>
                 ) : (
-                  <div key={g.key} className="flex items-start gap-3 px-3 py-2.5">
+                  <div key={g.key} className="flex items-start gap-3 px-4 py-3">
                     {contenu}
                   </div>
                 );
               })}
             </div>
           )}
-          </div>
-
-          <div className="order-1 flex flex-col gap-2 md:order-none">
-            <h2 className="text-lg font-semibold">Projets en cours</h2>
-            {(projets ?? []).length === 0 ? (
-              <Card>
-                <p className="text-sm text-text-muted">
-                  Aucun projet en cours.{" "}
-                  <Link href="/projets/nouveau" className="text-coral hover:underline">
-                    Créer un projet
-                  </Link>
-                </p>
-              </Card>
-            ) : (
-              <div className={LISTE}>
-                {projetsVisibles.map((p) => (
-                  <form key={p.id} action={setCurrentProjet.bind(null, p.id, "/bookings")}>
-                    <button type="submit" className={`${LIGNE} w-full text-left`}>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium">{projetNomPublic(p)}</span>
-                          {p.confidentiel && <Badge tone="coral">Confidentiel</Badge>}
-                        </span>
-                        <span className="block truncate text-xs text-text-muted">
-                          {p.date_debut
-                            ? `${formatDateShort(p.date_debut)}${p.date_fin ? ` → ${formatDateShort(p.date_fin)}` : ""}`
-                            : "Dates à définir"}
-                          {p.lieu ? ` · ${p.lieu}` : ""}
-                        </span>
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-coral px-3 py-1 text-xs font-semibold text-ink transition-colors group-hover:bg-coral-hover">
-                        Booking
-                        <ArrowRight size={13} />
-                      </span>
-                    </button>
-                  </form>
-                ))}
-              </div>
-            )}
-            {projetsCaches > 0 && (
-              <ButtonLink variant="ghost" taille="petit" className="self-start" href="/projets">
-                Voir les {projetsCaches} autre{projetsCaches > 1 ? "s" : ""} projet{projetsCaches > 1 ? "s" : ""} →
-              </ButtonLink>
-            )}
-          </div>
-        </div>
+        </section>
       </div>
     </div>
   );

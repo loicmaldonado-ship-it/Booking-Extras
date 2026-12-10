@@ -171,16 +171,22 @@ export default function AidePage() {
                 Partage) et Outils (Modèles, Barème, RGPD, Équipe) : un clic et tu y es.
               </>,
               <>
-                <strong className="text-text">Notifications</strong> à gauche — les mêmes que la cloche : nouvelles
-                candidatures, réponses, comptes créés, envois de casting. Les non lues sont en gras avec un point ;
-                un clic ouvre la page concernée. <UI>Tout marquer comme lu</UI> les vide d&apos;un coup pour toute
-                l&apos;équipe. Dessous, tes <strong className="text-text">projets en cours</strong> (bouton{" "}
-                <UI>Booking</UI>).
+                <strong className="text-text">Projets en cours</strong> juste dessous — les mêmes cartes que la page
+                Projets (image, « En tournage » ou « Tournage dans N jours », annonces en ligne, rôles au casting,
+                journées à venir) avec leurs accès directs <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI>,{" "}
+                <UI>🎬 Bookings</UI>. Trois projets au plus : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
+                pour le reste.
               </>,
               <>
-                <strong className="text-text">À droite</strong> — les annonces ouvertes (un clic ouvre leurs
-                candidatures, avec le nombre à trier), puis les prochains tournages (confirmé·es et convocations
-                restant à envoyer).
+                <strong className="text-text">Notifications</strong> à gauche — les mêmes que la cloche : nouvelles
+                candidatures, réponses, comptes créés, envois de casting. Les non lues sont en gras avec la pastille{" "}
+                <UI>Nouveau</UI> ; un clic ouvre la page concernée. <UI>Tout marquer comme lu</UI> les vide d&apos;un
+                coup pour toute l&apos;équipe.
+              </>,
+              <>
+                <strong className="text-text">À droite</strong> — les annonces ouvertes avec l&apos;image de leur
+                projet (un clic ouvre leurs candidatures, avec le nombre à trier), puis les prochains tournages, la
+                date en gros (confirmé·es et convocations restant à envoyer).
               </>,
             ]}
           />
@@ -306,6 +312,14 @@ export default function AidePage() {
               <strong className="text-text">Trouver un profil</strong> : cherche-le par son nom, prénom, email ou
               téléphone (3 lettres minimum), ou par critères (voir ci-dessous). Les résultats sont limités à 60 :
               précise ta recherche s&apos;il y en a davantage.
+            </>,
+            <>
+              <strong className="text-text">Lire une fiche</strong> : en tête, le portrait en grand (un clic
+              l&apos;agrandit), le nom, l&apos;âge, les quatre repères (taille, poids, yeux, cheveux), le téléphone,
+              l&apos;email et les actions (<UI>+ Ajouter à un booking</UI>, <UI>🎬 Envoyer en casting</UI>,{" "}
+              <UI>✎ Modifier</UI>…). Dessous, à gauche : photos, mensurations (ce qui manque est listé dans « À
+              compléter »), langues et aptitudes, journées, messagerie. À droite : coordonnées, espace personnel,
+              disponibilités, liens, suivi interne.
             </>,
             <>
               <strong className="text-text">Chercher par critères</strong> : dans{" "}
@@ -528,7 +542,9 @@ export default function AidePage() {
               défaut), <UI>✅ Retenu</UI>, <UI>🤔 Peut-être</UI>, tes onglets perso, <UI>👥 Tous</UI> et{" "}
               <UI>🚫 OUT</UI>. Chaque onglet affiche son nombre de profils avec les filtres en cours.{" "}
               <UI>＋ Onglet</UI> en crée un sur cette annonce seulement (les autres cheffes et tes autres annonces ne le
-              voient pas).
+              voient pas). Pour le renommer : le petit <UI>✎</UI> dans l&apos;onglet (ou un double-clic sur son nom), tape
+              le nouveau nom à la place, puis Entrée ou <UI>OK</UI> ; Échap ou <UI>Annuler</UI> referme sans rien
+              changer.
             </>,
             <>
               <strong className="text-text">Profils recherchés</strong> : si l&apos;annonce en a (ex. Couple, Agent de
@@ -1558,12 +1574,18 @@ export default function AidePage() {
           <p className="mb-2 text-sm font-semibold">Inviter un·e assistant·e</p>
           <Steps
             items={[
-              "Va dans Équipe, choisis le projet concerné et l'email de la personne.",
+              <>
+                Va dans Équipe → <UI>＋ Inviter un·e assistant·e</UI> : choisis le projet concerné et l&apos;email de la
+                personne.
+              </>,
               "Il·elle reçoit une invitation par email pour créer son compte — son accès reste limité aux projets où iel est invité·e.",
               <>
-                Dans la colonne <UI>Sections</UI> de sa ligne, coche les sections précises auxquelles il·elle a
-                droit (Bookings, Casting...) plutôt que tout l&apos;outil — sans rien cocher, l&apos;accès reste
-                complet.
+                Chaque personne a sa carte : sa photo, si elle est en ligne, les projets où elle est invitée. Le bouton{" "}
+                <UI>Régler les sections</UI> ouvre une fenêtre où tu décoches ce qu&apos;elle ne doit pas voir
+                (Bookings, Casting…) ; tout coché, l&apos;accès reste complet.
+              </>,
+              <>
+                <UI>Retirer l&apos;accès</UI>, sur la ligne d&apos;un projet, demande une confirmation avant de retirer.
               </>,
             ]}
           />
@@ -1573,9 +1595,11 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                Toujours dans Équipe, section <UI>Ta boîte d&apos;envoi Gmail</UI>.
+                Toujours dans Équipe, en bas : <UI>✉️ Réglages des mails</UI> → <UI>Ta boîte d&apos;envoi Gmail</UI> →{" "}
+                <UI>Régler ma boîte</UI>. La tuile indique si la boîte est déjà réglée. Les textes des mails
+                automatiques se règlent à côté (<UI>Personnaliser</UI>).
               </>,
-              "Crée un mot de passe d'application sur ton compte Google (guide affiché juste en dessous), puis colle-le avec ton adresse.",
+              "Crée un mot de passe d'application sur ton compte Google (guide affiché dans la fenêtre), puis colle-le avec ton adresse.",
               <>
                 Clique <UI>Tester la boîte d&apos;envoi</UI> : si Gmail refuse (mot de passe faux ou révoqué, par
                 exemple après un changement du mot de passe Google), le message l&apos;indique — recrée alors un mot
@@ -1679,7 +1703,7 @@ export default function AidePage() {
       >
         <MiniGrid
           items={[
-            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser. Tu peux joindre à un modèle des PDF ou des photos (moodboard costumes, plan d'accès…), 5 au maximum : ils partent avec le message, joints aux mails, en lien pour les textos et dans l'espace de la personne. La convocation d'une journée a ses propres fichiers (« ⚙ Calibrer la convocation » dans Bookings). Les fichiers sont supprimés automatiquement 3 semaines après le dernier envoi : il faudra les rajouter ensuite." },
+            { title: "Modèles", body: "Enregistre des messages type (convocation, relance...) réutilisables partout où tu envoies un message. « ＋ Nouveau modèle » et « ✎ Modifier » ouvrent une fenêtre ; la recherche filtre tout de suite par nom, sujet ou mot du message ; un message long est replié (« Voir tout le message ») ; « Supprimer » demande une confirmation. Ils restent propres à ton équipe : les autres cheffes ne les voient pas. Les modèles ⭐ prêts à l'emploi (proposition, convocation, relance, casting…) sont communs à tout le monde : copie-les dans tes modèles pour les personnaliser. Tu peux joindre à un modèle des PDF ou des photos (moodboard costumes, plan d'accès…), 5 au maximum : ils partent avec le message, joints aux mails, en lien pour les textos et dans l'espace de la personne. La convocation d'une journée a ses propres fichiers (« ⚙ Calibrer la convocation » dans Bookings). Les fichiers sont supprimés automatiquement 3 semaines après le dernier envoi : il faudra les rajouter ensuite." },
             { title: "Barème", body: "Référence des cachets et majorations ACFDA appliqués automatiquement selon la convention du projet." },
             { title: "RGPD", body: "Outils d'anonymisation pour les profils qui demandent la suppression de leurs données." },
           ]}

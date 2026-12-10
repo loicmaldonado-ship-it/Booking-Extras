@@ -22,9 +22,18 @@ export function TemplateForm() {
         <Input name="sujet" required placeholder="Ex. On a besoin de ta réponse !" />
       </Field>
       <Field label="Corps du message" required>
-        <Textarea name="corps" required rows={5} placeholder={"Bonjour {prenom},\n\n..."} />
+        <Textarea name="corps" required rows={10} placeholder={"Bonjour {prenom},\n\n..."} />
       </Field>
-      {state?.error && <p className="text-sm text-danger">{state.error}</p>}
+      {state?.error && (
+        <p role="alert" className="text-sm text-danger">
+          {state.error}
+        </p>
+      )}
+      {state?.success && !pending && (
+        <p role="status" className="text-sm font-semibold text-turquoise">
+          ✓ Modèle créé : il est dans « Mes modèles ». Tu peux en créer un autre ou fermer.
+        </p>
+      )}
       <div>
         <Button type="submit" disabled={pending}>
           {pending ? "Création..." : "Créer le modèle"}

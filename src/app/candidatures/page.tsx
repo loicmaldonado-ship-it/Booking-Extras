@@ -23,7 +23,7 @@ import { CandidaturesTable, type Row, type CandidatureSummary } from "@/componen
 import { FiltresCandidatures } from "@/components/candidatures/filtres-candidatures";
 import { ORDRES, lireAge, type Ordre } from "@/lib/candidatures/filtres";
 import { NouvelOnglet } from "@/components/candidatures/nouvel-onglet";
-import { RenommerOnglet } from "@/components/candidatures/renommer-onglet";
+import { OngletRenommable } from "@/components/candidatures/onglet-renommable";
 import type { JourPanneau } from "@/components/candidatures/jours-panneau";
 import { getOngletsForAnnonce, getTournagesConfirmesCount } from "@/lib/candidatures/onglets";
 import { lireDisposAnnonce } from "@/lib/candidatures/dispos-annonce";
@@ -793,9 +793,16 @@ export default async function CandidaturesPage({
 
   // Onglets du classeur : À trier, les onglets de rangement, Tous, OUT.
   const ongletOut = onglets.find((o) => o.fixe);
-  const tabs = [
+  // « renommable » : onglet créé sur cette annonce (ni commun, ni journée, ni OUT) ; il se renomme dans l'onglet même.
+  const tabs: { key: string; label: string; renommable?: { nom: string; emoji: string } }[] = [
     { key: "a_trier", label: "📥 À trier" },
-    ...onglets.filter((o) => !o.fixe).map((o) => ({ key: o.id, label: `${emojiOnglet(o)} ${o.nom}` })),
+    ...onglets
+      .filter((o) => !o.fixe)
+      .map((o) => ({
+        key: o.id,
+        label: `${emojiOnglet(o)} ${o.nom}`,
+        renommable: o.annonce_id && !o.annonce_date_id ? { nom: o.nom, emoji: emojiOnglet(o) } : undefined,
+      })),
     { key: "tous", label: "👥 Tous" },
     ...(ongletOut ? [{ key: ongletOut.id, label: `🚫 ${ongletOut.nom}` }] : []),
   ];
@@ -1115,35 +1122,44 @@ export default async function CandidaturesPage({
       <nav aria-label="Étapes du tri" className="flex flex-wrap items-end gap-1 border-b-2 border-border">
         {tabs.map((t) => {
           const actif = onglet === t.key;
+          const href = hrefAvec({ onglet_id: t.key === "a_trier" ? null : t.key });
+          const couleur = actif
+            ? "border-border border-b-ink bg-ink text-text"
+            : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text";
+          const compteur = (
+            <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2")}>
+              <CompteurAnime n={tabCounts[t.key] ?? 0} />
+            </span>
+          );
+          if (t.renommable) {
+            return (
+              <OngletRenommable
+                key={t.key}
+                ongletId={t.key}
+                nom={t.renommable.nom}
+                emoji={t.renommable.emoji}
+                href={href}
+                actif={actif}
+                classeCouleur={couleur}
+              >
+                {compteur}
+              </OngletRenommable>
+            );
+          }
           return (
             <Link
               key={t.key}
-              href={hrefAvec({ onglet_id: t.key === "a_trier" ? null : t.key })}
+              href={href}
               aria-current={actif ? "page" : undefined}
               scroll={false}
-              className={cn(
-                "-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-medium transition-colors",
-                actif
-                  ? "border-border border-b-ink bg-ink text-text"
-                  : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text"
-              )}
+              className={cn("-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-medium transition-colors", couleur)}
             >
               {t.label}
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums",
-                  actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2"
-                )}
-              >
-                <CompteurAnime n={tabCounts[t.key] ?? 0} />
-              </span>
+              {compteur}
             </Link>
           );
         })}
         <NouvelOnglet annonceId={annonceId} hrefOnglet={hrefAvec({ onglet_id: "__ONGLET__" })} />
-        {ongletActif && !ongletActif.fixe && ongletActif.annonce_id && !ongletActif.annonce_date_id && (
-          <RenommerOnglet key={ongletActif.id} ongletId={ongletActif.id} nomActuel={ongletActif.nom} />
-        )}
       </nav>
 
       {barreFiltres}
