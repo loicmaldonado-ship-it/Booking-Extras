@@ -542,7 +542,9 @@ export default function AidePage() {
               défaut), <UI>✅ Retenu</UI>, <UI>🤔 Peut-être</UI>, tes onglets perso, <UI>👥 Tous</UI> et{" "}
               <UI>🚫 OUT</UI>. Chaque onglet affiche son nombre de profils avec les filtres en cours.{" "}
               <UI>＋ Onglet</UI> en crée un sur cette annonce seulement (les autres cheffes et tes autres annonces ne le
-              voient pas).
+              voient pas). Pour le renommer : le petit <UI>✎</UI> dans l&apos;onglet (ou un double-clic sur son nom), tape
+              le nouveau nom à la place, puis Entrée ou <UI>OK</UI> ; Échap ou <UI>Annuler</UI> referme sans rien
+              changer.
             </>,
             <>
               <strong className="text-text">Profils recherchés</strong> : si l&apos;annonce en a (ex. Couple, Agent de
