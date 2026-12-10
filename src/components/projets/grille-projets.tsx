@@ -13,7 +13,7 @@ import {
   type Moment,
   type ProjetCarte,
 } from "@/lib/projets/rangement";
-import { classeTitreProjet } from "@/components/projets/polices-titre";
+import { POLICES_TITRE, POLICE_TITRE_DEFAUT, classeTitreProjet } from "@/components/projets/polices-titre";
 import { ImageProjetModifiable } from "@/components/projets/image-projet-modifiable";
 
 // Page Projets (10/12/2026) : une carte par projet, avec son image (ou le logo de la production), rangées par moment
@@ -127,18 +127,24 @@ export function CarteProjet({
   moment,
   libelleMoment,
   rang,
+  compacte = false,
 }: {
   projet: ProjetCarte;
   moment: Moment;
   libelleMoment: string;
   rang: number;
+  // Tableau de bord : carte plus petite (image moins haute, titre et chiffres réduits, production non répétée).
+  compacte?: boolean;
 }) {
   const dates = p.date_debut
     ? `${formatDateShort(p.date_debut)}${p.date_fin && p.date_fin !== p.date_debut ? ` → ${formatDateShort(p.date_fin)}` : ""}`
     : null;
   const production = [p.societe_production, p.diffuseur].filter(Boolean).join(" · ");
   const lienAction =
-    "inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-border-strong bg-ink px-3 py-2 text-sm font-semibold text-text transition-colors hover:border-text hover:bg-ink-raised";
+    cn(
+      "inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-border-strong bg-ink font-semibold text-text transition-colors hover:border-text hover:bg-ink-raised",
+      compacte ? "px-2 py-1.5 text-xs" : "px-3 py-2 text-sm"
+    );
 
   return (
     <article
@@ -154,24 +160,24 @@ export function CarteProjet({
         image={p.image}
         couleur={p.couleur}
         href={`/projets/${p.id}`}
-        sizes="(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw"
-        className="aspect-[16/9]"
+        sizes={compacte ? "(min-width: 1280px) 23vw, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 92vw" : "(min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw"}
+        className={compacte ? "aspect-[5/2]" : "aspect-[16/9]"}
       >
         {p.type && <span className="rounded-full bg-text px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink">{p.type}</span>}
         {p.confidentiel && <span className="rounded-full bg-coral px-2.5 py-1 text-xs font-bold text-ink">🔒 Confidentiel</span>}
       </ImageProjetModifiable>
 
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className={cn("flex flex-1 flex-col", compacte ? "gap-2.5 p-4" : "gap-3 p-5")}>
         <div className="flex flex-col gap-1">
-          <Link href={`/projets/${p.id}`} className={cn("break-words text-text hover:text-coral", classeTitreProjet("moyen"))}>
+          <Link href={`/projets/${p.id}`} className={cn("break-words text-text hover:text-coral", compacte ? `${POLICES_TITRE[POLICE_TITRE_DEFAUT].famille} text-3xl leading-none` : classeTitreProjet("moyen"))}>
             {p.nom}
           </Link>
           {p.confidentiel && p.nom_code && <p className="text-xs font-semibold text-text">Nom de code : {p.nom_code}</p>}
-          {production && <p className="text-sm font-medium text-text">{production}</p>}
-          {p.realisateur && <p className="text-sm text-text-muted">Réalisation : {p.realisateur}</p>}
+          {!compacte && production && <p className="text-sm font-medium text-text">{production}</p>}
+          {!compacte && p.realisateur && <p className="text-sm text-text-muted">Réalisation : {p.realisateur}</p>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-text">
+        <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5 text-text", compacte ? "text-xs" : "text-sm")}>
           <span className={cn("rounded-full px-3 py-1 text-xs font-bold", PASTILLE_MOMENT[moment])}>{libelleMoment}</span>
           {dates && <span>📅 {dates}</span>}
           {p.lieu && <span>📍 {p.lieu}</span>}
@@ -183,14 +189,14 @@ export function CarteProjet({
             { n: p.roles, un: "rôle au casting", plusieurs: "rôles au casting" },
             { n: p.journeesAVenir, un: "journée à venir", plusieurs: "journées à venir" },
           ].map((c) => (
-            <div key={c.un} className={cn("rounded-xl border border-border px-2 py-2", c.n > 0 ? "bg-ink-raised" : "bg-ink")}>
-              <dd className={cn("text-2xl font-bold leading-none", c.n > 0 ? "text-text" : "text-text-muted")}>{c.n}</dd>
+            <div key={c.un} className={cn("rounded-xl border border-border px-2", compacte ? "py-1.5" : "py-2", c.n > 0 ? "bg-ink-raised" : "bg-ink")}>
+              <dd className={cn("font-bold leading-none", compacte ? "text-xl" : "text-2xl", c.n > 0 ? "text-text" : "text-text-muted")}>{c.n}</dd>
               <dt className="mt-1 text-[11px] font-medium leading-tight text-text-muted">{c.n > 1 ? c.plusieurs : c.un}</dt>
             </div>
           ))}
         </dl>
 
-        <div className="flex flex-wrap gap-2">
+        <div className={cn("flex flex-wrap", compacte ? "gap-1.5" : "gap-2")}>
           <Link href={`/candidatures?projet_id=${p.id}`} className={lienAction}>
             📣 Annonces
           </Link>

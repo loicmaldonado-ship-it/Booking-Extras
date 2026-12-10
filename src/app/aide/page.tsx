@@ -174,7 +174,7 @@ export default function AidePage() {
                 <strong className="text-text">Projets en cours</strong> juste dessous — les mêmes cartes que la page
                 Projets (image, « En tournage » ou « Tournage dans N jours », annonces en ligne, rôles au casting,
                 journées à venir) avec leurs accès directs <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI>,{" "}
-                <UI>🎬 Bookings</UI>. Trois projets au plus : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
+                <UI>🎬 Bookings</UI>. Quatre projets au plus, en cartes plus petites : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
                 pour le reste.
               </>,
               <>

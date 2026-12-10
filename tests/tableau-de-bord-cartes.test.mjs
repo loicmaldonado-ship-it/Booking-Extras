@@ -36,7 +36,9 @@ test('tournages : date en trois morceaux et échéance en toutes lettres', () =>
 test('tableau de bord : la carte de la page Projets, les droits d’accès gardés, rien par la seule couleur', () => {
   const page = lire('src/app/page.tsx');
   assert.match(page, /import \{ CarteProjet \} from "@\/components\/projets\/grille-projets"/);
-  assert.match(page, /<CarteProjet key=\{p\.id\} projet=\{p\}/);
+  // En plus petit que sur la page Projets (demande de Loïc, 10/12) : quatre par rangée.
+  assert.match(page, /<CarteProjet key=\{p\.id\} projet=\{p\}[^>]* compacte \/>/);
+  assert.match(page, /const NB_PROJETS = 4;/);
   // Toujours limité aux projets accessibles, pour les projets comme pour les annonces et les journées.
   assert.equal((page.match(/idsOrNone\(accessibleIds\)/g) ?? []).length, 3);
   assert.match(page, /\.eq\("archive", false\)/);
