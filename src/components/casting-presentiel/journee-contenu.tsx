@@ -17,6 +17,10 @@ import { getPhotosByFigurantId } from "@/lib/documents/data";
 import { portraitPresentiel } from "@/lib/casting-presentiel/portrait";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
 import { formatDateLong } from "@/lib/format-date";
+import { BacVideos } from "@/components/casting-presentiel/bac-videos";
+import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
+import { BUCKET_BAC } from "@/lib/casting-presentiel/videos-bac-chemins";
+import { nomComplet } from "@/lib/noms";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { getAdjacentPresentielDates } from "@/lib/casting-presentiel/journees";
 import { getModelesEquipe } from "@/lib/templates/equipe";
@@ -124,6 +128,41 @@ export async function JourneePresentielContenu({
     portraitUrl: portraitPresentiel(photosByFigurant.get(e.figurant_id), projet_id, entreesDuProjet),
     photos: photosByFigurant.get(e.figurant_id) ?? [],
   }));
+  // Bac des vidéos du jour (10/12/2026) : vidéos déposées, à ranger dans la carte du bon profil.
+  const { data: bacRaw } = await supabase
+    .from("casting_presentiel_videos_bac")
+    .select("id, storage_path, nom_fichier, filmee_le, octets, created_at")
+    .eq("journee_id", journee.id)
+    .order("filmee_le", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: true })
+    .returns<{ id: string; storage_path: string; nom_fichier: string | null; filmee_le: string | null; octets: number | null }[]>();
+  const urlsBac = new Map(
+    (await getCachedSignedUrls(BUCKET_BAC, (bacRaw ?? []).map((v) => v.storage_path))).map((u) => [u.path, u.signedUrl])
+  );
+  const videosBac = (bacRaw ?? []).map((v) => ({
+    id: v.id,
+    url: urlsBac.get(v.storage_path) ?? null,
+    nomFichier: v.nom_fichier,
+    filmeeLe: v.filmee_le,
+    octets: v.octets,
+  }));
+  // Profils de la journée qu'on peut ranger : ceux qui ont une carte dans un rôle de ce projet.
+  const creneauParId = new Map((creneaux ?? []).map((c) => [c.id, c]));
+  const profilsBac = rows.flatMap((r) => {
+    const entree = entreeDeLaCarte(r);
+    if (!entree) return [];
+    const c = r.creneau_id ? creneauParId.get(r.creneau_id) : null;
+    const role = r.casting_roles?.nom;
+    return [
+      {
+        castingEntryId: entree,
+        nom: `${nomComplet(r.figurants)}${role ? ` — ${role}` : ""}`,
+        heureDebut: c ? c.heure_debut.slice(0, 5) : null,
+        heureFin: c ? c.heure_fin.slice(0, 5) : null,
+      },
+    ];
+  });
+
   const planningRows: PlanningRow[] = rows.map((r) => ({
     id: r.id,
     figurant_id: r.figurant_id,
@@ -172,6 +211,8 @@ export async function JourneePresentielContenu({
           </span>
         </div>
       </div>
+
+      <BacVideos journeeId={journee.id} dateJournee={date} videos={videosBac} profils={profilsBac} />
 
       <Card>
         <PresentielJourneeTable

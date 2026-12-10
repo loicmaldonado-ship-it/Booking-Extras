@@ -1039,6 +1039,17 @@ export default function AidePage() {
           confirmation le rappelle s&apos;il était déjà placé).
         </Callout>
         <Callout>
+          <strong className="text-text">Vidéos du casting présentiel.</strong> Dans la journée, la carte{" "}
+          <strong className="text-text">📹 Vidéos du jour</strong> sert de bac : depuis l&apos;iPhone, ouvre la journée et
+          appuie sur <UI>📹 Déposer des vidéos</UI>, choisis toutes les vidéos d&apos;un coup ; elles partent l&apos;une après
+          l&apos;autre (garde la page ouverte jusqu&apos;à <UI>Envoi terminé</UI>). Ensuite, n&apos;importe qui de l&apos;équipe les
+          range : chaque vidéo affiche son heure de tournage et propose les profils du créneau correspondant{" "}
+          (<UI>→ Prénom NOM — rôle</UI>) ; un clic la range dans la fiche du profil, avec ses selftapes (et donc sur le lien
+          réal). Si l&apos;heure est inconnue ou hors créneau, choisis le profil dans <UI>Autre profil…</UI> puis{" "}
+          <UI>Ranger</UI>. Les ratés : <UI>🗑 Supprimer</UI>. Dans la liste des journées, <UI>📹 N vidéos à ranger</UI>{" "}
+          montre où il reste du travail.
+        </Callout>
+        <Callout>
           <strong className="text-text">Mails aux profils d&apos;un rôle.</strong> Quand un profil a un agent
           renseigné, son adresse est automatiquement mise en <strong className="text-text">copie</strong> à
           l&apos;envoi. En calibrant le rôle, joins un{" "}

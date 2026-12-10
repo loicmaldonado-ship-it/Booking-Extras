@@ -163,6 +163,16 @@ export default async function CastingPage({
     return q ? `/casting?${q}` : "/casting";
   };
   const entriesFiltered = params.mode || params.statut;
+  // Vidéos à ranger par journée (bac des vidéos), seulement quand le volet des journées est ouvert.
+  const videosARanger: Record<string, number> = {};
+  if (voletPresentiel && !journeeOuverte && presentielJournees.length > 0) {
+    const { data: bac } = await supabase
+      .from("casting_presentiel_videos_bac")
+      .select("journee_id")
+      .eq("projet_id", currentProjetId)
+      .limit(5000);
+    for (const v of bac ?? []) videosARanger[v.journee_id as string] = (videosARanger[v.journee_id as string] ?? 0) + 1;
+  }
   const totalCategorie = comptes[categorie].profils;
 
   // + les partenaires des couples, pour « 📷 Ses photos » sur la carte.
@@ -454,7 +464,12 @@ export default async function CastingPage({
               <JourneePresentielContenu projetId={currentProjetId} date={journeeOuverte} lienJour={(d) => adresseCasting({ journee: d })} />
             </div>
           ) : (
-            <ListeJourneesPresentiel projetId={currentProjetId} journees={presentielJournees} lienJournee={(d) => adresseCasting({ journee: d })} />
+            <ListeJourneesPresentiel
+              projetId={currentProjetId}
+              journees={presentielJournees}
+              lienJournee={(d) => adresseCasting({ journee: d })}
+              videosARanger={videosARanger}
+            />
           )}
         </VoletAdresse>
       )}

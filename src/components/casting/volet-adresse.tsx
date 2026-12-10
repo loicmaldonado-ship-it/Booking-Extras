@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { cn } from "@/lib/cn";
 // Volet qui s'ouvre sur le côté droit, par-dessus le Casting (09/12/2026, « 📅 Présentiel » mis à part des Rôles,
 // Silhouettes et Doublures). Ouvert par l'adresse (?presentiel=1, ?journee=…) : son contenu est préparé côté serveur,
 // et le fermer revient au Casting tel qu'il était, sans remonter en haut. Échap ou clic à côté pour fermer.
+const pasAbonnement = () => () => {};
+
 export function VoletAdresse({
   titre,
   sousTitre,
@@ -26,6 +28,9 @@ export function VoletAdresse({
   const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
   const fermer = useCallback(() => router.replace(fermerHref, { scroll: false }), [router, fermerHref]);
+  // Le volet peut être ouvert dès le chargement (adresse ?journee=…) : on ne le dessine qu'une fois dans le navigateur,
+  // sinon le rendu serveur (rien) et celui du navigateur (le volet) diffèrent.
+  const monte = useSyncExternalStore(pasAbonnement, () => true, () => false);
 
   useEffect(() => {
     function surTouche(e: KeyboardEvent) {
@@ -44,7 +49,7 @@ export function VoletAdresse({
     };
   }, [fermer]);
 
-  if (typeof document === "undefined") return null;
+  if (!monte) return null;
 
   return createPortal(
     <div ref={ref} role="dialog" aria-modal="true" aria-label="Casting présentiel" className="fond-entree fixed inset-0 z-50 flex justify-end bg-ink/50" onClick={fermer}>

@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dateDeTournage } from '../src/lib/media/date-tournage.ts';
+import { suggererProfils, heureDeParis } from '../src/lib/casting-presentiel/suggestion-video.ts';
+import { cheminBacValide, prefixeBac } from '../src/lib/casting-presentiel/videos-bac-chemins.ts';
+
+const lire = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const SECONDES_1904_1970 = 2082844800;
+
+function boite(type, corps) {
+  const b = Buffer.alloc(8 + corps.length);
+  b.writeUInt32BE(8 + corps.length, 0);
+  b.write(type, 4, 'ascii');
+  corps.copy(b, 8);
+  return b;
+}
+function mvhd(date, version = 0) {
+  const s = Math.floor(date.getTime() / 1000) + SECONDES_1904_1970;
+  const corps = Buffer.alloc(version === 1 ? 32 : 20);
+  corps.writeUInt8(version, 0);
+  if (version === 1) corps.writeBigUInt64BE(BigInt(s), 4);
+  else corps.writeUInt32BE(s, 4);
+  return boite('mvhd', corps);
+}
+const fichier = (buf) => new Blob([buf]);
+const tournage = new Date('2026-12-08T09:12:30Z'); // 10h12 à Paris
+
+test('heure de tournage : sommaire au début (MP4), à la fin après la vidéo (MOV iPhone), version 64 bits', async () => {
+  const ftyp = boite('ftyp', Buffer.from('qt  \0\0\0\0qt  '));
+  const mdat = boite('mdat', Buffer.alloc(50000));
+  const debut = await dateDeTournage(fichier(Buffer.concat([ftyp, boite('moov', mvhd(tournage)), mdat])));
+  assert.equal(debut?.toISOString(), '2026-12-08T09:12:30.000Z');
+  const fin = await dateDeTournage(fichier(Buffer.concat([ftyp, boite('wide', Buffer.alloc(0)), mdat, boite('moov', Buffer.concat([boite('udta', Buffer.alloc(12)), mvhd(tournage)]))])));
+  assert.equal(fin?.toISOString(), '2026-12-08T09:12:30.000Z');
+  const v1 = await dateDeTournage(fichier(Buffer.concat([ftyp, boite('moov', mvhd(tournage, 1))])));
+  assert.equal(v1?.toISOString(), '2026-12-08T09:12:30.000Z');
+});
+
+test('heure de tournage : absente, nulle ou fichier abîmé → null (pas d’erreur)', async () => {
+  assert.equal(await dateDeTournage(fichier(Buffer.from('pas une vidéo'))), null);
+  assert.equal(await dateDeTournage(fichier(boite('moov', mvhd(new Date(-SECONDES_1904_1970 * 1000))))), null);
+  assert.equal(await dateDeTournage(fichier(boite('mdat', Buffer.alloc(100)))), null);
+});
+
+const profils = [
+  { castingEntryId: 'a', nom: 'Victor BONNET', heureDebut: '10:00', heureFin: '10:30' },
+  { castingEntryId: 'b', nom: 'Rayan FRANÇOIS', heureDebut: '10:00', heureFin: '10:30' },
+  { castingEntryId: 'c', nom: 'Idriss MASSON', heureDebut: '10:30', heureFin: '11:00' },
+  { castingEntryId: 'd', nom: 'Sans heure', heureDebut: null, heureFin: null },
+];
+
+test('suggestion : le créneau qui contient l’heure de tournage (heure de Paris)', () => {
+  assert.deepEqual(heureDeParis('2026-12-18T09:12:30Z'), { jour: '2026-12-18', hm: '10:12' });
+  const s = suggererProfils('2026-12-18T09:12:30Z', '2026-12-18', profils);
+  assert.equal(s.raison, 'creneau');
+  assert.equal(s.heure, '10h12');
+  assert.deepEqual(s.profils.map((p) => p.nom), ['Victor BONNET', 'Rayan FRANÇOIS']);
+  // 10h30 pile : créneau suivant.
+  assert.deepEqual(suggererProfils('2026-12-18T09:30:00Z', '2026-12-18', profils).profils.map((p) => p.castingEntryId), ['c']);
+});
+
+test('suggestion : créneau le plus proche dans la marge, sinon rien ; autre jour ; heure inconnue', () => {
+  const proche = suggererProfils('2026-12-18T10:10:00Z', '2026-12-18', profils); // 11h10, 10 min après 11h00
+  assert.equal(proche.raison, 'proche');
+  assert.deepEqual(proche.profils.map((p) => p.castingEntryId), ['c']);
+  assert.equal(suggererProfils('2026-12-18T13:00:00Z', '2026-12-18', profils).raison, 'aucun');
+  assert.equal(suggererProfils('2026-12-17T09:12:00Z', '2026-12-18', profils).raison, 'autre-jour');
+  assert.equal(suggererProfils(null, '2026-12-18', profils).raison, 'inconnue');
+});
+
+test('bac : chemins limités au dossier de la journée, rangement au format des vidéos de carte', () => {
+  const j = '11111111-1111-1111-1111-111111111111';
+  assert.ok(cheminBacValide(`${prefixeBac(j)}22222222-2222-2222-2222-222222222222.mp4`, j));
+  assert.ok(!cheminBacValide(`${prefixeBac(j)}../autre.mp4`, j));
+  assert.ok(!cheminBacValide(`33333333-3333-3333-3333-333333333333/22222222-2222-2222-2222-222222222222.mp4`, j));
+  const actions = lire('../src/lib/casting-presentiel/videos-bac.ts');
+  assert.match(actions, /`\$\{entry\.figurant_id\}\/\$\{entry\.id\}-video-\$\{crypto\.randomUUID\(\)\}\.mp4`/);
+  assert.match(actions, /entry\.projet_id !== video\.projet_id/, 'jamais dans un autre projet');
+  assert.match(actions, /checkProjetAccess/);
+  const migration = lire('../supabase/migrations/20261210000001_presentiel_videos_bac.sql');
+  assert.match(migration, /enable row level security/);
+  // Bac dans un stockage privé à part : « casting-videos » n'accepte que des fichiers rangés sous l'id d'un profil (RGPD).
+  assert.match(migration, /'casting-presentiel-bac', 'casting-presentiel-bac', false/);
+  assert.match(actions, /destinationBucket: BUCKET_CASTING/);
+  const contenu = lire('../src/components/casting-presentiel/journee-contenu.tsx');
+  assert.match(contenu, /<BacVideos journeeId=\{journee\.id\}/);
+});
