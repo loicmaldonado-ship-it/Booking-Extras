@@ -33,7 +33,9 @@ export default async function AnnoncesPage({
 
   let query = supabase
     .from("annonces")
-    .select("*, projets(nom, confidentiel)")
+    .select("*, projets!inner(nom, confidentiel)")
+    // Projet archivé : ses annonces quittent la liste (elles restent ouvrables depuis la page du projet).
+    .eq("projets.archive", false)
     .order("date_recherchee", { ascending: false, nullsFirst: false });
 
   // Toutes les annonces accessibles : la recherche et les filtres s'appliquent tout de suite dans la page.
