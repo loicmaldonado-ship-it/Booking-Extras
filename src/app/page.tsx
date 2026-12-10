@@ -153,8 +153,8 @@ export default async function Home() {
     .sort((a, b) => (aTrierParAnnonce.get(b.id) ?? 0) - (aTrierParAnnonce.get(a.id) ?? 0))
     .slice(0, NB_ANNONCES);
   const annoncesCachees = annoncesToutes.length - annonces.length;
-  // Mêmes cartes que la page Projets (image, moment du tournage, chiffres, accès directs) : une rangée ici.
-  const NB_PROJETS = 3;
+  // Mêmes cartes que la page Projets (image, moment du tournage, chiffres, accès directs), en plus petit : une rangée de quatre.
+  const NB_PROJETS = 4;
   const cartes = await chargerCartesProjets(supabase, projets ?? [], today);
   const carteParId = new Map(cartes.map((c) => [c.id, c]));
   const { visibles: projetsVisibles, caches: projetsCaches } = projetsEnCours(cartes, today, NB_PROJETS);
@@ -271,9 +271,9 @@ export default async function Home() {
             </ButtonLink>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {projetsVisibles.map((p, i) => (
-              <CarteProjet key={p.id} projet={p} moment={p.moment} libelleMoment={p.libelleMoment} rang={i} />
+              <CarteProjet key={p.id} projet={p} moment={p.moment} libelleMoment={p.libelleMoment} rang={i} compacte />
             ))}
           </div>
         )}
