@@ -77,9 +77,9 @@ export function FigurantForm({
           />
           Comédien·ne
         </label>
-        {/* Fiche de figurant·e (avec compte) que ton équipe caste aussi comme comédien·ne : elle devient privée à
-            ton équipe (les autres équipes ne la voient plus dans la base commune). Coché tout seul quand on
-            l'envoie vers un « cachet rôle ». */}
+        {/* Profil avec compte que ton équipe caste aussi dans des rôles : il entre dans ton onglet Comédien·nes et
+            reste visible des autres équipes dans la base commune. Coché tout seul quand on l'envoie vers un
+            « cachet rôle ». */}
         {!estComedien && (
           <div className="flex flex-col gap-0.5">
             <input type="hidden" name="aussi_comedien_present" value="1" />
@@ -92,7 +92,7 @@ export function FigurantForm({
               />
               Figurant·e et aussi comédien·ne
             </label>
-            <p className="pl-6 text-xs text-text-muted">Cochée, la fiche devient privée à ton équipe : les autres équipes ne la voient plus.</p>
+            <p className="pl-6 text-xs text-text-muted">Cochée, le profil est aussi dans ton onglet Comédien·nes. Les autres équipes continuent de le voir dans la base, sans rien de ton casting.</p>
           </div>
         )}
         <p className="text-xs text-text-muted">

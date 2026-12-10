@@ -10,7 +10,7 @@ import { validateImageUpload } from "@/lib/media/validate-upload";
 import { countFigurantPhotos, insertFigurantPhoto, MAX_PHOTOS_PAR_FIGURANT } from "./photos";
 import { upsertAgent } from "@/lib/agents/upsert";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
+import { comedienPoolIdFor, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
 import type { Civilite, Genre, PhotoType, Pronom } from "./types";
 
@@ -219,6 +219,16 @@ async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ err
   const { data: actuel, error: actuelError } = await supabase.from("figurants").select("email, est_comedien, acces_compte").eq("id", id).maybeSingle();
   if (actuelError || !actuel) return { error: "Impossible de vérifier cette fiche. Réessaie." };
   const actor = await getCurrentProfile();
+  // L'agent et la tranche d'âge ne sont dans le formulaire que pour une fiche comédien·ne. Absents, on n'y touche
+  // pas : sinon modifier la fiche d'un profil avec compte effaçait l'agent noté par l'équipe qui l'a casté.
+  const sansAgent = payload as Partial<typeof payload>;
+  if (!formData.has("agent_nom")) {
+    delete sansAgent.agent_nom;
+    delete sansAgent.agent_email;
+    delete sansAgent.agent_telephone;
+    delete sansAgent.agent_agence;
+  }
+  if (!formData.has("tranche_age")) delete sansAgent.tranche_age;
   if (actuel.acces_compte && !actor?.isOwner) {
     const emailActuel = (actuel.email ?? "").trim().toLowerCase();
     if ((payload.email ?? "").trim().toLowerCase() !== emailActuel) {
@@ -268,7 +278,7 @@ async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ err
     }
   }
 
-  // Case « Figurant·e et aussi comédien·ne » : la fiche devient (ou n'est plus) privée à l'équipe de qui modifie.
+  // Case « Figurant·e et aussi comédien·ne » : la fiche entre dans (ou sort de) l'onglet Comédien·nes de l'équipe de qui modifie.
   if (!payload.est_comedien && formData.get("aussi_comedien_present") === "1") {
     await marquerComedienEquipe(supabase, id, comedienPoolIdFor(actor), formData.get("aussi_comedien") === "on");
   }
@@ -322,6 +332,9 @@ export async function updateFigurantAgent(
   const agentTelephone = str(formData, "agent_telephone");
 
   const supabase = createAdminClient();
+  // Castée dans un rôle par une autre équipe : son agent ne s'affiche pas ici, il ne se change donc pas non plus.
+  const { data: fiche } = await supabase.from("figurants").select("est_comedien, equipes_comedien").eq("id", figurantId).maybeSingle();
+  if (!fiche || !voitPartieRole(fiche, await getCurrentProfile())) return { error: "L'agent de ce profil est géré par une autre équipe." };
   const { error } = await supabase
     .from("figurants")
     .update({

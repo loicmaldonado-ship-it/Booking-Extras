@@ -7,7 +7,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { updateFigurant } from "@/lib/figurants/actions";
 import type { Figurant, FigurantLien } from "@/lib/figurants/types";
 import { getCurrentProfile } from "@/lib/auth/session";
-import { comedienPoolIdFor, estComedienDeLEquipe } from "@/lib/figurants/comedien-privacy";
+import { comedienPoolIdFor, estComedienDeLEquipe, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 
 export default async function ModifierFigurantPage({
   params,
@@ -24,10 +24,11 @@ export default async function ModifierFigurantPage({
     .single<Figurant>();
 
   if (!figurant) notFound();
-  const { equipes_comedien, ...ficheSansEquipes } = figurant;
+  const profile = await getCurrentProfile();
+  const { equipes_comedien, ...ficheSansEquipes } = voitPartieRole(figurant, profile) ? figurant : sansPartieRole(figurant);
   const fiche: Figurant = {
     ...ficheSansEquipes,
-    comedien_de_mon_equipe: estComedienDeLEquipe({ est_comedien: figurant.est_comedien, equipes_comedien }, comedienPoolIdFor(await getCurrentProfile())),
+    comedien_de_mon_equipe: estComedienDeLEquipe({ est_comedien: figurant.est_comedien, equipes_comedien }, comedienPoolIdFor(profile)),
   };
 
   const { data: liens } = await supabase

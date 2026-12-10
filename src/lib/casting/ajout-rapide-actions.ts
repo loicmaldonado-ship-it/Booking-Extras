@@ -38,11 +38,11 @@ export async function ajoutRapideCasting(
 
   const poolId = comedienPoolIdFor(await getCurrentProfile());
 
-  // A déjà un compte (même email) que l'équipe voit : on reprend sa fiche, sans y ajouter de photo (ses photos sont
-  // celles de son compte) ; pour un « cachet rôle », elle devient comédien·ne privée de l'équipe du projet.
+  // A déjà un compte (même email) : on reprend sa fiche, sans y ajouter de photo (ses photos sont celles de son
+  // compte) ; pour un « cachet rôle », elle est notée comédien·ne de l'équipe du projet.
   // Sinon, déjà dans la base casting (même email) : on reprend la fiche.
   const equipe = await cleEquipeProjet(supabase, role.projet_id);
-  const ficheCompte = await ficheAvecCompteParEmail(supabase, email, equipe);
+  const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
   if (ficheCompte && role.categorie_cachet === "role") await marquerComedienEquipe(supabase, ficheCompte.id, equipe);
   let figurantId: string | null = ficheCompte?.id ?? null;
   if (email && !figurantId) {
