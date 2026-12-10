@@ -9,7 +9,8 @@ import Link from "next/link";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
-import { Card, Badge } from "@/components/ui/card";
+import { Badge } from "@/components/ui/card";
+import { cn } from "@/lib/cn";
 import { AnchorButton, ButtonLink } from "@/components/ui/button";
 import { CopyLink } from "@/components/annonces/copy-link";
 import { AvailabilityCalendar } from "@/components/figurants/availability-calendar";
@@ -31,7 +32,7 @@ import type { Figurant, FigurantLien, FigurantPhoto } from "@/lib/figurants/type
 import type { FigurantMessage } from "@/lib/candidats/types";
 import { DeleteLienButton } from "@/components/figurants/delete-lien-button";
 import { DeleteFigurantConfirm } from "@/components/figurants/delete-figurant-confirm";
-import { formatDateShort, formatDateTime } from "@/lib/format-date";
+import { aujourdhuiIsoParis, formatDateShort, formatDateTime } from "@/lib/format-date";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { aAccesComplet } from "@/lib/auth/owner";
 import { voisinsDeFiche } from "@/lib/figurants/voisins";
@@ -188,8 +189,57 @@ export default async function FigurantDetailPage({
     return `/figurants${qs ? `?${qs}` : ""}`;
   })();
 
+  const aUnCompte = figurant.acces_compte && currentProjetId ? await aCreeSonCompte(figurant.id) : false;
+  const equipeComedien =
+    estComedienDeLEquipe(figurant, comedienPoolIdFor(profile)) ||
+    (profile.isOwner && !figurant.est_comedien && (figurant.equipes_comedien ?? []).length > 0);
+  const cm = (v: number | null | undefined) => (v ? `${v} cm` : null);
+  // Les quatre repères qu'on cherche en premier sur un profil.
+  const reperes: [string, string | null][] = [
+    ["Taille", cm(figurant.taille_cm)],
+    ["Poids", figurant.poids_kg ? `${figurant.poids_kg} kg` : null],
+    ["Yeux", figurant.couleur_yeux ?? null],
+    ["Cheveux", figurant.couleur_cheveux ?? null],
+  ];
+  const mensurations: [string, string | null][] = [
+    ["Hauteur", cm(figurant.taille_cm)],
+    ["Poids", figurant.poids_kg ? `${figurant.poids_kg} kg` : null],
+    ["Veste", figurant.veste ?? null],
+    ["Pantalon", figurant.pantalon ?? null],
+    ["Tour de tête", cm(figurant.tour_tete_cm)],
+    ["Tour de cou", cm(figurant.tour_cou_cm)],
+    ["Tour de poitrine", cm(figurant.tour_poitrine_cm)],
+    ["Tour de taille", cm(figurant.tour_taille_cm)],
+    ["Tour de hanches", cm(figurant.tour_hanches_cm)],
+    ["Jambes ext.", cm(figurant.jambes_ext_cm)],
+    ["Jambes int.", cm(figurant.jambes_int_cm)],
+    ["Pointure", figurant.pointure ? String(figurant.pointure) : null],
+    ["Gant", figurant.gant ? String(figurant.gant) : null],
+    ["Carrure", cm(figurant.carrure_cm)],
+    ["Yeux", figurant.couleur_yeux ?? null],
+    ["Cheveux", figurant.couleur_cheveux ?? null],
+  ];
+  const mensurationsRemplies = mensurations.filter(([, v]) => v);
+  const mensurationsManquantes = mensurations.filter(([, v]) => !v).map(([l]) => l.toLocaleLowerCase("fr-FR"));
+  const vehicules = [
+    figurant.vehicule_voiture && "Voiture",
+    figurant.vehicule_velo && "Vélo",
+    figurant.vehicule_moto && "Moto",
+    figurant.vehicule_scooter && "Scooter",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const initiales = `${figurant.prenom?.[0] ?? ""}${figurant.nom?.[0] ?? ""}`.toLocaleUpperCase("fr-FR") || "?";
+  const aujourdhui = aujourdhuiIsoParis();
+  const journeesAVenir = (bookings ?? []).filter((b) => b.date >= aujourdhui).length;
+
+  const BLOC = "flex flex-col gap-4 rounded-2xl border-2 border-border-strong bg-ink p-5 shadow-sm";
+  const TITRE = "text-lg font-bold text-text";
+  const PASTILLE = "whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold";
+  const LIBELLE = "text-xs font-semibold uppercase tracking-wide text-text-muted";
+
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackLink href={retourHref} label={depuisListe && filtresListe ? "Retour à la liste filtrée" : "Base Profils"} />
         {voisins && voisins.total > 1 && (
@@ -202,290 +252,338 @@ export default async function FigurantDetailPage({
         )}
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-3">
-          {portrait?.url && (
-            <div className="relative h-44 w-36 overflow-hidden rounded-2xl bg-ink-raised-2">
-              <ZoomableImage
-                src={portrait.url}
-                alt="Portrait"
-                sizes="144px"
-                gallery={galerie}
-                index={galleryIndexOfUrl(galerie, portrait.url)}
-              />
-            </div>
+      {/* En-tête de la fiche : le portrait en grand, le nom, les repères du casting et les actions. */}
+      <header className="carte-cascade grid overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-sm md:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+        <div className="relative mx-auto mt-5 aspect-[3/4] w-44 overflow-hidden rounded-2xl bg-ink-raised-2 md:m-0 md:aspect-auto md:h-full md:min-h-[370px] md:w-full md:rounded-none">
+          {portrait?.url ? (
+            <ZoomableImage
+              src={portrait.url}
+              alt="Portrait"
+              sizes="(min-width: 768px) 280px, 176px"
+              gallery={galerie}
+              index={galleryIndexOfUrl(galerie, portrait.url)}
+            />
+          ) : (
+            <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#4c3a78] text-white">
+              <span className="select-none text-6xl font-bold">{initiales}</span>
+              <span className="text-xs font-semibold">Pas encore de portrait</span>
+            </span>
           )}
-          <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-3xl font-semibold">
-            {figurant.civilite ? `${figurant.civilite} ` : ""}
-            {nomComplet(figurant)}
-            {age !== null && age >= 0 && age <= 120 && <span className="text-xl font-normal text-text-muted">· {age} ans</span>}
-            {figurant.est_comedien && <Badge tone="coral">Comédien·ne</Badge>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 p-5 md:p-6">
+          <div className="flex flex-wrap gap-1.5">
+            {figurant.est_comedien && <span className={cn(PASTILLE, "bg-coral text-ink")}>Comédien·ne</span>}
             {/* Figurant·e que l'équipe caste aussi comme comédien·ne : les deux (07/12/2026). Seule cette équipe le voit. */}
-            {(estComedienDeLEquipe(figurant, comedienPoolIdFor(profile)) || (profile.isOwner && !figurant.est_comedien && (figurant.equipes_comedien ?? []).length > 0)) && (
+            {equipeComedien && (
               <>
-                <Badge>Figurant·e</Badge>
-                <Badge tone="coral">Comédien·ne</Badge>
+                <span className={cn(PASTILLE, "bg-text text-ink")}>Figurant·e</span>
+                <span className={cn(PASTILLE, "bg-coral text-ink")}>Comédien·ne</span>
               </>
             )}
-          </h1>
-          <p className="mt-1 text-text-muted">
-            {figurant.ville ?? "Ville non renseignée"}
-            {figurant.pronom ? ` · ${figurant.pronom}` : ""}
-            {figurant.genre ? ` · ${figurant.genre}` : ""}
-            {figurant.tranche_age ? ` · ${figurant.tranche_age}` : ""}
-          </p>
+            {!figurant.est_comedien && !equipeComedien && <span className={cn(PASTILLE, "bg-text text-ink")}>Figurant·e</span>}
+            {journeesAVenir > 0 && (
+              <span className={cn(PASTILLE, "bg-turquoise text-white")}>
+                {journeesAVenir} journée{journeesAVenir > 1 ? "s" : ""} à venir
+              </span>
+            )}
+          </div>
+          <div>
+            <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 break-words text-4xl font-bold leading-tight text-text">
+              <span>
+                {figurant.civilite ? `${figurant.civilite} ` : ""}
+                {nomComplet(figurant)}
+              </span>
+              {age !== null && age >= 0 && age <= 120 && <span className="text-2xl font-semibold text-text-muted">{age} ans</span>}
+            </h1>
+            <p className="mt-1 text-base text-text">
+              📍 {figurant.ville ?? "Ville non renseignée"}
+              {figurant.pronom ? ` · ${figurant.pronom}` : ""}
+              {figurant.genre ? ` · ${figurant.genre}` : ""}
+              {figurant.tranche_age ? ` · ${figurant.tranche_age}` : ""}
+            </p>
+          </div>
+
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {reperes.map(([label, valeur]) => (
+              <div key={label} className={cn("rounded-xl border border-border px-3 py-2", valeur ? "bg-ink-raised" : "bg-ink")}>
+                <dt className={LIBELLE}>{label}</dt>
+                <dd className={cn("text-lg font-bold leading-tight", valeur ? "text-text" : "text-text-muted")}>{valeur ?? "—"}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="flex flex-col gap-2 text-sm text-text">
+            <div className="flex flex-wrap items-center gap-2">
+              <span aria-hidden>📞</span>
+              <span className="font-semibold">{figurant.telephone ?? "Téléphone non renseigné"}</span>
+              {figurant.telephone && (
+                <AnchorButton variant="ghost" taille="petit" href={smsConversationHref(figurant.telephone)}>
+                  Ouvrir la conversation ↗
+                </AnchorButton>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span aria-hidden>✉️</span>
+              <span className="break-all font-semibold">{figurant.email ?? "Email non renseigné"}</span>
+              {figurant.email && <CopyEmailButton email={figurant.email} />}
+            </div>
+          </div>
+
+          <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-border pt-4">
+            <ButtonLink href={`/bookings/nouveau?figurant_id=${id}`}>+ Ajouter à un booking</ButtonLink>
+            <EnvoyerEnCasting figurantId={id} nom={nomComplet(figurant)} />
+            <AjouterContactsMac demande={{ type: "profils", figurantIds: [id] }} />
+            <AddDatesPanel figurantId={id} projets={projets ?? []} />
+            <ButtonLink href={`/figurants/${id}/fiche`} variant="secondary">
+              Fiche mensuration
+            </ButtonLink>
+            <ButtonLink href={`/figurants/${id}/modifier`} variant="secondary">
+              ✎ Modifier
+            </ButtonLink>
+            {profile?.isOwner && <DeleteFigurantConfirm id={id} label={`${figurant.prenom} ${figurant.nom}`} />}
+          </div>
         </div>
-        <div className="flex max-w-xl flex-wrap items-start gap-3 sm:justify-end">
-          <ButtonLink href={`/bookings/nouveau?figurant_id=${id}`}>+ Ajouter à un booking</ButtonLink>
-          <EnvoyerEnCasting figurantId={id} nom={nomComplet(figurant)} />
-          <AjouterContactsMac demande={{ type: "profils", figurantIds: [id] }} />
-          <AddDatesPanel figurantId={id} projets={projets ?? []} />
-          <ButtonLink href={`/figurants/${id}/fiche`} variant="secondary">
-            Fiche mensuration
-          </ButtonLink>
-          <ButtonLink href={`/figurants/${id}/modifier`} variant="secondary">
-            Modifier
-          </ButtonLink>
-          {profile?.isOwner && <DeleteFigurantConfirm id={id} label={`${figurant.prenom} ${figurant.nom}`} />}
+      </header>
+
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
+          <section className={BLOC} aria-label="Photos">
+            <h2 className={TITRE}>📷 Photos</h2>
+            <PhotoDropzones figurantId={id} photos={photos} />
+          </section>
+
+          <section className={BLOC} aria-label="Mensurations">
+            <h2 className={TITRE}>📏 Mensurations</h2>
+            {mensurationsRemplies.length > 0 ? (
+              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                {mensurationsRemplies.map(([label, valeur]) => (
+                  <div key={label} className="rounded-xl border border-border bg-ink-raised px-3 py-2">
+                    <dt className={LIBELLE}>{label}</dt>
+                    <dd className="text-base font-bold text-text">{valeur}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-sm text-text-muted">Aucune mensuration indiquée.</p>
+            )}
+            {mensurationsManquantes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 text-sm text-text-muted">
+                <span>À compléter : {mensurationsManquantes.join(", ")}</span>
+                <ButtonLink href={`/figurants/${id}/modifier`} variant="ghost" taille="petit">
+                  Compléter
+                </ButtonLink>
+              </div>
+            )}
+          </section>
+
+          <section className={BLOC} aria-label="Langues, sports et aptitudes">
+            <h2 className={TITRE}>🗣️ Langues, sports et aptitudes</h2>
+            {figurant.langues?.length || figurant.sports?.length || figurant.aptitudes?.length ? (
+              <AptitudesLecture figurant={figurant} />
+            ) : (
+              <p className="text-sm text-text-muted">Rien d&apos;indiqué. À compléter avec « Modifier ».</p>
+            )}
+          </section>
+
+          <section className={BLOC} aria-label="Journées">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className={TITRE}>🎬 Journées</h2>
+              <span className="rounded-full bg-text px-2.5 py-0.5 text-xs font-bold text-ink">{(bookings ?? []).length}</span>
+              {journeesAVenir > 0 && <span className="text-sm text-text-muted">dont {journeesAVenir} à venir</span>}
+            </div>
+            {(bookings ?? []).length === 0 ? (
+              <p className="text-sm text-text-muted">Aucun booking pour l&apos;instant.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {(bookings ?? []).map((b) => (
+                  <li key={b.id}>
+                    <Link
+                      href={`/bookings/documents?projet_id=${b.projet_id}&date=${b.date}`}
+                      className={cn(
+                        "carte-survol flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border px-4 py-2.5 text-sm",
+                        b.date >= aujourdhui ? "bg-ink-raised" : "bg-ink"
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="font-bold text-text">
+                          {formatDateShort(b.date)}
+                          {b.heure_convocation ? ` · ${b.heure_convocation}` : ""}
+                        </span>
+                        <span className="text-text">
+                          {" "}
+                          — {b.projets?.nom}
+                          {b.fonction ? ` · ${b.fonction}` : ""}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        {b.date < aujourdhui && <span className="text-xs text-text-muted">passée</span>}
+                        <Badge tone={b.statut === "confirmé" ? "turquoise" : "default"}>{b.statut}</Badge>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className={BLOC} aria-label="Messagerie interne">
+            <div>
+              <h2 className={TITRE}>💬 Messagerie interne</h2>
+              <p className="mt-1 text-sm text-text-muted">
+                Message direct dans l&apos;espace du·de la figurant·e, sans passer par email ou SMS. Il·elle doit se connecter
+                sur son compte pour le lire.
+              </p>
+            </div>
+            <MessageriePanel
+              figurantId={id}
+              figurantEmail={figurant.email}
+              figurantPrenom={figurant.prenom}
+              messages={messagesEnriched}
+              confirmedByProjet={Array.from(confirmedByProjet.entries()).map(([projetId, v]) => ({ projetId, ...v }))}
+            />
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className={BLOC} aria-label="Coordonnées">
+            <h2 className={TITRE}>📇 Coordonnées</h2>
+            {(figurant.est_comedien || figurant.agent_nom || figurant.agent_email || figurant.agent_telephone) && (
+              <FigurantAgentPanel
+                figurantId={figurant.id}
+                agentNom={figurant.agent_nom}
+                agentEmail={figurant.agent_email}
+                agentTelephone={figurant.agent_telephone}
+                agentAgence={figurant.agent_agence}
+              />
+            )}
+            <dl className="flex flex-col gap-3">
+              <div>
+                <dt className={LIBELLE}>Date de naissance</dt>
+                <dd className="text-base font-medium text-text">{figurant.date_naissance ? formatDateShort(figurant.date_naissance) : "—"}</dd>
+              </div>
+              <div>
+                <dt className={LIBELLE}>Commune de naissance</dt>
+                <dd className="text-base font-medium text-text">{figurant.commune_naissance ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className={LIBELLE}>Adresse</dt>
+                <dd className="break-words text-base font-medium text-text">
+                  {/* Adresse complète : rue, puis code postal et ville (demande de Loïc, 06/12/2026 : ils n'apparaissaient pas). */}
+                  {[figurant.adresse, [figurant.code_postal, figurant.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className={LIBELLE}>Mail utilisé dans Myrole</dt>
+                <dd className="text-base font-medium text-text">
+                  {figurant.email_myrole ? (
+                    <span className="break-all">{figurant.email_myrole}</span>
+                  ) : figurant.compte_myrole ? (
+                    <Badge tone="turquoise">Compte créé (mail non renseigné)</Badge>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className={LIBELLE}>Véhicule</dt>
+                <dd className="text-base font-medium text-text">
+                  {figurant.a_vehicule === null
+                    ? "Non renseigné"
+                    : figurant.a_vehicule
+                      ? `Oui${vehicules ? ` : ${vehicules}` : ""}${figurant.vehicule_marque ? ` (${figurant.vehicule_marque})` : ""}`
+                      : "Non"}
+                </dd>
+              </div>
+              {figurant.logement_france && (
+                <div>
+                  <dt className={LIBELLE}>Peut loger en France</dt>
+                  <dd className="break-words text-base font-medium text-text">{figurant.logement_france}</dd>
+                </div>
+              )}
+              {costumes && costumes.length > 0 && (
+                <div>
+                  <dt className={LIBELLE}>Numéro(s) de costume</dt>
+                  <dd className="text-base font-medium text-text">
+                    {costumes.map((c, i) => (
+                      <span key={c.id}>
+                        {i > 0 && ", "}
+                        <Badge tone="coral">{c.numero_costume}</Badge>
+                        {c.projets?.nom ? ` (${c.projets.nom})` : ""}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <section className={BLOC} aria-label="Espace personnel">
+            <h2 className={TITRE}>🔑 Espace personnel</h2>
+            <AccesCompteToggle
+              figurantId={figurant.id}
+              actif={figurant.acces_compte}
+              projetId={currentProjetId}
+              peutRevoquer={aAccesComplet(profile)}
+            />
+            {figurant.acces_compte && currentProjetId && (
+              <SendEspacePersoButton figurantId={figurant.id} projetId={currentProjetId} email={figurant.email} aUnCompte={aUnCompte} />
+            )}
+            <p className="border-t border-border pt-3 text-sm text-text">
+              <span className="text-text-muted">Dernière connexion : </span>
+              {figurant.last_seen_at ? formatDateTime(figurant.last_seen_at) : "Jamais connecté·e"}
+            </p>
+          </section>
+
+          <section className={BLOC} aria-label="Disponibilités">
+            <div>
+              <h2 className={TITRE}>📅 Disponibilités</h2>
+              <p className="mt-1 text-sm text-text-muted">
+                Envoie ce lien au·à la figurant·e pour qu&apos;il·elle déclare lui-même ses jours indisponibles.
+              </p>
+            </div>
+            <CopyLink url={disponibiliteUrl} />
+            <AvailabilityCalendar
+              token={figurant.token_disponibilite}
+              initialDates={(indispos ?? []).map((i) => i.date)}
+              readOnly
+            />
+          </section>
+
+          <section className={BLOC} aria-label="Liens">
+            <h2 className={TITRE}>🔗 Liens</h2>
+            {(liens ?? []).length === 0 ? (
+              <p className="text-sm text-text-muted">Aucun lien pour l&apos;instant.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {(liens ?? []).map((l) => (
+                  <li key={l.id} className="flex items-center justify-between gap-2 text-sm">
+                    <a href={l.url} target="_blank" rel="noreferrer" className="min-w-0 break-all font-medium text-text hover:text-coral">
+                      {l.label} — {l.url}
+                    </a>
+                    <DeleteLienButton lienId={l.id} figurantId={id} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {(figurant.tags.length > 0 || figurant.notes_internes) && (
+            <section className={BLOC} aria-label="Suivi interne">
+              <h2 className={TITRE}>🏷️ Suivi interne</h2>
+              {figurant.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {figurant.tags.map((t) => (
+                    <Badge key={t} tone="yellow">
+                      {t}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              {figurant.notes_internes && <p className="whitespace-pre-wrap text-sm text-text">{figurant.notes_internes}</p>}
+            </section>
+          )}
         </div>
       </div>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Contact</h2>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <AccesCompteToggle
-            figurantId={figurant.id}
-            actif={figurant.acces_compte}
-            projetId={currentProjetId}
-            peutRevoquer={aAccesComplet(profile)}
-          />
-          {figurant.acces_compte && currentProjetId && (
-            <SendEspacePersoButton
-              figurantId={figurant.id}
-              projetId={currentProjetId}
-              email={figurant.email}
-              aUnCompte={await aCreeSonCompte(figurant.id)}
-            />
-          )}
-        </div>
-        {(figurant.est_comedien || figurant.agent_nom || figurant.agent_email || figurant.agent_telephone) && (
-          <FigurantAgentPanel
-            figurantId={figurant.id}
-            agentNom={figurant.agent_nom}
-            agentEmail={figurant.agent_email}
-            agentTelephone={figurant.agent_telephone}
-            agentAgence={figurant.agent_agence}
-          />
-        )}
-        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-text-muted">Email : </span>
-            <span className="break-all">{figurant.email ?? "—"}</span>
-            {figurant.email && <CopyEmailButton email={figurant.email} />}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-text-muted">Téléphone : </span>
-            {figurant.telephone ?? "—"}
-            {figurant.telephone && (
-              <AnchorButton variant="ghost" taille="petit" href={smsConversationHref(figurant.telephone)}>
-                Ouvrir la conversation ↗
-              </AnchorButton>
-            )}
-          </div>
-          <div>
-            <span className="text-text-muted">Date de naissance : </span>
-            {figurant.date_naissance ? formatDateShort(figurant.date_naissance) : "—"}
-          </div>
-          <div>
-            <span className="text-text-muted">Commune de naissance : </span>
-            {figurant.commune_naissance ?? "—"}
-          </div>
-          <div>
-            <span className="text-text-muted">Adresse : </span>
-            {/* Adresse complète : rue, puis code postal et ville (demande de Loïc, 06/12/2026 : ils n'apparaissaient pas). */}
-            {[figurant.adresse, [figurant.code_postal, figurant.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "—"}
-          </div>
-          <div>
-            <span className="text-text-muted">Mail utilisé dans Myrole : </span>
-            {figurant.email_myrole ? (
-              <span className="break-all">{figurant.email_myrole}</span>
-            ) : figurant.compte_myrole ? (
-              <Badge tone="turquoise">Compte créé (mail non renseigné)</Badge>
-            ) : (
-              "—"
-            )}
-          </div>
-          <div>
-            <span className="text-text-muted">Dernière connexion : </span>
-            {figurant.last_seen_at ? formatDateTime(figurant.last_seen_at) : "Jamais connecté·e"}
-          </div>
-          <div>
-            <span className="text-text-muted">Véhicule : </span>
-            {figurant.a_vehicule === null ? (
-              "Non renseigné"
-            ) : figurant.a_vehicule ? (
-              <>
-                <Badge tone="turquoise">Oui</Badge>{" "}
-                {[
-                  figurant.vehicule_voiture && "Voiture",
-                  figurant.vehicule_velo && "Vélo",
-                  figurant.vehicule_moto && "Moto",
-                  figurant.vehicule_scooter && "Scooter",
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-                {figurant.vehicule_marque ? ` (${figurant.vehicule_marque})` : ""}
-              </>
-            ) : (
-              <Badge>Non</Badge>
-            )}
-          </div>
-        </div>
-        {figurant.logement_france && (
-          <div className="text-sm">
-            <span className="text-text-muted">Peut loger en France : </span>
-            {figurant.logement_france}
-          </div>
-        )}
-        {costumes && costumes.length > 0 && (
-          <div className="text-sm">
-            <span className="text-text-muted">Numéro(s) de costume : </span>
-            {costumes.map((c, i) => (
-              <span key={c.id}>
-                {i > 0 && ", "}
-                <Badge tone="coral">{c.numero_costume}</Badge>
-                {c.projets?.nom ? ` (${c.projets.nom})` : ""}
-              </span>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Photos</h2>
-        <PhotoDropzones figurantId={id} photos={photos} />
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Messagerie interne</h2>
-        <p className="text-sm text-text-muted">
-          Message direct dans l&apos;espace du·de la figurant·e, sans passer par email ou SMS. Il·elle doit se connecter
-          sur son compte pour le lire.
-        </p>
-        <MessageriePanel
-          figurantId={id}
-          figurantEmail={figurant.email}
-          figurantPrenom={figurant.prenom}
-          messages={messagesEnriched}
-          confirmedByProjet={Array.from(confirmedByProjet.entries()).map(([projetId, v]) => ({ projetId, ...v }))}
-        />
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Disponibilités</h2>
-        <p className="text-sm text-text-muted">
-          Envoie ce lien au·à la figurant·e pour qu&apos;il·elle déclare lui-même ses jours indisponibles.
-        </p>
-        <CopyLink url={disponibiliteUrl} />
-        <AvailabilityCalendar
-          token={figurant.token_disponibilite}
-          initialDates={(indispos ?? []).map((i) => i.date)}
-          readOnly
-        />
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Mensurations</h2>
-        <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-          <div><span className="text-text-muted">Hauteur : </span>{figurant.taille_cm ? `${figurant.taille_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Poids : </span>{figurant.poids_kg ? `${figurant.poids_kg} kg` : "—"}</div>
-          <div><span className="text-text-muted">Veste : </span>{figurant.veste ?? "—"}</div>
-          <div><span className="text-text-muted">Pantalon : </span>{figurant.pantalon ?? "—"}</div>
-          <div><span className="text-text-muted">Tour de tête : </span>{figurant.tour_tete_cm ? `${figurant.tour_tete_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Tour de cou : </span>{figurant.tour_cou_cm ? `${figurant.tour_cou_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Tour de poitrine : </span>{figurant.tour_poitrine_cm ? `${figurant.tour_poitrine_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Tour de taille : </span>{figurant.tour_taille_cm ? `${figurant.tour_taille_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Tour de hanches : </span>{figurant.tour_hanches_cm ? `${figurant.tour_hanches_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Jambes ext. : </span>{figurant.jambes_ext_cm ? `${figurant.jambes_ext_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Jambes int. : </span>{figurant.jambes_int_cm ? `${figurant.jambes_int_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Pointure : </span>{figurant.pointure ?? "—"}</div>
-          <div><span className="text-text-muted">Gant : </span>{figurant.gant ?? "—"}</div>
-          <div><span className="text-text-muted">Carrure : </span>{figurant.carrure_cm ? `${figurant.carrure_cm} cm` : "—"}</div>
-          <div><span className="text-text-muted">Yeux : </span>{figurant.couleur_yeux ?? "—"}</div>
-          <div><span className="text-text-muted">Cheveux : </span>{figurant.couleur_cheveux ?? "—"}</div>
-        </div>
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Langues, sports et aptitudes</h2>
-        {figurant.langues?.length || figurant.sports?.length || figurant.aptitudes?.length ? (
-          <AptitudesLecture figurant={figurant} />
-        ) : (
-          <p className="text-sm text-text-muted">Rien d&apos;indiqué. À compléter avec « Modifier ».</p>
-        )}
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Journées ({(bookings ?? []).length})</h2>
-        {(bookings ?? []).length === 0 ? (
-          <p className="text-sm text-text-muted">Aucun booking pour l&apos;instant.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {(bookings ?? []).map((b) => (
-              <li key={b.id} className="flex items-center justify-between text-sm">
-                <Link
-                  href={`/bookings/documents?projet_id=${b.projet_id}&date=${b.date}`}
-                  className="hover:text-coral"
-                >
-                  {formatDateShort(b.date)}
-                  {b.heure_convocation ? ` · ${b.heure_convocation}` : ""} —{" "}
-                  {b.projets?.nom}
-                  {b.fonction ? ` · ${b.fonction}` : ""}
-                </Link>
-                <Badge tone={b.statut === "confirmé" ? "turquoise" : "default"}>{b.statut}</Badge>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Liens</h2>
-        {(liens ?? []).length === 0 ? (
-          <p className="text-sm text-text-muted">Aucun lien pour l&apos;instant.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {(liens ?? []).map((l) => (
-              <li key={l.id} className="flex items-center justify-between text-sm">
-                <a href={l.url} target="_blank" rel="noreferrer" className="hover:text-coral">
-                  {l.label} — {l.url}
-                </a>
-                <DeleteLienButton lienId={l.id} figurantId={id} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      {(figurant.tags.length > 0 || figurant.notes_internes) && (
-        <Card className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Suivi interne</h2>
-          {figurant.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {figurant.tags.map((t) => (
-                <Badge key={t} tone="yellow">
-                  {t}
-                </Badge>
-              ))}
-            </div>
-          )}
-          {figurant.notes_internes && (
-            <p className="text-sm text-text-muted whitespace-pre-wrap">
-              {figurant.notes_internes}
-            </p>
-          )}
-        </Card>
-      )}
     </div>
   );
 }

@@ -314,6 +314,14 @@ export default function AidePage() {
               précise ta recherche s&apos;il y en a davantage.
             </>,
             <>
+              <strong className="text-text">Lire une fiche</strong> : en tête, le portrait en grand (un clic
+              l&apos;agrandit), le nom, l&apos;âge, les quatre repères (taille, poids, yeux, cheveux), le téléphone,
+              l&apos;email et les actions (<UI>+ Ajouter à un booking</UI>, <UI>🎬 Envoyer en casting</UI>,{" "}
+              <UI>✎ Modifier</UI>…). Dessous, à gauche : photos, mensurations (ce qui manque est listé dans « À
+              compléter »), langues et aptitudes, journées, messagerie. À droite : coordonnées, espace personnel,
+              disponibilités, liens, suivi interne.
+            </>,
+            <>
               <strong className="text-text">Chercher par critères</strong> : dans{" "}
               <UI>🔎 Chercher dans la base</UI>, choisis le <UI>Genre</UI> et donne des fourchettes{" "}
               <UI>Âge</UI>, <UI>Taille</UI>, <UI>Poids</UI> (ex. Homme, 90 à 100 kg), puis{" "}
