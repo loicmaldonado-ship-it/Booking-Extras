@@ -932,8 +932,13 @@ export default function AidePage() {
                 <UI>Ajouter au casting</UI> — choisis le rôle existant dans le menu déroulant.
               </>,
               <>
-                Depuis le rôle lui-même : <UI>+ Ajouter un profil depuis la base</UI> (tape un nom ; toute la base est
-                cherchée), ou <UI>📋 Ajouter depuis une annonce</UI> : choisis l&apos;annonce du projet, et tu vois chaque
+                Depuis le rôle lui-même : <UI>+ Ajouter un profil depuis la base</UI> ouvre une fenêtre de recherche. Tape un
+                prénom, un nom, ou les deux (dans n&apos;importe quel ordre, sans te soucier des accents ni des tirets) : la
+                fenêtre annonce combien de profils correspondent et les montre avec leur photo, leur âge et leur ville.
+                S&apos;il y en a beaucoup, ajoute le nom de famille ou clique <UI>Afficher plus</UI>. <UI>＋ Ajouter</UI> met
+                la personne dans le rôle sans fermer la fenêtre (tu peux en ajouter plusieurs à la suite) ; une personne
+                déjà dans le rôle est marquée <UI>Déjà dans ce rôle</UI>. Si personne ne correspond, la personne n&apos;a pas
+                encore de fiche : utilise <UI>⚡ Ajout rapide</UI>. Autre chemin, <UI>📋 Ajouter depuis une annonce</UI> : choisis l&apos;annonce du projet, et tu vois chaque
                 candidat·e avec sa photo, son âge, sa ville, sa taille, son poids et son message. Les onglets de
                 Candidatures sont repris (<UI>📥 À trier</UI>, <UI>✅ Retenu</UI>, <UI>🤔 Peut-être</UI>…, <UI>👥 Tous</UI>,{" "}
                 <UI>🚫 OUT</UI>) pour n&apos;afficher que ceux que tu as gardés. Coche (ou <UI>Tout cocher</UI>, qui coche

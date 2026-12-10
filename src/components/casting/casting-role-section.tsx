@@ -676,6 +676,7 @@ export function CastingRoleSection({
       <div className="flex flex-wrap items-start gap-2">
         <QuickAddFigurantCasting
           roleId={role.id}
+          roleNom={role.nom}
           alreadyAddedIds={entries.map((e) => e.figurant_id)}
         />
         <AjoutDepuisAnnonce roleId={role.id} roleNom={role.nom} />

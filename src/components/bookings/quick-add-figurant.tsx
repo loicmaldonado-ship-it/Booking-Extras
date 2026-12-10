@@ -4,6 +4,7 @@ import { nomComplet } from "@/lib/noms";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { chercherProfils } from "@/lib/figurants/recherche-choix";
 import { messageChoixProfils, useChoixProfils } from "@/components/figurants/use-choix-profils";
 import { createBookingFromDrop } from "@/lib/bookings/actions";
 
@@ -29,14 +30,11 @@ export function QuickAddFigurant({
 
   const bookedSet = useMemo(() => new Set(alreadyBookedIds), [alreadyBookedIds]);
 
-  const results = useMemo(() => {
-    if (query.trim().length < 1) return [];
-    const q = query.trim().toLowerCase();
-    return (figurants ?? [])
-      .filter((f) => !bookedSet.has(f.id))
-      .filter((f) => `${f.prenom} ${f.nom}`.toLowerCase().includes(q))
-      .slice(0, 8);
-  }, [query, figurants, bookedSet]);
+  // Même recherche que dans le Casting (mots dans n'importe quel ordre, sans accents) ; la liste dit quand elle est coupée.
+  const { resultats: results, total } = useMemo(
+    () => chercherProfils((figurants ?? []).filter((f) => !bookedSet.has(f.id)), query, 12),
+    [query, figurants, bookedSet]
+  );
 
   function add(figurantId: string) {
     setError(null);
@@ -91,7 +89,7 @@ export function QuickAddFigurant({
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}
 
       {query.trim().length > 0 && (
-        <div className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl border border-border bg-ink-raised-2 shadow-xl">
+        <div className="absolute left-0 top-full z-20 mt-1 w-64 max-h-80 overflow-y-auto rounded-xl border border-border bg-ink-raised-2 shadow-xl">
           {!figurants ? (
             <p className="px-4 py-3 text-sm text-text-muted">{messageChoixProfils(choix.erreur)}</p>
             ) : results.length === 0 ? (
@@ -108,6 +106,11 @@ export function QuickAddFigurant({
                 {nomComplet(f)}
               </button>
             ))
+          )}
+          {figurants && total > results.length && (
+            <p className="border-t border-border px-4 py-2 text-xs font-semibold text-text">
+              {results.length} affichés sur {total} : ajoute le nom de famille pour resserrer.
+            </p>
           )}
         </div>
       )}

@@ -4,9 +4,9 @@ import { nomComplet } from "@/lib/noms";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { chercherProfils } from "@/lib/figurants/recherche-choix";
 import { messageChoixProfils, useChoixProfils } from "@/components/figurants/use-choix-profils";
 import { addFigurantToEssayageJournee } from "@/lib/essayages/actions";
-import { sansAccent } from "@/lib/candidatures/onglets-affichage";
 
 
 export function QuickAddFigurantEssayage({
@@ -31,18 +31,11 @@ export function QuickAddFigurantEssayage({
 
   const addedSet = useMemo(() => new Set(alreadyAddedIds), [alreadyAddedIds]);
 
-  const results = useMemo(() => {
-    if (query.trim().length < 1) return [];
-    // Sans accent ni majuscule, dans les deux ordres : « andre », « André », « dupont martin ».
-    const mots = sansAccent(query.trim()).split(/\s+/).filter(Boolean);
-    return (figurants ?? [])
-      .filter((f) => !addedSet.has(f.id))
-      .filter((f) => {
-        const nom = sansAccent(`${f.prenom} ${f.nom}`);
-        return mots.every((m) => nom.includes(m));
-      })
-      .slice(0, 8);
-  }, [query, figurants, addedSet]);
+  // Même recherche que dans le Casting (mots dans n'importe quel ordre, sans accents) ; la liste dit quand elle est coupée.
+  const { resultats: results, total } = useMemo(
+    () => chercherProfils((figurants ?? []).filter((f) => !addedSet.has(f.id)), query, 12),
+    [query, figurants, addedSet]
+  );
 
   function add(figurantId: string) {
     setError(null);
@@ -96,7 +89,7 @@ export function QuickAddFigurantEssayage({
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}
 
       {query.trim().length > 0 && (
-        <div className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl border border-border bg-ink-raised-2 shadow-xl">
+        <div className="absolute left-0 top-full z-20 mt-1 w-64 max-h-80 overflow-y-auto rounded-xl border border-border bg-ink-raised-2 shadow-xl">
           {!figurants ? (
             <p className="px-4 py-3 text-sm text-text-muted">{messageChoixProfils(choix.erreur)}</p>
             ) : results.length === 0 ? (
@@ -113,6 +106,11 @@ export function QuickAddFigurantEssayage({
                 {nomComplet(f)}
               </button>
             ))
+          )}
+          {figurants && total > results.length && (
+            <p className="border-t border-border px-4 py-2 text-xs font-semibold text-text">
+              {results.length} affichés sur {total} : ajoute le nom de famille pour resserrer.
+            </p>
           )}
         </div>
       )}
