@@ -48,6 +48,8 @@ export type ItemRole = {
   initiales: string[];
   // « Prénom NOM » de tous les profils du rôle : la recherche les trouve aussi (10/12/2026).
   nomsProfils: string[];
+  // Les mêmes avec l'id du profil : « aller à la fiche » depuis la recherche ou une notification.
+  profils: { figurantId: string; nom: string }[];
   // Carte complète du rôle (profils, vidéos, invitation…), affichée au clic.
   carte: ReactNode;
 };
@@ -78,11 +80,14 @@ export function CastingRolesListe({
   categorie,
   onglets,
   items,
+  profilCible = null,
 }: {
   projetId: string;
   categorie: CategorieCachet;
   onglets: Onglet[];
   items: ItemRole[];
+  // ?profil=… : ouvrir son rôle et descendre jusqu'à sa carte à l'arrivée.
+  profilCible?: { roleId: string; figurantId: string } | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -344,6 +349,54 @@ export function CastingRolesListe({
     document.getElementById(`role-ouvert-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [ouverts]);
 
+  // « Aller à la fiche » : ouvre le rôle, descend jusqu'à la carte de la personne et l'entoure un instant.
+  const aCibler = useRef<string | null>(null);
+  function allerAuProfil(roleId: string, figurantId: string) {
+    aCibler.current = `profil-${roleId}-${figurantId}`;
+    setVue("all");
+    setFiltre(null);
+    setModeFiltre(null);
+    setVisFiltre(null);
+    setOuverts((prev) => (prev.has(roleId) ? new Set(prev) : new Set([...prev, roleId])));
+  }
+  useEffect(() => {
+    const ancre = aCibler.current;
+    if (!ancre) return;
+    let essais = 0;
+    const chercher = () => {
+      const el = document.getElementById(ancre);
+      if (!el) {
+        if (++essais < 20) setTimeout(chercher, 100);
+        return;
+      }
+      aCibler.current = null;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ring-4", "ring-coral");
+      setTimeout(() => el.classList.remove("ring-4", "ring-coral"), 2500);
+    };
+    chercher();
+  }, [ouverts]);
+  // Arrivée par une notification : une seule fois, après la mémoire de l'écran.
+  const cibleFaite = useRef(false);
+  useEffect(() => {
+    if (!profilCible || cibleFaite.current) return;
+    cibleFaite.current = true;
+    const { roleId, figurantId } = profilCible;
+    setTimeout(() => {
+      setRecherche("");
+      allerAuProfil(roleId, figurantId);
+    }, 0);
+  }, [profilCible]);
+
+  // Recherche d'un nom : la liste des personnes trouvées, chacune mène droit à sa carte.
+  const personnesTrouvees = useMemo(() => {
+    const q = simplifier(recherche.trim());
+    if (q.length < 2) return [];
+    const res: { roleId: string; roleNom: string; figurantId: string; nom: string }[] = [];
+    for (const it of items) for (const p of it.profils) if (simplifier(p.nom).includes(q)) res.push({ roleId: it.id, roleNom: it.nom, ...p });
+    return res.sort((a, b) => a.nom.localeCompare(b.nom, "fr") || a.roleNom.localeCompare(b.roleNom, "fr"));
+  }, [items, recherche]);
+
   // Le rôle déployé : il prend la place de sa carte, sur toute la largeur.
   const blocOuvert = (it: ItemRole) => (
     <div
@@ -555,6 +608,29 @@ export function CastingRolesListe({
           </>
         )}
       </div>
+
+      {personnesTrouvees.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl border-2 border-border-strong bg-ink p-3">
+          <p className="text-sm font-semibold text-text">
+            👤 {personnesTrouvees.length === 1 ? "1 profil trouvé" : `${personnesTrouvees.length} profils trouvés`} : clique pour aller à sa carte
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {personnesTrouvees.slice(0, 12).map((p) => (
+              <button
+                key={`${p.roleId}-${p.figurantId}`}
+                type="button"
+                className={boutonClair}
+                onClick={() => allerAuProfil(p.roleId, p.figurantId)}
+              >
+                → {p.nom} · {p.roleNom}
+              </button>
+            ))}
+            {personnesTrouvees.length > 12 && (
+              <span className="self-center text-xs text-text-muted">+{personnesTrouvees.length - 12} : précise le nom</span>
+            )}
+          </div>
+        </div>
+      )}
 
       {visibles.length === 0 ? (
         <Card>

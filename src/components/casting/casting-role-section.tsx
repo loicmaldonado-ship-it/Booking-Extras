@@ -268,9 +268,10 @@ export function CastingRoleSection({
     });
   }
 
+  // Ancre « profil-<rôle>-<profil> » : la recherche du Casting et les notifications d'envoi y mènent directement.
   const carte = (entry: CastingEntry) => (
+    <div key={entry.id} id={`profil-${role.id}-${entry.figurant_id}`} className="scroll-mt-24 rounded-2xl">
     <CastingEntryManageCard
-      key={entry.id}
       entry={entry}
       portraitUrl={vignetteByEntry.get(entry.id) ?? null}
       photosVignette={photosVignetteByEntry.get(entry.id) ?? []}
@@ -291,6 +292,7 @@ export function CastingRoleSection({
       homonymes={homonymesByEntry?.[entry.id] ?? null}
       presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
     />
+    </div>
   );
 
   // Profils sélectionnés dont le lien d'envoi répondrait « Déjà envoyé » (selftape déjà transmise, ou dépôt fermé).

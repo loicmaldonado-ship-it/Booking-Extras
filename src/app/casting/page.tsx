@@ -49,7 +49,7 @@ export const dynamic = "force-dynamic";
 export default async function CastingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string; presentiel?: string; journee?: string }>;
+  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string; presentiel?: string; journee?: string; profil?: string }>;
 }) {
   const params = await searchParams;
   const supabase = createAdminClient();
@@ -121,8 +121,14 @@ export default async function CastingPage({
 
   const roleIdsParCategorie = new Map<CategorieCachet, Set<string>>(CATEGORIES.map((c) => [c, new Set<string>()]));
   for (const role of roles) roleIdsParCategorie.get(role.categorie_cachet)?.add(role.id);
+  // ?profil=<id> (notification d'envoi, « aller à la fiche ») : on ouvre la catégorie du rôle où se trouve la personne.
+  const entreeCiblee = params.profil ? entries.find((e) => e.figurant_id === params.profil) : undefined;
+  const categorieCiblee = entreeCiblee ? CATEGORIES.find((c) => roleIdsParCategorie.get(c)!.has(entreeCiblee.role_id)) : undefined;
   const categorie: CategorieCachet =
-    CATEGORIES.find((c) => c === params.cat) ?? CATEGORIES.find((c) => roleIdsParCategorie.get(c)!.size > 0) ?? "role";
+    categorieCiblee ??
+    CATEGORIES.find((c) => c === params.cat) ??
+    CATEGORIES.find((c) => roleIdsParCategorie.get(c)!.size > 0) ??
+    "role";
   const rolesCategorie = roles.filter((role) => role.categorie_cachet === categorie);
   const comptes = Object.fromEntries(
     CATEGORIES.map((c) => [
@@ -388,6 +394,7 @@ export default async function CastingPage({
       <CastingRolesListe
         projetId={currentProjetId}
         categorie={categorie}
+        profilCible={entreeCiblee ? { roleId: entreeCiblee.role_id, figurantId: entreeCiblee.figurant_id } : null}
         onglets={onglets.map((o) => ({ id: o.id, nom: o.nom }))}
         items={rolesCategorie.map((role, i) => {
           const profils = entries.filter((e) => e.role_id === role.id);
@@ -411,6 +418,7 @@ export default async function CastingPage({
             ouvertAgents: role.ouvert_agents,
             pdfFilename: role.pdf_filename,
             nomsProfils: profils.flatMap((e) => (e.figurants ? [nomComplet(e.figurants)] : [])),
+            profils: profils.flatMap((e) => (e.figurants ? [{ figurantId: e.figurant_id, nom: nomComplet(e.figurants) }] : [])),
             initiales: profils
               .slice(0, 3)
               .map((e) => `${(e.figurants?.prenom ?? "?")[0] ?? ""}${(e.figurants?.nom ?? "")[0] ?? ""}`.toUpperCase()),

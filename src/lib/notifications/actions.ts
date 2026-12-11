@@ -137,7 +137,13 @@ export async function getNotificationsPanel(): Promise<{
       .map((a) => ({ annonce_id: a.id, annonce_titre: a.titre, count: counts.get(a.id)!, projet_id: a.projet_id }));
   }
 
-  const list = notifs ?? [];
+  // « X a envoyé sa vidéo » : le lien mène droit à sa carte dans le Casting (11/12/2026), y compris pour les
+  // notifications déjà reçues, qui pointaient vers la page Casting en général.
+  const list = (notifs ?? []).map((n) =>
+    n.type === "casting" && n.lien === "/casting" && n.figurant_id
+      ? { ...n, lien: `/casting/aller?profil=${n.figurant_id}${n.projet_id ? `&projet=${n.projet_id}` : ""}` }
+      : n
+  );
   const annonceIds = Array.from(new Set(list.map((n) => n.annonce_id).filter((id): id is string => !!id)));
   const projetIds = Array.from(
     new Set([...list.map((n) => n.projet_id), ...aTrier.map((a) => a.projet_id)].filter((id): id is string => !!id))

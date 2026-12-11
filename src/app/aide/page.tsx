@@ -211,6 +211,11 @@ export default function AidePage() {
                 repartir de zéro. La mémoire dure 12 heures.
               </>,
               <>
+                Dans le Casting, taper un nom dans la recherche affiche les profils trouvés : <UI>→ Prénom NOM · rôle</UI>
+                ouvre le rôle et descend jusqu&apos;à sa carte. Une notification « a envoyé sa vidéo » mène, elle aussi,
+                directement à la carte de la personne.
+              </>,
+              <>
                 <strong className="text-text">Recherche rapide</strong> — au clavier, <UI>⌘K</UI> (ou{" "}
                 <UI>Ctrl</UI> + <UI>K</UI> sur PC) ouvre une fenêtre pour retrouver un profil, un projet ou une
                 annonce par nom. Il n&apos;y a plus de bouton dans le bandeau.
