@@ -166,12 +166,7 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                <strong className="text-text">Raccourcis</strong> en haut — les sections du site rangées en
-                Recruter (Annonces, Candidatures, Base Profils, Casting), Tourner (Projets, Bookings, Essayages,
-                Partage) et Outils (Modèles, Barème, RGPD, Équipe) : un clic et tu y es.
-              </>,
-              <>
-                <strong className="text-text">Projets en cours</strong> juste dessous — les mêmes cartes que la page
+                <strong className="text-text">Projets en cours</strong> en haut — les mêmes cartes que la page
                 Projets (image, « En tournage » ou « Tournage dans N jours », annonces en ligne, rôles au casting,
                 journées à venir) avec leurs accès directs <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI>,{" "}
                 <UI>🎬 Bookings</UI>. Quatre projets au plus, en cartes plus petites : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
@@ -196,11 +191,23 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                <strong className="text-text">Menu de section</strong> (à côté du logo) — bascule entre Base
-                Profils, Projets, Bookings, etc. Il te ramène à la{" "}
+                <strong className="text-text">Barre de sections</strong> (sous le bandeau, sur toutes les pages) — les
+                sections du quotidien en boutons : Tableau de bord, Base Profils, Projets, Annonces &amp; candidatures,
+                Bookings, Essayages, Casting. Un seul clic pour passer de l&apos;une à l&apos;autre ; celle où tu es est
+                en couleur pleine.
+              </>,
+              <>
+                <strong className="text-text">Tout</strong> (au bout de la barre, ou la touche <UI>M</UI> du clavier) —
+                ouvre une fenêtre avec <strong className="text-text">toutes les sections</strong> en grandes tuiles
+                (Partage, Modèles, Barème, Mineurs, Équipe… en plus de celles de la barre). Clique une tuile, ou tape
+                la touche écrite dessus : <UI>M</UI> puis <UI>4</UI> t&apos;emmène dans Bookings sans la souris.{" "}
+                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Menu</UI> du bandeau ouvre cette fenêtre.
+              </>,
+              <>
+                La barre et la fenêtre te ramènent à la{" "}
                 <strong className="text-text">dernière page ouverte dans la section</strong> (ex. Casting ›
                 Silhouettes, avec l&apos;onglet, les rôles ouverts, la recherche et les filtres), même après un détour
-                par une autre section. Un clic sur le nom de la section où tu es déjà te ramène à son accueil, pour
+                par une autre section. Un clic sur la section où tu es déjà te ramène à son accueil, pour
                 repartir de zéro. La mémoire dure 12 heures.
               </>,
               <>
@@ -424,7 +431,7 @@ export default function AidePage() {
         <Steps
           items={[
             <>
-              <strong className="text-text">Annonces et candidatures au même endroit</strong> : le menu{" "}
+              <strong className="text-text">Annonces et candidatures au même endroit</strong> : la section{" "}
               <UI>Annonces &amp; candidatures</UI> montre tes annonces en cartes, rangées par projet (avec l&apos;image
               du projet) : état <UI>Ouverte</UI> / <UI>Fermée</UI> / <UI>🙈 Masquée</UI>, date, lieu, nombre de
               candidatures et combien sont <UI>📥 à trier</UI>. En haut, la recherche (titre, lieu, projet) et les
