@@ -41,12 +41,13 @@ import { BarreSections, Lanceur, frappeDansUnChamp } from "@/components/navigati
 const NAV_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Tableau de bord", href: "/", icon: LayoutDashboard },
   { label: "Base Profils", href: "/figurants", icon: Users },
-  { label: "Projets", href: "/projets", icon: Clapperboard },
+  // Ordre voulu par Loïc (11/12/2026) : Tableau de bord, Base Profils, Casting, Annonces, Bookings, Essayages, Projets.
+  { label: "Casting", href: "/casting", icon: Video },
   { label: "Annonces & candidatures", href: "/annonces", icon: Megaphone },
   { label: "Candidatures", href: "/candidatures", icon: FileText },
   { label: "Bookings", href: "/bookings", icon: BookOpen },
   { label: "Essayages", href: "/essayages", icon: Shirt },
-  { label: "Casting", href: "/casting", icon: Video },
+  { label: "Projets", href: "/projets", icon: Clapperboard },
   { label: "Partage", href: "/partage", icon: Share2 },
   { label: "Modèles", href: "/modeles", icon: Mail },
   { label: "Barème", href: "/bareme", icon: Calculator },
