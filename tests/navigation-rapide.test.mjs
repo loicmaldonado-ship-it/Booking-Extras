@@ -29,12 +29,13 @@ test('lanceur et barre : section courante écrite, une touche par tuile, jamais 
   assert.match(nav, /if \(e\.key === "Escape"\)/);
   // Une section hors du quotidien où l'on se trouve apparaît quand même dans la barre.
   assert.match(nav, /const ailleurs = courante && !quotidien\.some/);
-  // Écran étroit : la barre défile sur une ligne, le bouton Tout du bandeau reste en haut.
+  // Écran étroit : la barre défile sur une ligne, le bouton Menus du bandeau reste en haut.
   assert.match(nav, /overflow-x-auto border-b border-border bg-ink-raised px-3 py-2 sm:flex-wrap sm:overflow-visible/);
-  // 11/12/2026, Loïc : « remets quand même en haut le bouton Tout » — dans le bandeau, à toutes les largeurs.
+  // 11/12/2026, Loïc : « remets quand même en haut le bouton Tout », puis « écris Menus, pas Tout » — dans le
+  // bandeau, à toutes les largeurs.
   const shell = lire('src/components/app-shell.tsx');
-  assert.match(shell, /aria-label="Toutes les sections"[\s\S]{0,400}Tout\s*<kbd/);
-  assert.doesNotMatch(shell, /aria-label="Toutes les sections"[\s\S]{0,300}sm:hidden/);
+  assert.match(shell, /aria-label="Menus : toutes les sections"[\s\S]{0,400}Menus\s*<kbd/);
+  assert.doesNotMatch(shell, /aria-label="Menus : toutes les sections"[\s\S]{0,300}sm:hidden/);
   assert.doesNotMatch(nav, /ouvrirTout/);
 });
 

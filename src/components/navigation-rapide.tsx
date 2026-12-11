@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 // Navigation rapide (11/12/2026, choix de Loïc) : une barre de sections toujours visible sous le bandeau — un seul clic
-// pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Tout » du bandeau ou touche M).
+// pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Menus » du bandeau ou touche M).
 export type EntreeNav = { label: string; href: string; icon: LucideIcon };
 
 const GROUPES: { titre: string; hrefs: string[] }[] = [
@@ -137,7 +137,7 @@ export function Lanceur({
   );
 }
 
-// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. Le bouton « Tout » du bandeau
+// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. Le bouton « Menus » du bandeau
 // (ou la touche M) ouvre le lanceur. Écran étroit : la barre tient sur une ligne qui défile du doigt.
 export function BarreSections({
   entrees,

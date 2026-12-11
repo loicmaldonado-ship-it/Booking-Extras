@@ -213,12 +213,12 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setLanceurOuvert(true)}
-            aria-label="Toutes les sections"
+            aria-label="Menus : toutes les sections"
             aria-haspopup="dialog"
             className="flex items-center gap-2 rounded-full border-2 border-text bg-text px-3 py-2 text-sm font-semibold text-ink transition-opacity hover:opacity-90"
           >
             <LayoutGrid size={16} strokeWidth={1.75} />
-            Tout
+            Menus
             <kbd className="hidden rounded border border-ink px-1 text-xs sm:inline">M</kbd>
           </button>
         </div>

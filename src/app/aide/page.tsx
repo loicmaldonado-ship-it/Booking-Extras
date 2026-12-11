@@ -197,11 +197,11 @@ export default function AidePage() {
                 en couleur pleine.
               </>,
               <>
-                <strong className="text-text">Tout</strong> (en haut, à côté du logo, ou la touche <UI>M</UI> du clavier) —
+                <strong className="text-text">Menus</strong> (en haut, à côté du logo, ou la touche <UI>M</UI> du clavier) —
                 ouvre une fenêtre avec <strong className="text-text">toutes les sections</strong> en grandes tuiles
                 (Partage, Modèles, Barème, Mineurs, Équipe… en plus de celles de la barre). Clique une tuile, ou tape
                 la touche écrite dessus : <UI>M</UI> puis <UI>4</UI> t&apos;emmène dans Bookings sans la souris.{" "}
-                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Tout</UI> reste en haut.
+                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Menus</UI> reste en haut.
               </>,
               <>
                 La barre et la fenêtre te ramènent à la{" "}
