@@ -11,6 +11,17 @@ import {
   texteEnvoi,
 } from '../src/lib/equipe-fil/activite.ts';
 
+import {
+  aujourdhuiParis,
+  echeancePropre,
+  echeanceTexte,
+  filtrerRappels,
+  memePage,
+  nomDePage,
+  nomDePageComplet,
+  pageLienPropre,
+} from '../src/lib/equipe-fil/rappels.ts';
+
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
 // 11/12/2026, Loïc : « un chat interne de l'équipe et un système de tableau d'activité dans les sections Casting et
@@ -114,12 +125,12 @@ test('chat et activité : chaque action vérifie le fil demandé, aucune ne reva
 
 test('fenêtre d’équipe : en bas à droite, se déplie à l’arrivée d’un message, nouveautés écrites en toutes lettres', () => {
   const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
-  assert.match(f, /print:hidden fixed bottom-4 right-4 z-30/);
+  assert.match(f, /bouton-equipe print:hidden fixed bottom-4 right-4 z-30/);
   // Repliée seulement : dépliée, elle ne change pas de fil pendant qu'on écrit.
   assert.match(f, /if \(!vu\.ouverte\) \{\s*setChoix\(e\.dernier\.cle\);\s*setOnglet\("chat"\);\s*setOuverte\(true\);/);
   assert.match(f, /e\.dernier\.id !== derniers\.current\.annonce/);
   // Jamais la couleur seule (Mathieu) : le nombre de non-lus et « du nouveau » sont écrits.
-  assert.match(f, /\{nonLus\} non lu\{nonLus > 1 \? "s" : ""\}/);
+  assert.match(f, /\{nonLus\} non lu\{pluriel\(nonLus\)\}/);
   assert.match(f, /activité : du nouveau/);
   // Onglet caché du navigateur : pas de relève.
   assert.match(f, /if \(document\.hidden\) return;/);
@@ -127,4 +138,118 @@ test('fenêtre d’équipe : en bas à droite, se déplie à l’arrivée d’un
   assert.match(f, /e\.key === "Enter" && !e\.shiftKey/);
   assert.match(lire('src/components/app-shell.tsx'), /\{profile && <FenetreEquipe \/>\}/);
   assert.match(lire('src/app/aide/page.tsx'), /Fenêtre d&apos;équipe/);
+});
+
+// 11/12/2026, Loïc : « là-dedans il faudrait un système de rappel comme Rappels d'Apple. On ajoute des requêtes selon
+// les pages et assigné à quelqu'un. »
+
+const rappel = (id, extra = {}) => ({
+  id, cle: 'p1', fil: 'Projet', texte: 'À faire', de: 'Alex', deMoi: false, pour: null, pourMoi: false, echeance: null,
+  pageLien: null, pageNom: null, le: '2026-12-11T10:00:00Z', fait: false, faitLe: null, faitPar: null, supprimable: false, ...extra,
+});
+
+test('rappels : la demande garde la page d’où elle a été écrite, jamais une adresse extérieure', () => {
+  assert.equal(nomDePage('/'), 'Tableau de bord');
+  assert.equal(nomDePage('/bookings/documents'), 'Bookings');
+  assert.equal(nomDePage('/casting'), 'Casting');
+  assert.equal(nomDePage('/castingue'), 'Page');
+  assert.equal(nomDePageComplet('/casting', '  Projet de\n test '), 'Casting · Projet de test');
+  assert.equal(nomDePageComplet('/casting', 'CASTING'), 'Casting');
+  assert.equal(nomDePageComplet('/casting', null), 'Casting');
+  assert.equal(pageLienPropre('/bookings/documents?date=2026-12-14'), '/bookings/documents?date=2026-12-14');
+  assert.equal(pageLienPropre('https://ailleurs.example/x'), null);
+  assert.equal(pageLienPropre('//ailleurs.example/x'), null);
+  assert.equal(pageLienPropre('/\\ailleurs.example'), null);
+  assert.equal(pageLienPropre('javascript:alert(1)'), null);
+  assert.equal(pageLienPropre(42), null);
+  // Adresse trop longue : la page est gardée, sans ses réglages.
+  assert.equal(pageLienPropre(`/casting?x=${'a'.repeat(400)}`), '/casting');
+  assert.equal(memePage('/casting?role=r1', '/casting'), true);
+  assert.equal(memePage('/casting/apercu', '/casting'), false);
+  assert.equal(memePage(null, '/casting'), false);
+});
+
+test('rappels : échéance en toutes lettres, retard écrit', () => {
+  assert.equal(aujourdhuiParis(new Date('2026-12-11T23:30:00Z')), '2026-12-12');
+  assert.deepEqual(echeanceTexte('2026-12-11', '2026-12-11'), { texte: "pour aujourd'hui", enRetard: false });
+  assert.deepEqual(echeanceTexte('2026-12-12', '2026-12-11'), { texte: 'pour demain', enRetard: false });
+  assert.deepEqual(echeanceTexte('2026-12-10', '2026-12-11'), { texte: "en retard (c'était pour hier)", enRetard: true });
+  assert.equal(echeanceTexte('2026-12-05', '2026-12-11').enRetard, true);
+  assert.match(echeanceTexte('2026-12-05', '2026-12-11').texte, /^en retard \(c'était pour le sam\. 0?5\/12\)$/);
+  assert.match(echeanceTexte('2026-12-18', '2026-12-11').texte, /^pour le ven\. 18\/12$/);
+  assert.equal(echeancePropre('2026-12-18'), '2026-12-18');
+  assert.equal(echeancePropre('2026-02-30'), null);
+  assert.equal(echeancePropre('18/12/2026'), null);
+  assert.equal(echeancePropre(null), null);
+});
+
+test('rappels : « Pour moi » traverse les fils, les autres vues restent dans le fil ou la page ; échéances d’abord', () => {
+  const tous = [
+    rappel('a', { pourMoi: true, cle: 'p2', le: '2026-12-10T10:00:00Z' }),
+    rappel('b', { pourMoi: true, echeance: '2026-12-20' }),
+    rappel('c', { pourMoi: true, echeance: '2026-12-12', pageLien: '/casting?role=r' }),
+    rappel('d', { pageLien: '/bookings' }),
+    rappel('e', { pourMoi: true, fait: true, faitLe: '2026-12-11T12:00:00Z' }),
+    rappel('f', { fait: true, faitLe: '2026-12-11T13:00:00Z', cle: 'p2' }),
+  ];
+  const ou = { cle: 'p1', pathname: '/casting' };
+  assert.deepEqual(filtrerRappels(tous, 'moi', ou).map((r) => r.id), ['c', 'b', 'a']);
+  assert.deepEqual(filtrerRappels(tous, 'fil', ou).map((r) => r.id), ['c', 'b', 'd']);
+  assert.deepEqual(filtrerRappels(tous, 'page', ou).map((r) => r.id), ['c']);
+  assert.deepEqual(filtrerRappels(tous, 'faits', ou).map((r) => r.id), ['e']);
+});
+
+test('rappels : table réservée au serveur, un rappel appartient à un seul fil, lien interne seulement', () => {
+  const sql = lire('supabase/migrations/20261211000021_equipe_rappels.sql');
+  assert.match(sql, /constraint equipe_rappels_un_seul_fil check \(\(equipe_id is null\) <> \(projet_id is null\)\)/);
+  assert.match(sql, /page_lien like '\/%' and page_lien not like '\/\/%'/);
+  assert.match(sql, /alter table public\.equipe_rappels enable row level security;/);
+  assert.match(sql, /revoke all on public\.equipe_rappels from anon, authenticated;/);
+  assert.match(sql, /grant all on public\.equipe_rappels to service_role;/);
+  assert.doesNotMatch(sql, /create policy/);
+});
+
+test('rappels : chaque action vérifie le fil, la personne choisie doit en faire partie, suppression réservée', () => {
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  for (const action of ['lireRappels', 'creerRappel']) {
+    const corps = a.slice(a.indexOf(`export async function ${action}(`));
+    const garde = corps.indexOf('if (!filPermis(ctx, cle))');
+    assert.ok(garde > 0 && garde < 500, `${action} vérifie le fil avant tout`);
+  }
+  for (const action of ['cocherRappel', 'supprimerRappel']) {
+    const corps = a.slice(a.indexOf(`export async function ${action}(`));
+    const garde = corps.indexOf('const rappel = await rappelAccessible(ctx, id);');
+    assert.ok(garde > 0 && garde < corps.indexOf('.from("equipe_rappels")'), `${action} vérifie le rappel avant d'écrire`);
+  }
+  assert.match(a, /return data && rappelPermis\(ctx, data\) \? data : null;/);
+  assert.match(a, /r\.projet_id \? ctx\.projets\.some\(\(p\) => p\.id === r\.projet_id\) : r\.equipe_id === ctx\.equipeId/);
+  assert.match(a, /if \(pour && !\(await membresDuFil\(ctx, cle\)\)\.some\(\(m\) => m\.id === pour\)\) return \{ error:/);
+  assert.match(a, /rappel\.cree_par !== null && rappel\.cree_par !== ctx\.profile\.id && rappel\.assigne_a !== ctx\.profile\.id/);
+  // Le nom de la personne qui coche est gardé.
+  assert.match(a, /fait_at: new Date\(\)\.toISOString\(\), fait_par: ctx\.profile\.id/);
+});
+
+test('rappels : onglet de la fenêtre, dépliage quand une demande m’est confiée, tout est écrit', () => {
+  const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
+  assert.match(f, /✅ Rappels\{aFaire > 0 \? ` \(\$\{aFaire\}\)` : ""\}/);
+  assert.match(f, /e\.rappelNouveau\.id !== derniers\.current\.rappelAnnonce/);
+  assert.match(f, /setOnglet\("rappels"\);\s*setOuverte\(true\);/);
+  assert.match(f, /\{aFaire\} rappel\{pluriel\(aFaire\)\} pour toi/);
+  const r = lire('src/components/equipe-fil/rappels-equipe.tsx');
+  assert.match(r, /role="checkbox"/);
+  assert.match(r, /`Marquer comme fait : \$\{r\.texte\}`/);
+  // Fait : coche + texte « ✓ Fait par … », pas seulement barré ou coloré. Retard : « ⚠️ en retard ».
+  assert.match(r, /✓ Fait\{r\.faitPar \? ` par \$\{r\.faitPar\}` : ""\}/);
+  assert.match(r, /quand\.enRetard \? "⚠️ " : "📅 "/);
+  // Suppression en deux temps.
+  assert.match(r, /Oui, supprimer/);
+  // La page d'origine : adresse et réglages de la page où l'on se trouve.
+  assert.match(r, /pageLien: rattacher \? `\$\{pathname\}\$\{window\.location\.search\}` : null/);
+  // Sur écran étroit, le bouton replié laisse la place à la barre de sélection.
+  assert.match(lire('src/app/globals.css'), /body:has\(\.barre-montee\) \.bouton-equipe \{ display: none; \}/);
+  assert.match(lire('src/app/aide/page.tsx'), /＋ Nouvelle demande/);
+  // Menus déroulants : ceux du site, jamais la liste native du navigateur.
+  assert.doesNotMatch(f + r, /<select\b/);
+  assert.match(f, /<SelectMenu/);
+  assert.match(r, /<SelectMenu/);
 });

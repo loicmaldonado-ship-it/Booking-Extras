@@ -19,6 +19,7 @@ import {
   type MailEquipe,
   type MessageEquipe,
 } from "./activite";
+import { RAPPEL_MAX, echeancePropre, pageLienPropre, type MembreEquipe, type RappelEquipe } from "./rappels";
 
 // Fenêtre d'équipe (11/12/2026, demande de Loïc) : chat interne — un fil « Général » pour l'équipe, un fil par projet —
 // et tableau d'activité du Casting et du Booking. Tout passe par le serveur, qui vérifie l'accès au fil demandé.
@@ -75,7 +76,7 @@ export async function etatEquipe(cleActivite: string | null): Promise<EtatEquipe
   const depuis = new Date(Date.now() - ANCIENNETE_MAX_MS).toISOString();
   const projetIds = projets.map((p) => p.id);
   const filtreFils = projetIds.length > 0 ? `equipe_id.eq.${equipeId},projet_id.in.(${projetIds.join(",")})` : `equipe_id.eq.${equipeId}`;
-  const [vu, { data: recents }, projetCourant] = await Promise.all([
+  const [vu, { data: recents }, projetCourant, { data: confies }] = await Promise.all([
     vues(ctx),
     supabase
       .from("equipe_messages")
@@ -86,6 +87,15 @@ export async function etatEquipe(cleActivite: string | null): Promise<EtatEquipe
       .limit(300)
       .returns<{ id: string; equipe_id: string | null; projet_id: string | null; auteur_id: string | null; texte: string; created_at: string }[]>(),
     getCurrentProjetId(),
+    supabase
+      .from("equipe_rappels")
+      .select("id, equipe_id, projet_id, cree_par, texte, created_at")
+      .eq("assigne_a", profile.id)
+      .is("fait_at", null)
+      .or(filtreFils)
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .returns<{ id: string; equipe_id: string | null; projet_id: string | null; cree_par: string | null; texte: string; created_at: string }[]>(),
   ]);
   const nonLus = new Map<string, number>();
   let dernier: { cle: string; id: string; auteurId: string | null; texte: string } | null = null;
@@ -97,7 +107,10 @@ export async function etatEquipe(cleActivite: string | null): Promise<EtatEquipe
     nonLus.set(cle, (nonLus.get(cle) ?? 0) + 1);
     if (!dernier) dernier = { cle, id: m.id, auteurId: m.auteur_id, texte: m.texte };
   }
-  const noms = dernier ? await nomsDesProfils(supabase, [dernier.auteurId]) : new Map<string, string>();
+  // Demande confiée par quelqu'un d'autre depuis la dernière visite de l'onglet Rappels.
+  const rappelsVus = vu.get("rappels");
+  const nouveau = (confies ?? []).find((r) => r.cree_par !== profile.id && (!rappelsVus || r.created_at > rappelsVus)) ?? null;
+  const noms = await nomsDesProfils(supabase, [dernier?.auteurId ?? null, nouveau?.cree_par ?? null]);
 
   // Activité : y a-t-il quelque chose de plus récent que la dernière consultation, fait par quelqu'un d'autre ?
   const cle = cleActivite && filPermis(ctx, cleActivite) ? cleActivite : FIL_GENERAL;
@@ -122,6 +135,10 @@ export async function etatEquipe(cleActivite: string | null): Promise<EtatEquipe
     projetCourant: projetCourant && projetIds.includes(projetCourant) ? projetCourant : null,
     dernier: dernier ? { cle: dernier.cle, id: dernier.id, auteur: (dernier.auteurId && noms.get(dernier.auteurId)) || "Quelqu'un de l'équipe", texte: dernier.texte.slice(0, 140) } : null,
     activiteNouvelle,
+    rappelsPourMoi: (confies ?? []).length,
+    rappelNouveau: nouveau
+      ? { cle: nouveau.projet_id ?? FIL_GENERAL, id: nouveau.id, de: (nouveau.cree_par && noms.get(nouveau.cree_par)) || "Quelqu'un de l'équipe", texte: nouveau.texte.slice(0, 140) }
+      : null,
   };
 }
 
@@ -221,4 +238,177 @@ export async function lireActivite(cle: string): Promise<{ error?: string; ligne
   ].sort((a, b) => b.le.localeCompare(a.le)).slice(0, 100);
   await marquerVu(ctx, `activite:${cle}`);
   return { lignes };
+}
+
+// ——— Rappels : des demandes confiées à quelqu'un, écrites depuis la page concernée, cochées une fois faites. ———
+
+type LigneRappel = {
+  id: string;
+  equipe_id: string | null;
+  projet_id: string | null;
+  texte: string;
+  cree_par: string | null;
+  assigne_a: string | null;
+  echeance: string | null;
+  page_lien: string | null;
+  page_nom: string | null;
+  fait_at: string | null;
+  fait_par: string | null;
+  created_at: string;
+};
+const COLONNES_RAPPEL = "id, equipe_id, projet_id, texte, cree_par, assigne_a, echeance, page_lien, page_nom, fait_at, fait_par, created_at";
+
+function filtreDesFils(ctx: Contexte): string {
+  const ids = ctx.projets.map((p) => p.id);
+  return ids.length > 0 ? `equipe_id.eq.${ctx.equipeId},projet_id.in.(${ids.join(",")})` : `equipe_id.eq.${ctx.equipeId}`;
+}
+
+// Le rappel est-il dans un fil que cette personne voit ?
+function rappelPermis(ctx: Contexte, r: { equipe_id: string | null; projet_id: string | null }): boolean {
+  return r.projet_id ? ctx.projets.some((p) => p.id === r.projet_id) : r.equipe_id === ctx.equipeId;
+}
+
+// Les personnes à qui une demande du fil peut être confiée : pour un projet, la cheffe du projet et ses membres ;
+// pour « Général », les cheffes de l'équipe et les assistant·es dont c'est l'équipe. Toujours soi-même.
+async function membresDuFil(ctx: Contexte, cle: string): Promise<MembreEquipe[]> {
+  const { supabase, profile, equipeId } = ctx;
+  const ids = new Set<string>([profile.id]);
+  if (cle !== FIL_GENERAL) {
+    const [{ data: projet }, { data: membres }] = await Promise.all([
+      supabase.from("projets").select("owner_id").eq("id", cle).maybeSingle(),
+      supabase.from("projet_membres").select("profile_id").eq("projet_id", cle),
+    ]);
+    if (projet?.owner_id) ids.add(projet.owner_id as string);
+    for (const m of membres ?? []) ids.add(m.profile_id as string);
+  } else {
+    const { data: cheffes } = await supabase.from("profiles").select("id").eq("role", "chef").or(`comedien_pool_id.eq.${equipeId},id.eq.${equipeId}`)
+      .returns<{ id: string }[]>();
+    const idsCheffes = (cheffes ?? []).map((c) => c.id);
+    for (const id of idsCheffes) ids.add(id);
+    if (idsCheffes.length > 0) {
+      // Assistant·es : leur équipe est celle de la première cheffe qui les a invité·es (même règle que `equipesModeles`).
+      const { data: projetsEquipe } = await supabase.from("projets").select("id").in("owner_id", idsCheffes);
+      const idsProjets = (projetsEquipe ?? []).map((p) => p.id as string);
+      const { data: candidats } = idsProjets.length > 0
+        ? await supabase.from("projet_membres").select("profile_id, profiles!inner(role)").in("projet_id", idsProjets).eq("profiles.role", "assistant")
+        : { data: [] as { profile_id: string }[] };
+      const assistants = [...new Set((candidats ?? []).map((c) => c.profile_id as string))];
+      if (assistants.length > 0) {
+        const { data: adhesions } = await supabase
+          .from("projet_membres")
+          .select("profile_id, created_at, projets(profiles!projets_owner_id_fkey(id, comedien_pool_id))")
+          .in("profile_id", assistants)
+          .order("created_at", { ascending: true })
+          .returns<{ profile_id: string; projets: { profiles: { id: string; comedien_pool_id: string | null } | null } | null }[]>();
+        const premiere = new Map<string, string>();
+        for (const a of adhesions ?? []) {
+          const cheffe = a.projets?.profiles;
+          if (cheffe && !premiere.has(a.profile_id)) premiere.set(a.profile_id, cheffe.comedien_pool_id ?? cheffe.id);
+        }
+        for (const [id, equipe] of premiere) if (equipe === equipeId) ids.add(id);
+      }
+    }
+  }
+  const noms = await nomsDesProfils(supabase, [...ids]);
+  return [...noms].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+}
+
+// Toutes les demandes des fils de la personne : ce qui reste à faire, et ce qui a été coché depuis 30 jours. Avec
+// les personnes à qui confier une nouvelle demande dans le fil affiché. Les consulter les marque comme vues.
+export async function lireRappels(cle: string): Promise<{ error?: string; rappels: RappelEquipe[]; membres: MembreEquipe[] }> {
+  const ctx = await contexte();
+  if (!ctx) return { error: "Non autorisé.", rappels: [], membres: [] };
+  if (!filPermis(ctx, cle)) return { error: "Fil introuvable.", rappels: [], membres: [] };
+  const { supabase, profile, projets } = ctx;
+  const depuis = new Date(Date.now() - ANCIENNETE_MAX_MS).toISOString();
+  const [{ data, error }, membres] = await Promise.all([
+    supabase.from("equipe_rappels").select(COLONNES_RAPPEL).or(filtreDesFils(ctx)).or(`fait_at.is.null,fait_at.gte.${depuis}`)
+      .order("created_at", { ascending: false }).limit(400).returns<LigneRappel[]>(),
+    membresDuFil(ctx, cle),
+  ]);
+  if (error) return { error: "Rappels impossibles à lire, réessaie.", rappels: [], membres };
+  const lignes = data ?? [];
+  const noms = await nomsDesProfils(supabase, lignes.flatMap((r) => [r.cree_par, r.assigne_a, r.fait_par]));
+  const nomProjet = new Map(projets.map((p) => [p.id, p.nom]));
+  await marquerVu(ctx, "rappels");
+  return {
+    membres,
+    rappels: lignes.map((r) => ({
+      id: r.id,
+      cle: r.projet_id ?? FIL_GENERAL,
+      fil: r.projet_id ? nomProjet.get(r.projet_id) ?? "Projet" : "Général",
+      texte: r.texte,
+      de: (r.cree_par && noms.get(r.cree_par)) || "Ancien membre de l'équipe",
+      deMoi: r.cree_par === profile.id,
+      pour: r.assigne_a ? noms.get(r.assigne_a) ?? null : null,
+      pourMoi: r.assigne_a === profile.id,
+      echeance: r.echeance,
+      pageLien: pageLienPropre(r.page_lien),
+      pageNom: r.page_nom,
+      le: r.created_at,
+      fait: !!r.fait_at,
+      faitLe: r.fait_at,
+      faitPar: r.fait_par ? noms.get(r.fait_par) ?? null : null,
+      supprimable: r.cree_par === profile.id || r.assigne_a === profile.id || r.cree_par === null,
+    })),
+  };
+}
+
+export async function creerRappel(
+  cle: string,
+  demande: { texte: string; pour: string | null; echeance: string | null; pageLien: string | null; pageNom: string | null }
+): Promise<{ error?: string }> {
+  const ctx = await contexte();
+  if (!ctx) return { error: "Non autorisé." };
+  if (!filPermis(ctx, cle)) return { error: "Fil introuvable." };
+  const texte = typeof demande?.texte === "string" ? demande.texte.trim() : "";
+  if (!texte) return { error: "Écris la demande." };
+  if (texte.length > RAPPEL_MAX) return { error: `Demande trop longue (${RAPPEL_MAX} caractères au plus).` };
+  // La personne choisie doit faire partie du fil : une demande ne se confie pas à quelqu'un qui ne la verrait pas.
+  const pour = typeof demande.pour === "string" && demande.pour ? demande.pour : null;
+  if (pour && !(await membresDuFil(ctx, cle)).some((m) => m.id === pour)) return { error: "Cette personne n'a pas accès à ce fil." };
+  if (demande.echeance && !echeancePropre(demande.echeance)) return { error: "Date non valable." };
+  const pageLien = pageLienPropre(demande.pageLien);
+  const { error } = await ctx.supabase.from("equipe_rappels").insert({
+    equipe_id: cle === FIL_GENERAL ? ctx.equipeId : null,
+    projet_id: cle === FIL_GENERAL ? null : cle,
+    texte,
+    cree_par: ctx.profile.id,
+    assigne_a: pour,
+    echeance: echeancePropre(demande.echeance),
+    page_lien: pageLien,
+    page_nom: pageLien && typeof demande.pageNom === "string" ? demande.pageNom.replace(/\s+/g, " ").trim().slice(0, 120) || null : null,
+  });
+  return error ? { error: "Demande non enregistrée, réessaie." } : {};
+}
+
+async function rappelAccessible(ctx: Contexte, id: string): Promise<LigneRappel | null> {
+  if (!UUID.test(id)) return null;
+  const { data } = await ctx.supabase.from("equipe_rappels").select(COLONNES_RAPPEL).eq("id", id).maybeSingle<LigneRappel>();
+  return data && rappelPermis(ctx, data) ? data : null;
+}
+
+// Cocher (ou rouvrir) une demande : toute personne du fil peut le faire, et son nom est gardé.
+export async function cocherRappel(id: string, fait: boolean): Promise<{ error?: string }> {
+  const ctx = await contexte();
+  if (!ctx) return { error: "Non autorisé." };
+  const rappel = await rappelAccessible(ctx, id);
+  if (!rappel) return { error: "Demande introuvable." };
+  const { error } = await ctx.supabase.from("equipe_rappels")
+    .update(fait ? { fait_at: new Date().toISOString(), fait_par: ctx.profile.id } : { fait_at: null, fait_par: null })
+    .eq("id", id);
+  return error ? { error: "Changement non enregistré, réessaie." } : {};
+}
+
+// Supprimer : réservé à la personne qui a écrit la demande et à celle à qui elle est confiée.
+export async function supprimerRappel(id: string): Promise<{ error?: string }> {
+  const ctx = await contexte();
+  if (!ctx) return { error: "Non autorisé." };
+  const rappel = await rappelAccessible(ctx, id);
+  if (!rappel) return { error: "Demande introuvable." };
+  if (rappel.cree_par !== null && rappel.cree_par !== ctx.profile.id && rappel.assigne_a !== ctx.profile.id) {
+    return { error: "Seule la personne qui a écrit cette demande, ou celle à qui elle est confiée, peut la supprimer." };
+  }
+  const { error } = await ctx.supabase.from("equipe_rappels").delete().eq("id", id);
+  return error ? { error: "Suppression non enregistrée, réessaie." } : {};
 }

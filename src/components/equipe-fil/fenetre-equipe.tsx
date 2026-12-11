@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { envoyerMessageEquipe, etatEquipe, lireActivite, lireFil } from "@/lib/equipe-fil/actions";
+import { SelectMenu } from "@/components/ui/menu-choix";
+import { envoyerMessageEquipe, etatEquipe, lireActivite, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
 import {
   FIL_GENERAL,
   TEXTE_MAX,
@@ -14,17 +15,20 @@ import {
   type MessageEquipe,
   type SectionActivite,
 } from "@/lib/equipe-fil/activite";
+import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
+import { RappelsEquipe } from "./rappels-equipe";
 
 // Fenêtre d'équipe (11/12/2026, demande de Loïc) : « une petite fenêtre volante en bas à droite, qui se déplie quand
 // il y a un message ». Repliée : un bouton qui dit en toutes lettres ce qu'il y a de nouveau. Dépliée : la discussion
-// de l'équipe (fil « Général » ou fil d'un projet) et le tableau d'activité du Casting et du Booking.
+// de l'équipe (fil « Général » ou fil d'un projet), le tableau d'activité du Casting et du Booking, et les rappels
+// (demandes confiées à quelqu'un, voir rappels-equipe.tsx).
 const RELEVE_REPLIEE_MS = 20_000;
 const RELEVE_DISCUSSION_MS = 5_000;
 
-type Onglet = "chat" | "activite";
+type Onglet = "chat" | "activite" | "rappels";
 type Filtre = "tout" | SectionActivite;
 
-const ONGLET = "flex-1 rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors";
+const ONGLET = "flex-1 whitespace-nowrap rounded-full border-2 px-1.5 py-1.5 text-[13px] font-semibold transition-colors";
 const ACTIF = "border-text bg-coral text-ink";
 const REPOS = "border-border-strong bg-ink text-text hover:border-text";
 const SECTIONS: Record<SectionActivite, string> = { casting: "Casting", booking: "Booking" };
@@ -38,6 +42,8 @@ export function FenetreEquipe() {
   const [etat, setEtat] = useState<EtatEquipe | null>(null);
   const [messages, setMessages] = useState<MessageEquipe[]>([]);
   const [lignes, setLignes] = useState<LigneActivite[]>([]);
+  const [rappels, setRappels] = useState<RappelEquipe[]>([]);
+  const [membres, setMembres] = useState<MembreEquipe[]>([]);
   const [filtreChoisi, setFiltreChoisi] = useState<Filtre | null>(null);
   const [texte, setTexte] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -49,7 +55,7 @@ export function FenetreEquipe() {
   const filtre: Filtre = filtreChoisi ?? (pathname.startsWith("/casting") ? "casting" : pathname.startsWith("/bookings") ? "booking" : "tout");
 
   // Dernières valeurs, lues par la relève périodique sans la relancer à chaque frappe.
-  const derniers = useRef({ cle, ouverte, onglet, annonce: null as string | null });
+  const derniers = useRef({ cle, ouverte, onglet, annonce: null as string | null, rappelAnnonce: null as string | null });
   useEffect(() => {
     derniers.current = { ...derniers.current, cle, ouverte, onglet };
   });
@@ -62,11 +68,15 @@ export function FenetreEquipe() {
       try {
         // Fenêtre dépliée : ce qu'elle montre est relu (et donc marqué comme vu) avant de compter les nouveautés.
         if (vu.ouverte) {
-          const res = vu.onglet === "chat" ? await lireFil(vu.cle) : await lireActivite(vu.cle);
+          const res = vu.onglet === "chat" ? await lireFil(vu.cle) : vu.onglet === "activite" ? await lireActivite(vu.cle) : await lireRappels(vu.cle);
           if (arrete) return;
           if (res.error) setErreur(res.error);
           else if ("messages" in res) setMessages(res.messages);
-          else setLignes(res.lignes);
+          else if ("lignes" in res) setLignes(res.lignes);
+          else {
+            setRappels(res.rappels);
+            setMembres(res.membres);
+          }
         }
         const e = await etatEquipe(vu.cle);
         if (arrete || !e) return;
@@ -78,6 +88,16 @@ export function FenetreEquipe() {
           if (!vu.ouverte) {
             setChoix(e.dernier.cle);
             setOnglet("chat");
+            setOuverte(true);
+            return;
+          }
+        }
+        // Même chose quand quelqu'un vient de lui confier une demande : la fenêtre repliée se déplie sur ses rappels.
+        if (e.rappelNouveau && e.rappelNouveau.id !== derniers.current.rappelAnnonce) {
+          derniers.current.rappelAnnonce = e.rappelNouveau.id;
+          if (!vu.ouverte) {
+            setChoix(e.rappelNouveau.cle);
+            setOnglet("rappels");
             setOuverte(true);
           }
         }
@@ -125,31 +145,54 @@ export function FenetreEquipe() {
     }
   }
 
+  // Après une demande ajoutée, cochée ou supprimée : la liste et les compteurs sont relus tout de suite.
+  async function rechargerRappels() {
+    const res = await lireRappels(cle);
+    if (!res.error) {
+      setRappels(res.rappels);
+      setMembres(res.membres);
+    }
+    const e = await etatEquipe(cle);
+    if (e) setEtat(e);
+  }
+
   const fils = etat?.fils ?? [{ cle: FIL_GENERAL, nom: "Général", nonLus: 0 }];
   const nonLus = fils.reduce((n, f) => n + f.nonLus, 0);
   const nomDuFil = fils.find((f) => f.cle === cle)?.nom ?? "Général";
   const visibles = filtre === "tout" ? lignes : lignes.filter((l) => l.section === filtre);
+  const aFaire = etat?.rappelsPourMoi ?? 0;
+  const pluriel = (n: number) => (n > 1 ? "s" : "");
+  const resume = [
+    nonLus > 0 ? `${nonLus} message${pluriel(nonLus)} non lu${pluriel(nonLus)}` : null,
+    aFaire > 0 ? `${aFaire} rappel${pluriel(aFaire)} pour toi` : null,
+  ].filter(Boolean);
 
   if (!ouverte) {
     return (
       <button
         type="button"
         onClick={() => setOuverte(true)}
-        aria-label={`Ouvrir la fenêtre d'équipe${nonLus > 0 ? ` : ${nonLus} message${nonLus > 1 ? "s" : ""} non lu${nonLus > 1 ? "s" : ""}` : ""}`}
+        aria-label={`Ouvrir la fenêtre d'équipe${resume.length > 0 ? ` : ${resume.join(", ")}` : ""}`}
         className={cn(
-          "print:hidden fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full border-2 border-text px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors",
+          "bouton-equipe print:hidden fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full border-2 border-text px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors",
           nonLus > 0 ? "bg-coral text-ink" : "bg-text text-ink hover:bg-text/85"
         )}
       >
         <span aria-hidden>💬</span>
         <span>Équipe</span>
-        {nonLus > 0 ? (
+        {nonLus > 0 && (
           <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-text">
-            {nonLus} non lu{nonLus > 1 ? "s" : ""}
+            {nonLus} non lu{pluriel(nonLus)}
           </span>
-        ) : etat?.activiteNouvelle ? (
+        )}
+        {aFaire > 0 && (
+          <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-text">
+            {aFaire} rappel{pluriel(aFaire)} pour toi
+          </span>
+        )}
+        {nonLus === 0 && aFaire === 0 && etat?.activiteNouvelle && (
           <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-text">activité : du nouveau</span>
-        ) : null}
+        )}
       </button>
     );
   }
@@ -157,7 +200,7 @@ export function FenetreEquipe() {
   return (
     <section
       aria-label="Fenêtre d'équipe"
-      className="fenetre-entree print:hidden fixed bottom-4 right-3 z-50 flex h-[min(34rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-1.5rem))] flex-col rounded-2xl border-2 border-border-strong bg-ink shadow-xl sm:right-4"
+      className="fenetre-entree print:hidden fixed bottom-4 right-3 z-50 flex h-[min(34rem,calc(100dvh-6rem))] w-[min(26rem,calc(100vw-1.5rem))] flex-col rounded-2xl border-2 border-border-strong bg-ink shadow-xl sm:right-4"
     >
       <header className="flex flex-col gap-2 rounded-t-2xl border-b-2 border-border-strong bg-ink-raised p-3">
         <div className="flex items-center justify-between gap-2">
@@ -172,7 +215,8 @@ export function FenetreEquipe() {
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold">
           <span className="shrink-0">Fil</span>
-          <select
+          <SelectMenu
+            aria-label="Fil affiché"
             value={cle}
             onChange={(e) => {
               setChoix(e.target.value);
@@ -186,14 +230,17 @@ export function FenetreEquipe() {
                 {f.nonLus > 0 ? ` — ${f.nonLus} non lu${f.nonLus > 1 ? "s" : ""}` : ""}
               </option>
             ))}
-          </select>
+          </SelectMenu>
         </label>
-        <div className="flex gap-2" role="tablist" aria-label="Contenu de la fenêtre">
+        <div className="flex gap-1.5" role="tablist" aria-label="Contenu de la fenêtre">
           <button type="button" role="tab" aria-selected={onglet === "chat"} onClick={() => setOnglet("chat")} className={cn(ONGLET, onglet === "chat" ? ACTIF : REPOS)}>
             💬 Discussion{nonLus > 0 ? ` (${nonLus})` : ""}
           </button>
           <button type="button" role="tab" aria-selected={onglet === "activite"} onClick={() => setOnglet("activite")} className={cn(ONGLET, onglet === "activite" ? ACTIF : REPOS)}>
             🕘 Activité{etat?.activiteNouvelle && onglet !== "activite" ? " · nouveau" : ""}
+          </button>
+          <button type="button" role="tab" aria-selected={onglet === "rappels"} onClick={() => setOnglet("rappels")} className={cn(ONGLET, onglet === "rappels" ? ACTIF : REPOS)}>
+            ✅ Rappels{aFaire > 0 ? ` (${aFaire})` : ""}
           </button>
         </div>
       </header>
@@ -252,7 +299,7 @@ export function FenetreEquipe() {
             </div>
           </form>
         </>
-      ) : (
+      ) : onglet === "activite" ? (
         <div className="flex flex-1 flex-col overflow-hidden">
           <div className="flex gap-2 border-b border-border-strong p-3" aria-label="Section">
             {(["tout", "casting", "booking"] as const).map((f) => (
@@ -285,6 +332,8 @@ export function FenetreEquipe() {
             )}
           </ul>
         </div>
+      ) : (
+        <RappelsEquipe cle={cle} nomDuFil={nomDuFil} pathname={pathname} moi={etat?.moi ?? null} rappels={rappels} membres={membres} recharger={rechargerRappels} />
       )}
     </section>
   );

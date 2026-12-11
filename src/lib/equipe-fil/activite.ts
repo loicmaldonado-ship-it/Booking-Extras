@@ -30,6 +30,10 @@ export type EtatEquipe = {
   // Dernier message non lu écrit par quelqu'un d'autre : c'est lui qui fait se déplier la fenêtre.
   dernier: { cle: string; id: string; auteur: string; texte: string } | null;
   activiteNouvelle: boolean;
+  // Demandes à faire confiées à la personne connectée, tous fils confondus.
+  rappelsPourMoi: number;
+  // Dernière demande que quelqu'un d'autre lui a confiée depuis sa dernière visite de l'onglet Rappels.
+  rappelNouveau: { cle: string; id: string; de: string; texte: string } | null;
 };
 
 export type MailEquipe = {
