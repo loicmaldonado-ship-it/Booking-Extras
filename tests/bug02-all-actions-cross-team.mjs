@@ -215,7 +215,17 @@ calls.sort((a, b) => Number(LAST.has(a.action)) - Number(LAST.has(b.action)));
 // ---------- Empreinte de la base ----------
 const tables = psql(`select tablename from pg_tables where schemaname='public' order by 1;`).split("\n").filter(Boolean);
 const VOLATILE = ["last_seen_at", "updated_at", "derniere_vue"];
-const snapQuery = "select " + tables.map((t) => `(select md5(coalesce(string_agg((to_jsonb(r) ${VOLATILE.map((c) => `- '${c}'`).join(" ")})::text, '|' order by (to_jsonb(r))::text), '')) from public.${t} r) as "${t}"`).join(", ") + ";";
+// staff_sessions_activite = battement d'activité de session (déconnexion après 1 h sans activité, migration
+// 20261207000005). La page ouverte après la connexion signale elle-même une activité à son arrivée (POST /api/session
+// → marquer_activite_staff), en parallèle des appels directs du test : selon la vitesse de la machine, la ligne de la
+// session de B apparaît pendant l'une des premières actions, qui était alors comptée à tort comme une fuite (CI du
+// 10/12/2026 : « resendChefInvite [500] tables: staff_sessions_activite », action pourtant refusée).
+// Une ligne de B pour sa propre session n'est pas hors périmètre : seules les lignes des AUTRES comptes restent
+// surveillées. Celles de plus de 47 h au lancement sont ignorées aussi : marquer_activite_staff purge au passage les
+// lignes de plus de 2 jours, quel que soit le compte (seuil figé au départ, pour comparer les mêmes lignes à chaque fois).
+const SEUIL_PURGE = one(`select (now() - interval '47 hours')::text;`);
+const FILTRE_LIGNES = { staff_sessions_activite: `where r.user_id <> '${B}' and r.derniere_activite > '${SEUIL_PURGE}'::timestamptz` };
+const snapQuery = "select " + tables.map((t) => `(select md5(coalesce(string_agg((to_jsonb(r) ${VOLATILE.map((c) => `- '${c}'`).join(" ")})::text, '|' order by (to_jsonb(r))::text), '')) from public.${t} r ${FILTRE_LIGNES[t] ?? ""}) as "${t}"`).join(", ") + ";";
 const snapshot = () => { const vals = psql(`\\pset tuples_only on\n\\pset format unaligned\n\\pset fieldsep '\\t'\n${snapQuery}`).split("\n").pop().split("\t"); return Object.fromEntries(tables.map((t, k) => [t, vals[k]])); };
 
 // Lignes qui n'appartiennent pas à la cheffe B, dans les tables où B peut légitimement écrire pour elle-même.
@@ -271,6 +281,8 @@ try {
   svc(`update profiles p set acces_complet=(e->>'acces_complet')::boolean, role=e->>'role',
          sections_autorisees=case when e->'sections' = 'null'::jsonb then null else array(select jsonb_array_elements_text(e->'sections')) end
        from (select $json$${SEED_ASSIST_ETAT}$json$::jsonb as e) x where p.id='${SEED_ASSIST}';`);
+  // Battement de session de B : sans lien avec auth.users, la ligne resterait après la suppression du compte.
+  svc(`delete from staff_sessions_activite where user_id='${B}';`);
   svc(`delete from projets where id in ('${P}','${PB}'); delete from figurants where nom like 'BUG02ALL-%'; delete from message_templates where id='${A.template}'; delete from agents where nom like 'BUG02ALL-%' or nom like 'BUG02GLOBAL-%' or id='${A.agent}'; delete from references_accueil where titre like 'BUG02ALL-%' or titre like 'BUG02GLOBAL-%';`);
   await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users/${B}`, { method: "DELETE", headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` } });
 }

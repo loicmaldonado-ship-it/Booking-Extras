@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
@@ -15,6 +15,35 @@ const GROUPES: { titre: string; hrefs: string[] }[] = [
   { titre: "Outils", hrefs: ["/partage", "/modeles", "/bareme"] },
   { titre: "Cadre et équipe", hrefs: ["/mineurs", "/rgpd", "/equipe", "/admin"] },
 ];
+
+// Vitesse (11/12/2026) : dès qu'une section est visée — pointeur posé un instant sur son onglet, doigt qui le touche,
+// clavier qui s'y arrête — elle est demandée au serveur avec ses données, sans attendre le clic. Elle est alors souvent
+// prête quand on clique. Dès qu'on s'en éloigne, le lien redevient ordinaire : rien n'est rechargé pour rien ensuite.
+const POSE_MS = 70;
+function LienSection({ ici, ...props }: ComponentProps<typeof Link> & { ici: boolean }) {
+  const [visee, setVisee] = useState(false);
+  const pose = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lacher = () => {
+    if (pose.current) clearTimeout(pose.current);
+    pose.current = null;
+    setVisee(false);
+  };
+  useEffect(() => () => { if (pose.current) clearTimeout(pose.current); }, []);
+  return (
+    <Link
+      {...props}
+      prefetch={visee && !ici ? true : null}
+      onMouseEnter={() => {
+        if (pose.current) clearTimeout(pose.current);
+        pose.current = setTimeout(() => setVisee(true), POSE_MS);
+      }}
+      onMouseLeave={lacher}
+      onTouchStart={() => setVisee(true)}
+      onFocus={() => setVisee(true)}
+      onBlur={lacher}
+    />
+  );
+}
 
 // Sections du quotidien : celles de la barre (les autres restent à un clic, dans « Menus »).
 export const estQuotidien = (href: string) => GROUPES[0].hrefs.includes(href);
@@ -111,8 +140,9 @@ export function Lanceur({
               {g.entrees.map((e) => {
                 const ici = e.href === courante;
                 return (
-                  <Link
+                  <LienSection
                     key={e.href}
+                    ici={ici}
                     data-tuile
                     href={lien(e.href)}
                     aria-current={ici ? "page" : undefined}
@@ -125,7 +155,7 @@ export function Lanceur({
                     <e.icon size={30} strokeWidth={1.6} />
                     <span>{e.label}</span>
                     {ici && <span className="text-xs font-medium">Tu es ici</span>}
-                  </Link>
+                  </LienSection>
                 );
               })}
             </div>
@@ -163,7 +193,8 @@ export function BarreSections({
         const ici = e.href === courante;
         return (
           <span key={e.href} className="shrink-0 border-b-2 border-border-strong pl-1">
-            <Link
+            <LienSection
+              ici={ici}
               href={lien(e.href)}
               aria-current={ici ? "page" : undefined}
               className={cn(
@@ -173,7 +204,7 @@ export function BarreSections({
             >
               <e.icon size={16} strokeWidth={ici ? 2.25 : 1.75} />
               {e.label}
-            </Link>
+            </LienSection>
           </span>
         );
       })}

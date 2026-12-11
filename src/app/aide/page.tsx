@@ -216,6 +216,13 @@ export default function AidePage() {
                 directement à la carte de la personne.
               </>,
               <>
+                <strong className="text-text">Passage rapide d&apos;une section à l&apos;autre</strong> — une section que
+                tu viens de voir se réaffiche tout de suite quand tu y reviens dans les 30 secondes, et celle dont tu
+                vises l&apos;onglet commence à se charger avant ton clic. Ce que tu enregistres toi-même apparaît
+                toujours aussitôt. Ce qu&apos;une autre personne de l&apos;équipe vient de changer peut mettre jusqu&apos;à
+                30 secondes à apparaître quand tu reviens sur une section : recharge la page pour l&apos;avoir tout de suite.
+              </>,
+              <>
                 <strong className="text-text">Recherche rapide</strong> — au clavier, <UI>⌘K</UI> (ou{" "}
                 <UI>Ctrl</UI> + <UI>K</UI> sur PC) ouvre une fenêtre pour retrouver un profil, un projet ou une
                 annonce par nom. Il n&apos;y a plus de bouton dans le bandeau.

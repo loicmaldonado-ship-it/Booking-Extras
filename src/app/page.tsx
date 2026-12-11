@@ -103,12 +103,29 @@ export default async function Home() {
   const journees = (journeesRaw ?? []).filter((j) => !j.projets?.archive).slice(0, 5);
 
   const annonceIds = annoncesToutes.map((a) => a.id);
-  const { data: candidaturesRaw } =
+  // Vitesse (11/12/2026) : candidatures, cartes des projets et bookings des prochaines journées ne dépendent pas les
+  // uns des autres — lus ensemble, en une seule attente au lieu de trois à la suite.
+  const [{ data: candidaturesRaw }, cartes, bookingsRaw] = await Promise.all([
     annonceIds.length > 0
-      ? await fetchAll((from, to) =>
+      ? fetchAll((from, to) =>
           supabase.from("candidatures").select("annonce_id, id").in("annonce_id", annonceIds).order("id").range(from, to)
         )
-      : { data: [] as { annonce_id: string }[] };
+      : { data: [] as { annonce_id: string }[] },
+    // Mêmes cartes que la page Projets (image, moment du tournage, chiffres, accès directs), en plus petit : une rangée de quatre.
+    chargerCartesProjets(supabase, projets ?? [], today),
+    // Bookings des prochaines journées : confirmé·es et convocations pas encore parties.
+    journees.length > 0
+      ? fetchAll((from, to) =>
+          supabase
+            .from("bookings")
+            .select("id, projet_id, date, statut, convocation_envoyee")
+            .in("projet_id", Array.from(new Set(journees.map((j) => j.projet_id))))
+            .in("date", Array.from(new Set(journees.map((j) => j.date))))
+            .order("id")
+            .range(from, to)
+        ).then((r) => r.data ?? [])
+      : [],
+  ]);
   const candidatureCounts = new Map<string, number>();
   for (const c of candidaturesRaw ?? []) {
     candidatureCounts.set(c.annonce_id, (candidatureCounts.get(c.annonce_id) ?? 0) + 1);
@@ -121,33 +138,19 @@ export default async function Home() {
     .sort((a, b) => (aTrierParAnnonce.get(b.id) ?? 0) - (aTrierParAnnonce.get(a.id) ?? 0))
     .slice(0, NB_ANNONCES);
   const annoncesCachees = annoncesToutes.length - annonces.length;
-  // Mêmes cartes que la page Projets (image, moment du tournage, chiffres, accès directs), en plus petit : une rangée de quatre.
   const NB_PROJETS = 4;
-  const cartes = await chargerCartesProjets(supabase, projets ?? [], today);
   const carteParId = new Map(cartes.map((c) => [c.id, c]));
   const { visibles: projetsVisibles, caches: projetsCaches } = projetsEnCours(cartes, today, NB_PROJETS);
   const nbProjetsEnCours = projetsVisibles.length + projetsCaches;
 
-  // Bookings des prochaines journées : confirmé·es et convocations pas encore parties.
   const bookingsParJournee = new Map<string, { confirmes: number; aConvoquer: number }>();
-  if (journees.length > 0) {
-    const { data: bookingsRaw } = await fetchAll((from, to) =>
-      supabase
-        .from("bookings")
-        .select("id, projet_id, date, statut, convocation_envoyee")
-        .in("projet_id", Array.from(new Set(journees.map((j) => j.projet_id))))
-        .in("date", Array.from(new Set(journees.map((j) => j.date))))
-        .order("id")
-        .range(from, to)
-    );
-    for (const b of (bookingsRaw ?? []) as { projet_id: string; date: string; statut: string; convocation_envoyee: boolean }[]) {
-      if (b.statut !== "confirmé") continue;
-      const cle = `${b.projet_id}|${b.date}`;
-      const cur = bookingsParJournee.get(cle) ?? { confirmes: 0, aConvoquer: 0 };
-      cur.confirmes += 1;
-      if (!b.convocation_envoyee) cur.aConvoquer += 1;
-      bookingsParJournee.set(cle, cur);
-    }
+  for (const b of bookingsRaw as { projet_id: string; date: string; statut: string; convocation_envoyee: boolean }[]) {
+    if (b.statut !== "confirmé") continue;
+    const cle = `${b.projet_id}|${b.date}`;
+    const cur = bookingsParJournee.get(cle) ?? { confirmes: 0, aConvoquer: 0 };
+    cur.confirmes += 1;
+    if (!b.convocation_envoyee) cur.aConvoquer += 1;
+    bookingsParJournee.set(cle, cur);
   }
 
   const maintenant = new Date().toISOString();
