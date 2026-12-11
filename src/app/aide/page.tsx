@@ -223,6 +223,18 @@ export default function AidePage() {
                 30 secondes à apparaître quand tu reviens sur une section : recharge la page pour l&apos;avoir tout de suite.
               </>,
               <>
+                <strong className="text-text">Fenêtre d&apos;équipe</strong> — le bouton <UI>💬 Équipe</UI>, en bas à
+                droite de toutes les pages, ouvre une petite fenêtre avec deux onglets. <UI>💬 Discussion</UI> : le chat
+                interne. Choisis le <UI>Fil</UI> en haut — <strong className="text-text">Général</strong> pour toute
+                l&apos;équipe, ou le fil d&apos;un projet (vu par toutes les personnes qui ont accès au projet). <UI>Entrée</UI>{" "}
+                envoie, <UI>Maj</UI> + <UI>Entrée</UI> va à la ligne. <UI>🕘 Activité</UI> : ce qui s&apos;est passé sur le
+                projet depuis 30 jours — qui a envoyé quels messages et à combien de personnes, qui a envoyé sa
+                self-tape, les candidatures et les réponses reçues — avec les boutons <UI>Tout</UI>, <UI>Casting</UI>,{" "}
+                <UI>Booking</UI> et, quand c&apos;est possible, <UI>Voir →</UI> pour aller droit à la personne. La fenêtre
+                repliée <strong className="text-text">se déplie toute seule</strong> quand quelqu&apos;un t&apos;écrit ; le
+                bouton écrit le nombre de messages non lus, ou « activité : du nouveau ». <UI>▾ Replier</UI> la range.
+              </>,
+              <>
                 <strong className="text-text">Recherche rapide</strong> — au clavier, <UI>⌘K</UI> (ou{" "}
                 <UI>Ctrl</UI> + <UI>K</UI> sur PC) ouvre une fenêtre pour retrouver un profil, un projet ou une
                 annonce par nom. Il n&apos;y a plus de bouton dans le bandeau.
