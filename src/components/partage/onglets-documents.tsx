@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getJournees } from "@/lib/bookings/journees";
 import { sortiesDuProjet } from "@/lib/bookings/sorties";
 import { formatDateShort } from "@/lib/format-date";
-import { accueilLien, adresseDocument, type DocumentsShareContext } from "@/lib/partage/data";
+import { adresseDocument, adresseJournee, type DocumentsShareContext } from "@/lib/partage/data";
 import { t, type Lang } from "@/lib/i18n/partage";
 import { cn } from "@/lib/cn";
 import { OngletsCostume } from "@/components/partage/onglets-costume";
@@ -36,23 +36,21 @@ export async function OngletsDocuments({
     <div className="print-hide flex flex-col gap-4">
       {share.costume && <OngletsCostume token={token} projetId={projet.id} actif="documents" lang={lang} apercu={apercu} />}
 
-      {!dateLock && (
-        <nav className="flex flex-wrap items-center gap-2" aria-label={lang === "en" ? "Shooting days" : "Journées de tournage"}>
-          <Link href={accueilLien(token, "documents", share.costume, lang, apercu)} className={cn(PASTILLE, REPOS)}>
-            {t(lang, "retour_journees")}
+      <nav className="flex flex-wrap items-center gap-2" aria-label={t(lang, "journees_tournage")}>
+        <Link href={adresseJournee(token, date, share.costume, lang, apercu)} className={cn(PASTILLE, REPOS)}>
+          {t(lang, "retour_journees")}
+        </Link>
+        {journees.map((j) => (
+          <Link
+            key={j.id}
+            href={adresseDocument(token, actif, j.date, lang, apercu)}
+            aria-current={j.date === date ? "page" : undefined}
+            className={cn(PASTILLE, j.date === date ? ACTIVE : REPOS)}
+          >
+            {formatDateShort(j.date)} · {j.confirmes} {t(lang, j.confirmes > 1 ? "confirmes" : "confirme")}
           </Link>
-          {journees.map((j) => (
-            <Link
-              key={j.id}
-              href={adresseDocument(token, actif, j.date, lang, apercu)}
-              aria-current={j.date === date ? "page" : undefined}
-              className={cn(PASTILLE, j.date === date ? ACTIVE : REPOS)}
-            >
-              {formatDateShort(j.date)} · {j.confirmes} {t(lang, j.confirmes > 1 ? "confirmes" : "confirme")}
-            </Link>
-          ))}
-        </nav>
-      )}
+        ))}
+      </nav>
 
       <nav className="flex flex-wrap gap-2" aria-label="Documents">
         {(["trombis", "fiches"] as const).map((doc) => (

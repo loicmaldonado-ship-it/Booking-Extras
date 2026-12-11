@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const projet = await resolvePartageToken(token, "costume");
   return apercuProjet(projet?.id, {
     quoi: "Espace costume",
-    description: "Trombis et fiches mensuration, propositions de tenues, essayages.",
+    description: "Booking jour par jour, trombis et fiches mensuration, propositions de tenues, essayages.",
     robots: { index: false, follow: false },
   });
 }
@@ -56,7 +56,7 @@ export default async function PartageCostumePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PresencePartage token={token} lang={lang} />
+      <PresencePartage token={token} lang={lang} costume />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Logo iconSize={44} />
         <LangToggle lang={lang} basePath={`/partage/costume/${token}`} otherParams={{ onglet, date: sp.date, apercu: apercu ? "1" : undefined }} />
@@ -77,20 +77,18 @@ export default async function PartageCostumePage({
 
       <p className="text-text-muted">{lang === "en" ? ONGLETS_COSTUME[onglet].aideEn : ONGLETS_COSTUME[onglet].aideFr}</p>
 
-      {onglet === "documents" && <VoletDocuments token={token} lang={lang} apercu={apercu} />}
+      {onglet === "documents" && <VoletDocuments token={token} date={sp.date} lang={lang} apercu={apercu} />}
       {onglet === "tenues" && <VoletTenues token={token} date={sp.date} adresse={(d) => adresse("tenues", d)} lang={lang} />}
       {onglet === "essayages" && <ContenuEssayages token={token} projet={projet} lang={lang} confirmesSeulement />}
     </div>
   );
 }
 
-async function VoletDocuments({ token, lang, apercu }: { token: string; lang: Lang; apercu: boolean }) {
+async function VoletDocuments({ token, date, lang, apercu }: { token: string; date?: string; lang: Lang; apercu: boolean }) {
   const share = await resolveDocumentsShareToken(token);
   if (!share) return <p className="text-sm text-text-muted">{t(lang, "lien_invalide")}</p>;
   return (
-    <div className="flex flex-col gap-3">
-      <ContenuDocuments token={token} share={share} lang={lang} apercu={apercu} />
-    </div>
+    <ContenuDocuments token={token} share={share} lang={lang} apercu={apercu} date={date} />
   );
 }
 

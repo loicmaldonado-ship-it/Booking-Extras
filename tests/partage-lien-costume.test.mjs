@@ -48,7 +48,9 @@ test('page costume : publique, trois onglets, non indexée, aperçu gardé d\'un
 });
 
 test('documents imprimables ouverts par le lien costume : le retour ramène à ses onglets', () => {
-  assert.match(lire('src/components/partage/onglets-documents.tsx'), /href=\{accueilLien\(token, "documents", share\.costume, lang, apercu\)\}/);
+  // Depuis un trombi ou des fiches : retour au booking de la même journée, dans l'espace costume si le lien en vient.
+  assert.match(lire('src/components/partage/onglets-documents.tsx'), /href=\{adresseJournee\(token, date, share\.costume, lang, apercu\)\}/);
+  assert.match(lire('src/lib/partage/data.ts'), /return costume \? `\/partage\/costume\/\$\{token\}\?onglet=documents&\$\{suite\}` : `\/partage\/documents\/\$\{token\}\?\$\{suite\}`;/);
   for (const f of ['src/app/partage/essayages/[token]/planning/page.tsx', 'src/app/partage/essayages/[token]/fiches/page.tsx']) {
     assert.match(lire(f), /href=\{accueilLien\(token, "essayages", projet\.lienCostume, lang\)\}/, f);
   }
@@ -139,6 +141,48 @@ test('trombis et fiches : des onglets en haut de la page, jamais une autre fenê
     assert.match(src, /getConfirmedBookings\(projet\.id, date\)/, f);
   }
   assert.doesNotMatch(lire('src/components/partage/contenu-documents.tsx'), /target="_blank"/);
+});
+
+// 11/12/2026, Loïc : « j'aimerais que ce soit un peu un aperçu du booking avec possibilité de télécharger les trombis
+// et les fiches mensu ».
+test('aperçu du booking : journée choisie, confirmé·es rangé·es, trombi et fiches à télécharger', async () => {
+  const { journeeAffichee } = await import('../src/lib/partage/journee-affichee.ts');
+  const dates = ['2026-12-16', '2026-12-10', '2026-12-15'];
+  assert.equal(journeeAffichee(dates, undefined, '2026-12-11'), '2026-12-15');
+  assert.equal(journeeAffichee(dates, undefined, '2026-12-15'), '2026-12-15');
+  assert.equal(journeeAffichee(dates, undefined, '2026-12-20'), '2026-12-16');
+  assert.equal(journeeAffichee(dates, '2026-12-10', '2026-12-11'), '2026-12-10');
+  // Une date qui n'est pas une journée du projet n'est jamais suivie.
+  assert.equal(journeeAffichee(dates, '2027-01-01', '2026-12-11'), '2026-12-15');
+  assert.equal(journeeAffichee([], '2026-12-10', '2026-12-11'), null);
+
+  const contenu = lire('src/components/partage/contenu-documents.tsx');
+  // Un lien d'une seule journée ne suit jamais une autre date.
+  assert.match(contenu, /const date = dateLock \?\? journeeAffichee\(/);
+  // Seulement les confirmé·es, dans l'ordre du trombi.
+  assert.match(contenu, /rangerParCachetEtFonction\(await getConfirmedBookings\(projet\.id, date\)/);
+  // Réglages du lien respectés : contacts, âge, ville.
+  assert.match(contenu, /showContacts && f\.telephone && \(/);
+  assert.match(contenu, /showContacts && f\.email && \(/);
+  assert.match(contenu, /options\.age \? computeAge/);
+  assert.match(contenu, /options\.ville \? f\.ville : null/);
+  // Téléchargement direct : la page du document s'ouvre et son PDF part tout seul.
+  assert.match(contenu, /adresseDocument\(token, "trombis", date, lang, apercu, true\)/);
+  assert.match(contenu, /adresseDocument\(token, "fiches", date, lang, apercu, true\)/);
+  assert.match(contenu, /<NeViennentPlus liste=\{sorties\.nomsParDate\.get\(date\)\}/);
+  assert.match(lire('src/lib/partage/data.ts'), /telecharger \? "&telecharger=1" : ""/);
+  for (const f of ['trombis', 'fiches']) {
+    assert.match(lire(`src/app/partage/documents/[token]/${f}/page.tsx`), /auto=\{telecharger === "1"\}/, f);
+  }
+  const bouton = lire('src/components/documents/download-pdf-button.tsx');
+  // Une seule fois : l'adresse perd son ?telecharger=1 avant la génération.
+  assert.match(bouton, /adresse\.searchParams\.delete\("telecharger"\)/);
+  assert.match(bouton, /if \(!auto \|\| lance\.current\) return;/);
+  // Le retour depuis un trombi ramène au booking de la même journée.
+  assert.match(lire('src/components/partage/onglets-documents.tsx'), /href=\{adresseJournee\(token, date, share\.costume, lang, apercu\)\}/);
+  // Lien costume : le rôle « Costumes » est proposé d'office à la première ouverture.
+  assert.match(lire('src/app/partage/costume/[token]/page.tsx'), /<PresencePartage token=\{token\} lang=\{lang\} costume \/>/);
+  assert.match(lire('src/components/partage/visiteur.tsx'), /r\.startsWith\("Costume"\)/);
 });
 
 test('ordre des trombis et fiches : silhouettes, doublures, puis figurant·es par fonction', async () => {

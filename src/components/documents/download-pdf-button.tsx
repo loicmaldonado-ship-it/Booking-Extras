@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { t, DEFAULT_LANG, type Lang } from "@/lib/i18n/partage";
 
@@ -8,12 +8,30 @@ export function DownloadPdfButton({
   filename,
   orientation = "portrait",
   lang = DEFAULT_LANG,
+  auto = false,
 }: {
   filename: string;
   orientation?: "portrait" | "landscape";
   lang?: Lang;
+  // Page ouverte par un bouton « Télécharger » (adresse en ?telecharger=1) : le PDF part tout seul, une seule fois.
+  auto?: boolean;
 }) {
   const [loading, setLoading] = useState(false);
+  const [etatAuto, setEtatAuto] = useState<"non" | "prepare" | "fait">(auto ? "prepare" : "non");
+  const lance = useRef(false);
+
+  useEffect(() => {
+    if (!auto || lance.current) return;
+    lance.current = true;
+    // L'adresse perd son ?telecharger=1 : recharger ou partager la page ne relance pas le téléchargement.
+    const adresse = new URL(window.location.href);
+    adresse.searchParams.delete("telecharger");
+    window.history.replaceState(window.history.state, "", adresse);
+    const partir = () => void download().then(() => setEtatAuto("fait"));
+    if (document.readyState === "complete") partir();
+    else window.addEventListener("load", partir, { once: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto]);
 
   async function download() {
     setLoading(true);
@@ -53,8 +71,15 @@ export function DownloadPdfButton({
   }
 
   return (
-    <Button type="button" variant="secondary" className="print-hide" onClick={download} disabled={loading}>
-      {loading ? t(lang, "generation_pdf") : t(lang, "telecharger_pdf")}
-    </Button>
+    <>
+      {etatAuto !== "non" && (
+        <span role="status" className="print-hide text-sm font-semibold text-text">
+          {t(lang, etatAuto === "prepare" ? "pdf_se_prepare" : "pdf_telecharge")}
+        </span>
+      )}
+      <Button type="button" variant="secondary" className="print-hide" onClick={download} disabled={loading}>
+        {loading ? t(lang, "generation_pdf") : t(lang, "telecharger_pdf")}
+      </Button>
+    </>
   );
 }

@@ -1562,7 +1562,7 @@ export default function AidePage() {
             </>,
             <>
               <strong className="text-text">Lien costume</strong> (<UI>＋ Lien costume</UI> sur la carte du projet) : une
-              seule adresse pour l&apos;équipe costume, sans compte, en trois onglets — <UI>📄 Trombis et fiches</UI>,{" "}
+              seule adresse pour l&apos;équipe costume, sans compte, en trois onglets — <UI>📋 Booking</UI>,{" "}
               <UI>👚 Propositions de tenues</UI>, <UI>👗 Essayages</UI>. Couper ce lien ferme les trois d&apos;un coup.
             </>,
             <>
@@ -1576,6 +1576,14 @@ export default function AidePage() {
               <UI>⛔ Ne viennent plus — ne plus contacter</UI> sous la journée, avec la date du changement. Sa
               proposition de tenues garde la même mention, sans téléphone, sans email et sans case pour lui écrire. Si
               tu la rebookes et qu&apos;elle est reconfirmée, la mention disparaît.
+            </>,
+            <>
+              <strong className="text-text">Aperçu du booking</strong> : un lien Documents ou costume s&apos;ouvre sur
+              le booking de la prochaine journée de tournage — les journées en boutons, et pour la journée choisie les
+              personnes confirmées avec leur photo, leur heure de convocation et leurs tailles principales, rangées par
+              cachet puis par fonction. <UI>⬇️ Télécharger le trombi (PDF)</UI> et{" "}
+              <UI>⬇️ Télécharger les fiches mensuration (PDF)</UI> lancent le téléchargement directement ;{" "}
+              <UI>🖼️ Voir le trombi</UI> et <UI>📏 Voir les fiches mensuration</UI> les ouvrent à l&apos;écran.
             </>,
             <>
               <strong className="text-text">Trombis et fiches en onglets</strong> : sur un lien Documents ou costume, on

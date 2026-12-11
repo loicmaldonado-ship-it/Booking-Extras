@@ -54,10 +54,10 @@ export default async function PartageTrombisPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string; apercu?: string }>;
+  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string; apercu?: string; telecharger?: string }>;
 }) {
   const { token } = await params;
-  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw } = await searchParams;
+  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw, telecharger } = await searchParams;
   const apercu = apercuRaw === "1";
   const lang = parseLang(langRaw);
   const share = await resolveDocumentsShareToken(token);
@@ -100,7 +100,7 @@ export default async function PartageTrombisPage({
         <h1 className="text-2xl font-semibold">{t(lang, "trombis")}</h1>
         <div className="flex flex-wrap items-center gap-3">
           <LangToggle lang={lang} basePath={`/partage/documents/${token}/trombis`} otherParams={{ date, apercu: apercu ? "1" : undefined }} />
-          <DownloadPdfButton filename={`trombis-${date}.pdf`} orientation="landscape" lang={lang} />
+          <DownloadPdfButton filename={`trombis-${date}.pdf`} orientation="landscape" lang={lang} auto={telecharger === "1"} />
           <PrintButton lang={lang} />
         </div>
       </div>

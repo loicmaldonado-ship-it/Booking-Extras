@@ -11,11 +11,11 @@ import { cn } from "@/lib/cn";
 // l'espace, on change seulement d'onglet.
 export const ONGLETS_COSTUME: Record<VoletCostume, { icone: string; fr: string; en: string; aideFr: string; aideEn: string }> = {
   documents: {
-    icone: "📄",
-    fr: "Trombis et fiches",
-    en: "Photo sheets & measurements",
-    aideFr: "Les trombis et les fiches mensuration de chaque journée de tournage : uniquement les personnes confirmées, mis à jour en direct.",
-    aideEn: "Photo sheets and measurement sheets for each shooting day: confirmed people only, always up to date.",
+    icone: "📋",
+    fr: "Booking",
+    en: "Booking",
+    aideFr: "Le booking jour par jour : uniquement les personnes confirmées, mis à jour en direct, avec le trombi et les fiches mensuration à télécharger.",
+    aideEn: "The booking day by day: confirmed people only, always up to date, with head shots and measurement sheets to download.",
   },
   tenues: {
     icone: "👚",

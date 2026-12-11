@@ -23,7 +23,7 @@ export default async function PartageDocumentsPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ lang?: string; apercu?: string }>;
+  searchParams: Promise<{ lang?: string; apercu?: string; date?: string }>;
 }) {
   const { token } = await params;
   const sp = await searchParams;
@@ -46,7 +46,7 @@ export default async function PartageDocumentsPage({
       <PresencePartage token={token} lang={lang} />
       <div className="flex items-center justify-between gap-3">
         <Logo iconSize={44} />
-        <LangToggle lang={lang} basePath={`/partage/documents/${token}`} />
+        <LangToggle lang={lang} basePath={`/partage/documents/${token}`} otherParams={{ date: sp.date, apercu: sp.apercu === "1" ? "1" : undefined }} />
       </div>
 
       <div>
@@ -58,7 +58,7 @@ export default async function PartageDocumentsPage({
         </p>
       </div>
 
-      <ContenuDocuments token={token} share={share} lang={lang} apercu={sp.apercu === "1"} />
+      <ContenuDocuments token={token} share={share} lang={lang} apercu={sp.apercu === "1"} date={sp.date} />
     </div>
   );
 }

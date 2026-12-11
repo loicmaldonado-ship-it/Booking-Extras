@@ -26,8 +26,15 @@ export function accueilLien(token: string, volet: VoletCostume, costume: boolean
 }
 
 // Trombi ou fiches mensuration d'une journée, sur un lien Documents ou costume.
-export function adresseDocument(token: string, doc: "trombis" | "fiches", date: string, lang?: string, apercu = false) {
-  return `/partage/documents/${token}/${doc}?date=${date}${lang ? `&lang=${lang}` : ""}${apercu ? "&apercu=1" : ""}`;
+// `telecharger` : la page s'ouvre et son PDF part tout seul (bouton « Télécharger » de l'aperçu du booking).
+export function adresseDocument(token: string, doc: "trombis" | "fiches", date: string, lang?: string, apercu = false, telecharger = false) {
+  return `/partage/documents/${token}/${doc}?date=${date}${lang ? `&lang=${lang}` : ""}${apercu ? "&apercu=1" : ""}${telecharger ? "&telecharger=1" : ""}`;
+}
+
+// Journée d'un lien Documents ou costume, dans l'aperçu du booking.
+export function adresseJournee(token: string, date: string, costume: boolean, lang?: string, apercu = false) {
+  const suite = `date=${date}${lang ? `&lang=${lang}` : ""}${apercu ? "&apercu=1" : ""}`;
+  return costume ? `/partage/costume/${token}?onglet=documents&${suite}` : `/partage/documents/${token}?${suite}`;
 }
 
 export async function resolvePartageToken(token: string, type: PartageType) {

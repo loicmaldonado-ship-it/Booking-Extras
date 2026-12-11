@@ -69,9 +69,20 @@ export function useVisiteur(): Visiteur | null {
 // moment d'écrire un commentaire.
 // `focus` : place le curseur dans le prénom (clavier ouvert sur téléphone) ; faux quand
 // le formulaire est simplement affiché au milieu d'une fenêtre.
-export function AccueilVisiteur({ inline = false, lang = "fr", focus = !inline }: { inline?: boolean; lang?: Lang; focus?: boolean }) {
+// `costume` (lien costume) : le rôle « Costumes » est proposé d'office.
+export function AccueilVisiteur({
+  inline = false,
+  lang = "fr",
+  focus = !inline,
+  costume = false,
+}: {
+  inline?: boolean;
+  lang?: Lang;
+  focus?: boolean;
+  costume?: boolean;
+}) {
   const [prenom, setPrenom] = useState("");
-  const [role, setRole] = useState(ROLES[lang][0]);
+  const [role, setRole] = useState((costume && ROLES[lang].find((r) => r.startsWith("Costume"))) || ROLES[lang][0]);
 
   function valider(e: React.FormEvent) {
     e.preventDefault();
