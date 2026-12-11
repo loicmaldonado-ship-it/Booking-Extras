@@ -29,8 +29,12 @@ test('lanceur et barre : section courante écrite, une touche par tuile, jamais 
   assert.match(nav, /if \(e\.key === "Escape"\)/);
   // Une section hors du quotidien où l'on se trouve apparaît quand même dans la barre.
   assert.match(nav, /const ailleurs = courante && !quotidien\.some/);
-  // Écran étroit : la barre défile sur une ligne, le bouton Menus du bandeau reste en haut.
-  assert.match(nav, /overflow-x-auto border-b border-border bg-ink-raised px-3 py-2 sm:flex-wrap sm:overflow-visible/);
+  // 11/12/2026, Loïc : « garde les onglets classeur ». L'onglet ouvert est plus haut et se fond dans la page (pas
+  // seulement une couleur) ; la barre défile sur une ligne et amène l'onglet ouvert à l'écran.
+  assert.match(nav, /rounded-t-xl border-2 border-b-0/);
+  assert.match(nav, /ici \? "-mb-0\.5 border-text bg-ink py-2\.5 text-text" : "border-border-strong bg-ink-raised-2 py-1\.5 text-text hover:bg-ink"/);
+  assert.match(nav, /className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2"/);
+  assert.match(nav, /scrollIntoView\(\{ block: "nearest", inline: "center" \}\)/);
   // 11/12/2026, Loïc : « remets quand même en haut le bouton Tout », puis « écris Menus, pas Tout » — dans le
   // bandeau, à toutes les largeurs.
   const shell = lire('src/components/app-shell.tsx');
@@ -43,4 +47,13 @@ test('tableau de bord : plus de carrés de raccourcis, la barre les remplace', (
   const accueil = lire('src/app/page.tsx');
   assert.doesNotMatch(accueil, /GROUPES_SECTIONS|Recruter|Tourner/);
   assert.match(lire('src/app/aide/page.tsx'), /Barre de sections/);
+});
+
+// 11/12/2026, Loïc : « enlève la barre recherche en haut ». Le raccourci clavier reste.
+test('bandeau : plus de bouton Rechercher, la recherche rapide reste au clavier', () => {
+  const palette = lire('src/components/command-palette.tsx');
+  assert.doesNotMatch(palette, /aria-label="Rechercher"/);
+  assert.doesNotMatch(palette, /onClick=\{openPalette\}/);
+  assert.match(palette, /\(e\.metaKey \|\| e\.ctrlKey\) && e\.key\.toLowerCase\(\) === "k"/);
+  assert.match(lire('src/components/app-shell.tsx'), /<CommandPalette \/>/);
 });
