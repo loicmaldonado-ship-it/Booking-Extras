@@ -55,18 +55,22 @@ export function SuiviTenues({
   demandes,
   actions,
   afficherDate = false,
+  ecrireAuxSortis = true,
   vide = "Personne n'a encore reçu de demande.",
 }: {
   demandes: DemandeTenue[];
   actions: ActionsSuivi;
   // Lien costume : toutes les journées du projet → la date est rappelée sur chaque fiche.
   afficherDate?: boolean;
+  // Lien costume : on n'écrit plus à quelqu'un qui ne vient plus (annulé·e, désisté·e, retiré·e).
+  ecrireAuxSortis?: boolean;
   vide?: string;
 }) {
-  const [filtre, setFiltre] = useState<EtatDemande | "tout">("tout");
+  const [filtre, setFiltre] = useState<EtatDemande | "tout" | "sortis">("tout");
+  const nbSortis = demandes.filter((d) => d.sortie).length;
   const etats = useMemo(() => new Map(demandes.map((d) => [d.id, etatDemande(d)])), [demandes]);
   const compte = (e: EtatDemande | "tout") => (e === "tout" ? demandes.length : demandes.filter((d) => etats.get(d.id) === e).length);
-  const visibles = filtre === "tout" ? demandes : demandes.filter((d) => etats.get(d.id) === filtre);
+  const visibles = filtre === "tout" ? demandes : filtre === "sortis" ? demandes.filter((d) => d.sortie) : demandes.filter((d) => etats.get(d.id) === filtre);
 
   if (demandes.length === 0) return <p className="text-sm text-text-muted">{vide}</p>;
 
@@ -87,10 +91,23 @@ export function SuiviTenues({
             {f.label} ({compte(f.value)})
           </button>
         ))}
+        {nbSortis > 0 && (
+          <button
+            type="button"
+            aria-pressed={filtre === "sortis"}
+            onClick={() => setFiltre("sortis")}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+              filtre === "sortis" ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-text"
+            )}
+          >
+            ⛔ Ne viennent plus ({nbSortis})
+          </button>
+        )}
       </div>
       {visibles.length === 0 && <p className="text-sm text-text-muted">Personne dans ce filtre.</p>}
       {visibles.map((d) => (
-        <FicheTenue key={d.id} demande={d} etat={etats.get(d.id)!} actions={actions} afficherDate={afficherDate} />
+        <FicheTenue key={d.id} demande={d} etat={etats.get(d.id)!} actions={actions} afficherDate={afficherDate} peutEcrire={ecrireAuxSortis || !d.sortie} />
       ))}
     </div>
   );
@@ -101,11 +118,13 @@ function FicheTenue({
   etat,
   actions,
   afficherDate,
+  peutEcrire,
 }: {
   demande: DemandeTenue;
   etat: EtatDemande;
   actions: ActionsSuivi;
   afficherDate: boolean;
+  peutEcrire: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
@@ -127,8 +146,23 @@ function FicheTenue({
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-border bg-ink-raised px-4 py-3" aria-label={`Tenues de ${nom}`}>
+      {d.sortie && (
+        <p className="rounded-lg border-2 border-border-strong bg-ink px-3 py-2 text-sm font-bold text-text">
+          ⛔ Ne vient plus ce jour-là ({d.sortie}) — ne plus contacter.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold">{nom}</h3>
+        <h3 className={cn("text-sm font-semibold", d.sortie && "line-through decoration-2")}>{nom}</h3>
+        {d.telephone && (
+          <a href={`tel:${d.telephone.replace(/\s/g, "")}`} className="rounded-full border border-border-strong bg-ink px-2.5 py-0.5 text-xs font-semibold text-text hover:border-text">
+            📞 {d.telephone}
+          </a>
+        )}
+        {d.email && (
+          <a href={`mailto:${d.email}`} className="rounded-full border border-border-strong bg-ink px-2.5 py-0.5 text-xs font-semibold text-text hover:border-text">
+            ✉️ {d.email}
+          </a>
+        )}
         {afficherDate && <span className="text-xs text-text-muted">{formatDateShort(d.date)}</span>}
         <Badge tone={ETAT_TON[etat]}>{ETAT_LIBELLE[etat]}</Badge>
         <span className="text-xs text-text-muted">
@@ -167,7 +201,7 @@ function FicheTenue({
         <p className="text-xs text-text-muted">Aucune photo pour l&apos;instant.</p>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className={cn("flex flex-col gap-2", (peutEcrire || d.messages.length > 0) && "border-t border-border pt-3")}>
         {d.messages.length > 0 && (
           <ul className="flex flex-col gap-1.5">
             {d.messages.map((m) => (
@@ -187,6 +221,8 @@ function FicheTenue({
             ))}
           </ul>
         )}
+        {peutEcrire && (
+        <>
         <label className="text-xs font-medium text-text-muted" htmlFor={`msg-${d.id}`}>
           Écrire à {d.prenom}
         </label>
@@ -203,6 +239,8 @@ function FicheTenue({
           </Button>
           <span className="text-[11px] text-text-muted">{d.prenom} le voit sur sa page de dépôt (et reçoit une notification).</span>
         </div>
+        </>
+        )}
         {erreur && <p className="text-sm text-danger">{erreur}</p>}
       </div>
     </section>

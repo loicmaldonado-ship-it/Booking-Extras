@@ -1,11 +1,17 @@
+import { Fragment } from "react";
 import { comparerNoms } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { resolvePartageToken } from "@/lib/partage/data";
+import { sortiesDuProjet } from "@/lib/bookings/sorties";
+import { visibleCostumeProjet } from "@/lib/bookings/sorties-regles";
+import { resolvePartageToken, getDocOptions, accueilLien } from "@/lib/partage/data";
+import { commentairesProfilsDuLien, type CommentaireProfilDoc } from "@/lib/partage/suivi";
+import { CommentairesProfilPartage } from "@/components/partage/commentaires-profil-partage";
 import {
   getPhotosByFigurantId,
   pickFichePhotos,
   getCachetFonctionByFigurant,
   getProjetBookingDatesByFigurant,
+  type FutureBooking,
 } from "@/lib/documents/data";
 import { computeAge } from "@/lib/documents/fields";
 import { PrintSheet } from "@/components/documents/print-sheet";
@@ -60,7 +66,9 @@ export default async function PartageEssayagesFichesPage({
 
   const numeroCostumeByFigurant = new Map<string, string | null>();
   const heureByFigurant = new Map<string, { heure: string | null; creneau_id: string | null }>();
-  for (const e of essayagesRaw ?? []) {
+  // Lien costume : seulement les personnes confirmées sur le projet (jamais quelqu'un en PER ou proposé).
+  const sorties = projet.lienCostume ? await sortiesDuProjet(projet.id) : null;
+  for (const e of (essayagesRaw ?? []).filter((x) => !sorties || visibleCostumeProjet(sorties, x.figurant_id))) {
     if (!numeroCostumeByFigurant.has(e.figurant_id) || e.numero_costume) {
       numeroCostumeByFigurant.set(e.figurant_id, e.numero_costume);
     }
@@ -100,16 +108,19 @@ export default async function PartageEssayagesFichesPage({
       : comparerNoms(a, b)
   );
 
-  const [photosByFigurant, cachetFonctionByFigurant, bookingDatesByFigurant] = await Promise.all([
+  // Réglages du lien : ce que l'équipe a retiré n'est ni lu, ni affiché.
+  const options = await getDocOptions({ token, type: "essayages" });
+  const [photosByFigurant, cachetFonctionByFigurant, bookingDatesByFigurant, commentairesParProfil] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCachetFonctionByFigurant(projet.id, figurantIds),
-    getProjetBookingDatesByFigurant(projet.id, figurantIds),
+    options.autresDates ? getProjetBookingDatesByFigurant(projet.id, figurantIds) : Promise.resolve(new Map<string, FutureBooking[]>()),
+    options.commentairesProfil ? commentairesProfilsDuLien(token) : Promise.resolve({} as Record<string, CommentaireProfilDoc[]>),
   ]);
 
   return (
     <div className="flex flex-col gap-4">
       <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
-        href={`/partage/essayages/${token}?lang=${lang}`}
+        href={accueilLien(token, "essayages", projet.lienCostume, lang)}
       >
         {t(lang, "retour_planning")}
       </ButtonLink>
@@ -145,15 +156,16 @@ export default async function PartageEssayagesFichesPage({
         const age = computeAge(f.date_naissance);
         const { cachet, fonction } = cachetFonctionByFigurant.get(f.id) ?? { cachet: null, fonction: null };
         const coordonnees = [
-          f.telephone,
-          f.email,
-          f.ville,
-          age !== null ? `${age} ${t(lang, "ans")}` : null,
+          options.contacts ? f.telephone : null,
+          options.contacts ? f.email : null,
+          options.ville ? f.ville : null,
+          options.age && age !== null ? `${age} ${t(lang, "ans")}` : null,
           fonction,
         ].filter(Boolean);
 
         return (
-          <PrintSheet key={f.id} orientation="landscape">
+          <Fragment key={f.id}>
+          <PrintSheet orientation="landscape">
             <div className="break-after-page">
               <MensurationSheet
                 figurant={f}
@@ -170,6 +182,11 @@ export default async function PartageEssayagesFichesPage({
               />
             </div>
           </PrintSheet>
+          {/* Sous la fiche, jamais imprimé : le fil de commentaires de ce profil (réglage du lien). */}
+          {options.commentairesProfil && (
+            <CommentairesProfilPartage token={token} figurantId={f.id} initial={commentairesParProfil[f.id] ?? []} lang={lang} />
+          )}
+          </Fragment>
         );
       })}
     </div>
