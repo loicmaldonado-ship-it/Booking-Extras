@@ -35,6 +35,7 @@ import { Logo } from "@/components/ui/logo";
 import { MemoireSections } from "@/components/memoire-sections";
 import { derniereUrl, sectionDe } from "@/lib/memoire-sections";
 import { ReconnexionSession } from "@/components/auth/reconnexion-session";
+import { FenetreEquipe } from "@/components/equipe-fil/fenetre-equipe";
 import { BarreSections, Lanceur, frappeDansUnChamp } from "@/components/navigation-rapide";
 
 const NAV_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [
@@ -279,6 +280,7 @@ export function AppShell({
         </Suspense>
       )}
       {profile && <ReconnexionSession email={profile.email} />}
+      {profile && <FenetreEquipe />}
       <main className="flex-1 px-6 py-8 md:px-10 md:py-10 print:p-0">{children}</main>
     </div>
   );

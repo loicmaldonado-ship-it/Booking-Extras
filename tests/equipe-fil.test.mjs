@@ -1,0 +1,293 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  FIL_GENERAL,
+  grouperEnvois,
+  lienNotification,
+  quandCourt,
+  sectionEnvoi,
+  sectionNotification,
+  texteEnvoi,
+} from '../src/lib/equipe-fil/activite.ts';
+
+import {
+  aujourdhuiParis,
+  echeancePropre,
+  echeanceTexte,
+  filtrerRappels,
+  memePage,
+  nomDePage,
+  nomDePageComplet,
+  pageLienPropre,
+} from '../src/lib/equipe-fil/rappels.ts';
+
+const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+
+// 11/12/2026, Loïc : « un chat interne de l'équipe et un système de tableau d'activité dans les sections Casting et
+// Booking. Savoir qu'un tel a envoyé les mails, que Benjamin a envoyé sa self tape », en « petite fenêtre volante en
+// bas à droite, qui se déplie quand il y a un message », avec un fil Général et un fil par projet.
+
+const P = 'p1';
+const mail = (id, figurant, minute, extra = {}) => ({
+  id, figurant_id: figurant, categorie: 'convocation', sujet: 'Convocation du 14', envoye_par: 'alex', projet_id: P,
+  created_at: new Date(Date.UTC(2026, 11, 11, 10, minute)).toISOString(), ...extra,
+});
+
+test('activité : un envoi à plusieurs personnes fait une seule ligne', () => {
+  const g = grouperEnvois([mail('a', 'f1', 0), mail('b', 'f2', 1), mail('c', 'f3', 2)]);
+  assert.equal(g.length, 1);
+  assert.deepEqual(g[0].figurantIds.sort(), ['f1', 'f2', 'f3']);
+  // Heure affichée : celle du dernier mail parti.
+  assert.equal(g[0].le, mail('c', 'f3', 2).created_at);
+  assert.equal(texteEnvoi(g[0], 'Alex DURAND', null), 'Alex DURAND a envoyé une convocation « Convocation du 14 » à 3 personnes');
+});
+
+test('activité : envois distincts si la personne, la sorte, l’objet ou le moment diffèrent', () => {
+  // Même modèle renvoyé une heure plus tard : deux lignes.
+  assert.equal(grouperEnvois([mail('a', 'f1', 0), mail('b', 'f2', 59)]).length, 2);
+  // Un envoi en plusieurs paquets (moins de dix minutes entre deux mails qui se suivent) : une ligne.
+  assert.equal(grouperEnvois([mail('a', 'f1', 0), mail('b', 'f2', 8), mail('c', 'f3', 16)]).length, 1);
+  assert.equal(grouperEnvois([mail('a', 'f1', 0), mail('b', 'f2', 1, { envoye_par: 'camille' })]).length, 2);
+  assert.equal(grouperEnvois([mail('a', 'f1', 0), mail('b', 'f2', 1, { categorie: 'casting' })]).length, 2);
+  assert.equal(grouperEnvois([mail('a', 'f1', 0), mail('b', 'f2', 1, { sujet: 'Autre objet' })]).length, 2);
+  assert.equal(grouperEnvois([mail('a', 'f1', 0), mail('b', 'f2', 1, { projet_id: 'p2' })]).length, 2);
+  // La même personne deux fois dans un envoi n'est comptée qu'une fois.
+  assert.equal(grouperEnvois([mail('a', 'f1', 0), mail('b', 'f1', 1)])[0].figurantIds.length, 1);
+});
+
+test('activité : formulation d’un envoi à une seule personne, et sans auteur connu', () => {
+  const [g] = grouperEnvois([mail('a', 'f1', 0, { categorie: 'casting', sujet: null })]);
+  assert.equal(texteEnvoi(g, 'Camille MARTIN', 'Benjamin DUPONT'), 'Camille MARTIN a envoyé un message de casting à Benjamin DUPONT');
+  // Profil que la personne connectée ne peut pas voir : jamais de nom.
+  assert.equal(texteEnvoi(g, null, null), "Quelqu'un de l'équipe a envoyé un message de casting à 1 personne");
+});
+
+test('activité : chaque ligne est rangée côté Casting ou côté Booking', () => {
+  assert.equal(sectionEnvoi('casting'), 'casting');
+  assert.equal(sectionEnvoi('convocation'), 'booking');
+  assert.equal(sectionEnvoi('essayage'), 'booking');
+  assert.equal(sectionNotification('casting', '/casting'), 'casting');
+  assert.equal(sectionNotification('candidature', '/candidatures?annonce_id=x'), 'booking');
+  assert.equal(sectionNotification('reponse', null), 'booking');
+  assert.equal(sectionNotification('partage', '/casting?role=x'), 'casting');
+  assert.equal(sectionNotification('validation', '/bookings/documents?date=x'), 'booking');
+});
+
+test('activité : « a envoyé sa vidéo » mène à la carte du profil', () => {
+  assert.equal(
+    lienNotification({ type: 'casting', lien: '/casting', figurant_id: 'f1', projet_id: 'p1' }),
+    '/casting/aller?profil=f1&projet=p1'
+  );
+  // Les autres liens restent ceux de la notification.
+  assert.equal(lienNotification({ type: 'candidature', lien: '/candidatures?annonce_id=a', figurant_id: 'f1', projet_id: 'p1' }), '/candidatures?annonce_id=a');
+  assert.equal(lienNotification({ type: 'casting', lien: '/casting', figurant_id: null, projet_id: 'p1' }), '/casting');
+});
+
+test('heure courte : aujourd’hui, hier, puis le jour', () => {
+  const maintenant = new Date('2026-12-11T17:00:00Z');
+  assert.equal(quandCourt('2026-12-11T13:02:00Z', maintenant), '14h02');
+  assert.equal(quandCourt('2026-12-10T13:02:00Z', maintenant), 'hier 14h02');
+  assert.match(quandCourt('2026-12-05T13:02:00Z', maintenant), /^sam\. 0?5\/12 14h02$/);
+});
+
+test('chat : tables réservées au serveur, un message appartient à un seul fil', () => {
+  const sql = lire('supabase/migrations/20261211000020_equipe_chat.sql');
+  assert.match(sql, /check \(\(equipe_id is null\) <> \(projet_id is null\)\)/);
+  assert.match(sql, /check \(char_length\(btrim\(texte\)\) between 1 and 2000\)/);
+  for (const table of ['equipe_messages', 'equipe_vues']) {
+    assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security;`));
+    assert.match(sql, new RegExp(`revoke all on public\\.${table} from anon, authenticated;`));
+    assert.match(sql, new RegExp(`grant all on public\\.${table} to service_role;`));
+  }
+  // Aucune règle d'accès directe : tout passe par le serveur.
+  assert.doesNotMatch(sql, /create policy/);
+});
+
+test('chat et activité : chaque action vérifie le fil demandé, aucune ne revalide de page', () => {
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.equal(FIL_GENERAL, 'general');
+  // Un fil = « general » ou un projet des listes de la personne.
+  assert.match(a, /return cle === FIL_GENERAL \|\| \(UUID\.test\(cle\) && ctx\.projets\.some\(\(p\) => p\.id === cle\)\);/);
+  // Le repère « nouveau » du bouton Activité ne dit rien d'un projet que la personne ne voit pas.
+  assert.match(a, /export async function activiteNouvelle\(cle: string, section: SectionActivite\): Promise<boolean> \{\s*const ctx = await contexte\(\);\s*if \(!ctx \|\| !filPermis\(ctx, cle\) \|\| !estSection\(section\)\) return false;/);
+  for (const action of ['lireFil', 'envoyerMessageEquipe', 'lireActivite']) {
+    const corps = a.slice(a.indexOf(`export async function ${action}(`));
+    const garde = corps.indexOf('if (!filPermis(ctx, cle)');
+    assert.ok(garde > 0 && garde < corps.indexOf('ctx.supabase.from(') + 2000 && garde < 400, `${action} vérifie le fil avant de lire`);
+  }
+  assert.match(a, /if \(propre\.length > TEXTE_MAX\)/);
+  // Envoyer un message ne doit pas vider la mémoire de navigation des sections.
+  assert.doesNotMatch(a, /revalidatePath|revalidateTag/);
+  // Le nom du destinataire d'un envoi isolé est lu avec les droits de la personne connectée.
+  assert.match(a, /\(await createServerSupabaseClient\(\)\)\.from\("figurants"\)\.select\("id, prenom, nom"\)\.in\("id", seuls\)/);
+  // Ses propres envois ne comptent pas comme « du nouveau ».
+  assert.match(a, /\.or\(`envoye_par\.is\.null,envoye_par\.neq\.\$\{profile\.id\}`\)/);
+});
+
+test('fenêtre d’équipe : en bas à droite, Discussion + Rappels, se déplie à l’arrivée d’un message, nouveautés écrites en toutes lettres', () => {
+  const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
+  assert.match(f, /bouton-equipe print:hidden fixed bottom-4 right-4 z-30/);
+  // Repliée seulement : dépliée, elle ne change pas de fil pendant qu'on écrit.
+  assert.match(f, /if \(!vu\.ouverte\) \{\s*setChoix\(e\.dernier\.cle\);\s*setOnglet\("chat"\);\s*setOuverte\(true\);/);
+  assert.match(f, /e\.dernier\.id !== derniers\.current\.annonce/);
+  // Jamais la couleur seule (Mathieu) : le nombre de non-lus et « du nouveau » sont écrits.
+  assert.match(f, /\{nonLus\} non lu\{pluriel\(nonLus\)\}/);
+  // L'activité n'est plus un onglet de la fenêtre volante : elle s'ouvre depuis le bandeau de titre des pages.
+  assert.doesNotMatch(f, /lireActivite|Activité/);
+  // Onglet caché du navigateur : pas de relève.
+  assert.match(f, /if \(document\.hidden\) return;/);
+  // 11/12/2026, Loïc : « les petites têtes de l'équipe à côté du prénom dans le chat ».
+  assert.match(f, /<AvatarPresence avatarUrl=\{m\.photo\} nom=\{m\.auteur\} email=\{null\} online=\{false\} size=\{24\} \/>/);
+  assert.match(lire('src/lib/equipe-fil/actions.ts'), /photo: \(m\.auteur_id && photos\.get\(m\.auteur_id\)\) \|\| null/);
+  // Entrée envoie, Maj + Entrée va à la ligne.
+  assert.match(f, /e\.key === "Enter" && !e\.shiftKey/);
+  assert.match(lire('src/components/app-shell.tsx'), /\{profile && <FenetreEquipe \/>\}/);
+  assert.match(lire('src/app/aide/page.tsx'), /Fenêtre d&apos;équipe/);
+});
+
+// 11/12/2026, Loïc : « là-dedans il faudrait un système de rappel comme Rappels d'Apple. On ajoute des requêtes selon
+// les pages et assigné à quelqu'un. »
+
+const rappel = (id, extra = {}) => ({
+  id, cle: 'p1', fil: 'Projet', texte: 'À faire', de: 'Alex', dePhoto: null, deMoi: false, pour: null, pourPhoto: null, pourMoi: false, echeance: null,
+  pageLien: null, pageNom: null, le: '2026-12-11T10:00:00Z', fait: false, faitLe: null, faitPar: null, supprimable: false, ...extra,
+});
+
+test('rappels : la demande garde la page d’où elle a été écrite, jamais une adresse extérieure', () => {
+  assert.equal(nomDePage('/'), 'Tableau de bord');
+  assert.equal(nomDePage('/bookings/documents'), 'Bookings');
+  assert.equal(nomDePage('/casting'), 'Casting');
+  assert.equal(nomDePage('/castingue'), 'Page');
+  assert.equal(nomDePageComplet('/casting', '  Projet de\n test '), 'Casting · Projet de test');
+  assert.equal(nomDePageComplet('/casting', 'CASTING'), 'Casting');
+  assert.equal(nomDePageComplet('/casting', null), 'Casting');
+  assert.equal(pageLienPropre('/bookings/documents?date=2026-12-14'), '/bookings/documents?date=2026-12-14');
+  assert.equal(pageLienPropre('https://ailleurs.example/x'), null);
+  assert.equal(pageLienPropre('//ailleurs.example/x'), null);
+  assert.equal(pageLienPropre('/\\ailleurs.example'), null);
+  assert.equal(pageLienPropre('javascript:alert(1)'), null);
+  assert.equal(pageLienPropre(42), null);
+  // Adresse trop longue : la page est gardée, sans ses réglages.
+  assert.equal(pageLienPropre(`/casting?x=${'a'.repeat(400)}`), '/casting');
+  assert.equal(memePage('/casting?role=r1', '/casting'), true);
+  assert.equal(memePage('/casting/apercu', '/casting'), false);
+  assert.equal(memePage(null, '/casting'), false);
+});
+
+test('rappels : échéance en toutes lettres, retard écrit', () => {
+  assert.equal(aujourdhuiParis(new Date('2026-12-11T23:30:00Z')), '2026-12-12');
+  assert.deepEqual(echeanceTexte('2026-12-11', '2026-12-11'), { texte: "pour aujourd'hui", enRetard: false });
+  assert.deepEqual(echeanceTexte('2026-12-12', '2026-12-11'), { texte: 'pour demain', enRetard: false });
+  assert.deepEqual(echeanceTexte('2026-12-10', '2026-12-11'), { texte: "en retard (c'était pour hier)", enRetard: true });
+  assert.equal(echeanceTexte('2026-12-05', '2026-12-11').enRetard, true);
+  assert.match(echeanceTexte('2026-12-05', '2026-12-11').texte, /^en retard \(c'était pour le sam\. 0?5\/12\)$/);
+  assert.match(echeanceTexte('2026-12-18', '2026-12-11').texte, /^pour le ven\. 18\/12$/);
+  assert.equal(echeancePropre('2026-12-18'), '2026-12-18');
+  assert.equal(echeancePropre('2026-02-30'), null);
+  assert.equal(echeancePropre('18/12/2026'), null);
+  assert.equal(echeancePropre(null), null);
+});
+
+test('rappels : « Pour moi » traverse les fils, les autres vues restent dans le fil ou la page ; échéances d’abord', () => {
+  const tous = [
+    rappel('a', { pourMoi: true, cle: 'p2', le: '2026-12-10T10:00:00Z' }),
+    rappel('b', { pourMoi: true, echeance: '2026-12-20' }),
+    rappel('c', { pourMoi: true, echeance: '2026-12-12', pageLien: '/casting?role=r' }),
+    rappel('d', { pageLien: '/bookings' }),
+    rappel('e', { pourMoi: true, fait: true, faitLe: '2026-12-11T12:00:00Z' }),
+    rappel('f', { fait: true, faitLe: '2026-12-11T13:00:00Z', cle: 'p2' }),
+  ];
+  const ou = { cle: 'p1', pathname: '/casting' };
+  assert.deepEqual(filtrerRappels(tous, 'moi', ou).map((r) => r.id), ['c', 'b', 'a']);
+  assert.deepEqual(filtrerRappels(tous, 'fil', ou).map((r) => r.id), ['c', 'b', 'd']);
+  assert.deepEqual(filtrerRappels(tous, 'page', ou).map((r) => r.id), ['c']);
+  assert.deepEqual(filtrerRappels(tous, 'faits', ou).map((r) => r.id), ['e']);
+});
+
+test('rappels : table réservée au serveur, un rappel appartient à un seul fil, lien interne seulement', () => {
+  const sql = lire('supabase/migrations/20261211000021_equipe_rappels.sql');
+  assert.match(sql, /constraint equipe_rappels_un_seul_fil check \(\(equipe_id is null\) <> \(projet_id is null\)\)/);
+  assert.match(sql, /page_lien like '\/%' and page_lien not like '\/\/%'/);
+  assert.match(sql, /alter table public\.equipe_rappels enable row level security;/);
+  assert.match(sql, /revoke all on public\.equipe_rappels from anon, authenticated;/);
+  assert.match(sql, /grant all on public\.equipe_rappels to service_role;/);
+  assert.doesNotMatch(sql, /create policy/);
+});
+
+test('rappels : chaque action vérifie le fil, la personne choisie doit en faire partie, suppression réservée', () => {
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  for (const action of ['lireRappels', 'creerRappel']) {
+    const corps = a.slice(a.indexOf(`export async function ${action}(`));
+    const garde = corps.indexOf('if (!filPermis(ctx, cle))');
+    assert.ok(garde > 0 && garde < 500, `${action} vérifie le fil avant tout`);
+  }
+  for (const action of ['cocherRappel', 'supprimerRappel']) {
+    const corps = a.slice(a.indexOf(`export async function ${action}(`));
+    const garde = corps.indexOf('const rappel = await rappelAccessible(ctx, id);');
+    assert.ok(garde > 0 && garde < corps.indexOf('.from("equipe_rappels")'), `${action} vérifie le rappel avant d'écrire`);
+  }
+  assert.match(a, /return data && rappelPermis\(ctx, data\) \? data : null;/);
+  assert.match(a, /r\.projet_id \? ctx\.projets\.some\(\(p\) => p\.id === r\.projet_id\) : r\.equipe_id === ctx\.equipeId/);
+  assert.match(a, /if \(pour && !\(await membresDuFil\(ctx, cle\)\)\.some\(\(m\) => m\.id === pour\)\) return \{ error:/);
+  assert.match(a, /rappel\.cree_par !== null && rappel\.cree_par !== ctx\.profile\.id && rappel\.assigne_a !== ctx\.profile\.id/);
+  // Le nom de la personne qui coche est gardé.
+  assert.match(a, /fait_at: new Date\(\)\.toISOString\(\), fait_par: ctx\.profile\.id/);
+});
+
+test('rappels : onglet de la fenêtre, dépliage quand une demande m’est confiée, tout est écrit', () => {
+  const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
+  assert.match(f, /✅ Rappels\{aFaire > 0 \? ` \(\$\{aFaire\}\)` : ""\}/);
+  assert.match(f, /e\.rappelNouveau\.id !== derniers\.current\.rappelAnnonce/);
+  assert.match(f, /setOnglet\("rappels"\);\s*setOuverte\(true\);/);
+  assert.match(f, /\{aFaire\} rappel\{pluriel\(aFaire\)\} pour toi/);
+  const r = lire('src/components/equipe-fil/rappels-equipe.tsx');
+  assert.match(r, /role="checkbox"/);
+  assert.match(r, /`Marquer comme fait : \$\{r\.texte\}`/);
+  // Fait : coche + texte « ✓ Fait par … », pas seulement barré ou coloré. Retard : « ⚠️ en retard ».
+  assert.match(r, /✓ Fait\{r\.faitPar \? ` par \$\{r\.faitPar\}` : ""\}/);
+  assert.match(r, /quand\.enRetard \? "⚠️ " : "📅 "/);
+  // Suppression en deux temps.
+  assert.match(r, /Oui, supprimer/);
+  // La page d'origine : adresse et réglages de la page où l'on se trouve.
+  assert.match(r, /pageLien: rattacher \? `\$\{pathname\}\$\{window\.location\.search\}` : null/);
+  // Sur écran étroit, le bouton replié laisse la place à la barre de sélection.
+  assert.match(lire('src/app/globals.css'), /body:has\(\.barre-montee\) \.bouton-equipe \{ display: none; \}/);
+  assert.match(lire('src/app/aide/page.tsx'), /＋ Nouvelle demande/);
+  // Menus déroulants : ceux du site, jamais la liste native du navigateur.
+  assert.doesNotMatch(f + r, /<select\b/);
+  assert.match(f, /<SelectMenu/);
+  assert.match(r, /<SelectMenu/);
+});
+
+// 11/12/2026, Loïc : « Activité de la page, on peut pas le mettre dans le bandeau avec le titre du haut de la page
+// plutôt ? En fenêtre pop-up. »
+test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui ouvre une fenêtre pop-up', () => {
+  const b = lire('src/components/equipe-fil/bouton-activite.tsx');
+  assert.match(b, /<Modale\s+titre=\{`🕘 Activité du \$\{SECTIONS\[section\]\.nom\}`\}/);
+  assert.match(b, /🕘 Activité\{nouveau \? " · nouveau" : ""\}/);
+  // « Dans Booking on voit que Booking, pas le reste », « idem, activité de Casting que Casting » : une section, pas de
+  // bouton pour voir l'autre ; le tri est fait par le serveur, et le repère « nouveau » est tenu par section.
+  assert.doesNotMatch(b, /aria-pressed|"tout"/);
+  assert.match(b, /await lireActivite\(projetId, section\)/);
+  assert.match(b, /await activiteNouvelle\(projetId, section\)/);
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /\]\.filter\(\(l\) => l\.section === section\)\.sort/);
+  assert.match(a, /await marquerVu\(ctx, `activite:\$\{section\}:\$\{cle\}`\);/);
+  assert.match(a, /section === "casting" \? envois\.eq\("categorie", "casting"\) : envois\.neq\("categorie", "casting"\)/);
+  // Suivre « Voir → » ferme la fenêtre.
+  assert.match(b, /<Link\s+href=\{l\.lien\}\s+onClick=\{\(\) => setOuverte\(false\)\}/);
+  assert.match(lire('src/app/casting/page.tsx'), /<BoutonActivite projetId=\{currentProjetId\} section="casting" \/>/);
+  assert.match(lire('src/components/bookings/entete-projet.tsx'), /\{voitBookings && <BoutonActivite projetId=\{projetId\} section="booking" \/>\}/);
+  assert.match(lire('src/app/bookings/documents/page.tsx'), /<BoutonActivite projetId=\{projet_id\} section="booking" \/>/);
+  assert.match(lire('src/app/aide/page.tsx'), /Activité du projet/);
+});
+
+test('rappels : les petites têtes de la personne à qui c’est confié et de celle qui demande', () => {
+  const r = lire('src/components/equipe-fil/rappels-equipe.tsx');
+  assert.match(r, /\{r\.pour && <AvatarPresence avatarUrl=\{r\.pourPhoto\} nom=\{r\.pour\}/);
+  assert.match(r, /<AvatarPresence avatarUrl=\{r\.dePhoto\} nom=\{r\.de\}/);
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /pourPhoto: \(r\.assigne_a && photos\.get\(r\.assigne_a\)\) \|\| null/);
+  assert.match(a, /dePhoto: \(r\.cree_par && photos\.get\(r\.cree_par\)\) \|\| null/);
+});

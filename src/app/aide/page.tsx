@@ -223,6 +223,42 @@ export default function AidePage() {
                 30 secondes à apparaître quand tu reviens sur une section : recharge la page pour l&apos;avoir tout de suite.
               </>,
               <>
+                <strong className="text-text">Fenêtre d&apos;équipe</strong> — le bouton <UI>💬 Équipe</UI>, en bas à
+                droite de toutes les pages, ouvre une petite fenêtre avec deux onglets. <UI>💬 Discussion</UI> : le chat
+                interne. Choisis le <UI>Fil</UI> en haut — <strong className="text-text">Général</strong> pour toute
+                l&apos;équipe, ou le fil d&apos;un projet (vu par toutes les personnes qui ont accès au projet). Chaque
+                message montre la photo de profil de la personne à côté de son nom (ses initiales si elle n&apos;a pas
+                de photo). <UI>Entrée</UI> envoie, <UI>Maj</UI> + <UI>Entrée</UI> va à la ligne. La fenêtre repliée{" "}
+                <strong className="text-text">se déplie toute seule</strong> quand quelqu&apos;un t&apos;écrit ou te
+                confie une demande ; le bouton écrit le nombre de messages non lus et de rappels pour toi.{" "}
+                <UI>▾ Replier</UI> la range. Le second onglet, <UI>✅ Rappels</UI>, est décrit juste après.
+              </>,
+              <>
+                <strong className="text-text">Activité du projet</strong> — dans le bandeau du titre des pages{" "}
+                <strong className="text-text">Casting</strong>, <strong className="text-text">Bookings</strong> et
+                d&apos;une journée de tournage, le bouton <UI>🕘 Activité</UI> ouvre une fenêtre avec ce qui s&apos;est
+                passé sur le projet depuis 30 jours, pour la section où tu es et elle seule. Dans Bookings : les
+                convocations et messages envoyés par l&apos;équipe (qui, quoi, à combien de personnes), les candidatures
+                et les réponses reçues. Dans le Casting : les messages de casting envoyés, qui a envoyé sa self-tape,
+                les propositions reçues. <UI>Voir →</UI> mène droit à la personne quand c&apos;est possible. Le bouton écrit « nouveau » quand
+                il s&apos;est passé quelque chose depuis ta dernière visite.
+              </>,
+              <>
+                <strong className="text-text">Rappels</strong> — second onglet de la fenêtre d&apos;équipe,{" "}
+                <UI>✅ Rappels</UI> : les demandes à faire, comme une liste de rappels partagée. Place-toi sur la page
+                concernée, clique <UI>＋ Nouvelle demande</UI>, écris ce qu&apos;il faut faire, choisis{" "}
+                <UI>Pour</UI> (une personne du fil, ou toute l&apos;équipe) et, si tu veux, une date dans{" "}
+                <UI>Pour le</UI>. Chaque demande montre la photo de la personne à qui elle est confiée et de celle qui
+                la demande. Elle garde un bouton <UI>📍 … →</UI> qui ramène à la page d&apos;où elle a été
+                écrite (décoche « Garder un bouton vers cette page » pour t&apos;en passer). Le rond à gauche la coche
+                comme faite — le nom de la personne qui l&apos;a cochée est gardé, et un nouveau clic la rouvre. En haut :{" "}
+                <UI>Pour moi</UI> (tout ce qui t&apos;est confié, tous projets confondus), <UI>Cette page</UI>,{" "}
+                <UI>Ce fil</UI> et <UI>Faits</UI> (30 derniers jours). Un retard est écrit « ⚠️ en retard ». Quand
+                quelqu&apos;un te confie une demande, la fenêtre se déplie sur tes rappels, et le bouton replié écrit
+                « 2 rappels pour toi ». <UI>Supprimer</UI> est réservé à la personne qui a écrit la demande et à celle à
+                qui elle est confiée.
+              </>,
+              <>
                 <strong className="text-text">Recherche rapide</strong> — au clavier, <UI>⌘K</UI> (ou{" "}
                 <UI>Ctrl</UI> + <UI>K</UI> sur PC) ouvre une fenêtre pour retrouver un profil, un projet ou une
                 annonce par nom. Il n&apos;y a plus de bouton dans le bandeau.
