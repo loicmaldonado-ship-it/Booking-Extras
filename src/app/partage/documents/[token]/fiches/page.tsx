@@ -17,13 +17,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { computeAge, parseFields, formatHeureConvocation, type DocumentField } from "@/lib/documents/fields";
 import { formatDateShort, formatDateLong } from "@/lib/format-date";
 import { resolveDocumentsShareToken } from "@/lib/partage/data";
+import { OngletsDocuments } from "@/components/partage/onglets-documents";
+import { rangerParCachetEtFonction } from "@/lib/documents/ordre";
 import { commentairesProfilsDuLien, type CommentaireProfilDoc } from "@/lib/partage/suivi";
 import { CommentairesProfilPartage } from "@/components/partage/commentaires-profil-partage";
 import { projetNomPublic } from "@/lib/projets/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang, localeFor } from "@/lib/i18n/partage";
 
-import { ButtonLink } from "@/components/ui/button";
 const DEFAULT_FIELDS: DocumentField[] = ["fonction", "telephone", "email", "ville"];
 
 export default async function PartageFichesPage({
@@ -31,10 +32,11 @@ export default async function PartageFichesPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string }>;
+  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string; apercu?: string }>;
 }) {
   const { token } = await params;
-  const { date: queryDate, fields, lang: langRaw } = await searchParams;
+  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw } = await searchParams;
+  const apercu = apercuRaw === "1";
   const lang = parseLang(langRaw);
   const share = await resolveDocumentsShareToken(token);
   const date = share?.dateLock ?? queryDate;
@@ -55,7 +57,13 @@ export default async function PartageFichesPage({
   const retires: DocumentField[] = ["sexe", ...(showContacts ? [] : (["telephone", "email"] as DocumentField[])), ...(options.age ? [] : (["age"] as DocumentField[])), ...(options.ville ? [] : (["ville"] as DocumentField[]))];
   for (const champ of retires) selectedFields.delete(champ);
 
-  const bookings = await getConfirmedBookings(projet.id, date);
+  // Même ordre que le trombi : silhouettes et doublures d'abord, puis les figurant·es par fonction.
+  const bookings = rangerParCachetEtFonction(await getConfirmedBookings(projet.id, date), (b) => ({
+    cachet: b.cachet,
+    fonction: b.fonction,
+    nom: b.figurant.nom,
+    prenom: b.figurant.prenom,
+  }));
   const figurantIds = bookings.map((b) => b.figurant.id);
   const today = new Date().toISOString().slice(0, 10);
   const [photosByFigurant, futureBookingsByFigurant, commentairesParProfil] = await Promise.all([
@@ -69,18 +77,12 @@ export default async function PartageFichesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      {!share.dateLock && (
-        <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
-          href={`/partage/documents/${token}?lang=${lang}`}
-        >
-          {t(lang, "retour_journees")}
-        </ButtonLink>
-      )}
+      <OngletsDocuments token={token} share={share} date={date} actif="fiches" lang={lang} apercu={apercu} />
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t(lang, "fiches_mensuration")}</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <LangToggle lang={lang} basePath={`/partage/documents/${token}/fiches`} otherParams={{ date }} />
+          <LangToggle lang={lang} basePath={`/partage/documents/${token}/fiches`} otherParams={{ date, apercu: apercu ? "1" : undefined }} />
           <DownloadPdfButton filename={`fiches-mensuration-${date}.pdf`} orientation="landscape" lang={lang} />
           <PrintButton lang={lang} />
         </div>
@@ -91,6 +93,7 @@ export default async function PartageFichesPage({
         date={date}
         selected={selectedFields}
         excludeFields={retires}
+        extraHidden={{ apercu: apercu ? "1" : undefined }}
         lang={lang}
       />
 

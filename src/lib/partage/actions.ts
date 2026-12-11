@@ -7,7 +7,8 @@ import { checkProjetAccess } from "@/lib/auth/session";
 import { COLONNES_OPTIONS_DOC, COLONNES_OPTIONS_REEL, type OptionsDoc, type OptionsReel, type TypeLienDoc } from "@/lib/partage/data";
 import type { CategorieCachet } from "@/lib/casting/types";
 
-export type PartageType = "documents" | "essayages" | "casting" | "tenues";
+// « costume » : le lien tout-en-un de l'équipe costume (documents + propositions de tenues + essayages).
+export type PartageType = "documents" | "essayages" | "casting" | "tenues" | "costume";
 
 // Un lien casting couvre tout le casting (categorie null) ou une seule
 // catégorie (rôles, silhouettes, doublures) ; les autres types n'en ont pas.
@@ -206,7 +207,7 @@ export async function updateReelOption(projetId: string, cle: keyof OptionsReel,
 // visiteurs peuvent commenter un profil. S'applique tout de suite au lien.
 export async function updateDocOption(projetId: string, type: TypeLienDoc, cle: keyof OptionsDoc, valeur: boolean) {
   await requireAccessOrThrow(projetId);
-  if (type !== "documents" && type !== "essayages") throw new Error("Type de lien invalide.");
+  if (type !== "documents" && type !== "essayages" && type !== "costume" && type !== "tenues") throw new Error("Type de lien invalide.");
   if (!Object.prototype.hasOwnProperty.call(COLONNES_OPTIONS_DOC, cle)) throw new Error("Option de partage invalide.");
   if (typeof valeur !== "boolean") throw new Error("Valeur de partage invalide.");
   const { error } = await createAdminClient()
@@ -218,4 +219,5 @@ export async function updateDocOption(projetId: string, type: TypeLienDoc, cle: 
   if (error) throw new Error("Impossible de modifier les réglages du lien.");
   revalidatePath("/partage");
   revalidatePath("/essayages");
+  revalidatePath("/bookings/documents");
 }

@@ -18,7 +18,7 @@ test('réglages : lus par jeton côté public, jamais « tout montrer » pour un
   const data = lire('src/lib/partage/data.ts');
   assert.match(data, /if \("token" in filtre\) throw new Error\("Lien indisponible\."\)/);
   // Lien du projet : les contacts suivent le réglage ; lien d'une journée : son choix d'origine, sans commentaires par profil.
-  assert.match(data, /return \{ projet, dateLock: null, showContacts: options\.contacts, options \}/);
+  assert.match(data, /return \{ projet, dateLock: null, showContacts: options\.contacts, costume: projet\.lienCostume, options \}/);
   assert.match(data, /contacts: journeeLien\.show_contacts, commentairesProfil: false/);
 });
 
@@ -26,7 +26,7 @@ test('modifier un réglage : accès au projet exigé, clé et type contrôlés',
   const a = lire('src/lib/partage/actions.ts');
   const fn = a.slice(a.indexOf('export async function updateDocOption'));
   assert.ok(fn.indexOf('await requireAccessOrThrow(projetId)') < fn.indexOf('createAdminClient()'));
-  assert.match(fn, /type !== "documents" && type !== "essayages"/);
+  assert.match(fn, /type !== "documents" && type !== "essayages" && type !== "costume"/);
   assert.match(fn, /hasOwnProperty\.call\(COLONNES_OPTIONS_DOC, cle\)/);
   assert.match(fn, /typeof valeur !== "boolean"/);
 });
@@ -45,7 +45,7 @@ test('pages publiques : ce qui est décoché n\'est ni affiché ni proposé', ()
   assert.match(fichesEss, /options\.contacts \? f\.telephone : null/);
   assert.match(fichesEss, /options\.contacts \? f\.email : null/);
   assert.match(fichesEss, /options\.age && age !== null/);
-  for (const f of ['src/app/partage/essayages/[token]/page.tsx', 'src/app/partage/essayages/[token]/planning/page.tsx']) {
+  for (const f of ['src/components/partage/contenu-essayages.tsx', 'src/app/partage/essayages/[token]/planning/page.tsx']) {
     const src = lire(f);
     // Les notes retirées ne quittent pas le serveur.
     assert.match(src, /options\.notes \? e : \{ \.\.\.e, notes: null \}/, f);
@@ -56,11 +56,13 @@ test('pages publiques : ce qui est décoché n\'est ni affiché ni proposé', ()
 test('commentaires par profil : réglage vérifié, profil vérifié sur le lien, visiteur connu', () => {
   const s = lire('src/lib/partage/suivi.ts');
   const lien = s.slice(s.indexOf('async function lienDocCommentable'), s.indexOf('async function profilSurLeLien'));
-  assert.match(lien, /lien\.type !== "documents" && lien\.type !== "essayages"/);
+  assert.match(lien, /lien\.type !== "documents" && lien\.type !== "essayages" && lien\.type !== "costume"/);
   assert.match(lien, /COLONNES_OPTIONS_DOC\.commentairesProfil\] \? lien : null/);
   const profil = s.slice(s.indexOf('async function profilSurLeLien'), s.indexOf('export async function commentairesProfilsDuLien'));
   assert.match(profil, /\.eq\("projet_id", lien\.projetId\)\.eq\("figurant_id", figurantId\)\.in\("statut", \["confirmé", "fait"\]\)/);
   assert.match(profil, /\.eq\("projet_id", lien\.projetId\)\.eq\("figurant_id", figurantId\)\.neq\("statut", "annulé"\)/);
+  // Lien costume : la personne est sur l'un des deux (journées ou essayages).
+  assert.match(profil, /lien\.type === "costume" \? \[booke\(\), enEssayage\(\)\]/);
   const ecrire = s.slice(s.indexOf('export async function commenterProfilPartage'), s.indexOf('// ---------- Côté équipe'));
   assert.match(ecrire, /if \(!nom\) return \{ error: "Ce profil n'est plus sur le lien\." \}/);
   assert.match(ecrire, /if \(!v\) return \{ error: "Indique d'abord ton prénom\." \}/);
@@ -71,7 +73,8 @@ test('commentaires par profil : réglage vérifié, profil vérifié sur le lien
 });
 
 test('écrans : réglages sous les liens Documents et Essayages, bloc de commentaires jamais imprimé', () => {
-  assert.match(lire('src/app/partage/page.tsx'), /<PartageDocOptions projetId=\{p\.id\} type="documents"/);
+  // Lien Documents (et lien costume) : réglés dans la fenêtre du lien, sur la page Partage.
+  assert.match(lire('src/components/partage/liens-actifs.tsx'), /<PartageDocOptions projetId=\{lienOuvert\.projetId\} type=\{lienOuvert\.genre\} options=\{lienOuvert\.options\} \/>/);
   assert.match(lire('src/components/essayages/essayages-projet.tsx'), /<PartageDocOptions projetId=\{projetId\} type="essayages"/);
   const bloc = lire('src/components/partage/commentaires-profil-partage.tsx');
   assert.match(bloc, /className="print-hide /);

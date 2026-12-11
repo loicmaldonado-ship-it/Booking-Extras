@@ -1532,7 +1532,10 @@ export default function AidePage() {
           Chaque fiche indique où en est la personne : <UI>En attente de photos</UI>, <UI>Incomplet</UI>, <UI>À regarder</UI>,{" "}
           <UI>⚠️ À revoir</UI> ou <UI>✅ Validé</UI> (minimum de photos validées atteint) ; les boutons du haut filtrent.{" "}
           <UI>Clore les dépôts</UI> bloque l&apos;ajout et le retrait de photos (tout reste visible). Renvoyer la demande à une personne
-          déjà sollicitée garde son lien et ses photos. Une photo validée ne peut plus être retirée par la personne. À l&apos;archivage du projet, les photos de tenues et le moodboard sont effacés définitivement et les liens ne s&apos;ouvrent plus.
+          déjà sollicitée garde son lien et ses photos. Une photo validée ne peut plus être retirée par la personne. Une personne
+          annulée, désistée ou retirée de la journée garde sa fiche avec la mention <UI>⛔ Ne vient plus ce jour-là</UI> ; le bouton{" "}
+          <UI>⛔ Ne viennent plus</UI> les regroupe. L&apos;équipe costume ne voit que les personnes confirmées, avec leur téléphone et
+          leur email si le lien est réglé pour les montrer (page Partage). À l&apos;archivage du projet, les photos de tenues et le moodboard sont effacés définitivement et les liens ne s&apos;ouvrent plus.
         </Callout>
       </GuideChapter>
 
@@ -1545,7 +1548,42 @@ export default function AidePage() {
       >
         <Steps
           items={[
-            "Génère un lien pour une journée précise (documents) ou pour tout le casting d'un projet.",
+            <>
+              La page <UI>Partage</UI> montre <strong className="text-text">tous les liens ouverts</strong>, projet par
+              projet : à qui chacun s&apos;adresse, ce qu&apos;il montre et ne montre pas, qui l&apos;a ouvert. Une
+              recherche et des boutons par type de lien filtrent la liste. Les liens encore ouverts sur un projet archivé
+              sont signalés en haut.
+            </>,
+            <>
+              Sur chaque lien : <UI>🔗 Copier le lien</UI>, <UI>👁️ Aperçu</UI>, <UI>⚙️ Régler et suivre</UI> (ce que
+              montre le lien, qui l&apos;a vu, les commentaires, et <UI>🔄 Nouvelle adresse</UI> si le lien a trop
+              circulé) et <UI>✂️ Couper le lien</UI>, qui demande confirmation : l&apos;adresse cesse aussitôt de
+              fonctionner pour tout le monde.
+            </>,
+            <>
+              <strong className="text-text">Lien costume</strong> (<UI>＋ Lien costume</UI> sur la carte du projet) : une
+              seule adresse pour l&apos;équipe costume, sans compte, en trois onglets — <UI>📄 Trombis et fiches</UI>,{" "}
+              <UI>👚 Propositions de tenues</UI>, <UI>👗 Essayages</UI>. Couper ce lien ferme les trois d&apos;un coup.
+            </>,
+            <>
+              L&apos;espace costume ne montre que les <strong className="text-text">personnes confirmées</strong> — jamais
+              quelqu&apos;un en PER, proposé ou en attente — et il suit les bookings en direct jusqu&apos;au jour du
+              tournage : rien à renvoyer quand la liste change.
+            </>,
+            <>
+              <strong className="text-text">Qui ne vient plus</strong> : une personne confirmée puis annulée, désistée
+              (indisponible) ou retirée de la journée disparaît du trombi et des fiches, mais reste nommée dans le bloc{" "}
+              <UI>⛔ Ne viennent plus — ne plus contacter</UI> sous la journée, avec la date du changement. Sa
+              proposition de tenues garde la même mention, sans téléphone, sans email et sans case pour lui écrire. Si
+              tu la rebookes et qu&apos;elle est reconfirmée, la mention disparaît.
+            </>,
+            <>
+              <strong className="text-text">Trombis et fiches en onglets</strong> : sur un lien Documents ou costume, on
+              passe d&apos;une journée à l&apos;autre et du trombi aux fiches mensuration par des boutons en haut de la
+              page, sans changer de fenêtre. L&apos;ordre est toujours le même : silhouettes, doublures, puis les
+              figurant·es groupé·es par fonction (tous les passants, puis tous les clients de bar…), par ordre
+              alphabétique dans chaque groupe.
+            </>,
             <>
               Choisis si le lien montre les <strong className="text-text">coordonnées</strong>{" "}
               (téléphone/email) — désactivé par défaut.
@@ -1568,10 +1606,12 @@ export default function AidePage() {
               répondre. Chaque commentaire arrive aussi dans la cloche (filtre « Liens partagés »).
             </>,
             <>
-              <strong className="text-text">Régler ce que montre un lien</strong> (lien Documents d&apos;un projet, page
-              Partage ; lien Essayages, en bas de la page Essayages) : sous le lien, des cases s&apos;appliquent tout de suite,
-              comme sur le lien réal. <UI>Téléphone et email</UI>, <UI>Âge</UI>, <UI>Ville</UI>, les{" "}
-              <UI>autres dates</UI> de la personne sur ce projet, et pour les essayages les <UI>Notes</UI>. Ce qui est
+              <strong className="text-text">Régler ce que montre un lien</strong> (page Partage, bouton{" "}
+              <UI>⚙️ Régler et suivre</UI> ; lien Essayages, aussi en bas de la page Essayages) : des cases s&apos;appliquent
+              tout de suite, comme sur le lien réal. <UI>Téléphone et email</UI>, <UI>Âge</UI>, <UI>Ville</UI>, les{" "}
+              <UI>autres dates</UI> où la personne est confirmée sur ce projet, et pour les essayages les <UI>Notes</UI>.
+              Sur le lien costume et le lien des propositions de tenues, <UI>Téléphone et email</UI> affiche aussi le
+              contact de chaque personne sur sa proposition de tenues, pour la joindre vite. Ce qui est
               décoché n&apos;est plus affiché ni proposé au visiteur. Le nom, les photos et les mensurations restent
               toujours. Un lien ne montre jamais les bookings d&apos;une personne sur un autre projet.
             </>,

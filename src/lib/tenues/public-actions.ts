@@ -1,5 +1,7 @@
 "use server";
 
+import { sortiesDuProjet } from "@/lib/bookings/sorties";
+import { cleSortie } from "@/lib/bookings/sorties-regles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
 import { validateImageUpload } from "@/lib/media/validate-upload";
@@ -153,11 +155,14 @@ export async function ecrireCostume(lienToken: string, demandeId: string, corps:
   const supabase = createAdminClient();
   const { data: demande } = await supabase
     .from("tenue_demandes")
-    .select("id, figurant_id, token")
+    .select("id, figurant_id, token, date")
     .eq("id", demandeId)
     .eq("projet_id", projet.id)
     .maybeSingle();
   if (!demande) return { error: "Demande introuvable." };
+  // Annulé·e, désisté·e ou retiré·e de la journée : l'équipe costume ne lui écrit plus.
+  const sorties = await sortiesDuProjet(projet.id);
+  if (sorties.parCle.has(cleSortie(demande.figurant_id, demande.date))) return { error: "Cette personne ne vient plus ce jour-là : ne plus la contacter." };
   const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count } = await supabase
     .from("tenue_messages")

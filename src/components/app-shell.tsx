@@ -67,6 +67,7 @@ const PUBLIC_PREFIXES = [
   "/partage/essayages",
   "/partage/casting",
   "/partage/tenues",
+  "/partage/costume",
   "/tenues/",
   "/casting/upload",
   "/casting/rejoindre",
@@ -102,6 +103,7 @@ export function AppShell({
     pathname?.startsWith("/partage/casting") ||
     pathname?.startsWith("/partage/validation") ||
     pathname?.startsWith("/partage/tenues") ||
+    pathname?.startsWith("/partage/costume") ||
     pathname?.startsWith("/agent/");
 
   // Fiche membre obligatoire pour les cheffes (photo, nom, prénom,

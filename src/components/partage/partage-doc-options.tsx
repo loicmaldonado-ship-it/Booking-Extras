@@ -22,11 +22,22 @@ const INFOS: Record<TypeLienDoc, Ligne[]> = {
     { cle: "autresDates", libelle: "Dates de tournage sur ce projet" },
     { cle: "notes", libelle: "Notes des essayages" },
   ],
+  // Lien des propositions de tenues : seul le contact des personnes se règle.
+  tenues: [{ cle: "contacts", libelle: "Téléphone et email" }],
+  costume: [
+    { cle: "contacts", libelle: "Téléphone et email (fiches, essayages et propositions de tenues)" },
+    { cle: "age", libelle: "Âge" },
+    { cle: "ville", libelle: "Ville" },
+    { cle: "autresDates", libelle: "Autres dates de tournage sur ce projet" },
+    { cle: "notes", libelle: "Notes des essayages" },
+  ],
 };
 
 const DESTINATAIRE: Record<TypeLienDoc, string> = {
   documents: "aux personnes qui ouvrent ce lien",
   essayages: "à l'équipe costume",
+  costume: "à l'équipe costume",
+  tenues: "à l'équipe costume",
 };
 
 // Réglages d'un lien Documents ou Essayages, sur le modèle du lien réal : ce qui est montré (le nom, les photos et
@@ -65,10 +76,11 @@ export function PartageDocOptions({ projetId, type, options }: { projetId: strin
     <div className="flex flex-col gap-3 border-t border-border pt-2">
       <div className="flex flex-col gap-1.5">
         <span className="text-xs text-text-muted">
-          Infos montrées {DESTINATAIRE[type]} (nom, photos et mensurations toujours) :
+          Infos montrées {DESTINATAIRE[type]} ({type === "tenues" ? "nom et photos de tenues toujours" : "nom, photos et mensurations toujours"}) :
         </span>
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">{INFOS[type].map(case_)}</div>
       </div>
+      {type !== "tenues" && (
       <div className="flex flex-col gap-1.5">
         <span className="text-xs text-text-muted">Ce que les visiteurs peuvent faire :</span>
         <div className="flex flex-col">
@@ -78,6 +90,7 @@ export function PartageDocOptions({ projetId, type, options }: { projetId: strin
           </span>
         </div>
       </div>
+      )}
       {erreur && <p role="alert" className="text-xs font-semibold text-danger">{erreur}</p>}
     </div>
   );

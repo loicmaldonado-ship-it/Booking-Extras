@@ -1,7 +1,9 @@
 import { Fragment } from "react";
 import { comparerNoms } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { resolvePartageToken, getDocOptions } from "@/lib/partage/data";
+import { sortiesDuProjet } from "@/lib/bookings/sorties";
+import { visibleCostumeProjet } from "@/lib/bookings/sorties-regles";
+import { resolvePartageToken, getDocOptions, accueilLien } from "@/lib/partage/data";
 import { commentairesProfilsDuLien, type CommentaireProfilDoc } from "@/lib/partage/suivi";
 import { CommentairesProfilPartage } from "@/components/partage/commentaires-profil-partage";
 import {
@@ -64,7 +66,9 @@ export default async function PartageEssayagesFichesPage({
 
   const numeroCostumeByFigurant = new Map<string, string | null>();
   const heureByFigurant = new Map<string, { heure: string | null; creneau_id: string | null }>();
-  for (const e of essayagesRaw ?? []) {
+  // Lien costume : seulement les personnes confirmées sur le projet (jamais quelqu'un en PER ou proposé).
+  const sorties = projet.lienCostume ? await sortiesDuProjet(projet.id) : null;
+  for (const e of (essayagesRaw ?? []).filter((x) => !sorties || visibleCostumeProjet(sorties, x.figurant_id))) {
     if (!numeroCostumeByFigurant.has(e.figurant_id) || e.numero_costume) {
       numeroCostumeByFigurant.set(e.figurant_id, e.numero_costume);
     }
@@ -116,7 +120,7 @@ export default async function PartageEssayagesFichesPage({
   return (
     <div className="flex flex-col gap-4">
       <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
-        href={`/partage/essayages/${token}?lang=${lang}`}
+        href={accueilLien(token, "essayages", projet.lienCostume, lang)}
       >
         {t(lang, "retour_planning")}
       </ButtonLink>

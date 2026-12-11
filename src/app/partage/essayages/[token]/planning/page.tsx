@@ -1,8 +1,10 @@
 import { nomComplet } from "@/lib/noms";
+import { sortiesDuProjet } from "@/lib/bookings/sorties";
+import { visibleCostumeProjet } from "@/lib/bookings/sorties-regles";
 import { Fragment } from "react";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { resolvePartageToken, getDocOptions } from "@/lib/partage/data";
+import { resolvePartageToken, getDocOptions, accueilLien } from "@/lib/partage/data";
 import {
   getPhotosByFigurantId,
   pickPortrait,
@@ -61,7 +63,11 @@ export default async function PartageEssayagesPlanningPage({
 
   // Réglages du lien : les notes et les dates de tournage que l'équipe a retirées ne quittent pas le serveur.
   const options = await getDocOptions({ token, type: "essayages" });
-  const essayages = (essayagesRaw ?? []).map((e) => (options.notes ? e : { ...e, notes: null }));
+  // Lien costume : seulement les personnes confirmées sur le projet (jamais quelqu'un en PER ou proposé).
+  const sorties = projet.lienCostume ? await sortiesDuProjet(projet.id) : null;
+  const essayages = (essayagesRaw ?? [])
+    .filter((e) => !sorties || !e.figurants || visibleCostumeProjet(sorties, e.figurants.id))
+    .map((e) => (options.notes ? e : { ...e, notes: null }));
 
   const creneauIds = essayages.map((e) => e.creneau_id).filter((id): id is string => !!id);
   const figurantIds = essayages.map((e) => e.figurants?.id).filter((id): id is string => !!id);
@@ -82,7 +88,7 @@ export default async function PartageEssayagesPlanningPage({
   return (
     <div className="flex flex-col gap-4">
       <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
-        href={`/partage/essayages/${token}?lang=${lang}`}
+        href={accueilLien(token, "essayages", projet.lienCostume, lang)}
       >
         {t(lang, "retour_planning")}
       </ButtonLink>

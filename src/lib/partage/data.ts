@@ -9,13 +9,34 @@ export async function getSiteOrigin() {
   return `${protocol}://${host}`;
 }
 
+// Les trois volets que le lien costume ouvre avec son seul jeton.
+export const VOLETS_COSTUME = ["documents", "tenues", "essayages"] as const;
+export type VoletCostume = (typeof VOLETS_COSTUME)[number];
+
+// Types de lien acceptés pour une page : le sien, et le lien costume quand la page est l'un de ses trois volets.
+export function typesAcceptes(type: PartageType): PartageType[] {
+  return (VOLETS_COSTUME as readonly string[]).includes(type) ? [type, "costume"] : [type];
+}
+
+// Page d'accueil d'un lien : la page costume (sur le bon onglet) quand le jeton est celui d'un lien costume.
+export function accueilLien(token: string, volet: VoletCostume, costume: boolean, lang?: string, apercu = false) {
+  const suite = [lang ? `lang=${lang}` : "", apercu ? "apercu=1" : ""].filter(Boolean).join("&");
+  if (costume) return `/partage/costume/${token}?onglet=${volet}${suite ? `&${suite}` : ""}`;
+  return `/partage/${volet}/${token}${suite ? `?${suite}` : ""}`;
+}
+
+// Trombi ou fiches mensuration d'une journée, sur un lien Documents ou costume.
+export function adresseDocument(token: string, doc: "trombis" | "fiches", date: string, lang?: string, apercu = false) {
+  return `/partage/documents/${token}/${doc}?date=${date}${lang ? `&lang=${lang}` : ""}${apercu ? "&apercu=1" : ""}`;
+}
+
 export async function resolvePartageToken(token: string, type: PartageType) {
   const supabase = createAdminClient();
   const { data: lien } = await supabase
     .from("partage_liens")
-    .select("projet_id")
+    .select("projet_id, type")
     .eq("token", token)
-    .eq("type", type)
+    .in("type", typesAcceptes(type))
     .maybeSingle();
 
   if (!lien) return null;
@@ -26,7 +47,8 @@ export async function resolvePartageToken(token: string, type: PartageType) {
     .eq("id", lien.projet_id)
     .single();
 
-  return projet;
+  // lienCostume : la page est ouverte par le lien costume (retour vers ses onglets).
+  return projet ? { ...projet, lienCostume: lien.type === "costume" } : null;
 }
 
 // Catégorie couverte par un lien casting : null = tout le casting.
@@ -163,11 +185,14 @@ export const COLONNES_OPTIONS_DOC: Record<keyof OptionsDoc, string> = {
   commentairesProfil: "doc_commentaires_profil",
 };
 
-export type TypeLienDoc = "documents" | "essayages";
+export type TypeLienDoc = "documents" | "essayages" | "costume" | "tenues";
 
 export async function getDocOptions(filtre: { token: string; type: TypeLienDoc } | { projetId: string; type: TypeLienDoc }): Promise<OptionsDoc> {
-  let q = createAdminClient().from("partage_liens").select(Object.values(COLONNES_OPTIONS_DOC).join(", ")).eq("type", filtre.type);
-  q = "token" in filtre ? q.eq("token", filtre.token) : q.eq("projet_id", filtre.projetId).is("categorie", null);
+  // Par jeton : le lien du type demandé, ou le lien costume qui ouvre ce volet (ses réglages sont sur sa propre ligne).
+  let q = createAdminClient().from("partage_liens").select(Object.values(COLONNES_OPTIONS_DOC).join(", "));
+  q = "token" in filtre
+    ? q.eq("token", filtre.token).in("type", typesAcceptes(filtre.type))
+    : q.eq("type", filtre.type).eq("projet_id", filtre.projetId).is("categorie", null);
   const { data, error } = await q.maybeSingle<Record<string, boolean>>();
   if (error) throw new Error("Impossible de consulter les réglages du lien.");
   if (!data) {
@@ -195,6 +220,8 @@ export type DocumentsShareContext = {
   // ?date= tampering so a journée-scoped link can never browse other dates.
   dateLock: string | null;
   showContacts: boolean;
+  // Ouvert par le lien costume : le retour mène à ses onglets.
+  costume: boolean;
   // Réglages du lien. Lien d'une journée : seul le choix « avec / sans contacts » fait à sa création existe, le reste
   // est montré comme avant et les commentaires par profil n'y sont pas proposés.
   options: OptionsDoc;
@@ -223,6 +250,7 @@ export async function resolveDocumentsShareToken(token: string): Promise<Documen
       projet,
       dateLock: journeeLien.date,
       showContacts: journeeLien.show_contacts,
+      costume: false,
       options: { ...OPTIONS_DOC_PAR_DEFAUT, contacts: journeeLien.show_contacts, commentairesProfil: false },
     };
   }
@@ -230,5 +258,5 @@ export async function resolveDocumentsShareToken(token: string): Promise<Documen
   const projet = await resolvePartageToken(token, "documents");
   if (!projet) return null;
   const options = await getDocOptions({ token, type: "documents" });
-  return { projet, dateLock: null, showContacts: options.contacts, options };
+  return { projet, dateLock: null, showContacts: options.contacts, costume: projet.lienCostume, options };
 }

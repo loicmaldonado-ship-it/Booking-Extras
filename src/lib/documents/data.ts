@@ -280,7 +280,8 @@ export async function getProjetBookingDatesByFigurant(projetId: string, figurant
         .select("id, figurant_id, date")
         .eq("projet_id", projetId)
         .in("figurant_id", lot)
-        .neq("statut", "annulé")
+        // Un lien public ne montre que du confirmé : jamais une date où la personne est encore en PER, proposée…
+        .eq("statut", "confirmé")
         .order("date", { ascending: true })
         .order("id")
         .range(from, to)

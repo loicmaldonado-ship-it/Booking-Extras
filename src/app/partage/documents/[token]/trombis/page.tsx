@@ -1,4 +1,4 @@
-import { nomComplet, comparerNoms } from "@/lib/noms";
+import { nomComplet } from "@/lib/noms";
 import { Fragment } from "react";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import Image from "@/components/ui/image";
@@ -13,72 +13,40 @@ import { DocumentLetterhead } from "@/components/documents/letterhead";
 import { computeAge, parseFields, formatHeureConvocation, type DocumentField } from "@/lib/documents/fields";
 import { formatDateLong } from "@/lib/format-date";
 import { resolveDocumentsShareToken } from "@/lib/partage/data";
+import { OngletsDocuments } from "@/components/partage/onglets-documents";
+import { cleGroupe, rangerParCachetEtFonction } from "@/lib/documents/ordre";
 import { projetNomPublic } from "@/lib/projets/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang, localeFor, type Lang } from "@/lib/i18n/partage";
 import { paginateGroupedItems } from "@/lib/documents/trombi";
 
-import { ButtonLink } from "@/components/ui/button";
-// Ordre d'affichage voulu sur les trombis : silhouettes, puis doublures, puis figurants en dernier.
-const TROMBI_CACHET_ORDER = [
-  "Silhouette",
-  "Silhouette parlante",
-  "Doublure simple",
-  "Doublure polyvalente",
-  "Rôle",
-  "Figurant",
-];
-
 type FlatItem = {
   booking: ConfirmedBooking;
-  heureLabel: string;
+  groupe: string;
   cachetLabel: string;
   fonctionLabel: string;
+  heuresLabel: string;
 };
 
-function cachetOrder(cachet: string | null) {
-  const idx = cachet ? TROMBI_CACHET_ORDER.indexOf(cachet) : -1;
-  return idx === -1 ? TROMBI_CACHET_ORDER.length : idx;
-}
-
-function flattenByHeureEtCachet(bookings: ConfirmedBooking[], sortByFonction: boolean, lang: Lang): FlatItem[] {
-  const byHeure = new Map<string, ConfirmedBooking[]>();
-  for (const b of bookings) {
-    const key = b.heure_convocation ?? "";
-    const list = byHeure.get(key) ?? [];
-    list.push(b);
-    byHeure.set(key, list);
+// Toujours rangé par cachet puis par fonction : silhouettes et doublures d'abord, puis les figurant·es groupé·es par
+// fonction (tous les passants, puis tous les clients de bar…). L'heure de convocation est rappelée dans l'intertitre.
+function rangerPourTrombi(bookings: ConfirmedBooking[], lang: Lang): FlatItem[] {
+  const ranges = rangerParCachetEtFonction(bookings, (b) => ({ cachet: b.cachet, fonction: b.fonction, nom: b.figurant.nom, prenom: b.figurant.prenom }));
+  const heures = new Map<string, Set<string>>();
+  for (const b of ranges) {
+    const cle = cleGroupe(b);
+    if (b.heure_convocation) (heures.get(cle) ?? heures.set(cle, new Set()).get(cle)!).add(b.heure_convocation);
   }
-
-  const items: FlatItem[] = [];
-  for (const [heure, group] of Array.from(byHeure.entries()).sort((a, b) => a[0].localeCompare(b[0]))) {
-    const heureLabel = heure ? formatHeureConvocation(heure) : t(lang, "heure_non_renseignee");
-    const byCachet = new Map<string, ConfirmedBooking[]>();
-    for (const b of group) {
-      const key = b.cachet ?? "Cachet non assigné";
-      const list = byCachet.get(key) ?? [];
-      list.push(b);
-      byCachet.set(key, list);
-    }
-    const cachetGroups = Array.from(byCachet.entries()).sort(
-      (a, b) => cachetOrder(a[1][0]?.cachet ?? null) - cachetOrder(b[1][0]?.cachet ?? null)
-    );
-    for (const [cachetLabel, sousGroup] of cachetGroups) {
-      const nomSort = (a: ConfirmedBooking, b: ConfirmedBooking) => comparerNoms(a.figurant, b.figurant);
-      const sorted = sortByFonction
-        ? [...sousGroup].sort((a, b) => (a.fonction ?? "").localeCompare(b.fonction ?? "") || nomSort(a, b))
-        : [...sousGroup].sort(nomSort);
-      for (const b of sorted) {
-        items.push({
-          booking: b,
-          heureLabel,
-          cachetLabel: cachetLabel === "Cachet non assigné" ? t(lang, "cachet_non_assigne") : tCachet(lang, cachetLabel) ?? cachetLabel,
-          fonctionLabel: b.fonction ?? t(lang, "sans_fonction_assignee"),
-        });
-      }
-    }
-  }
-  return items;
+  return ranges.map((b) => {
+    const cle = cleGroupe(b);
+    return {
+      booking: b,
+      groupe: cle,
+      cachetLabel: b.cachet ? tCachet(lang, b.cachet) ?? b.cachet : t(lang, "cachet_non_assigne"),
+      fonctionLabel: b.fonction?.trim() || t(lang, "sans_fonction_assignee"),
+      heuresLabel: Array.from(heures.get(cle) ?? []).sort().map(formatHeureConvocation).join(" / "),
+    };
+  });
 }
 
 export default async function PartageTrombisPage({
@@ -86,10 +54,11 @@ export default async function PartageTrombisPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string }>;
+  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string; apercu?: string }>;
 }) {
   const { token } = await params;
-  const { date: queryDate, fields, lang: langRaw } = await searchParams;
+  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw } = await searchParams;
+  const apercu = apercuRaw === "1";
   const lang = parseLang(langRaw);
   const share = await resolveDocumentsShareToken(token);
   const date = share?.dateLock ?? queryDate;
@@ -120,26 +89,17 @@ export default async function PartageTrombisPage({
 
   const bookings = await getConfirmedBookings(projet.id, date);
   const photosByFigurant = await getPhotosDocumentsProjet(projet.id, bookings.map((b) => b.figurant.id));
-  const pages = paginateGroupedItems(
-    flattenByHeureEtCachet(bookings, showFonction, lang),
-    (i) => `${i.heureLabel}·${i.cachetLabel}${showFonction ? `·${i.fonctionLabel}` : ""}`
-  );
+  const pages = paginateGroupedItems(rangerPourTrombi(bookings, lang), (i) => i.groupe);
   const documentTemplate = await getDocumentTemplate(createAdminClient(), projet.id);
 
   return (
     <div className="flex flex-col gap-4">
-      {!share.dateLock && (
-        <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
-          href={`/partage/documents/${token}?lang=${lang}`}
-        >
-          {t(lang, "retour_journees")}
-        </ButtonLink>
-      )}
+      <OngletsDocuments token={token} share={share} date={date} actif="trombis" lang={lang} apercu={apercu} />
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t(lang, "trombis")}</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <LangToggle lang={lang} basePath={`/partage/documents/${token}/trombis`} otherParams={{ date }} />
+          <LangToggle lang={lang} basePath={`/partage/documents/${token}/trombis`} otherParams={{ date, apercu: apercu ? "1" : undefined }} />
           <DownloadPdfButton filename={`trombis-${date}.pdf`} orientation="landscape" lang={lang} />
           <PrintButton lang={lang} />
         </div>
@@ -150,6 +110,7 @@ export default async function PartageTrombisPage({
         date={date}
         selected={selectedFields}
         excludeFields={retires}
+        extraHidden={{ apercu: apercu ? "1" : undefined }}
         lang={lang}
       />
 
@@ -169,9 +130,7 @@ export default async function PartageTrombisPage({
       )}
 
       {pages.map((page, pageIndex) => {
-        let lastHeure: string | null = null;
-        let lastCachet: string | null = null;
-        let lastFonction: string | null = null;
+        let dernierGroupe: string | null = null;
 
         return (
           <PrintSheet
@@ -193,13 +152,8 @@ export default async function PartageTrombisPage({
 
             <div className="flex flex-wrap gap-x-3 gap-y-2">
               {page.map((item) => {
-                const showHeader =
-                  item.heureLabel !== lastHeure ||
-                  item.cachetLabel !== lastCachet ||
-                  (showFonction && item.fonctionLabel !== lastFonction);
-                lastHeure = item.heureLabel;
-                lastCachet = item.cachetLabel;
-                lastFonction = item.fonctionLabel;
+                const showHeader = item.groupe !== dernierGroupe;
+                dernierGroupe = item.groupe;
                 const portrait = pickPortrait(photosByFigurant.get(item.booking.figurant.id), projet.id);
                 const age = computeAge(item.booking.figurant.date_naissance);
 
@@ -207,8 +161,8 @@ export default async function PartageTrombisPage({
                   <Fragment key={item.booking.id}>
                     {showHeader && (
                       <div className="mt-1 w-full border-b border-gray-300 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 first:mt-0">
-                        {item.heureLabel} · {item.cachetLabel}
-                        {showFonction ? ` · ${item.fonctionLabel}` : ""}
+                        {item.cachetLabel} · {item.fonctionLabel}
+                        {item.heuresLabel ? ` — ${item.heuresLabel}` : ""}
                       </div>
                     )}
                     <div className="flex w-24 flex-col items-center gap-0.5 text-center">

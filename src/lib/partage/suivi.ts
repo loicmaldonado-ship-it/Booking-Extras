@@ -12,7 +12,7 @@ import { COLONNES_OPTIONS_DOC } from "@/lib/partage/data";
 // commentaires avec l'équipe. Les liens de validation MES ont leurs propres
 // actions (lib/validation/actions.ts) sur les mêmes tables.
 
-export type TypeLienSuivi = "casting" | "documents" | "essayages" | "journee" | "tenues";
+export type TypeLienSuivi = "casting" | "documents" | "essayages" | "journee" | "tenues" | "costume";
 
 const VISITEUR_RE = /^[A-Za-z0-9-]{8,64}$/;
 const EN_LIGNE_MS = 70_000;
@@ -21,7 +21,8 @@ const LIBELLES: Record<TypeLienSuivi, string> = {
   casting: "le lien réal du casting",
   documents: "le lien documents",
   essayages: "le lien essayages",
-  tenues: "le lien costume (tenues)",
+  tenues: "le lien des propositions de tenues",
+  costume: "le lien costume",
   journee: "le lien de la journée",
 };
 
@@ -31,7 +32,7 @@ async function lienParToken(token: string): Promise<LienResolu | null> {
   if (!/^[A-Za-z0-9-]{16,64}$/.test(token)) return null;
   const supabase = createAdminClient();
   const { data: lien } = await supabase.from("partage_liens").select("id, projet_id, type").eq("token", token).maybeSingle();
-  if (lien && ["casting", "documents", "essayages", "tenues"].includes(lien.type)) {
+  if (lien && ["casting", "documents", "essayages", "tenues", "costume"].includes(lien.type)) {
     const type = lien.type as TypeLienSuivi;
     return {
       type,
@@ -160,7 +161,7 @@ export type CommentaireProfilDoc = { id: string; auteur: string; texte: string; 
 // Le lien, seulement s'il est de type Documents ou Essayages et que l'équipe y a laissé les commentaires par profil.
 async function lienDocCommentable(token: string): Promise<LienResolu | null> {
   const lien = await lienParToken(token);
-  if (!lien || (lien.type !== "documents" && lien.type !== "essayages")) return null;
+  if (!lien || (lien.type !== "documents" && lien.type !== "essayages" && lien.type !== "costume")) return null;
   const { data } = await createAdminClient()
     .from("partage_liens")
     .select(COLONNES_OPTIONS_DOC.commentairesProfil)
@@ -174,15 +175,15 @@ async function lienDocCommentable(token: string): Promise<LienResolu | null> {
 async function profilSurLeLien(lien: LienResolu, figurantId: string): Promise<string | null> {
   if (!/^[0-9a-f-]{36}$/i.test(figurantId)) return null;
   const supabase = createAdminClient();
-  const requete =
-    lien.type === "essayages"
-      ? supabase.from("essayages").select("id").eq("projet_id", lien.projetId).eq("figurant_id", figurantId).in("statut", ["confirmé", "fait"])
-      : supabase.from("bookings").select("id").eq("projet_id", lien.projetId).eq("figurant_id", figurantId).neq("statut", "annulé");
-  const [{ data: present }, { data: f }] = await Promise.all([
-    requete.limit(1),
+  const enEssayage = () => supabase.from("essayages").select("id").eq("projet_id", lien.projetId).eq("figurant_id", figurantId).in("statut", ["confirmé", "fait"]).limit(1);
+  const booke = () => supabase.from("bookings").select("id").eq("projet_id", lien.projetId).eq("figurant_id", figurantId).neq("statut", "annulé").limit(1);
+  // Le lien costume montre les deux : fiches des journées et fiches des essayages.
+  const lectures = lien.type === "essayages" ? [enEssayage()] : lien.type === "costume" ? [booke(), enEssayage()] : [booke()];
+  const [presences, { data: f }] = await Promise.all([
+    Promise.all(lectures),
     supabase.from("figurants").select("prenom, nom").eq("id", figurantId).maybeSingle(),
   ]);
-  return (present ?? []).length > 0 && f ? nomComplet(f) : null;
+  return presences.some((r) => (r.data ?? []).length > 0) && f ? nomComplet(f) : null;
 }
 
 // Tous les commentaires par profil d'un lien, en une lecture (une page de fiches peut montrer des centaines de profils).
