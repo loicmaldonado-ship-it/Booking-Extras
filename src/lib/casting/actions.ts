@@ -991,7 +991,7 @@ export async function deplacerCastingEntry(
   return { success: true, roleNom: cible.nom };
 }
 
-// Barre de sélection du casting : « ↪ Autres rôles » pour plusieurs profils d'un coup, vers des rôles du MÊME projet.
+// Barre de sélection du casting : « ↪ Déplacer / Ajouter » pour plusieurs profils d'un coup, vers des rôles du MÊME projet.
 // - deplacer : un seul rôle visé ; chaque entrée change de rôle avec tout ce qu'elle porte (statut, notes, photos,
 //   vidéos, avis du réal, lien d'envoi), comme deplacerCastingEntry.
 // - ajouter : un ou plusieurs rôles visés ; le profil reste dans son rôle et entre en plus dans les autres, comme un

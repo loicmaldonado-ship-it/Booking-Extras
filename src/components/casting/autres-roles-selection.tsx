@@ -8,7 +8,7 @@ import { deplacerOuAjouterCastingEntries, listCastingRolesForProjet } from "@/li
 
 type Action = "deplacer" | "ajouter";
 
-// Contenu de la fenêtre « ↪ Autres rôles » de la barre de sélection du casting : déplacer les profils choisis vers un
+// Contenu de la fenêtre « ↪ Déplacer / Ajouter » de la barre de sélection du casting : déplacer les profils choisis vers un
 // autre rôle du projet, ou les ajouter en plus dans un ou plusieurs autres rôles.
 export function AutresRolesSelection({
   projetId,

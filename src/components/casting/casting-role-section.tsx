@@ -866,7 +866,7 @@ export function CastingRoleSection({
                 Statut
               </Button>
               <Button type="button" variant="secondary" onClick={() => setFenetre("roles")}>
-                ↪ Autres rôles
+                ↪ Déplacer / Ajouter
               </Button>
               <Button type="button" variant="secondary" disabled={vcardsPending} onClick={telechargerVcards}>
                 {vcardsPending ? "Préparation…" : "📇 vCards"}
@@ -931,7 +931,7 @@ export function CastingRoleSection({
           )}
           {fenetre === "roles" && (
             <Modale
-              titre="↪ Autres rôles"
+              titre="↪ Déplacer / Ajouter dans un autre rôle"
               sousTitre={`${selected.size} profil${selected.size > 1 ? "s" : ""} de « ${role.nom} »`}
               onClose={() => setFenetre(null)}
             >

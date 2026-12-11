@@ -18,8 +18,8 @@ test('l\'action vérifie le projet, les rôles visés et ne touche pas aux profi
   assert.match(corps, /await createCastingEntry\(r\.id, projetId, e\.figurant_id/, 'ajout par le même chemin que la Base Profils');
 });
 
-test('la barre de sélection du casting propose « Autres rôles »', () => {
+test('la barre de sélection du casting propose « Déplacer / Ajouter »', () => {
   const section = lire('../src/components/casting/casting-role-section.tsx');
-  assert.match(section, /onClick=\{\(\) => setFenetre\("roles"\)\}>\s*↪ Autres rôles/);
+  assert.match(section, /onClick=\{\(\) => setFenetre\("roles"\)\}>\s*↪ Déplacer \/ Ajouter/);
   assert.match(section, /<AutresRolesSelection\s+projetId=\{projetId\}\s+roleActuelId=\{role\.id\}/);
 });
