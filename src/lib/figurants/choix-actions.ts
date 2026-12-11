@@ -26,16 +26,16 @@ export async function chargerChoixProfils(): Promise<{ profils?: ChoixProfil[]; 
   const profile = await getCurrentProfile();
   if (!profile) return { error: "Session expirée : reconnecte-toi." };
 
-  let requete = (await createServerSupabaseClient())
-    .from("figurants")
-    .select("id, prenom, nom, est_comedien, ville, date_naissance")
-    .order("nom")
-    .order("prenom")
-    .order("id");
+  // Une requête neuve par paquet : avec une requête partagée, .range() faisait lire la même plage à tous les paquets
+  // lancés ensemble, et les profils entre le 1 000e et le 2 000e manquaient (11/12/2026).
+  const client = await createServerSupabaseClient();
   const comedienClause = comedienPoolClause(profile);
-  if (comedienClause) requete = requete.or(comedienClause);
+  const requete = () => {
+    const q = client.from("figurants").select("id, prenom, nom, est_comedien, ville, date_naissance").order("nom").order("prenom").order("id");
+    return comedienClause ? q.or(comedienClause) : q;
+  };
 
-  const { data, error } = await fetchAll<ChoixProfil>((a, b) => requete.range(a, b));
+  const { data, error } = await fetchAll<ChoixProfil>((a, b) => requete().range(a, b));
   if (error) return { error: "Impossible de charger la liste des profils. Réessaie." };
   const profils = await completerChoix(data, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom, est_comedien: false }));
   return { profils };
