@@ -10,6 +10,7 @@ import { Modale } from "@/components/ui/modale";
 import { messageChoixProfils, useChoixProfils } from "@/components/figurants/use-choix-profils";
 import { portraitsDeProfils } from "@/lib/figurants/choix-actions";
 import { chercherProfils } from "@/lib/figurants/recherche-choix";
+import { autresRolesDuProjet } from "@/lib/projets/choix-actions";
 import { addFigurantToCastingRole } from "@/lib/casting/actions";
 
 // Nombre de profils montrés d'un coup : au-delà, la fenêtre dit combien il en reste et propose d'en afficher plus.
@@ -34,6 +35,8 @@ export function QuickAddFigurantCasting({
   // État de chaque profil cliqué dans cette fenêtre : en cours, ajouté, ou le refus du serveur (écrit sous son nom).
   const [etats, setEtats] = useState<Record<string, "ajout" | "ajoute" | { erreur: string }>>({});
   const [portraits, setPortraits] = useState<Record<string, string | null>>({});
+  // Autres rôles du projet où chaque profil est déjà (« Déjà dans : … »), chargés à l'ouverture.
+  const [autresRoles, setAutresRoles] = useState<Record<string, string[]>>({});
   // Profils chargés à l'ouverture de la fenêtre (voir use-choix-profils.ts).
   const choix = useChoixProfils();
   const profils = choix.profils;
@@ -74,6 +77,7 @@ export function QuickAddFigurantCasting({
   function ouvrir() {
     setOuvert(true);
     choix.charger();
+    autresRolesDuProjet(roleId).then((r) => setAutresRoles(r.roles)).catch(() => {});
   }
 
   function fermer() {
@@ -82,6 +86,7 @@ export function QuickAddFigurantCasting({
     setNbAffiches(PAR_PAGE);
     setEtats({});
     setPortraits({});
+    setAutresRoles({});
     choix.oublier();
   }
 
@@ -174,6 +179,9 @@ export function QuickAddFigurantCasting({
                           {f.est_comedien && <span className="ml-2 text-xs font-normal text-text-muted">comédien·ne</span>}
                         </span>
                         {infos && <span className="text-xs text-text-muted">{infos}</span>}
+                        {autresRoles[f.id]?.length ? (
+                          <span className="text-xs font-semibold text-text">🎬 Déjà dans : {autresRoles[f.id].join(", ")}</span>
+                        ) : null}
                         {typeof etat === "object" && (
                           <span role="alert" className="text-xs font-semibold text-danger">
                             {etat.erreur}

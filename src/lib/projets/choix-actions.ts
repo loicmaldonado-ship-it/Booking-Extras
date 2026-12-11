@@ -42,3 +42,32 @@ export async function castingsDuProfil(
     envois: (data ?? []).map((e) => ({ projet: e.projets?.nom ?? "", role: e.casting_roles?.nom ?? "", categorie: e.casting_roles?.categorie_cachet ?? null })),
   };
 }
+
+// Fenêtre « + Ajouter un profil depuis la base » d'un rôle (11/12/2026) : les autres rôles du même projet où chaque
+// profil est déjà, pour l'écrire sous son nom (« Déjà dans : … »). Le profil reste ajoutable : un rôle n'exclut pas
+// les autres. Chargé à l'ouverture de la fenêtre, une seule requête pour tout le projet.
+export async function autresRolesDuProjet(roleId: string): Promise<{ roles: Record<string, string[]> }> {
+  const profile = await getCurrentProfile();
+  if (!profile || !roleId) return { roles: {} };
+  const admin = createAdminClient();
+  const { data: role } = await admin.from("casting_roles").select("projet_id").eq("id", roleId).maybeSingle();
+  if (!role) return { roles: {} };
+  const accessibles = await getAccessibleProjetIds(profile);
+  if (accessibles !== null && !accessibles.includes(role.projet_id)) return { roles: {} };
+  const { data } = await admin
+    .from("casting_entries")
+    .select("figurant_id, casting_roles!inner(nom, projet_id)")
+    .eq("casting_roles.projet_id", role.projet_id)
+    .neq("role_id", roleId)
+    .limit(5000)
+    .returns<{ figurant_id: string; casting_roles: { nom: string } | null }[]>();
+  const roles: Record<string, string[]> = {};
+  for (const e of data ?? []) {
+    const nom = e.casting_roles?.nom;
+    if (!nom) continue;
+    const liste = (roles[e.figurant_id] ??= []);
+    if (!liste.includes(nom)) liste.push(nom);
+  }
+  for (const liste of Object.values(roles)) liste.sort((a, b) => a.localeCompare(b, "fr"));
+  return { roles };
+}
