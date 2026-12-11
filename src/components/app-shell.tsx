@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  LayoutGrid,
   Users,
   Clapperboard,
   Megaphone,
@@ -188,7 +189,6 @@ export function AppShell({
   const current =
     navItems.find((item) => (item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href))) ??
     (pathname?.startsWith("/candidatures") ? navItems.find((item) => item.href === "/annonces") : undefined);
-  const CurrentIcon = current?.icon;
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -209,16 +209,17 @@ export function AppShell({
             </button>
           )}
 
-          {/* Écran étroit : la barre de sections n'y est pas, ce bouton ouvre le lanceur. */}
+          {/* Toujours en haut, à côté du logo : ouvre le lanceur (toutes les sections). Même effet que la touche M. */}
           <button
             type="button"
             onClick={() => setLanceurOuvert(true)}
-            aria-label={`Navigation : ${current?.label ?? "Menu"}`}
+            aria-label="Menus : toutes les sections"
             aria-haspopup="dialog"
-            className="flex items-center gap-2 rounded-xl border border-border-strong px-3 py-2 text-sm font-medium text-text transition-colors hover:border-text sm:hidden"
+            className="flex items-center gap-2 rounded-full border-2 border-text bg-text px-3 py-2 text-sm font-semibold text-ink transition-opacity hover:opacity-90"
           >
-            {CurrentIcon && <CurrentIcon size={16} strokeWidth={1.75} />}
-            Menu
+            <LayoutGrid size={16} strokeWidth={1.75} />
+            Menus
+            <kbd className="hidden rounded border border-ink px-1 text-xs sm:inline">M</kbd>
           </button>
         </div>
 
@@ -236,7 +237,7 @@ export function AppShell({
           </div>
         )}
       </header>
-      <BarreSections entrees={navItems} courante={current?.href} lien={lienSection} ouvrirTout={() => setLanceurOuvert(true)} />
+      <BarreSections entrees={navItems} courante={current?.href} lien={lienSection} />
       {lanceurOuvert && (
         <Lanceur
           entrees={navItems}

@@ -192,16 +192,16 @@ export default function AidePage() {
             items={[
               <>
                 <strong className="text-text">Barre de sections</strong> (sous le bandeau, sur toutes les pages) — les
-                sections du quotidien en boutons : Tableau de bord, Base Profils, Projets, Annonces &amp; candidatures,
-                Bookings, Essayages, Casting. Un seul clic pour passer de l&apos;une à l&apos;autre ; celle où tu es est
-                en couleur pleine.
+                sections du quotidien en onglets de classeur : Tableau de bord, Base Profils, Projets, Annonces &amp; candidatures,
+                Bookings, Essayages, Casting. Un seul clic pour passer de l&apos;une à l&apos;autre ; l&apos;onglet de la section où tu es
+                est blanc, plus haut que les autres, et se fond dans la page.
               </>,
               <>
-                <strong className="text-text">Tout</strong> (au bout de la barre, ou la touche <UI>M</UI> du clavier) —
+                <strong className="text-text">Menus</strong> (en haut, à côté du logo, ou la touche <UI>M</UI> du clavier) —
                 ouvre une fenêtre avec <strong className="text-text">toutes les sections</strong> en grandes tuiles
                 (Partage, Modèles, Barème, Mineurs, Équipe… en plus de celles de la barre). Clique une tuile, ou tape
                 la touche écrite dessus : <UI>M</UI> puis <UI>4</UI> t&apos;emmène dans Bookings sans la souris.{" "}
-                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Menu</UI> du bandeau ouvre cette fenêtre.
+                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Menus</UI> reste en haut.
               </>,
               <>
                 La barre et la fenêtre te ramènent à la{" "}
@@ -211,8 +211,9 @@ export default function AidePage() {
                 repartir de zéro. La mémoire dure 12 heures.
               </>,
               <>
-                <strong className="text-text">Loupe</strong> — recherche rapide un profil, un projet ou une
-                annonce par nom (raccourci <UI>⌘K</UI>).
+                <strong className="text-text">Recherche rapide</strong> — au clavier, <UI>⌘K</UI> (ou{" "}
+                <UI>Ctrl</UI> + <UI>K</UI> sur PC) ouvre une fenêtre pour retrouver un profil, un projet ou une
+                annonce par nom. Il n&apos;y a plus de bouton dans le bandeau.
               </>,
               <>
                 <strong className="text-text">Cloche</strong> — notifications de ton équipe, rangées en deux parties :{" "}

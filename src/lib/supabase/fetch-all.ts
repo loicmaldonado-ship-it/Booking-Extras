@@ -23,7 +23,11 @@ export async function fetchAll<T>(
     const reponses = await Promise.all(
       Array.from({ length: taille }, (_, k) => {
         const from = (debut + k) * PAQUET;
-        return paquet(from, from + PAQUET - 1);
+        // .then() tout de suite : la requête part avec SA plage. Plusieurs appels construits sur la même requête
+        // (fetchAll((a, b) => requete.range(a, b))) se marchent dessus sinon : .range() modifie la requête partagée et,
+        // lancés ensemble, tous les paquets d'une vague lisaient la même plage (la dernière). 11/12/2026 : les profils
+        // entre le 1 000e et le 2 000e (milieu de l'alphabet) manquaient dans « + Ajouter un profil depuis la base ».
+        return paquet(from, from + PAQUET - 1).then((r) => r);
       })
     );
     // On relit les réponses dans l'ordre : on s'arrête au premier paquet incomplet ou en erreur.

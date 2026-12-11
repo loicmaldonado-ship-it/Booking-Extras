@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 // Navigation rapide (11/12/2026, choix de Loïc) : une barre de sections toujours visible sous le bandeau — un seul clic
-// pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Tout » ou touche M).
+// pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Menus » du bandeau ou touche M).
 export type EntreeNav = { label: string; href: string; icon: LucideIcon };
 
 const GROUPES: { titre: string; hrefs: string[] }[] = [
@@ -16,7 +16,7 @@ const GROUPES: { titre: string; hrefs: string[] }[] = [
   { titre: "Cadre et équipe", hrefs: ["/mineurs", "/rgpd", "/equipe", "/admin"] },
 ];
 
-// Sections du quotidien : celles de la barre (les autres restent à un clic, dans « Tout »).
+// Sections du quotidien : celles de la barre (les autres restent à un clic, dans « Menus »).
 export const estQuotidien = (href: string) => GROUPES[0].hrefs.includes(href);
 
 // Une touche par section : 1 à 9, puis 0, puis A, B, C…
@@ -137,41 +137,47 @@ export function Lanceur({
   );
 }
 
-// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. « Tout » ouvre le lanceur.
-// Écran étroit : la barre tient sur une ligne qui défile du doigt, et le bouton Menu du bandeau ouvre le lanceur.
+// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. Le bouton « Menus » du bandeau
+// (ou la touche M) ouvre le lanceur. Écran étroit : la barre tient sur une ligne qui défile du doigt.
 export function BarreSections({
   entrees,
   courante,
   lien,
-  ouvrirTout,
 }: {
   entrees: EntreeNav[];
   courante?: string;
   lien: (href: string) => string;
-  ouvrirTout: () => void;
 }) {
   const quotidien = entrees.filter((e) => estQuotidien(e.href));
   const ailleurs = courante && !quotidien.some((e) => e.href === courante) ? entrees.find((e) => e.href === courante) : undefined;
+  // Écran étroit : l'onglet de la section ouverte est amené à l'écran, la barre ne défile pas pour rien.
+  const barre = useRef<HTMLElement>(null);
+  useEffect(() => {
+    barre.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [courante]);
   return (
-    <nav aria-label="Sections" className="print:hidden flex items-center gap-2 overflow-x-auto border-b border-border bg-ink-raised px-3 py-2 sm:flex-wrap sm:overflow-visible sm:px-6">
+    <nav ref={barre} aria-label="Sections" className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2">
+      {/* Onglets de classeur : posés sur un trait, celui de la section ouverte est plus haut et se fond dans la page. */}
+      <span aria-hidden className="w-2 shrink-0 self-stretch border-b-2 border-border-strong sm:w-5" />
       {[...quotidien, ...(ailleurs ? [ailleurs] : [])].map((e) => {
         const ici = e.href === courante;
         return (
-          <Link
-            key={e.href}
-            href={lien(e.href)}
-            aria-current={ici ? "page" : undefined}
-            className={cn("flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors", ici ? ACTIVE : REPOS)}
-          >
-            <e.icon size={16} strokeWidth={1.75} />
-            {e.label}
-          </Link>
+          <span key={e.href} className="shrink-0 border-b-2 border-border-strong pl-1">
+            <Link
+              href={lien(e.href)}
+              aria-current={ici ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 whitespace-nowrap rounded-t-xl border-2 border-b-0 px-4 text-sm font-semibold transition-colors",
+                ici ? "-mb-0.5 border-text bg-ink py-2.5 text-text" : "border-border-strong bg-ink-raised-2 py-1.5 text-text hover:bg-ink"
+              )}
+            >
+              <e.icon size={16} strokeWidth={ici ? 2.25 : 1.75} />
+              {e.label}
+            </Link>
+          </span>
         );
       })}
-      <button type="button" onClick={ouvrirTout} className="ml-auto hidden shrink-0 items-center gap-2 rounded-full border-2 border-text bg-text px-3 py-1.5 text-sm font-semibold text-ink hover:opacity-90 sm:flex">
-        Tout
-        <kbd className="rounded border border-ink px-1 text-xs">M</kbd>
-      </button>
+      <span aria-hidden className="min-w-2 flex-1 self-stretch border-b-2 border-border-strong" />
     </nav>
   );
 }
