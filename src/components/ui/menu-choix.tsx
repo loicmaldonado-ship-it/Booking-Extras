@@ -36,6 +36,9 @@ export function couleurTon(tone: string | undefined) {
   return (TONE_CLASSES[tone ?? "neutre"] ?? "bg-ink-raised-2 text-text").replace(/\bfont-\w+\b/g, "").trim();
 }
 
+// Nombre de choix au-delà duquel la liste a un champ de recherche.
+const SEUIL_RECHERCHE = 10;
+
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function MenuChoix<V extends string>({
@@ -65,6 +68,14 @@ export function MenuChoix<V extends string>({
   const bouton = useRef<HTMLButtonElement>(null);
   const liste = useRef<HTMLDivElement>(null);
   const frappe = useRef({ texte: "", quand: 0 });
+  // Recherche en haut des longues listes (11/12/2026, demande de Loïc : 80 rôles dans un projet, impossible d'y
+  // retrouver le bon) : au-delà de SEUIL_RECHERCHE choix, on tape quelques lettres et la liste se resserre.
+  const [recherche, setRecherche] = useState("");
+  const avecRecherche = options.length > SEUIL_RECHERCHE;
+  const q = sansAccents(recherche.trim());
+  const optionsVisibles = q
+    ? options.filter((o) => o.value !== "" && sansAccents(`${o.label} ${o.groupe ?? ""}`).includes(q))
+    : options;
   const listeId = useId();
   const courant = options.find((o) => o.value === value);
   const casse = majuscules ? "uppercase tracking-wide" : "";
@@ -142,10 +153,15 @@ export function MenuChoix<V extends string>({
   const positionne = !!position;
   useEffect(() => {
     if (!ouvert || !positionne || !liste.current) return;
+    if (avecRecherche) {
+      liste.current.querySelector<HTMLInputElement>("input[type=search]")?.focus();
+      liste.current.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     const actif = liste.current.querySelector<HTMLButtonElement>('[aria-selected="true"]');
     (actif ?? liste.current.querySelector<HTMLButtonElement>("button:not(:disabled)"))?.focus();
     actif?.scrollIntoView({ block: "nearest" });
-  }, [ouvert, positionne]);
+  }, [ouvert, positionne, avecRecherche]);
 
   return (
     <>
@@ -154,7 +170,10 @@ export function MenuChoix<V extends string>({
         id={id}
         type="button"
         disabled={disabled}
-        onClick={() => setOuvert((o) => !o)}
+        onClick={() => {
+          setRecherche("");
+          setOuvert((o) => !o);
+        }}
         onKeyDown={(e) => {
           if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !ouvert) {
             e.preventDefault();
@@ -193,6 +212,17 @@ export function MenuChoix<V extends string>({
             }}
             className="fixed z-[1000] flex w-max max-w-[calc(100vw-16px)] flex-col gap-1 overflow-y-auto rounded-xl border-2 border-text bg-white p-1.5 font-sans shadow-xl"
             onKeyDown={(e) => {
+              // Dans le champ de recherche : ↓ descend dans la liste, Entrée choisit le premier résultat.
+              if (e.target instanceof HTMLInputElement) {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  e.currentTarget.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.querySelector<HTMLButtonElement>("button:not(:disabled)")?.click();
+                }
+                return;
+              }
               const boutons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
               const i = boutons.indexOf(document.activeElement as HTMLButtonElement);
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -211,9 +241,22 @@ export function MenuChoix<V extends string>({
               trouve?.scrollIntoView({ block: "nearest" });
             }}
           >
-            {options.map((o, i) => {
+            {avecRecherche && (
+              <input
+                type="search"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="🔍 Chercher…"
+                aria-label={`Chercher dans ${label ?? "la liste"}`}
+                className="sticky top-0 z-10 mb-1 rounded-lg border-2 border-border-strong bg-white px-3 py-1.5 text-sm text-text outline-none focus:border-text"
+              />
+            )}
+            {avecRecherche && q && optionsVisibles.length === 0 && (
+              <p className="px-2 py-1.5 text-sm text-text-muted">Aucun choix ne correspond.</p>
+            )}
+            {optionsVisibles.map((o, i) => {
               const actif = o.value === value;
-              const entete = o.groupe && o.groupe !== options[i - 1]?.groupe ? o.groupe : null;
+              const entete = o.groupe && o.groupe !== optionsVisibles[i - 1]?.groupe ? o.groupe : null;
               return (
                 <Fragment key={`${o.groupe ?? ""}:${o.value}`}>
                   {entete && (

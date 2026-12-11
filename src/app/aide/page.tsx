@@ -973,7 +973,7 @@ export default function AidePage() {
             items={[
               <>
                 Depuis Base Profils, Bookings ou Candidatures, sélectionne des profils puis{" "}
-                <UI>Ajouter au casting</UI> — choisis le rôle existant dans le menu déroulant.
+                <UI>Ajouter au casting</UI> — choisis le rôle existant dans le menu déroulant (au-delà de 10 choix, un champ <UI>🔍 Chercher…</UI> en haut du menu resserre la liste ; même chose dans <UI>↪ Déplacer / Ajouter</UI>).
               </>,
               <>
                 Depuis le rôle lui-même : <UI>+ Ajouter un profil depuis la base</UI> ouvre une fenêtre de recherche. Tape un

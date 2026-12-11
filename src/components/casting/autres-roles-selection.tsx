@@ -25,6 +25,8 @@ export function AutresRolesSelection({
   const [action, setAction] = useState<Action>("deplacer");
   const [roles, setRoles] = useState<{ id: string; nom: string }[] | null>(null);
   const [choisis, setChoisis] = useState<string[]>([]);
+  // Recherche dans la liste des rôles (11/12/2026 : 80 rôles dans un projet). Les rôles déjà cochés restent affichés.
+  const [recherche, setRecherche] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [bilan, setBilan] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -77,6 +79,10 @@ export function AutresRolesSelection({
     });
   }
 
+  const simplifier = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = simplifier(recherche.trim());
+  const rolesVisibles = (roles ?? []).filter((r) => !q || choisis.includes(r.id) || simplifier(r.nom).includes(q));
+
   const nomsChoisis = (roles ?? []).filter((r) => choisis.includes(r.id)).map((r) => `« ${r.nom} »`);
 
   return (
@@ -110,9 +116,22 @@ export function AutresRolesSelection({
         <legend className="mb-1 text-sm font-medium">{action === "deplacer" ? "Vers le rôle" : "Dans les rôles"}</legend>
         {roles === null && !erreur && <p className="text-sm text-text-muted">Chargement des rôles…</p>}
         {roles && roles.length === 0 && <p className="text-sm text-text-muted">Il n&apos;y a pas d&apos;autre rôle sur ce projet.</p>}
-        {roles && roles.length > 0 && (
+        {roles && roles.length > 10 && (
+          <input
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder="🔍 Chercher un rôle…"
+            aria-label="Chercher un rôle"
+            className="rounded-lg border-2 border-border-strong bg-ink px-3 py-1.5 text-sm outline-none focus:border-text"
+          />
+        )}
+        {roles && roles.length > 0 && q && rolesVisibles.length === 0 && (
+          <p className="text-sm text-text-muted">Aucun rôle ne correspond.</p>
+        )}
+        {roles && rolesVisibles.length > 0 && (
           <div className="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-lg border border-border bg-ink p-2">
-            {roles.map((r) => (
+            {rolesVisibles.map((r) => (
               <label key={r.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-coral/10">
                 <input
                   type={action === "deplacer" ? "radio" : "checkbox"}
