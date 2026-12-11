@@ -1,0 +1,36 @@
+// Ordre des trombis et fiches mensuration partagés (11/12/2026, demande de Loïc) : toujours par cachet puis par
+// fonction — silhouettes et doublures d'abord, puis les figurant·es groupé·es par fonction (tous les passants, puis
+// tous les clients de bar…), et par ordre alphabétique dans chaque groupe. Règles pures, sans import.
+
+export const ORDRE_CACHETS = ["Silhouette", "Silhouette parlante", "Doublure simple", "Doublure polyvalente", "Rôle", "Figurant"];
+
+export function rangCachet(cachet: string | null | undefined): number {
+  const i = cachet ? ORDRE_CACHETS.indexOf(cachet) : -1;
+  return i === -1 ? ORDRE_CACHETS.length : i;
+}
+
+export type Rangeable = { cachet: string | null; fonction: string | null; nom: string; prenom: string };
+
+const texte = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" });
+
+export function comparerCachetFonction(a: Rangeable, b: Rangeable): number {
+  const fa = (a.fonction ?? "").trim();
+  const fb = (b.fonction ?? "").trim();
+  return (
+    rangCachet(a.cachet) - rangCachet(b.cachet) ||
+    // Sans fonction : à la fin de son cachet.
+    Number(!fa) - Number(!fb) ||
+    texte(fa, fb) ||
+    texte(a.nom, b.nom) ||
+    texte(a.prenom, b.prenom)
+  );
+}
+
+export function rangerParCachetEtFonction<T>(items: T[], lire: (item: T) => Rangeable): T[] {
+  return [...items].sort((a, b) => comparerCachetFonction(lire(a), lire(b)));
+}
+
+// Clé d'un groupe (un intertitre par groupe sur le trombi).
+export function cleGroupe(r: Pick<Rangeable, "cachet" | "fonction">): string {
+  return `${r.cachet ?? ""}·${(r.fonction ?? "").trim().toLocaleLowerCase("fr")}`;
+}

@@ -1,7 +1,7 @@
 // Textes FR/EN de l'identité visiteur, des commentaires et du lien de
 // validation MES, sur les pages de partage publiques (bouton FR/EN).
 import type { Lang } from "@/lib/i18n/partage";
-import { formatDateLong, formatDateShort, formatDayMonth } from "@/lib/format-date";
+import { formatDateLong, formatDayMonth } from "@/lib/format-date";
 
 const DICT = {
   bonjour: { fr: "Bonjour 👋", en: "Hello 👋" },
@@ -91,6 +91,9 @@ export function dateLongue(date: string, lang: Lang) {
 export const jourMois = (date: string) => formatDayMonth(date);
 
 export function dateHeure(iso: string, lang: Lang) {
-  const heure = new Date(iso).toLocaleTimeString(lang === "en" ? "en-US" : "fr-FR", { hour: "2-digit", minute: "2-digit" });
-  return `${formatDateShort(iso)} ${heure}`;
+  const d = new Date(iso);
+  const heure = d.toLocaleTimeString(lang === "en" ? "en-US" : "fr-FR", { hour: "2-digit", minute: "2-digit" });
+  // Le jour se lit dans le même fuseau que l'heure : sinon un mot posté juste après minuit s'affichait à la veille.
+  const deux = (n: number) => String(n).padStart(2, "0");
+  return `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()} ${heure}`;
 }
