@@ -97,3 +97,12 @@ test('aide : le chapitre des propositions d’agent explique l’alerte', () => 
   assert.match(aide, /Même nom qu&apos;un profil de la base/);
   assert.match(aide, /Rien n&apos;est jamais réuni tout seul/);
 });
+
+test('fusion : les photos hors casting de la fiche proposée deviennent des photos de casting de son rôle (11/12)', () => {
+  const n = sansCommentaires(lire('supabase/migrations/20261211000010_fusion_photos_en_casting.sql'));
+  assert.doesNotMatch(n, /fusion à faire par le compte propriétaire\.' using errcode = '23514', hint = 'proprietaire';\s*end if;\s*-- /);
+  assert.match(n, /set type = 'casting', projet_id = e\.projet_id, casting_entry_id = e\.id/);
+  assert.match(n, /where ce\.figurant_id = m\.id order by ce\.created_at desc/);
+  assert.match(n, /hint = 'photos_sans_role'/);
+  assert.ok(n.indexOf("set type = 'casting'") < n.indexOf('for relation in'), 'photos rangées avant le transfert');
+});
