@@ -1,3 +1,4 @@
+import { BoutonActivite } from "@/components/equipe-fil/bouton-activite";
 import { ageOnDate } from "@/lib/minors/model";
 import { nomComplet } from "@/lib/noms";
 import { getCandidatureParFigurant } from "@/lib/candidatures/documents";
@@ -383,6 +384,7 @@ export default async function JourneeDashboardPage({
         }
         actions={
           <>
+            <BoutonActivite projetId={projet_id} section="booking" />
             <ButtonLink href="/candidatures" variant="secondary">
               📄 Candidatures
             </ButtonLink>

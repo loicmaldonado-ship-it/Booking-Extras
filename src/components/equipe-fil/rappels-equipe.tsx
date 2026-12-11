@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { SelectMenu } from "@/components/ui/menu-choix";
+import { AvatarPresence } from "@/components/equipe/avatar-presence";
 import { cocherRappel, creerRappel, supprimerRappel } from "@/lib/equipe-fil/actions";
 import { quandCourt } from "@/lib/equipe-fil/activite";
 import {
@@ -155,10 +156,21 @@ export function RappelsEquipe({
                 </button>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cn("whitespace-pre-wrap break-words text-sm text-text", r.fait && "line-through")}>{r.texte}</span>
-                  <span className="text-xs text-text-muted">
-                    <strong className="font-semibold text-text">{r.pourMoi ? "Pour toi" : r.pour ? `Pour ${r.pour}` : "Pour toute l'équipe"}</strong>
-                    {" · "}demandé par {r.deMoi ? "toi" : r.de} · {quandCourt(r.le)}
-                    {filtre === "moi" || filtre === "page" ? ` · ${r.fil}` : ""}
+                  {/* Les petites têtes : la personne à qui c'est confié, puis celle qui demande. */}
+                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-muted">
+                    <span className="flex items-center gap-1.5">
+                      {r.pour && <AvatarPresence avatarUrl={r.pourPhoto} nom={r.pour} email={null} online={false} size={22} />}
+                      <strong className="font-semibold text-text">{r.pourMoi ? "Pour toi" : r.pour ? `Pour ${r.pour}` : "Pour toute l'équipe"}</strong>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span>· demandé par</span>
+                      <AvatarPresence avatarUrl={r.dePhoto} nom={r.de} email={null} online={false} size={22} />
+                      <span>{r.deMoi ? "toi" : r.de}</span>
+                    </span>
+                    <span>
+                      · {quandCourt(r.le)}
+                      {filtre === "moi" || filtre === "page" ? ` · ${r.fil}` : ""}
+                    </span>
                   </span>
                   {r.fait ? (
                     <span className="text-xs font-semibold text-text">

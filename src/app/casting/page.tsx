@@ -1,3 +1,4 @@
+import { BoutonActivite } from "@/components/equipe-fil/bouton-activite";
 import { nomComplet } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
@@ -241,6 +242,7 @@ export default async function CastingPage({
         {/* Le panneau « Partager au réal » s'ancre sur toute la rangée de boutons (relative ici) et non sur son bouton :
             ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
         <div className="relative flex flex-wrap items-start justify-end gap-2">
+          <BoutonActivite projetId={currentProjetId} section="casting" />
           <ButtonLink href={adresseCasting({ presentiel: true })} scroll={false} variant="secondary">
             📅 Présentiel{presentielJournees.length > 0 ? ` · ${presentielJournees.length} jour${presentielJournees.length > 1 ? "s" : ""}` : ""}
           </ButtonLink>

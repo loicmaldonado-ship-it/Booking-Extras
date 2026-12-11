@@ -1,37 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { SelectMenu } from "@/components/ui/menu-choix";
-import { envoyerMessageEquipe, etatEquipe, lireActivite, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
+import { AvatarPresence } from "@/components/equipe/avatar-presence";
+import { envoyerMessageEquipe, etatEquipe, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
 import {
   FIL_GENERAL,
   TEXTE_MAX,
   quandCourt,
   type EtatEquipe,
-  type LigneActivite,
   type MessageEquipe,
-  type SectionActivite,
 } from "@/lib/equipe-fil/activite";
 import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
 import { RappelsEquipe } from "./rappels-equipe";
 
 // Fenêtre d'équipe (11/12/2026, demande de Loïc) : « une petite fenêtre volante en bas à droite, qui se déplie quand
 // il y a un message ». Repliée : un bouton qui dit en toutes lettres ce qu'il y a de nouveau. Dépliée : la discussion
-// de l'équipe (fil « Général » ou fil d'un projet), le tableau d'activité du Casting et du Booking, et les rappels
-// (demandes confiées à quelqu'un, voir rappels-equipe.tsx).
+// de l'équipe (fil « Général » ou fil d'un projet) et les rappels (demandes confiées à quelqu'un, voir
+// rappels-equipe.tsx). Le tableau d'activité, lui, s'ouvre depuis le bandeau de titre des pages (bouton-activite.tsx).
 const RELEVE_REPLIEE_MS = 20_000;
 const RELEVE_DISCUSSION_MS = 5_000;
 
-type Onglet = "chat" | "activite" | "rappels";
-type Filtre = "tout" | SectionActivite;
+type Onglet = "chat" | "rappels";
 
-const ONGLET = "flex-1 whitespace-nowrap rounded-full border-2 px-1.5 py-1.5 text-[13px] font-semibold transition-colors";
+const ONGLET = "flex-1 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors";
 const ACTIF = "border-text bg-coral text-ink";
 const REPOS = "border-border-strong bg-ink text-text hover:border-text";
-const SECTIONS: Record<SectionActivite, string> = { casting: "Casting", booking: "Booking" };
 
 export function FenetreEquipe() {
   const pathname = usePathname() ?? "";
@@ -41,18 +37,14 @@ export function FenetreEquipe() {
   const [choix, setChoix] = useState<string | null>(null);
   const [etat, setEtat] = useState<EtatEquipe | null>(null);
   const [messages, setMessages] = useState<MessageEquipe[]>([]);
-  const [lignes, setLignes] = useState<LigneActivite[]>([]);
   const [rappels, setRappels] = useState<RappelEquipe[]>([]);
   const [membres, setMembres] = useState<MembreEquipe[]>([]);
-  const [filtreChoisi, setFiltreChoisi] = useState<Filtre | null>(null);
   const [texte, setTexte] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const liste = useRef<HTMLDivElement>(null);
 
   const cle = choix ?? etat?.projetCourant ?? FIL_GENERAL;
-  // Dans le Casting, l'activité du Casting d'abord ; dans Bookings, celle du Booking ; ailleurs, tout.
-  const filtre: Filtre = filtreChoisi ?? (pathname.startsWith("/casting") ? "casting" : pathname.startsWith("/bookings") ? "booking" : "tout");
 
   // Dernières valeurs, lues par la relève périodique sans la relancer à chaque frappe.
   const derniers = useRef({ cle, ouverte, onglet, annonce: null as string | null, rappelAnnonce: null as string | null });
@@ -68,17 +60,16 @@ export function FenetreEquipe() {
       try {
         // Fenêtre dépliée : ce qu'elle montre est relu (et donc marqué comme vu) avant de compter les nouveautés.
         if (vu.ouverte) {
-          const res = vu.onglet === "chat" ? await lireFil(vu.cle) : vu.onglet === "activite" ? await lireActivite(vu.cle) : await lireRappels(vu.cle);
+          const res = vu.onglet === "chat" ? await lireFil(vu.cle) : await lireRappels(vu.cle);
           if (arrete) return;
           if (res.error) setErreur(res.error);
           else if ("messages" in res) setMessages(res.messages);
-          else if ("lignes" in res) setLignes(res.lignes);
           else {
             setRappels(res.rappels);
             setMembres(res.membres);
           }
         }
-        const e = await etatEquipe(vu.cle);
+        const e = await etatEquipe();
         if (arrete || !e) return;
         setEtat(e);
         // Un message de quelqu'un d'autre vient d'arriver : la fenêtre repliée se déplie sur son fil, une seule fois par
@@ -152,14 +143,13 @@ export function FenetreEquipe() {
       setRappels(res.rappels);
       setMembres(res.membres);
     }
-    const e = await etatEquipe(cle);
+    const e = await etatEquipe();
     if (e) setEtat(e);
   }
 
   const fils = etat?.fils ?? [{ cle: FIL_GENERAL, nom: "Général", nonLus: 0 }];
   const nonLus = fils.reduce((n, f) => n + f.nonLus, 0);
   const nomDuFil = fils.find((f) => f.cle === cle)?.nom ?? "Général";
-  const visibles = filtre === "tout" ? lignes : lignes.filter((l) => l.section === filtre);
   const aFaire = etat?.rappelsPourMoi ?? 0;
   const pluriel = (n: number) => (n > 1 ? "s" : "");
   const resume = [
@@ -189,9 +179,6 @@ export function FenetreEquipe() {
           <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-text">
             {aFaire} rappel{pluriel(aFaire)} pour toi
           </span>
-        )}
-        {nonLus === 0 && aFaire === 0 && etat?.activiteNouvelle && (
-          <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-text">activité : du nouveau</span>
         )}
       </button>
     );
@@ -236,9 +223,6 @@ export function FenetreEquipe() {
           <button type="button" role="tab" aria-selected={onglet === "chat"} onClick={() => setOnglet("chat")} className={cn(ONGLET, onglet === "chat" ? ACTIF : REPOS)}>
             💬 Discussion{nonLus > 0 ? ` (${nonLus})` : ""}
           </button>
-          <button type="button" role="tab" aria-selected={onglet === "activite"} onClick={() => setOnglet("activite")} className={cn(ONGLET, onglet === "activite" ? ACTIF : REPOS)}>
-            🕘 Activité{etat?.activiteNouvelle && onglet !== "activite" ? " · nouveau" : ""}
-          </button>
           <button type="button" role="tab" aria-selected={onglet === "rappels"} onClick={() => setOnglet("rappels")} className={cn(ONGLET, onglet === "rappels" ? ACTIF : REPOS)}>
             ✅ Rappels{aFaire > 0 ? ` (${aFaire})` : ""}
           </button>
@@ -255,8 +239,12 @@ export function FenetreEquipe() {
             ) : (
               messages.map((m) => (
                 <div key={m.id} className={cn("flex max-w-[88%] flex-col gap-0.5", m.deMoi ? "self-end items-end" : "self-start items-start")}>
-                  <span className="text-xs font-semibold text-text">
-                    {m.deMoi ? "Toi" : m.auteur} <span className="font-normal text-text-muted">· {quandCourt(m.le)}</span>
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-text">
+                    {/* La petite tête de la personne (ses initiales si elle n'a pas de photo), à côté de son nom. */}
+                    <AvatarPresence avatarUrl={m.photo} nom={m.auteur} email={null} online={false} size={24} />
+                    <span>
+                      {m.deMoi ? "Toi" : m.auteur} <span className="font-normal text-text-muted">· {quandCourt(m.le)}</span>
+                    </span>
                   </span>
                   <p className={cn("whitespace-pre-wrap break-words rounded-2xl border-2 px-3 py-2 text-sm", m.deMoi ? "border-text bg-ink-raised-2" : "border-border-strong bg-ink-raised")}>
                     {m.texte}
@@ -299,39 +287,6 @@ export function FenetreEquipe() {
             </div>
           </form>
         </>
-      ) : onglet === "activite" ? (
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex gap-2 border-b border-border-strong p-3" aria-label="Section">
-            {(["tout", "casting", "booking"] as const).map((f) => (
-              <button key={f} type="button" aria-pressed={filtre === f} onClick={() => setFiltreChoisi(f)} className={cn("rounded-full border-2 px-3 py-1 text-xs font-semibold", filtre === f ? ACTIF : REPOS)}>
-                {f === "tout" ? "Tout" : SECTIONS[f]}
-              </button>
-            ))}
-          </div>
-          {erreur && <p role="alert" className="px-3 pt-2 text-sm font-semibold text-text">⚠️ {erreur}</p>}
-          <ul className="flex flex-1 flex-col overflow-y-auto">
-            {visibles.length === 0 ? (
-              <li className="m-auto p-4 text-center text-sm text-text-muted">
-                Rien sur les 30 derniers jours{filtre !== "tout" ? ` côté ${SECTIONS[filtre]}` : ""}.
-              </li>
-            ) : (
-              visibles.map((l) => (
-                <li key={l.id} className="flex flex-col gap-1 border-b border-border px-3 py-2.5 text-sm">
-                  <span className="text-xs text-text-muted">
-                    <strong className="font-semibold text-text">{quandCourt(l.le)}</strong> · {SECTIONS[l.section]}
-                    {l.projet ? ` · ${l.projet}` : ""}
-                  </span>
-                  <span className="break-words text-text">{l.texte}</span>
-                  {l.lien && (
-                    <Link href={l.lien} className="self-start rounded-full border-2 border-border-strong bg-ink px-3 py-0.5 text-xs font-semibold text-text hover:border-text">
-                      Voir →
-                    </Link>
-                  )}
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
       ) : (
         <RappelsEquipe cle={cle} nomDuFil={nomDuFil} pathname={pathname} moi={etat?.moi ?? null} rappels={rappels} membres={membres} recharger={rechargerRappels} />
       )}

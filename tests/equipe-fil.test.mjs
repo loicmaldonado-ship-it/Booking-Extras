@@ -109,9 +109,11 @@ test('chat et activité : chaque action vérifie le fil demandé, aucune ne reva
   assert.equal(FIL_GENERAL, 'general');
   // Un fil = « general » ou un projet des listes de la personne.
   assert.match(a, /return cle === FIL_GENERAL \|\| \(UUID\.test\(cle\) && ctx\.projets\.some\(\(p\) => p\.id === cle\)\);/);
+  // Le repère « nouveau » du bouton Activité ne dit rien d'un projet que la personne ne voit pas.
+  assert.match(a, /export async function activiteNouvelle\(cle: string, section: SectionActivite\): Promise<boolean> \{\s*const ctx = await contexte\(\);\s*if \(!ctx \|\| !filPermis\(ctx, cle\) \|\| !estSection\(section\)\) return false;/);
   for (const action of ['lireFil', 'envoyerMessageEquipe', 'lireActivite']) {
     const corps = a.slice(a.indexOf(`export async function ${action}(`));
-    const garde = corps.indexOf('if (!filPermis(ctx, cle))');
+    const garde = corps.indexOf('if (!filPermis(ctx, cle)');
     assert.ok(garde > 0 && garde < corps.indexOf('ctx.supabase.from(') + 2000 && garde < 400, `${action} vérifie le fil avant de lire`);
   }
   assert.match(a, /if \(propre\.length > TEXTE_MAX\)/);
@@ -123,7 +125,7 @@ test('chat et activité : chaque action vérifie le fil demandé, aucune ne reva
   assert.match(a, /\.or\(`envoye_par\.is\.null,envoye_par\.neq\.\$\{profile\.id\}`\)/);
 });
 
-test('fenêtre d’équipe : en bas à droite, se déplie à l’arrivée d’un message, nouveautés écrites en toutes lettres', () => {
+test('fenêtre d’équipe : en bas à droite, Discussion + Rappels, se déplie à l’arrivée d’un message, nouveautés écrites en toutes lettres', () => {
   const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
   assert.match(f, /bouton-equipe print:hidden fixed bottom-4 right-4 z-30/);
   // Repliée seulement : dépliée, elle ne change pas de fil pendant qu'on écrit.
@@ -131,9 +133,13 @@ test('fenêtre d’équipe : en bas à droite, se déplie à l’arrivée d’un
   assert.match(f, /e\.dernier\.id !== derniers\.current\.annonce/);
   // Jamais la couleur seule (Mathieu) : le nombre de non-lus et « du nouveau » sont écrits.
   assert.match(f, /\{nonLus\} non lu\{pluriel\(nonLus\)\}/);
-  assert.match(f, /activité : du nouveau/);
+  // L'activité n'est plus un onglet de la fenêtre volante : elle s'ouvre depuis le bandeau de titre des pages.
+  assert.doesNotMatch(f, /lireActivite|Activité/);
   // Onglet caché du navigateur : pas de relève.
   assert.match(f, /if \(document\.hidden\) return;/);
+  // 11/12/2026, Loïc : « les petites têtes de l'équipe à côté du prénom dans le chat ».
+  assert.match(f, /<AvatarPresence avatarUrl=\{m\.photo\} nom=\{m\.auteur\} email=\{null\} online=\{false\} size=\{24\} \/>/);
+  assert.match(lire('src/lib/equipe-fil/actions.ts'), /photo: \(m\.auteur_id && photos\.get\(m\.auteur_id\)\) \|\| null/);
   // Entrée envoie, Maj + Entrée va à la ligne.
   assert.match(f, /e\.key === "Enter" && !e\.shiftKey/);
   assert.match(lire('src/components/app-shell.tsx'), /\{profile && <FenetreEquipe \/>\}/);
@@ -144,7 +150,7 @@ test('fenêtre d’équipe : en bas à droite, se déplie à l’arrivée d’un
 // les pages et assigné à quelqu'un. »
 
 const rappel = (id, extra = {}) => ({
-  id, cle: 'p1', fil: 'Projet', texte: 'À faire', de: 'Alex', deMoi: false, pour: null, pourMoi: false, echeance: null,
+  id, cle: 'p1', fil: 'Projet', texte: 'À faire', de: 'Alex', dePhoto: null, deMoi: false, pour: null, pourPhoto: null, pourMoi: false, echeance: null,
   pageLien: null, pageNom: null, le: '2026-12-11T10:00:00Z', fait: false, faitLe: null, faitPar: null, supprimable: false, ...extra,
 });
 
@@ -252,4 +258,36 @@ test('rappels : onglet de la fenêtre, dépliage quand une demande m’est confi
   assert.doesNotMatch(f + r, /<select\b/);
   assert.match(f, /<SelectMenu/);
   assert.match(r, /<SelectMenu/);
+});
+
+// 11/12/2026, Loïc : « Activité de la page, on peut pas le mettre dans le bandeau avec le titre du haut de la page
+// plutôt ? En fenêtre pop-up. »
+test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui ouvre une fenêtre pop-up', () => {
+  const b = lire('src/components/equipe-fil/bouton-activite.tsx');
+  assert.match(b, /<Modale\s+titre=\{`🕘 Activité du \$\{SECTIONS\[section\]\.nom\}`\}/);
+  assert.match(b, /🕘 Activité\{nouveau \? " · nouveau" : ""\}/);
+  // « Dans Booking on voit que Booking, pas le reste », « idem, activité de Casting que Casting » : une section, pas de
+  // bouton pour voir l'autre ; le tri est fait par le serveur, et le repère « nouveau » est tenu par section.
+  assert.doesNotMatch(b, /aria-pressed|"tout"/);
+  assert.match(b, /await lireActivite\(projetId, section\)/);
+  assert.match(b, /await activiteNouvelle\(projetId, section\)/);
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /\]\.filter\(\(l\) => l\.section === section\)\.sort/);
+  assert.match(a, /await marquerVu\(ctx, `activite:\$\{section\}:\$\{cle\}`\);/);
+  assert.match(a, /section === "casting" \? envois\.eq\("categorie", "casting"\) : envois\.neq\("categorie", "casting"\)/);
+  // Suivre « Voir → » ferme la fenêtre.
+  assert.match(b, /<Link\s+href=\{l\.lien\}\s+onClick=\{\(\) => setOuverte\(false\)\}/);
+  assert.match(lire('src/app/casting/page.tsx'), /<BoutonActivite projetId=\{currentProjetId\} section="casting" \/>/);
+  assert.match(lire('src/components/bookings/entete-projet.tsx'), /\{voitBookings && <BoutonActivite projetId=\{projetId\} section="booking" \/>\}/);
+  assert.match(lire('src/app/bookings/documents/page.tsx'), /<BoutonActivite projetId=\{projet_id\} section="booking" \/>/);
+  assert.match(lire('src/app/aide/page.tsx'), /Activité du projet/);
+});
+
+test('rappels : les petites têtes de la personne à qui c’est confié et de celle qui demande', () => {
+  const r = lire('src/components/equipe-fil/rappels-equipe.tsx');
+  assert.match(r, /\{r\.pour && <AvatarPresence avatarUrl=\{r\.pourPhoto\} nom=\{r\.pour\}/);
+  assert.match(r, /<AvatarPresence avatarUrl=\{r\.dePhoto\} nom=\{r\.de\}/);
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /pourPhoto: \(r\.assigne_a && photos\.get\(r\.assigne_a\)\) \|\| null/);
+  assert.match(a, /dePhoto: \(r\.cree_par && photos\.get\(r\.cree_par\)\) \|\| null/);
 });

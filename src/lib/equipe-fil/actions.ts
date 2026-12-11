@@ -15,6 +15,7 @@ import {
   sectionNotification,
   texteEnvoi,
   type EtatEquipe,
+  type SectionActivite,
   type LigneActivite,
   type MailEquipe,
   type MessageEquipe,
@@ -67,9 +68,19 @@ async function nomsDesProfils(supabase: Admin, ids: (string | null)[]): Promise<
   return new Map((data ?? []).map((p) => [p.id as string, nomComplet(p) || (p.email as string | null) || "Membre de l'équipe"]));
 }
 
-// État léger, demandé à intervalles réguliers : fils, nombre de messages non lus, dernier message reçu, et s'il y a du
-// nouveau dans l'activité du fil affiché.
-export async function etatEquipe(cleActivite: string | null): Promise<EtatEquipe | null> {
+// Photos de profil (les « petites têtes » de la discussion) : mêmes adresses publiques que sur la page Équipe.
+async function photosDesProfils(supabase: Admin, ids: (string | null)[]): Promise<Map<string, string>> {
+  const uniques = [...new Set(ids.filter((x): x is string => !!x))];
+  if (uniques.length === 0) return new Map();
+  const { data } = await supabase.from("profiles").select("id, avatar_storage_path").in("id", uniques).not("avatar_storage_path", "is", null);
+  return new Map(
+    (data ?? []).map((p) => [p.id as string, supabase.storage.from("profile-avatars").getPublicUrl(p.avatar_storage_path as string).data.publicUrl])
+  );
+}
+
+// État léger, demandé à intervalles réguliers : fils, nombre de messages non lus, dernier message reçu, demandes
+// confiées à la personne.
+export async function etatEquipe(): Promise<EtatEquipe | null> {
   const ctx = await contexte();
   if (!ctx) return null;
   const { supabase, profile, projets, equipeId } = ctx;
@@ -112,20 +123,6 @@ export async function etatEquipe(cleActivite: string | null): Promise<EtatEquipe
   const nouveau = (confies ?? []).find((r) => r.cree_par !== profile.id && (!rappelsVus || r.created_at > rappelsVus)) ?? null;
   const noms = await nomsDesProfils(supabase, [dernier?.auteurId ?? null, nouveau?.cree_par ?? null]);
 
-  // Activité : y a-t-il quelque chose de plus récent que la dernière consultation, fait par quelqu'un d'autre ?
-  const cle = cleActivite && filPermis(ctx, cleActivite) ? cleActivite : FIL_GENERAL;
-  const idsActivite = cle === FIL_GENERAL ? projetIds : [cle];
-  let activiteNouvelle = false;
-  if (idsActivite.length > 0) {
-    const vuLe = vu.get(`activite:${cle}`) ?? depuis;
-    const [{ data: n }, { data: m }] = await Promise.all([
-      supabase.from("notifications").select("id").in("projet_id", idsActivite).gt("created_at", vuLe).limit(1),
-      supabase.from("figurant_messages").select("id").eq("sender", "staff").in("projet_id", idsActivite)
-        .gt("created_at", vuLe).or(`envoye_par.is.null,envoye_par.neq.${profile.id}`).limit(1),
-    ]);
-    activiteNouvelle = (n?.length ?? 0) > 0 || (m?.length ?? 0) > 0;
-  }
-
   return {
     moi: profile.id,
     fils: [
@@ -134,7 +131,6 @@ export async function etatEquipe(cleActivite: string | null): Promise<EtatEquipe
     ],
     projetCourant: projetCourant && projetIds.includes(projetCourant) ? projetCourant : null,
     dernier: dernier ? { cle: dernier.cle, id: dernier.id, auteur: (dernier.auteurId && noms.get(dernier.auteurId)) || "Quelqu'un de l'équipe", texte: dernier.texte.slice(0, 140) } : null,
-    activiteNouvelle,
     rappelsPourMoi: (confies ?? []).length,
     rappelNouveau: nouveau
       ? { cle: nouveau.projet_id ?? FIL_GENERAL, id: nouveau.id, de: (nouveau.cree_par && noms.get(nouveau.cree_par)) || "Quelqu'un de l'équipe", texte: nouveau.texte.slice(0, 140) }
@@ -151,13 +147,15 @@ export async function lireFil(cle: string): Promise<{ error?: string; messages: 
   q = cle === FIL_GENERAL ? q.eq("equipe_id", ctx.equipeId) : q.eq("projet_id", cle);
   const { data, error } = await q.returns<{ id: string; auteur_id: string | null; texte: string; created_at: string }[]>();
   if (error) return { error: "Messages impossibles à lire, réessaie.", messages: [] };
-  const noms = await nomsDesProfils(ctx.supabase, (data ?? []).map((m) => m.auteur_id));
+  const auteurs = (data ?? []).map((m) => m.auteur_id);
+  const [noms, photos] = await Promise.all([nomsDesProfils(ctx.supabase, auteurs), photosDesProfils(ctx.supabase, auteurs)]);
   await marquerVu(ctx, `chat:${cle}`);
   return {
     messages: (data ?? []).reverse().map((m) => ({
       id: m.id,
       auteurId: m.auteur_id,
       auteur: (m.auteur_id && noms.get(m.auteur_id)) || "Ancien membre de l'équipe",
+      photo: (m.auteur_id && photos.get(m.auteur_id)) || null,
       texte: m.texte,
       le: m.created_at,
       deMoi: m.auteur_id === ctx.profile.id,
@@ -183,13 +181,36 @@ export async function envoyerMessageEquipe(cle: string, texte: string): Promise<
   return {};
 }
 
+const estSection = (x: unknown): x is SectionActivite => x === "casting" || x === "booking";
+
+// Bouton « 🕘 Activité » des bandeaux de titre : y a-t-il, sur ce projet et dans cette section, quelque chose de plus
+// récent que la dernière consultation, fait par quelqu'un d'autre ?
+export async function activiteNouvelle(cle: string, section: SectionActivite): Promise<boolean> {
+  const ctx = await contexte();
+  if (!ctx || !filPermis(ctx, cle) || !estSection(section)) return false;
+  const { supabase, profile } = ctx;
+  const ids = cle === FIL_GENERAL ? ctx.projets.map((p) => p.id) : [cle];
+  if (ids.length === 0) return false;
+  const vuLe = (await vues(ctx)).get(`activite:${section}:${cle}`) ?? new Date(Date.now() - ANCIENNETE_MAX_MS).toISOString();
+  let envois = supabase.from("figurant_messages").select("id").eq("sender", "staff").in("projet_id", ids)
+    .gt("created_at", vuLe).or(`envoye_par.is.null,envoye_par.neq.${profile.id}`);
+  envois = section === "casting" ? envois.eq("categorie", "casting") : envois.neq("categorie", "casting");
+  const [{ data: n }, { data: m }] = await Promise.all([
+    supabase.from("notifications").select("type, lien").in("projet_id", ids).gt("created_at", vuLe).order("created_at", { ascending: false }).limit(50)
+      .returns<{ type: string; lien: string | null }[]>(),
+    envois.limit(1),
+  ]);
+  return (m?.length ?? 0) > 0 || (n ?? []).some((x) => sectionNotification(x.type, x.lien) === section);
+}
+
 // Tableau d'activité d'un projet (ou de tous ses projets, pour le fil « Général ») : ce que l'équipe a envoyé — lu dans
 // l'historique des messages aux profils, sans double saisie — et ce qui est arrivé de l'extérieur (self-tapes,
-// candidatures, réponses, avis sur les liens partagés), lu dans les notifications. Le consulter le marque comme vu.
-export async function lireActivite(cle: string): Promise<{ error?: string; lignes: LigneActivite[] }> {
+// candidatures, réponses, avis sur les liens partagés), lu dans les notifications. Une section à la fois : dans
+// Bookings on ne voit que le Booking, dans le Casting que le Casting (11/12/2026, Loïc). Le consulter le marque comme vu.
+export async function lireActivite(cle: string, section: SectionActivite): Promise<{ error?: string; lignes: LigneActivite[] }> {
   const ctx = await contexte();
   if (!ctx) return { error: "Non autorisé.", lignes: [] };
-  if (!filPermis(ctx, cle)) return { error: "Projet introuvable.", lignes: [] };
+  if (!filPermis(ctx, cle) || !estSection(section)) return { error: "Projet introuvable.", lignes: [] };
   const { supabase, profile, projets } = ctx;
   const ids = cle === FIL_GENERAL ? projets.map((p) => p.id) : [cle];
   if (ids.length === 0) return { lignes: [] };
@@ -235,8 +256,8 @@ export async function lireActivite(cle: string): Promise<{ error?: string; ligne
       projet: plusieurs ? nomProjet.get(g.projetId) ?? null : null,
       deMoi: g.auteurId === profile.id,
     })),
-  ].sort((a, b) => b.le.localeCompare(a.le)).slice(0, 100);
-  await marquerVu(ctx, `activite:${cle}`);
+  ].filter((l) => l.section === section).sort((a, b) => b.le.localeCompare(a.le)).slice(0, 100);
+  await marquerVu(ctx, `activite:${section}:${cle}`);
   return { lignes };
 }
 
@@ -328,7 +349,8 @@ export async function lireRappels(cle: string): Promise<{ error?: string; rappel
   ]);
   if (error) return { error: "Rappels impossibles à lire, réessaie.", rappels: [], membres };
   const lignes = data ?? [];
-  const noms = await nomsDesProfils(supabase, lignes.flatMap((r) => [r.cree_par, r.assigne_a, r.fait_par]));
+  const personnes = lignes.flatMap((r) => [r.cree_par, r.assigne_a, r.fait_par]);
+  const [noms, photos] = await Promise.all([nomsDesProfils(supabase, personnes), photosDesProfils(supabase, personnes)]);
   const nomProjet = new Map(projets.map((p) => [p.id, p.nom]));
   await marquerVu(ctx, "rappels");
   return {
@@ -339,8 +361,10 @@ export async function lireRappels(cle: string): Promise<{ error?: string; rappel
       fil: r.projet_id ? nomProjet.get(r.projet_id) ?? "Projet" : "Général",
       texte: r.texte,
       de: (r.cree_par && noms.get(r.cree_par)) || "Ancien membre de l'équipe",
+      dePhoto: (r.cree_par && photos.get(r.cree_par)) || null,
       deMoi: r.cree_par === profile.id,
       pour: r.assigne_a ? noms.get(r.assigne_a) ?? null : null,
+      pourPhoto: (r.assigne_a && photos.get(r.assigne_a)) || null,
       pourMoi: r.assigne_a === profile.id,
       echeance: r.echeance,
       pageLien: pageLienPropre(r.page_lien),

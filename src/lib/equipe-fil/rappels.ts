@@ -10,9 +10,12 @@ export type RappelEquipe = {
   fil: string;
   texte: string;
   de: string;
+  // Photo de profil de la personne qui demande, puis de celle à qui la demande est confiée (null : ses initiales).
+  dePhoto: string | null;
   deMoi: boolean;
   // Personne à qui la demande est confiée ; null = toute l'équipe.
   pour: string | null;
+  pourPhoto: string | null;
   pourMoi: boolean;
   // « 2026-12-18 », ou null.
   echeance: string | null;

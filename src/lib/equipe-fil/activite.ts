@@ -9,7 +9,8 @@ export const TEXTE_MAX = 2000;
 
 export type FilEquipe = { cle: string; nom: string; nonLus: number };
 
-export type MessageEquipe = { id: string; auteurId: string | null; auteur: string; texte: string; le: string; deMoi: boolean };
+// `photo` : adresse de la photo de profil de l'auteur·e (celle de sa fiche membre), ou null — on montre alors ses initiales.
+export type MessageEquipe = { id: string; auteurId: string | null; auteur: string; photo: string | null; texte: string; le: string; deMoi: boolean };
 
 export type LigneActivite = {
   id: string;
@@ -29,7 +30,6 @@ export type EtatEquipe = {
   projetCourant: string | null;
   // Dernier message non lu écrit par quelqu'un d'autre : c'est lui qui fait se déplier la fenêtre.
   dernier: { cle: string; id: string; auteur: string; texte: string } | null;
-  activiteNouvelle: boolean;
   // Demandes à faire confiées à la personne connectée, tous fils confondus.
   rappelsPourMoi: number;
   // Dernière demande que quelqu'un d'autre lui a confiée depuis sa dernière visite de l'onglet Rappels.
