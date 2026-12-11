@@ -150,8 +150,13 @@ export function BarreSections({
 }) {
   const quotidien = entrees.filter((e) => estQuotidien(e.href));
   const ailleurs = courante && !quotidien.some((e) => e.href === courante) ? entrees.find((e) => e.href === courante) : undefined;
+  // Écran étroit : l'onglet de la section ouverte est amené à l'écran, la barre ne défile pas pour rien.
+  const barre = useRef<HTMLElement>(null);
+  useEffect(() => {
+    barre.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [courante]);
   return (
-    <nav aria-label="Sections" className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2">
+    <nav ref={barre} aria-label="Sections" className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2">
       {/* Onglets de classeur : posés sur un trait, celui de la section ouverte est plus haut et se fond dans la page. */}
       <span aria-hidden className="w-2 shrink-0 self-stretch border-b-2 border-border-strong sm:w-5" />
       {[...quotidien, ...(ailleurs ? [ailleurs] : [])].map((e) => {
