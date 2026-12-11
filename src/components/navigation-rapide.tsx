@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 export type EntreeNav = { label: string; href: string; icon: LucideIcon };
 
 const GROUPES: { titre: string; hrefs: string[] }[] = [
-  { titre: "Au quotidien", hrefs: ["/", "/projets", "/annonces", "/candidatures", "/bookings", "/casting", "/essayages", "/figurants"] },
+  { titre: "Au quotidien", hrefs: ["/", "/figurants", "/casting", "/annonces", "/candidatures", "/bookings", "/essayages", "/projets"] },
   { titre: "Outils", hrefs: ["/partage", "/modeles", "/bareme"] },
   { titre: "Cadre et équipe", hrefs: ["/mineurs", "/rgpd", "/equipe", "/admin"] },
 ];
