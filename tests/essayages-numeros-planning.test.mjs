@@ -45,7 +45,7 @@ test('numéro de costume : attribué par la base sous verrou, plus par lecture p
 test('lieu : un essayage ne recopie plus le lieu du projet, les pages retombent dessus', () => {
   const actions = lire('src/lib/essayages/actions.ts');
   assert.match(actions, /async function lieuPropre/);
-  for (const page of ['src/app/partage/essayages/[token]/page.tsx', 'src/app/partage/essayages/[token]/planning/page.tsx']) {
+  for (const page of ['src/components/partage/contenu-essayages.tsx', 'src/app/partage/essayages/[token]/planning/page.tsx']) {
     const source = lire(page);
     assert.match(source, /e\.lieu \?\? lieuProjet\.nom/);
     assert.doesNotMatch(source, /#\{e\.numero\}/); // le compteur global n'est plus affiché

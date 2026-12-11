@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 
 test('BUG-17: essayages shared link keeps a responsive mobile view and all published columns', () => {
-  const page = read('src/app/partage/essayages/[token]/page.tsx');
+  const page = read('src/components/partage/contenu-essayages.tsx');
   assert.match(page, /grid gap-3 md:hidden/);
   assert.match(page, /hidden max-w-full overflow-x-auto md:block/);
   assert.match(page, /min-w-\[980px\]/);
@@ -16,9 +16,10 @@ test('BUG-17: essayages shared link keeps a responsive mobile view and all publi
 });
 
 test('BUG-17: public share still displays only confirmed or completed fittings', () => {
-  const page = read('src/app/partage/essayages/[token]/page.tsx');
+  const page = read('src/components/partage/contenu-essayages.tsx');
   assert.match(page, /\.in\("statut", \["confirmé", "fait"\]\)/);
-  assert.match(page, /resolvePartageToken\(token, "essayages"\)/);
+  // Le lien est vérifié par la page avant d'afficher le contenu.
+  assert.match(read('src/app/partage/essayages/[token]/page.tsx'), /resolvePartageToken\(token, "essayages"\)/);
 });
 
 test('BUG-17: both print/PDF toolbar areas wrap on smaller viewports', () => {
