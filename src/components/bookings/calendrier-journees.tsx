@@ -41,6 +41,7 @@ function Mois({
   fin,
   aujourdhui,
   onClic,
+  onOuvrir,
 }: {
   projetId: string;
   annee: number;
@@ -51,6 +52,7 @@ function Mois({
   fin: string | null;
   aujourdhui: string;
   onClic: (date: string, shift: boolean) => void;
+  onOuvrir?: () => void;
 }) {
   const decalage = premierJour(annee, mois);
   const nb = joursDuMois(annee, mois);
@@ -83,7 +85,7 @@ function Mois({
             d === aujourdhui && "ring-2 ring-text/40"
           );
           return numero !== undefined ? (
-            <Link key={d} href={`/bookings/documents?projet_id=${projetId}&date=${d}`} title={`Journée J${numero} : ouvrir`} aria-label={`${d} : ouvrir la journée J${numero}`} className={classes}>
+            <Link key={d} href={`/bookings/documents?projet_id=${projetId}&date=${d}`} title={`Journée J${numero} : ouvrir`} aria-label={`${d} : ouvrir la journée J${numero}`} className={classes} onClick={onOuvrir}>
               {jourDe(d)}
             </Link>
           ) : (
@@ -112,6 +114,8 @@ export function CalendrierJournees({
   debutProjet,
   finProjet,
   aujourdhui,
+  enFenetre = false,
+  onOuvrirJournee,
 }: {
   projetId: string;
   // date -> numéro de journée (J1, J2…)
@@ -119,9 +123,13 @@ export function CalendrierJournees({
   debutProjet: string | null;
   finProjet: string | null;
   aujourdhui: string;
+  // Affiché dans une fenêtre (bouton « ＋ Journées » d'une journée) : toujours déplié, la fenêtre a son propre « Fermer ».
+  enFenetre?: boolean;
+  // Clic sur un jour déjà créé : la fenêtre se ferme, la journée s'ouvre.
+  onOuvrirJournee?: () => void;
 }) {
   const router = useRouter();
-  const [ouvert, setOuvert] = useState(existantes && Object.keys(existantes).length === 0);
+  const [ouvert, setOuvert] = useState(enFenetre || (existantes && Object.keys(existantes).length === 0));
   const depart = debutProjet ?? aujourdhui;
   const [annee, setAnnee] = useState(Number(depart.slice(0, 4)));
   const [mois, setMois] = useState(Number(depart.slice(5, 7)) - 1);
@@ -177,7 +185,7 @@ export function CalendrierJournees({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-ink p-4">
+    <div className={cn("flex flex-col gap-3", !enFenetre && "rounded-2xl border border-border-strong bg-ink p-4")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <CalendarDays size={16} />
@@ -204,8 +212,8 @@ export function CalendrierJournees({
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <Mois projetId={projetId} annee={annee} mois={mois} existantes={map} selection={selection} debut={debutProjet} fin={finProjet} aujourdhui={aujourdhui} onClic={clic} />
-        <Mois projetId={projetId} annee={suivant.getUTCFullYear()} mois={suivant.getUTCMonth()} existantes={map} selection={selection} debut={debutProjet} fin={finProjet} aujourdhui={aujourdhui} onClic={clic} />
+        <Mois projetId={projetId} annee={annee} mois={mois} existantes={map} selection={selection} debut={debutProjet} fin={finProjet} aujourdhui={aujourdhui} onClic={clic} onOuvrir={onOuvrirJournee} />
+        <Mois projetId={projetId} annee={suivant.getUTCFullYear()} mois={suivant.getUTCMonth()} existantes={map} selection={selection} debut={debutProjet} fin={finProjet} aujourdhui={aujourdhui} onClic={clic} onOuvrir={onOuvrirJournee} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-xs text-text-muted">
@@ -223,9 +231,11 @@ export function CalendrierJournees({
             Tout effacer
           </Button>
         )}
-        <Button type="button" variant="ghost" disabled={pending} onClick={() => setOuvert(false)} className="ml-auto">
-          Fermer
-        </Button>
+        {!enFenetre && (
+          <Button type="button" variant="ghost" disabled={pending} onClick={() => setOuvert(false)} className="ml-auto">
+            Fermer
+          </Button>
+        )}
       </div>
       {message && <p className={message.ton === "ok" ? "text-sm text-turquoise" : "text-sm text-danger"}>{message.texte}</p>}
     </div>

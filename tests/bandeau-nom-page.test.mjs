@@ -12,7 +12,10 @@ test('surtitre en gros, en noir (lisible pour tout le monde, Mathieu est daltoni
 test('chaque page nomme où on est', () => {
   assert.match(lire('src/components/bookings/entete-projet.tsx'), /actif === "essayages" \? "👗 Essayages" : "📋 Bookings"/);
   assert.match(lire('src/app/candidatures/page.tsx'), /📥 Candidatures/);
-  assert.match(lire('src/app/bookings/documents/page.tsx'), /📋 Journée de tournage/);
+  // Bookings en une seule page (12/12/2026) : la journée porte le bandeau « 📋 Bookings » du projet, puis son propre
+  // encadré « J3 · Mercredi 16/12/2026 ».
+  assert.match(lire('src/app/bookings/documents/page.tsx'), /<EnteteProjet[\s\S]*?actif="journees"/);
+  assert.match(lire('src/app/bookings/documents/page.tsx'), /<section aria-label="Journée de tournage"/);
   assert.match(lire('src/app/projets/[id]/page.tsx'), /🗂️ Fiche projet/);
   assert.match(lire('src/app/essayages/journee/page.tsx'), /👗 Journée d&apos;essayage/);
   assert.match(lire('src/app/casting/presentiel/journee/page.tsx'), /📅 Journée de casting/);

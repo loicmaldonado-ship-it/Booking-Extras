@@ -1,4 +1,3 @@
-import { BoutonActivite } from "@/components/equipe-fil/bouton-activite";
 import { ageOnDate } from "@/lib/minors/model";
 import { nomComplet } from "@/lib/noms";
 import { getCandidatureParFigurant } from "@/lib/candidatures/documents";
@@ -28,8 +27,9 @@ import { getJournees } from "@/lib/bookings/journees";
 import { getBesoinsByJournee } from "@/lib/bookings/besoins";
 import { getJourneePartageLien } from "@/lib/partage/actions";
 import { getSiteOrigin } from "@/lib/partage/data";
-import { formatDateLong, formatDateShort } from "@/lib/format-date";
-import { BandeauProjet } from "@/components/projets/bandeau-projet";
+import { aujourdhuiIsoParis, formatDateLong, formatDateShort } from "@/lib/format-date";
+import { EnteteProjet } from "@/components/bookings/entete-projet";
+import { BoutonJournees, SupprimerJourneeVide } from "@/components/bookings/bouton-journees";
 import { getUnreviewedReplies } from "@/lib/email/inbox";
 import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -98,7 +98,7 @@ export default async function JourneeDashboardPage({
   ] = await Promise.all([
     supabase
       .from("projets")
-      .select("nom, confidentiel, lieu, convention, covoiturage_tarif_base, covoiturage_tarif_passager, modele_message_pdt")
+      .select("nom, confidentiel, lieu, date_debut, date_fin, convention, covoiturage_tarif_base, covoiturage_tarif_passager, modele_message_pdt")
       .eq("id", projet_id)
       .single(),
     fetchAll<BookingRow>((from, to) =>
@@ -356,46 +356,74 @@ export default async function JourneeDashboardPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <BandeauProjet
-        surtitre={
-          <>
-            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href="/bookings">
-              ← Journées de tournage
+      {/* Bookings en une seule page (12/12/2026, Loïc : « on passe trop d'une page à une autre ») : le bandeau du
+          projet et ses boutons (Changer de projet, Vue globale, Activité, Candidatures, Casting), les onglets Journées /
+          Essayages / Réserve / Liens de validation, puis la journée ouverte. Il n'y a plus de page de liste. */}
+      <EnteteProjet
+        projetId={projet_id}
+        projet={{
+          nom: projet?.nom ?? "",
+          confidentiel: projet?.confidentiel,
+          lieu: projet?.lieu,
+          date_debut: projet?.date_debut,
+          date_fin: projet?.date_fin,
+        }}
+        actif="journees"
+      />
+
+      <section aria-label="Journée de tournage" className="flex flex-col gap-4 rounded-2xl border border-border bg-ink px-5 py-4 shadow-sm sm:px-7">
+        <nav aria-label="Journées du projet" className="flex items-end gap-2">
+          {prevJournee ? (
+            <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
+              ← Précédente
             </ButtonLink>
-            📋 Journée de tournage
-            <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href="/bookings?switch=1">
-              Changer de projet
+          ) : null}
+          {/* Une journée = un onglet (intercalaire) ; la journée ouverte est pleine, posée sur le trait. */}
+          <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto border-b-4 border-coral px-1">
+            {journees.map((j) => (
+              <Link
+                key={j.id}
+                href={`/bookings/documents?projet_id=${projet_id}&date=${j.date}`}
+                aria-current={j.date === date ? "page" : undefined}
+                className={cn(
+                  "flex shrink-0 flex-col items-center rounded-t-xl border-2 border-b-0 px-4 text-center transition-colors",
+                  j.date === date
+                    ? "border-coral bg-coral py-2.5 text-ink"
+                    : "border-border bg-ink-raised-2 py-1.5 text-text-muted hover:border-coral hover:text-coral"
+                )}
+              >
+                <span className="text-[11px] font-bold uppercase tracking-wide">J{j.numero}</span>
+                <span className="text-sm font-semibold">{formatDateShort(j.date)}</span>
+              </Link>
+            ))}
+          </div>
+          <BoutonJournees
+            projetId={projet_id}
+            existantes={Object.fromEntries(journees.map((j) => [j.date, j.numero]))}
+            debutProjet={projet?.date_debut ?? null}
+            finProjet={projet?.date_fin ?? null}
+            aujourdhui={aujourdhuiIsoParis()}
+          />
+          {nextJournee ? (
+            <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`} aria-label={`Journée suivante : J${nextJournee.numero}`}>
+              Suivante →
             </ButtonLink>
-          </>
-        }
-        nom={projet?.nom ?? ""}
-        infos={
-          <>
-            <span className="text-xl font-semibold text-text first-letter:uppercase">
+          ) : null}
+        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h2 className="text-2xl font-bold text-text first-letter:uppercase">
               {currentJournee ? `J${currentJournee.numero} · ` : ""}
               {formatDateLong(date)}
-            </span>
+            </h2>
             <span className="flex flex-wrap gap-1.5">
               <Badge tone="turquoise">{confirmes} confirmé·e{confirmes > 1 ? "s" : ""}</Badge>
               <Badge tone="yellow">{enAttente} en attente</Badge>
               <Badge>{bookings.length} au total</Badge>
             </span>
-          </>
-        }
-        actions={
-          <>
-            <BoutonActivite projetId={projet_id} section="booking" />
-            <ButtonLink href="/candidatures" variant="secondary">
-              📄 Candidatures
-            </ButtonLink>
-            <ButtonLink href="/casting" variant="secondary">
-              🎬 Casting
-            </ButtonLink>
-            <QuickAddFigurant
-              projetId={projet_id}
-              date={date}
-              alreadyBookedIds={figurantIds}
-            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <QuickAddFigurant projetId={projet_id} date={date} alreadyBookedIds={figurantIds} />
             <AjoutRapideBooking projetId={projet_id} date={date} />
             <ModifierPdt projetId={projet_id} date={date} modeleInitial={projet?.modele_message_pdt || MODELE_PDT_DEFAUT} />
             {currentJournee && (
@@ -405,42 +433,10 @@ export default async function JourneeDashboardPage({
                 nbProfils={bookings.filter((b) => !["annulé", "indisponible", "a_rebooker"].includes(b.statut)).length}
               />
             )}
-          </>
-        }
-        dessous={
-          <nav aria-label="Journées du projet" className="flex items-end gap-2">
-            {prevJournee ? (
-              <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
-                ← Précédente
-              </ButtonLink>
-            ) : null}
-            {/* Une journée = un onglet (intercalaire) ; la journée ouverte est pleine, posée sur le trait. */}
-            <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto border-b-4 border-coral px-1">
-              {journees.map((j) => (
-                <Link
-                  key={j.id}
-                  href={`/bookings/documents?projet_id=${projet_id}&date=${j.date}`}
-                  aria-current={j.date === date ? "page" : undefined}
-                  className={cn(
-                    "flex shrink-0 flex-col items-center rounded-t-xl border-2 border-b-0 px-4 text-center transition-colors",
-                    j.date === date
-                      ? "border-coral bg-coral py-2.5 text-ink"
-                      : "border-border bg-ink-raised-2 py-1.5 text-text-muted hover:border-coral hover:text-coral"
-                  )}
-                >
-                  <span className="text-[11px] font-bold uppercase tracking-wide">J{j.numero}</span>
-                  <span className="text-sm font-semibold">{formatDateShort(j.date)}</span>
-                </Link>
-              ))}
-            </div>
-            {nextJournee ? (
-              <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`} aria-label={`Journée suivante : J${nextJournee.numero}`}>
-                Suivante →
-              </ButtonLink>
-            ) : null}
-          </nav>
-        }
-      />
+            {currentJournee && bookings.length === 0 && <SupprimerJourneeVide journeeId={currentJournee.id} />}
+          </div>
+        </div>
+      </section>
 
       {unresolvedAgeAlerts.length > 0 && (
         <div role="status" className="rounded-xl border border-yellow/50 bg-yellow/10 p-3 text-sm">
