@@ -3,7 +3,7 @@ import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 import { notFound } from "next/navigation";
-import { comedienPoolIdFor, estComedienDeLEquipe } from "@/lib/figurants/comedien-privacy";
+import { comedienPoolIdFor, estComedienDeLEquipe, sansLienDeRole, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -21,6 +21,8 @@ import { computeAge } from "@/lib/documents/fields";
 import { BackLink } from "@/components/ui/back-link";
 import { MessageriePanel } from "@/components/figurants/messagerie-panel";
 import { FigurantAgentPanel } from "@/components/figurants/figurant-agent-panel";
+import { ContactReserve } from "@/components/figurants/contact-reserve";
+import { avecContactReserve, contactsReserves, voitProfilsSensibles } from "@/lib/figurants/sensibles";
 import { CopyEmailButton } from "@/components/figurants/copy-email-button";
 import { AccesCompteToggle } from "@/components/figurants/acces-compte-toggle";
 import { SendEspacePersoButton } from "@/components/figurants/send-espace-perso-button";
@@ -65,13 +67,20 @@ export default async function FigurantDetailPage({
   const supabase = createAdminClient();
   const currentProjetId = await getCurrentProjetId();
 
-  const { data: figurant } = await (await createServerSupabaseClient())
+  const { data: ficheLue } = await (await createServerSupabaseClient())
     .from("figurants")
     .select("*")
     .eq("id", id)
     .single<Figurant>();
 
-  if (!figurant) notFound();
+  if (!ficheLue) notFound();
+  // Castée dans un rôle par une autre équipe : la fiche reste visible, sans son agent (10/12/2026).
+  const ficheRole = voitPartieRole(ficheLue, profile) ? ficheLue : sansPartieRole(ficheLue);
+  // Profil sensible : le contact n'est pas sur la fiche. Les comptes désignés le retrouvent à sa place habituelle ;
+  // pour les autres, la fiche n'a simplement pas de contact (10/12/2026).
+  const voitSensibles = await voitProfilsSensibles();
+  const figurant =
+    ficheRole.sensible && voitSensibles ? avecContactReserve(ficheRole, (await contactsReserves([id])).get(id)) : ficheRole;
 
   const { data: photosRaw } = await (await createServerSupabaseClient())
     .from("figurant_photos")
@@ -79,11 +88,13 @@ export default async function FigurantDetailPage({
     .eq("figurant_id", id)
     .returns<FigurantPhoto[]>();
 
-  const { data: liens } = await supabase
+  const { data: liensLus } = await supabase
     .from("figurant_liens")
     .select("*")
     .eq("figurant_id", id)
     .returns<FigurantLien[]>();
+  // Le lien vers la page d'agence suit l'agent : caché aux équipes qui ne voient pas la partie « rôle ».
+  const liens = sansLienDeRole(liensLus ?? [], voitPartieRole(ficheLue, profile));
 
   let bookingsQuery = supabase
     .from("bookings")
@@ -272,15 +283,15 @@ export default async function FigurantDetailPage({
         </div>
         <div className="flex min-w-0 flex-col gap-4 p-5 md:p-6">
           <div className="flex flex-wrap gap-1.5">
-            {figurant.est_comedien && <span className={cn(PASTILLE, "bg-coral text-ink")}>Comédien·ne</span>}
-            {/* Figurant·e que l'équipe caste aussi comme comédien·ne : les deux (07/12/2026). Seule cette équipe le voit. */}
+            {figurant.est_comedien && <span className={cn(PASTILLE, "bg-coral text-ink")}>Rôle</span>}
+            {/* Profil que l'équipe caste aussi dans des rôles : les deux pastilles (07/12/2026). Seule cette équipe le voit. */}
             {equipeComedien && (
               <>
-                <span className={cn(PASTILLE, "bg-text text-ink")}>Figurant·e</span>
-                <span className={cn(PASTILLE, "bg-coral text-ink")}>Comédien·ne</span>
+                <span className={cn(PASTILLE, "bg-text text-ink")}>Profil</span>
+                <span className={cn(PASTILLE, "bg-coral text-ink")}>Rôle</span>
               </>
             )}
-            {!figurant.est_comedien && !equipeComedien && <span className={cn(PASTILLE, "bg-text text-ink")}>Figurant·e</span>}
+            {!figurant.est_comedien && !equipeComedien && <span className={cn(PASTILLE, "bg-text text-ink")}>Profil</span>}
             {journeesAVenir > 0 && (
               <span className={cn(PASTILLE, "bg-turquoise text-white")}>
                 {journeesAVenir} journée{journeesAVenir > 1 ? "s" : ""} à venir
@@ -313,9 +324,16 @@ export default async function FigurantDetailPage({
           </dl>
 
           <div className="flex flex-col gap-2 text-sm text-text">
+            {figurant.sensible && (
+              <p className="w-fit rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-sm font-semibold text-text">
+                {voitSensibles
+                  ? "🔒 Contact réservé : visible de Loïc, Mathieu, Marie et Jodie seulement"
+                  : "🔒 Contact réservé : les coordonnées de ce profil ne sont pas affichées"}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <span aria-hidden>📞</span>
-              <span className="font-semibold">{figurant.telephone ?? "Téléphone non renseigné"}</span>
+              <span className="font-semibold">{figurant.telephone ?? (figurant.sensible && !voitSensibles ? "Téléphone réservé" : "Téléphone non renseigné")}</span>
               {figurant.telephone && (
                 <AnchorButton variant="ghost" taille="petit" href={smsConversationHref(figurant.telephone)}>
                   Ouvrir la conversation ↗
@@ -324,7 +342,7 @@ export default async function FigurantDetailPage({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span aria-hidden>✉️</span>
-              <span className="break-all font-semibold">{figurant.email ?? "Email non renseigné"}</span>
+              <span className="break-all font-semibold">{figurant.email ?? (figurant.sensible && !voitSensibles ? "Email réservé" : "Email non renseigné")}</span>
               {figurant.email && <CopyEmailButton email={figurant.email} />}
             </div>
           </div>
@@ -340,6 +358,9 @@ export default async function FigurantDetailPage({
             <ButtonLink href={`/figurants/${id}/modifier`} variant="secondary">
               ✎ Modifier
             </ButtonLink>
+            {voitSensibles && !figurant.acces_compte && (
+              <ContactReserve figurantId={id} nom={nomComplet(figurant)} reserve={!!figurant.sensible} />
+            )}
             {profile?.isOwner && <DeleteFigurantConfirm id={id} label={`${figurant.prenom} ${figurant.nom}`} />}
           </div>
         </div>
@@ -349,7 +370,7 @@ export default async function FigurantDetailPage({
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <section className={BLOC} aria-label="Photos">
             <h2 className={TITRE}>📷 Photos</h2>
-            <PhotoDropzones figurantId={id} photos={photos} />
+            <PhotoDropzones figurantId={id} photos={photos} partie="personne" />
           </section>
 
           <section className={BLOC} aria-label="Mensurations">
@@ -430,7 +451,7 @@ export default async function FigurantDetailPage({
             <div>
               <h2 className={TITRE}>💬 Messagerie interne</h2>
               <p className="mt-1 text-sm text-text-muted">
-                Message direct dans l&apos;espace du·de la figurant·e, sans passer par email ou SMS. Il·elle doit se connecter
+                Message direct dans l&apos;espace de la personne, sans passer par email ou SMS. Elle doit se connecter
                 sur son compte pour le lire.
               </p>
             </div>
@@ -484,16 +505,6 @@ export default async function FigurantDetailPage({
                   )}
                 </dd>
               </div>
-              <div>
-                <dt className={LIBELLE}>Véhicule</dt>
-                <dd className="text-base font-medium text-text">
-                  {figurant.a_vehicule === null
-                    ? "Non renseigné"
-                    : figurant.a_vehicule
-                      ? `Oui${vehicules ? ` : ${vehicules}` : ""}${figurant.vehicule_marque ? ` (${figurant.vehicule_marque})` : ""}`
-                      : "Non"}
-                </dd>
-              </div>
               {figurant.logement_france && (
                 <div>
                   <dt className={LIBELLE}>Peut loger en France</dt>
@@ -517,6 +528,25 @@ export default async function FigurantDetailPage({
             </dl>
           </section>
 
+          {/* Véhicule à part (10/12/2026) : le type, la marque et la photo, jamais mêlée aux photos de la personne. */}
+          <section className={BLOC} aria-label="Véhicule">
+            <h2 className={TITRE}>🚗 Véhicule</h2>
+            <p className="text-base font-medium text-text">
+              {figurant.a_vehicule === null
+                ? "Non renseigné"
+                : figurant.a_vehicule
+                  ? `Oui${vehicules ? ` : ${vehicules}` : ""}${figurant.vehicule_marque ? ` (${figurant.vehicule_marque})` : ""}`
+                  : "Pas de véhicule"}
+            </p>
+            {(figurant.a_vehicule !== false || photos.some((p) => p.type === "vehicule")) && (
+              <PhotoDropzones figurantId={id} photos={photos} partie="vehicule" />
+            )}
+            <p className="text-xs text-text-muted">
+              La photo du véhicule reste ici : elle n&apos;apparaît dans les candidatures que si l&apos;annonce demande le
+              véhicule, jamais dans un rôle de casting.
+            </p>
+          </section>
+
           <section className={BLOC} aria-label="Espace personnel">
             <h2 className={TITRE}>🔑 Espace personnel</h2>
             <AccesCompteToggle
@@ -538,7 +568,7 @@ export default async function FigurantDetailPage({
             <div>
               <h2 className={TITRE}>📅 Disponibilités</h2>
               <p className="mt-1 text-sm text-text-muted">
-                Envoie ce lien au·à la figurant·e pour qu&apos;il·elle déclare lui-même ses jours indisponibles.
+                Envoie ce lien à la personne pour qu&apos;elle déclare elle-même ses jours indisponibles.
               </p>
             </div>
             <CopyLink url={disponibiliteUrl} />
@@ -551,11 +581,11 @@ export default async function FigurantDetailPage({
 
           <section className={BLOC} aria-label="Liens">
             <h2 className={TITRE}>🔗 Liens</h2>
-            {(liens ?? []).length === 0 ? (
+            {liens.length === 0 ? (
               <p className="text-sm text-text-muted">Aucun lien pour l&apos;instant.</p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {(liens ?? []).map((l) => (
+                {liens.map((l) => (
                   <li key={l.id} className="flex items-center justify-between gap-2 text-sm">
                     <a href={l.url} target="_blank" rel="noreferrer" className="min-w-0 break-all font-medium text-text hover:text-coral">
                       {l.label} — {l.url}

@@ -20,5 +20,5 @@ export function SuiviTenuesCostume({ token, demandes }: { token: string; demande
     }),
     [token, nom, router]
   );
-  return <SuiviTenues demandes={demandes} actions={actions} afficherDate vide="Aucune demande de tenues pour l'instant." />;
+  return <SuiviTenues demandes={demandes} actions={actions} afficherDate ecrireAuxSortis={false} vide="Aucune demande de tenues pour l'instant." />;
 }

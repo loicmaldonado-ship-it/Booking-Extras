@@ -11,7 +11,7 @@ import { compressImage } from "@/lib/media/compress-image";
 
 type PhotoWithUrl = { id: string; type: PhotoType; url?: string };
 
-const SLOTS: { key: string; type: PhotoType; label: string }[] = [
+const TOUS_LES_SLOTS: { key: string; type: PhotoType; label: string }[] = [
   { key: "portrait", type: "portrait", label: "Portrait" },
   { key: "pied", type: "pied", label: "Pied" },
   { key: "autre1", type: "autre", label: "Autre" },
@@ -20,7 +20,20 @@ const SLOTS: { key: string; type: PhotoType; label: string }[] = [
   { key: "vehicule", type: "vehicule", label: "Véhicule" },
 ];
 
-export function PhotoDropzones({ figurantId, photos }: { figurantId: string; photos: PhotoWithUrl[] }) {
+// `partie` (10/12/2026) : les photos de la personne et celle de son véhicule ne sont plus mélangées. « personne » =
+// portrait, pied, autres, selfie ; « vehicule » = la photo du véhicule seule, dans la section Véhicule de la fiche.
+export function PhotoDropzones({
+  figurantId,
+  photos: toutesLesPhotos,
+  partie = "personne",
+}: {
+  figurantId: string;
+  photos: PhotoWithUrl[];
+  partie?: "personne" | "vehicule";
+}) {
+  const duVehicule = (type: PhotoType) => type === "vehicule";
+  const SLOTS = TOUS_LES_SLOTS.filter((slot) => duVehicule(slot.type) === (partie === "vehicule"));
+  const photos = toutesLesPhotos.filter((p) => duVehicule(p.type) === (partie === "vehicule"));
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -78,7 +91,7 @@ export function PhotoDropzones({ figurantId, photos }: { figurantId: string; pho
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+      <div className={cn("grid gap-4", partie === "vehicule" ? "max-w-[11rem] grid-cols-1" : "grid-cols-2 sm:grid-cols-3 md:grid-cols-5")}>
         {SLOTS.map((slot) => {
           const photo = photoForSlot(slot.key, slot.type);
           const isDragOver = dragKey === slot.key;
@@ -166,9 +179,11 @@ export function PhotoDropzones({ figurantId, photos }: { figurantId: string; pho
 
       {error && <p className="text-sm text-danger">{error}</p>}
 
-      <span className="text-xs text-text-muted">
-        {photos.length}/{MAX_PHOTOS_PAR_FIGURANT} photos
-      </span>
+      {partie === "personne" && (
+        <span className="text-xs text-text-muted">
+          {toutesLesPhotos.length}/{MAX_PHOTOS_PAR_FIGURANT} photos{toutesLesPhotos.length !== photos.length ? " (véhicule compris)" : ""}
+        </span>
+      )}
 
       {extraPhotos.length > 0 && (
         <div className="flex flex-col gap-2">

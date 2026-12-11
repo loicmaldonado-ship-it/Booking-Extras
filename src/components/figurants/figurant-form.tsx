@@ -32,6 +32,10 @@ export function FigurantForm({
   const agentNomId = useId();
   const [state, formAction, pending] = useActionState(action, undefined);
   const [estComedien, setEstComedien] = useState(figurant?.est_comedien ?? false);
+  // Profil sensible ouvert par un compte qui ne voit pas son contact : ces champs sont fermés (et jamais envoyés).
+  const contactMasque = figurant?.contact_reserve_masque ?? false;
+  const contactRequis = !estComedien && !contactMasque;
+  const RESERVE = "🔒 Contact réservé";
   const [aVehicule, setAVehicule] = useState<boolean | null>(figurant?.a_vehicule ?? null);
   const [agentNom, setAgentNom] = useState(figurant?.agent_nom ?? "");
   const [agentAgence, setAgentAgence] = useState(figurant?.agent_agence ?? "");
@@ -75,11 +79,11 @@ export function FigurantForm({
             onChange={(e) => setEstComedien(e.target.checked)}
             className="h-4 w-4 rounded border-border accent-coral"
           />
-          Comédien·ne
+          Rôle (comédien·ne)
         </label>
-        {/* Fiche de figurant·e (avec compte) que ton équipe caste aussi comme comédien·ne : elle devient privée à
-            ton équipe (les autres équipes ne la voient plus dans la base commune). Coché tout seul quand on
-            l'envoie vers un « cachet rôle ». */}
+        {/* Profil avec compte que ton équipe caste aussi dans des rôles : il entre dans ton onglet Rôle et
+            reste visible des autres équipes dans la base commune. Coché tout seul quand on l'envoie vers un
+            « cachet rôle ». */}
         {!estComedien && (
           <div className="flex flex-col gap-0.5">
             <input type="hidden" name="aussi_comedien_present" value="1" />
@@ -90,9 +94,9 @@ export function FigurantForm({
                 defaultChecked={figurant?.comedien_de_mon_equipe ?? false}
                 className="h-4 w-4 rounded border-border accent-coral"
               />
-              Figurant·e et aussi comédien·ne
+              Fait aussi des rôles
             </label>
-            <p className="pl-6 text-xs text-text-muted">Cochée, la fiche devient privée à ton équipe : les autres équipes ne la voient plus.</p>
+            <p className="pl-6 text-xs text-text-muted">Cochée, le profil est aussi dans ton onglet Rôle. Les autres équipes continuent de le voir dans la base, sans rien de ton casting.</p>
           </div>
         )}
         <p className="text-xs text-text-muted">
@@ -153,8 +157,8 @@ export function FigurantForm({
           <span className="mb-1.5 block text-xs font-medium text-text-muted">Adresse de résidence</span>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="md:col-span-2">
-              <Field label="Rue et numéro" required={!estComedien}>
-                <Input name="adresse" defaultValue={figurant?.adresse ?? ""} required={!estComedien} />
+              <Field label="Rue et numéro" required={contactRequis}>
+                <Input name="adresse" defaultValue={figurant?.adresse ?? ""} required={contactRequis} disabled={contactMasque} placeholder={contactMasque ? RESERVE : undefined} />
               </Field>
             </div>
             <Field label="Code postal" required={!estComedien}>
@@ -169,12 +173,19 @@ export function FigurantForm({
 
       <Card className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Contact</h2>
+        {figurant?.sensible && (
+          <p className="text-sm font-semibold text-text">
+            {contactMasque
+              ? "🔒 Contact réservé : les coordonnées de ce profil ne s'affichent pas et ne se modifient pas ici."
+              : "🔒 Contact réservé : visible et modifiable de Loïc, Mathieu, Marie et Jodie seulement."}
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Email" required={!estComedien}>
-            <Input type="email" name="email" defaultValue={figurant?.email ?? ""} required={!estComedien} />
+          <Field label="Email" required={contactRequis}>
+            <Input type="email" name="email" defaultValue={figurant?.email ?? ""} required={contactRequis} disabled={contactMasque} placeholder={contactMasque ? RESERVE : undefined} />
           </Field>
-          <Field label="Téléphone" required={!estComedien}>
-            <Input type="tel" name="telephone" defaultValue={figurant?.telephone ?? ""} required={!estComedien} />
+          <Field label="Téléphone" required={contactRequis}>
+            <Input type="tel" name="telephone" defaultValue={figurant?.telephone ?? ""} required={contactRequis} disabled={contactMasque} placeholder={contactMasque ? RESERVE : undefined} />
           </Field>
         </div>
         <Field label="Où peut-il·elle loger en France ? (option)">
@@ -188,7 +199,7 @@ export function FigurantForm({
 
       {estComedien && (
         <Card className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Comédien·ne</h2>
+          <h2 className="text-lg font-semibold">Rôle</h2>
           <Field label="Tranche d'âge (optionnel)">
             <Input name="tranche_age" placeholder="Ex. 25-35 ans" defaultValue={figurant?.tranche_age ?? ""} />
           </Field>
@@ -431,7 +442,7 @@ export function FigurantForm({
       <Card className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">Suivi interne</h2>
         <Field label="Mail utilisé dans Myrole (vide = pas de compte Myrole)">
-          <Input type="email" name="email_myrole" defaultValue={figurant?.email_myrole ?? ""} />
+          <Input type="email" name="email_myrole" defaultValue={figurant?.email_myrole ?? ""} disabled={contactMasque} placeholder={contactMasque ? RESERVE : undefined} />
         </Field>
         <Field label="Tags (séparés par des virgules)">
           <Input name="tags" defaultValue={figurant?.tags?.join(", ") ?? ""} />

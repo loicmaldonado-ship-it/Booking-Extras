@@ -50,7 +50,7 @@ export function ArchiverProjetButton({
         ) : (
           "Aucun profil temporaire à supprimer sur ce projet."
         )}{" "}
-        Les messages du projet (espace perso des figurants, historique des fiches, onglet Messages), les photos de tenues et le moodboard seront aussi effacés. Cette action est irréversible.
+        Les messages du projet (espace perso des profils, historique des fiches, onglet Messages), les photos de tenues et le moodboard seront aussi effacés. Cette action est irréversible.
       </p>
       <div className="flex gap-2">
         <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>

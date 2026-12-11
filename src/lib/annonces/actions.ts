@@ -40,6 +40,7 @@ function buildAnnoncePayload(fd: FormData) {
     ouverte_mineurs: fd.get("ouverte_mineurs") === "on",
     bande_demo_obligatoire: fd.get("bande_demo_obligatoire") === "on",
     myrole_obligatoire: fd.get("myrole_obligatoire") === "on",
+    demande_vehicule: fd.get("demande_vehicule") === "on",
     limite_candidatures: limiteRaw ? Number(limiteRaw) : null,
     types_cachet: typesCachet,
     affiche_couleur: normalizeAfficheCouleur(str(fd, "affiche_couleur")),

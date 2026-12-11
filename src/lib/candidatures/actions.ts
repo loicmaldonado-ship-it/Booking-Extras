@@ -190,18 +190,6 @@ export async function postulerAnnonce(
   if (!str(formData, "selfie_date")) {
     return { error: "La date du selfie est obligatoire." };
   }
-  if (aVehiculeRaw !== "oui" && aVehiculeRaw !== "non") {
-    return { error: "Merci d'indiquer si tu as un véhicule." };
-  }
-  const aVehicule = aVehiculeRaw === "oui";
-  if (aVehicule) {
-    if (!vehiculeVoiture && !vehiculeVelo && !vehiculeMoto && !vehiculeScooter) {
-      return { error: "Merci de préciser le type de véhicule (voiture, vélo, moto ou scooter)." };
-    }
-    if (!vehiculeMarque) {
-      return { error: "La marque du véhicule est obligatoire." };
-    }
-  }
 
   if (session) {
     const { data: ownProfile, error: ownError } = await createAdminClient().from("figurants").select("date_naissance").eq("id", session.id).single();
@@ -236,7 +224,7 @@ export async function postulerAnnonce(
 
   const { data: annonce, error: annonceError } = await supabase
     .from("annonces")
-    .select("id, titre, projet_id, statut, en_ligne, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, myrole_obligatoire, types_cachet, dispos_par_calendrier")
+    .select("id, titre, projet_id, statut, en_ligne, ouverte_mineurs, limite_candidatures, bande_demo_obligatoire, myrole_obligatoire, demande_vehicule, types_cachet, dispos_par_calendrier")
     .eq("public_token", publicToken)
     .single();
 
@@ -255,6 +243,21 @@ export async function postulerAnnonce(
   }
   if (annonce.bande_demo_obligatoire && !lienBandeDemo) {
     return { error: "Le lien de la bande démo est obligatoire pour cette annonce." };
+  }
+  // Véhicule : seulement si l'annonce le demande (10/12/2026). Sinon la question n'est pas posée, et ce que la fiche
+  // contient déjà (véhicule, marque, photo) n'est pas touché.
+  const demandeVehicule = annonce.demande_vehicule === true;
+  if (demandeVehicule && aVehiculeRaw !== "oui" && aVehiculeRaw !== "non") {
+    return { error: "Merci d'indiquer si tu as un véhicule." };
+  }
+  const aVehicule = aVehiculeRaw === "oui";
+  if (demandeVehicule && aVehicule) {
+    if (!vehiculeVoiture && !vehiculeVelo && !vehiculeMoto && !vehiculeScooter) {
+      return { error: "Merci de préciser le type de véhicule (voiture, vélo, moto ou scooter)." };
+    }
+    if (!vehiculeMarque) {
+      return { error: "La marque du véhicule est obligatoire." };
+    }
   }
   const showAgent = (annonce.types_cachet as string[]).includes("Rôle");
   // Mail du compte Myrole : proposé aux annonces figurant·es / silhouettes, obligatoire seulement si l'annonce le demande
@@ -338,12 +341,16 @@ export async function postulerAnnonce(
     pointure,
     veste,
     pantalon,
-    a_vehicule: aVehicule,
-    vehicule_voiture: vehiculeVoiture,
-    vehicule_velo: vehiculeVelo,
-    vehicule_moto: vehiculeMoto,
-    vehicule_scooter: vehiculeScooter,
-    vehicule_marque: vehiculeMarque,
+    ...(demandeVehicule
+      ? {
+          a_vehicule: aVehicule,
+          vehicule_voiture: vehiculeVoiture,
+          vehicule_velo: vehiculeVelo,
+          vehicule_moto: vehiculeMoto,
+          vehicule_scooter: vehiculeScooter,
+          vehicule_marque: vehiculeMarque,
+        }
+      : {}),
     // Facultatif et laissé vide : on ne touche pas à ce que la fiche contient déjà.
     ...(demandeMyrole && sansMyrole ? { email_myrole: null, compte_myrole: false } : {}),
     ...(demandeMyrole && !sansMyrole && emailMyrole ? { email_myrole: emailMyrole, compte_myrole: true } : {}),
@@ -504,7 +511,7 @@ export async function postulerAnnonce(
     }
   }
 
-  const photosResultat = await enregistrerPhotosCandidature(figurantId, candidature.id, formData);
+  const photosResultat = await enregistrerPhotosCandidature(figurantId, candidature.id, formData, demandeVehicule);
   if (photosResultat.error) {
     // Candidature annulée (réponses et dispos suivent en cascade) : un
     // nouvel essai repart de zéro au lieu de « déjà postulé ».
@@ -571,7 +578,8 @@ export async function postulerAnnonce(
 async function enregistrerPhotosCandidature(
   figurantId: string,
   candidatureId: string,
-  formData: FormData
+  formData: FormData,
+  demandeVehicule: boolean
 ): Promise<{ error?: string }> {
   const supabase = createAdminClient();
   const selfieDate = str(formData, "selfie_date") ?? new Date().toISOString().slice(0, 10);
@@ -581,7 +589,8 @@ async function enregistrerPhotosCandidature(
     { champ: "photo_selfie", type: "selfie" },
     { champ: "photo_vehicule", type: "vehicule" },
     { champ: "photo_extra", type: "autre" },
-  ];
+    // La photo du véhicule n'est prise que si l'annonce le demande.
+  ].filter((e) => demandeVehicule || e.type !== "vehicule") as { champ: string; type: "portrait" | "pied" | "selfie" | "vehicule" | "autre" }[];
 
   const existantes = emplacements.flatMap(({ champ, type }) =>
     formData
@@ -804,13 +813,13 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
   const { data: c } = await supabase
     .from("candidatures")
     .select(
-      "id, annonce_id, onglet_id, message, created_at, annonces(projet_id), figurants(id, prenom, nom, ville, code_postal, genre, date_naissance, taille_cm, poids_kg, pointure, veste, pantalon, a_vehicule, vehicule_voiture, vehicule_velo, vehicule_moto, vehicule_scooter, compte_myrole)"
+      "id, annonce_id, onglet_id, message, created_at, annonces(projet_id, demande_vehicule), figurants(id, prenom, nom, ville, code_postal, genre, date_naissance, taille_cm, poids_kg, pointure, veste, pantalon, a_vehicule, vehicule_voiture, vehicule_velo, vehicule_moto, vehicule_scooter, compte_myrole)"
     )
     .eq("id", id)
     .single<{
       id: string;
       annonce_id: string;
-      annonces: { projet_id: string } | null;
+      annonces: { projet_id: string; demande_vehicule: boolean } | null;
       onglet_id: string | null;
       message: string | null;
       created_at: string;
@@ -880,6 +889,7 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
   const prevus = new Set(joursPrevus?.annonce_date_id ? [joursPrevus.annonce_date_id] : []);
   const bookesLe = new Set((bookingsJours ?? []).map((b) => b.date));
 
+  const demandeVehicule = c.annonces?.demande_vehicule === true;
   const rank = (type: string) => {
     const i = PHOTO_ORDER.indexOf(type);
     return i === -1 ? PHOTO_ORDER.length : i;
@@ -887,11 +897,13 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
   // Photos envoyées ou reprises pour cette annonce ; sinon celles du compte.
   const photos = (photosParCandidature.get(id) ?? photosByFigurant.get(f.id) ?? [])
     .filter((p): p is typeof p & { url: string } => !!p.url)
+    // Le véhicule (photo et mention) n'apparaît que si l'annonce le demande.
+    .filter((p) => p.type !== "vehicule" || demandeVehicule)
     .sort((a, b) => rank(a.type) - rank(b.type))
     .map((p) => ({ url: p.url, type: p.type }));
 
   const vehicule =
-    f.a_vehicule === null
+    !demandeVehicule || f.a_vehicule === null
       ? null
       : f.a_vehicule
         ? [f.vehicule_voiture && "voiture", f.vehicule_velo && "vélo", f.vehicule_moto && "moto", f.vehicule_scooter && "scooter"].filter(Boolean).join(", ") ||

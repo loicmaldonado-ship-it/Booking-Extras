@@ -18,9 +18,12 @@ export function PresencePartage({
   token,
   demander = "arrivee",
   lang = "fr",
+  costume = false,
 }: {
   token: string;
   lang?: Lang;
+  // Lien costume : le rôle « Costumes » est proposé d'office à l'arrivée.
+  costume?: boolean;
   // « commentaire » (lien réal du casting) : rien n'est demandé à
   // l'arrivée, le prénom et le rôle seulement au moment d'écrire.
   demander?: "arrivee" | "commentaire";
@@ -67,7 +70,7 @@ export function PresencePartage({
   }
 
   if (apercu) return null;
-  if (!moi && demander === "arrivee") return <AccueilVisiteur lang={lang} />;
+  if (!moi && demander === "arrivee") return <AccueilVisiteur lang={lang} costume={costume} />;
 
   return (
     <>
@@ -122,7 +125,7 @@ export function PresencePartage({
             </div>
             {erreur && <p className="text-sm text-danger">{erreur}</p>}
             {!moi ? (
-              <AccueilVisiteur inline focus lang={lang} />
+              <AccueilVisiteur inline focus lang={lang} costume={costume} />
             ) : (
             <div className="flex gap-2">
               <textarea

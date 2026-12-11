@@ -1,22 +1,12 @@
 import Link from "next/link";
-import { hasSectionAccess } from "@/lib/auth/sections";
 import {
   ChevronRight,
   Clapperboard as ClapIcon,
   MessageCircle,
   UserPlus,
   LayoutDashboard,
-  Users,
-  Clapperboard,
-  Megaphone,
   FileText,
-  BookOpen,
-  Shirt,
   Share2,
-  Mail,
-  Calculator,
-  ShieldCheck,
-  UsersRound,
   BookOpenCheck,
   Video,
   type LucideIcon,
@@ -71,28 +61,6 @@ const TYPE_ACTIVITE: Record<NotificationType, { icon: LucideIcon; tone: string }
   validation: { icon: ClapIcon, tone: "text-turquoise" },
   partage: { icon: Share2, tone: "text-coral" },
 };
-
-// Regroupements de la section « Aller à » : ce qu'on fait pour recruter, pour tourner, et les outils.
-const GROUPES_SECTIONS: { titre: string; hrefs: string[] }[] = [
-  { titre: "Recruter", hrefs: ["/annonces", "/candidatures", "/figurants", "/casting"] },
-  { titre: "Tourner", hrefs: ["/projets", "/bookings", "/essayages", "/partage"] },
-  { titre: "Outils", hrefs: ["/modeles", "/bareme", "/rgpd", "/equipe"] },
-];
-
-const SECTIONS: { label: string; href: string; description: string; icon: LucideIcon; chefOnly?: boolean }[] = [
-  { label: "Base Profils", href: "/figurants", description: "Fiches figurant·es, photos, disponibilités", icon: Users },
-  { label: "Projets", href: "/projets", description: "Tournages et infos production", icon: Clapperboard },
-  { label: "Annonces & candidatures", href: "/annonces", description: "Publier, diffuser, trier les candidatures", icon: Megaphone },
-  { label: "Candidatures", href: "/candidatures", description: "Trier, répondre, ajouter au booking", icon: FileText },
-  { label: "Bookings", href: "/bookings", description: "Journées, convocations, messages", icon: BookOpen },
-  { label: "Casting", href: "/casting", description: "Rôles, selftapes, lien réal", icon: Video },
-  { label: "Essayages", href: "/essayages", description: "Planning essayages, mensurations", icon: Shirt },
-  { label: "Partage", href: "/partage", description: "Liens publics documents & essayages", icon: Share2 },
-  { label: "Modèles", href: "/modeles", description: "Modèles de messages", icon: Mail },
-  { label: "Barème", href: "/bareme", description: "Cachets et majorations ACFDA", icon: Calculator },
-  { label: "RGPD", href: "/rgpd", description: "Anonymisation, conformité", icon: ShieldCheck },
-  { label: "Équipe", href: "/equipe", description: "Inviter des assistant·es", icon: UsersRound, chefOnly: true },
-];
 
 export default async function Home() {
   const profile = await getCurrentProfile();
@@ -153,8 +121,8 @@ export default async function Home() {
     .sort((a, b) => (aTrierParAnnonce.get(b.id) ?? 0) - (aTrierParAnnonce.get(a.id) ?? 0))
     .slice(0, NB_ANNONCES);
   const annoncesCachees = annoncesToutes.length - annonces.length;
-  // Mêmes cartes que la page Projets (image, moment du tournage, chiffres, accès directs) : une rangée ici.
-  const NB_PROJETS = 3;
+  // Mêmes cartes que la page Projets (image, moment du tournage, chiffres, accès directs), en plus petit : une rangée de quatre.
+  const NB_PROJETS = 4;
   const cartes = await chargerCartesProjets(supabase, projets ?? [], today);
   const carteParId = new Map(cartes.map((c) => [c.id, c]));
   const { visibles: projetsVisibles, caches: projetsCaches } = projetsEnCours(cartes, today, NB_PROJETS);
@@ -187,15 +155,6 @@ export default async function Home() {
     ...panneau.groups.filter((g) => g.nonLu),
     ...panneau.groups.filter((g) => !g.nonLu),
   ].slice(0, 10);
-
-  const sections = SECTIONS.filter(
-    (s) =>
-      (s.href !== "/rgpd" || profile?.isOwner) &&
-      (!s.chefOnly || profile?.role === "chef") &&
-      // Annonces et Candidatures fusionnées : la tuile Candidatures ne reste que pour un compte sans Annonces.
-      (s.href !== "/candidatures" || !hasSectionAccess(profile, "/annonces"))
-  );
-  const parHref = new Map(sections.map((s) => [s.href, s]));
 
   const CARTE = "carte-survol carte-cascade flex items-center gap-3 rounded-2xl border-2 border-border-strong bg-ink p-3 shadow-sm";
   const PASTILLE = "whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold";
@@ -230,31 +189,6 @@ export default async function Home() {
         </ButtonLink>
       </div>
 
-      {/* Sur écran étroit, les raccourcis passent tout en bas (order-last) ; sur grand écran, ils restent en haut. */}
-      <div className="order-last grid grid-cols-1 gap-3 md:order-none md:grid-cols-3">
-        {GROUPES_SECTIONS.map((g) => (
-          <div key={g.titre} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-ink-raised/60 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{g.titre}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {g.hrefs
-                .map((h) => parHref.get(h))
-                .filter((x): x is NonNullable<typeof x> => !!x)
-                .map((x) => (
-                  <Link
-                    key={x.href}
-                    href={x.href}
-                    title={x.description}
-                    className="group flex items-center gap-2 rounded-xl border border-border-strong bg-ink-raised px-2.5 py-2 text-sm font-medium shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-coral hover:shadow-md active:translate-y-0"
-                  >
-                    <x.icon size={17} strokeWidth={1.75} className="shrink-0 text-coral" />
-                    <span className="truncate">{x.label}</span>
-                  </Link>
-                ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
       <section className="flex flex-col gap-4" aria-label="Projets en cours">
         {titre(
           "🎬 Projets en cours",
@@ -271,9 +205,9 @@ export default async function Home() {
             </ButtonLink>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {projetsVisibles.map((p, i) => (
-              <CarteProjet key={p.id} projet={p} moment={p.moment} libelleMoment={p.libelleMoment} rang={i} />
+              <CarteProjet key={p.id} projet={p} moment={p.moment} libelleMoment={p.libelleMoment} rang={i} compacte />
             ))}
           </div>
         )}

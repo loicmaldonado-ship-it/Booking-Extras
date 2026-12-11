@@ -6,6 +6,7 @@ import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { insertFigurantPhoto } from "@/lib/figurants/photos";
 import { ficheAvecCompteParEmail } from "@/lib/figurants/fiche-compte";
+import { ficheSensibleParEmail } from "@/lib/figurants/sensibles";
 import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
 import { cleEquipeProjet } from "@/lib/bareme/equipe";
 
@@ -38,11 +39,11 @@ export async function ajoutRapideCasting(
 
   const poolId = comedienPoolIdFor(await getCurrentProfile());
 
-  // A déjà un compte (même email) que l'équipe voit : on reprend sa fiche, sans y ajouter de photo (ses photos sont
-  // celles de son compte) ; pour un « cachet rôle », elle devient comédien·ne privée de l'équipe du projet.
+  // A déjà un compte (même email) : on reprend sa fiche, sans y ajouter de photo (ses photos sont celles de son
+  // compte) ; pour un « cachet rôle », elle est notée comédien·ne de l'équipe du projet.
   // Sinon, déjà dans la base casting (même email) : on reprend la fiche.
   const equipe = await cleEquipeProjet(supabase, role.projet_id);
-  const ficheCompte = await ficheAvecCompteParEmail(supabase, email, equipe);
+  const ficheCompte = await ficheAvecCompteParEmail(supabase, email);
   if (ficheCompte && role.categorie_cachet === "role") await marquerComedienEquipe(supabase, ficheCompte.id, equipe);
   let figurantId: string | null = ficheCompte?.id ?? null;
   if (email && !figurantId) {
@@ -53,7 +54,8 @@ export async function ajoutRapideCasting(
       .ilike("email", email.replace(/[\\%_]/g, "\\$&"));
     q = poolId ? q.eq("comedien_pool_id", poolId) : q.is("comedien_pool_id", null);
     const { data: existante } = await q.maybeSingle();
-    figurantId = existante?.id ?? null;
+    // Profil sensible de l'équipe (son email n'est pas sur sa fiche) : sa fiche est reprise.
+    figurantId = existante?.id ?? (await ficheSensibleParEmail(supabase, email, poolId))?.id ?? null;
   }
   if (!figurantId) {
     const { data: creee, error } = await supabase

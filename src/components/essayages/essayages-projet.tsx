@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Card, Badge } from "@/components/ui/card";
 import { PartageCard } from "@/components/partage/partage-card";
 import { getPartageToken } from "@/lib/partage/actions";
-import { getSiteOrigin } from "@/lib/partage/data";
+import { getSiteOrigin, getDocOptions } from "@/lib/partage/data";
+import { PartageDocOptions } from "@/components/partage/partage-doc-options";
 import { getEssayageJournees } from "@/lib/essayages/journees";
 import { createEssayageJournee } from "@/lib/essayages/actions";
 import { getEssayageLieuProjet } from "@/lib/essayages/lieu";
@@ -69,7 +70,9 @@ export async function EssayagesProjet({ projetId, projetNom }: { projetId: strin
         description="Lien en lecture seule pour que la costumière (ou toute l'équipe) consulte le planning des essayages par jour, sans compte."
         token={partageToken}
         publicBaseUrl={`${origin}/partage/essayages`}
-      />
+      >
+        <PartageDocOptions projetId={projetId} type="essayages" options={await getDocOptions({ projetId, type: "essayages" })} />
+      </PartageCard>
     </div>
   );
 }

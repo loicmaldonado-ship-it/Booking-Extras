@@ -4,6 +4,8 @@ import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
 import { lireParLots } from "@/lib/supabase/par-lots";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { trierParNom } from "@/lib/noms";
+import { sortiesDuProjet } from "@/lib/bookings/sorties";
+import { LIBELLE_SORTIE, cleSortie, visibleCostumeJournee, type MotifSortie } from "@/lib/bookings/sorties-regles";
 import type { DemandeTenue, ImageMoodboard, MessageTenue, PhotoTenue } from "./types";
 
 // Lectures des propositions de tenues. Toujours appelées APRÈS une vérification d'accès (compte de l'équipe, lien
@@ -42,7 +44,8 @@ export async function demandeParJeton(token: string) {
 export async function projetParLienCostume(token: string): Promise<ProjetPublic | null> {
   if (!LIEN_RE.test(token)) return null;
   const supabase = createAdminClient();
-  const { data: lien } = await supabase.from("partage_liens").select("projet_id").eq("token", token).eq("type", "tenues").maybeSingle();
+  // Le lien des propositions de tenues, ou le lien costume (tout-en-un) dont c'est l'un des trois volets.
+  const { data: lien } = await supabase.from("partage_liens").select("projet_id").eq("token", token).in("type", ["tenues", "costume"]).maybeSingle();
   if (!lien) return null;
   const { data: projet } = await supabase
     .from("projets")
@@ -50,6 +53,15 @@ export async function projetParLienCostume(token: string): Promise<ProjetPublic 
     .eq("id", lien.projet_id)
     .maybeSingle<ProjetPublic>();
   return projet && !projet.archive ? projet : null;
+}
+
+// Une personne qui ne vient plus n'a plus de contact affiché.
+function contactsEtSortie(d: LigneDemande, motif: MotifSortie | null, contacts: boolean) {
+  return {
+    sortie: motif ? LIBELLE_SORTIE[motif] : null,
+    telephone: contacts && !motif ? d.figurants?.telephone ?? null : null,
+    email: contacts && !motif ? d.figurants?.email ?? null : null,
+  };
 }
 
 type LigneDemande = {
@@ -60,21 +72,28 @@ type LigneDemande = {
   consigne: string | null;
   close: boolean;
   envoyee_le: string | null;
-  figurants: { prenom: string; nom: string } | null;
+  figurants: { prenom: string; nom: string; telephone?: string | null; email?: string | null } | null;
 };
 
 // Demandes d'un projet (option : d'une date, ou une seule demande), avec photos signées et fil d'échanges, triées par
 // date puis nom.
-export async function demandesDuProjet(projetId: string, date?: string | null, demandeId?: string): Promise<DemandeTenue[]> {
+// `contacts` : joint téléphone et email (lien costume réglé pour les montrer) — jamais lus sinon.
+// `confirmesSeulement` (lien costume) : seulement les personnes confirmées ce jour-là, et celles qui l'ont été puis ne
+// viennent plus ; jamais quelqu'un en PER ou proposé.
+export async function demandesDuProjet(projetId: string, date?: string | null, demandeId?: string, { contacts = false, confirmesSeulement = false }: { contacts?: boolean; confirmesSeulement?: boolean } = {}): Promise<DemandeTenue[]> {
   const supabase = createAdminClient();
   let requete = supabase
     .from("tenue_demandes")
-    .select("id, figurant_id, date, minimum, consigne, close, envoyee_le, figurants(prenom, nom)")
+    .select(`id, figurant_id, date, minimum, consigne, close, envoyee_le, figurants(prenom, nom${contacts ? ", telephone, email" : ""})`)
     .eq("projet_id", projetId);
   if (date) requete = requete.eq("date", date);
   if (demandeId) requete = requete.eq("id", demandeId);
-  const { data: demandes } = await requete.order("date").order("id").returns<LigneDemande[]>();
-  if (!demandes?.length) return [];
+  const { data: toutes } = await requete.order("date").order("id").returns<LigneDemande[]>();
+  if (!toutes?.length) return [];
+  // Qui ne vient plus ce jour-là (annulé·e, désisté·e, retiré·e) : la fiche le dit, pour ne plus écrire à la personne.
+  const sorties = await sortiesDuProjet(projetId);
+  const demandes = confirmesSeulement ? toutes.filter((d) => visibleCostumeJournee(sorties, d.figurant_id, d.date)) : toutes;
+  if (demandes.length === 0) return [];
 
   const ids = demandes.map((d) => d.id);
   const [{ data: photos }, { data: messages }] = await Promise.all([
@@ -129,6 +148,7 @@ export async function demandesDuProjet(projetId: string, date?: string | null, d
       envoyee_le: d.envoyee_le,
       photos: photosPar.get(d.id) ?? [],
       messages: messagesPar.get(d.id) ?? [],
+      ...contactsEtSortie(d, sorties.parCle.get(cleSortie(d.figurant_id, d.date)) ?? null, contacts),
     }));
 }
 

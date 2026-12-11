@@ -17,6 +17,7 @@ function harness({actor={id:'staff'},denied=null,booking={projet_id:'project',fi
   '@/lib/auth/session':{getCurrentProfile:async()=>actor,checkProjetAccess:async()=>denied},
   '@/lib/supabase/server':{createServerSupabaseClient:async()=>({from:()=>query(person)})},
   '@/lib/supabase/admin':{createAdminClient:()=>{trace.push('admin');return{from(table){if(table==='bookings')return query(booking);if(table==='figurants')return query(fiche);if(table==='agents')return{select(){return this;},in(){return this;},ilike:async()=>({data:[],error:null})};if(table==='figurant_messages')return {insert:async row=>{trace.push('persist');writes.push(row);return{error:insertError};}};throw Error(table);}};}},
+  '@/lib/figurants/sensibles':{contactsReserves:async()=>new Map(),voitProfilsSensibles:async()=>false},
   '@/lib/agents/equipe':{equipeAgents:async()=>({profile:actor,lecture:['equipe'],ecriture:'equipe'})},
   '@/lib/projets/email':{getProjetEmailCredentials:async()=>({credentials:null}),getOwnerEmailCredentials:async()=>({credentials:null})},
   '@/lib/push/send':{sendPushToFigurant:async()=>{trace.push('push');if(pushThrows)throw Error('push unavailable');}},

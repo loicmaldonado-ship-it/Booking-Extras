@@ -1,11 +1,11 @@
 "use client";
 
 import { SelectMenu } from "@/components/ui/menu-choix";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AGES, ORDRES } from "@/lib/candidatures/filtres";
+import { ORDRES, lireAge } from "@/lib/candidatures/filtres";
 
 const menu =
   "rounded-full border px-3 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:border-coral";
@@ -80,7 +80,6 @@ export function FiltresCandidatures({
   const genre = params.get("genre") ?? "";
   const ageMin = params.get("age_min") ?? "";
   const ageMax = params.get("age_max") ?? "";
-  const age = AGES.find((a) => a.min === ageMin && a.max === ageMax)?.value ?? (ageMin || ageMax ? "perso" : "");
   const dispos = params.getAll("dispo");
   const dispo = dispos.length === 1 ? dispos[0] : dispos.length > 1 ? "plusieurs" : "";
   const etiquettesChoisies = params.getAll("etiquette");
@@ -93,7 +92,7 @@ export function FiltresCandidatures({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-ink-raised p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border-strong bg-ink p-2.5 shadow-sm">
         <label className="flex min-w-[13rem] flex-1 items-center gap-2 rounded-full border border-border-strong bg-ink px-3 py-1.5 focus-within:border-coral sm:max-w-xs">
           <Search size={14} className="shrink-0 text-text-muted" />
           <input
@@ -128,27 +127,11 @@ export function FiltresCandidatures({
           ))}
         </div>
 
-        <SelectMenu
-          aria-label="Âge"
-          value={age}
-          onChange={(e) => {
-            const a = AGES.find((x) => x.value === e.target.value);
-            aller({ age_min: a?.min || null, age_max: a?.max || null });
-          }}
-          className={cn(menu, age ? menuOn : menuOff)}
-        >
-          <option value="">Âge : tous</option>
-          {AGES.map((a) => (
-            <option key={a.value} value={a.value}>
-              {a.label}
-            </option>
-          ))}
-          {age === "perso" && (
-            <option value="perso">
-              Âge : {ageMin || "…"}–{ageMax || "…"}
-            </option>
-          )}
-        </SelectMenu>
+        <AgeLibre
+          ageMin={ageMin}
+          ageMax={ageMax}
+          onChange={(min, max) => aller({ age_min: min, age_max: max })}
+        />
 
         {dates.length > 0 && (
           <SelectMenu
@@ -262,6 +245,94 @@ export function FiltresCandidatures({
       </div>
 
       {plusOuvert && plus}
+    </div>
+  );
+}
+
+// « Âge de [18] à [55] ans » : deux cases à remplir soi-même, appliquées avec Entrée ou en quittant la case.
+// Une seule borne suffit (« de 18 » = 18 ans et plus). Bornes inversées remises dans l'ordre.
+function AgeLibre({
+  ageMin,
+  ageMax,
+  onChange,
+}: {
+  ageMin: string;
+  ageMax: string;
+  onChange: (min: string | null, max: string | null) => void;
+}) {
+  const [min, setMin] = useState(ageMin);
+  const [max, setMax] = useState(ageMax);
+  const [sync, setSync] = useState(`${ageMin}|${ageMax}`);
+  // Âge effacé d'ailleurs (puce « × », « Tout effacer ») : les cases suivent.
+  if (sync !== `${ageMin}|${ageMax}`) {
+    setSync(`${ageMin}|${ageMax}`);
+    setMin(ageMin);
+    setMax(ageMax);
+  }
+  const actif = Boolean(ageMin || ageMax);
+
+  function appliquer(m = min, x = max) {
+    let a = lireAge(m);
+    let b = lireAge(x);
+    if (a !== null && b !== null && a > b) [a, b] = [b, a];
+    const nMin = a === null ? "" : String(a);
+    const nMax = b === null ? "" : String(b);
+    setMin(nMin);
+    setMax(nMax);
+    if (nMin === ageMin && nMax === ageMax) return;
+    onChange(nMin || null, nMax || null);
+  }
+
+  const champ =
+    "w-10 rounded-md border border-border-strong bg-ink px-1 py-0.5 text-center text-xs text-text outline-none focus:border-coral [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+  const touche = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") appliquer();
+  };
+  return (
+    <div
+      role="group"
+      aria-label="Âge"
+      className={cn(menu, "flex items-center gap-1.5 py-1", actif ? menuOn : menuOff)}
+    >
+      <span>Âge de</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={120}
+        value={min}
+        placeholder="…"
+        aria-label="Âge minimum"
+        onChange={(e) => setMin(e.target.value)}
+        onKeyDown={touche}
+        onBlur={() => appliquer()}
+        className={champ}
+      />
+      <span>à</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={120}
+        value={max}
+        placeholder="…"
+        aria-label="Âge maximum"
+        onChange={(e) => setMax(e.target.value)}
+        onKeyDown={touche}
+        onBlur={() => appliquer()}
+        className={champ}
+      />
+      <span>ans</span>
+      {actif && (
+        <button
+          type="button"
+          onClick={() => appliquer("", "")}
+          aria-label="Effacer le filtre d'âge"
+          className="-mr-1 rounded-full p-0.5 hover:bg-coral/20"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
     </div>
   );
 }

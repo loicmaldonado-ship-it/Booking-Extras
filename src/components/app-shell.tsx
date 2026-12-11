@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  LayoutGrid,
   Users,
   Clapperboard,
   Megaphone,
@@ -34,21 +35,22 @@ import { Logo } from "@/components/ui/logo";
 import { MemoireSections } from "@/components/memoire-sections";
 import { derniereUrl, sectionDe } from "@/lib/memoire-sections";
 import { ReconnexionSession } from "@/components/auth/reconnexion-session";
+import { BarreSections, Lanceur, frappeDansUnChamp } from "@/components/navigation-rapide";
 
-const NAV_ITEMS: { label: string; href: string; enabled: boolean; icon: LucideIcon }[] = [
-  { label: "Tableau de bord", href: "/", enabled: true, icon: LayoutDashboard },
-  { label: "Base Profils", href: "/figurants", enabled: true, icon: Users },
-  { label: "Projets", href: "/projets", enabled: true, icon: Clapperboard },
-  { label: "Annonces & candidatures", href: "/annonces", enabled: true, icon: Megaphone },
-  { label: "Candidatures", href: "/candidatures", enabled: true, icon: FileText },
-  { label: "Bookings", href: "/bookings", enabled: true, icon: BookOpen },
-  { label: "Essayages", href: "/essayages", enabled: true, icon: Shirt },
-  { label: "Casting", href: "/casting", enabled: true, icon: Video },
-  { label: "Partage", href: "/partage", enabled: true, icon: Share2 },
-  { label: "Modèles", href: "/modeles", enabled: true, icon: Mail },
-  { label: "Barème", href: "/bareme", enabled: true, icon: Calculator },
-  { label: "Mineurs / DRIEETS", href: "/mineurs", enabled: true, icon: ShieldCheck },
-  { label: "RGPD", href: "/rgpd", enabled: true, icon: ShieldCheck },
+const NAV_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [
+  { label: "Tableau de bord", href: "/", icon: LayoutDashboard },
+  { label: "Base Profils", href: "/figurants", icon: Users },
+  { label: "Projets", href: "/projets", icon: Clapperboard },
+  { label: "Annonces & candidatures", href: "/annonces", icon: Megaphone },
+  { label: "Candidatures", href: "/candidatures", icon: FileText },
+  { label: "Bookings", href: "/bookings", icon: BookOpen },
+  { label: "Essayages", href: "/essayages", icon: Shirt },
+  { label: "Casting", href: "/casting", icon: Video },
+  { label: "Partage", href: "/partage", icon: Share2 },
+  { label: "Modèles", href: "/modeles", icon: Mail },
+  { label: "Barème", href: "/bareme", icon: Calculator },
+  { label: "Mineurs / DRIEETS", href: "/mineurs", icon: ShieldCheck },
+  { label: "RGPD", href: "/rgpd", icon: ShieldCheck },
 ];
 
 // Public pages (the annonce application link handed out to non-users, and
@@ -67,6 +69,7 @@ const PUBLIC_PREFIXES = [
   "/partage/essayages",
   "/partage/casting",
   "/partage/tenues",
+  "/partage/costume",
   "/tenues/",
   "/casting/upload",
   "/casting/rejoindre",
@@ -88,7 +91,22 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [lanceurOuvert, setLanceurOuvert] = useState(false);
+  // Touche M (hors saisie) : ouvre ou ferme le lanceur de sections.
+  useEffect(() => {
+    if (!profile) return;
+    function surTouche(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== "m" || e.metaKey || e.ctrlKey || e.altKey || frappeDansUnChamp(e)) return;
+      // Hors des pages de l'équipe (liens publics, connexion) : pas de navigation interne.
+      if (!document.querySelector("[data-barre-equipe]")) return;
+      // Une fenêtre déjà ouverte (envoi, fiche…) garde la main.
+      if (!lanceurOuvert && document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setLanceurOuvert((o) => !o);
+    }
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, [profile, lanceurOuvert]);
   // « / » sans compte équipe = accueil public, sans la navigation interne.
   const isAccueilPublic = pathname === "/" && !profile;
   const isPublic = isAccueilPublic || PUBLIC_PREFIXES.some((prefix) => pathname?.startsWith(prefix));
@@ -102,6 +120,7 @@ export function AppShell({
     pathname?.startsWith("/partage/casting") ||
     pathname?.startsWith("/partage/validation") ||
     pathname?.startsWith("/partage/tenues") ||
+    pathname?.startsWith("/partage/costume") ||
     pathname?.startsWith("/agent/");
 
   // Fiche membre obligatoire pour les cheffes (photo, nom, prénom,
@@ -156,13 +175,13 @@ export function AppShell({
       .filter((item) => item.href !== "/candidatures" || !hasSectionAccess(profile, "/annonces"))
       .map((item) => (item.href === "/annonces" && !hasSectionAccess(profile, "/candidatures") ? { ...item, label: "Annonces" } : item)),
     ...(profile?.role === "chef"
-      ? [{ label: "Équipe", href: "/equipe", enabled: true, icon: UsersRound }]
+      ? [{ label: "Équipe", href: "/equipe", icon: UsersRound }]
       : []),
-    ...(isOwner(profile) ? [{ label: "Admin", href: "/admin", enabled: true, icon: Crown }] : []),
+    ...(isOwner(profile) ? [{ label: "Admin", href: "/admin", icon: Crown }] : []),
   ];
 
-  // Le menu ramène à la dernière page vue de la section (ex. Casting › silhouettes › boulangers). Depuis la section
-  // elle-même, il ramène à son accueil : c'est le moyen de repartir de zéro. Lu seulement menu ouvert (jamais au rendu serveur).
+  // La barre et le lanceur ramènent à la dernière page vue de la section (ex. Casting › silhouettes › boulangers).
+  // Depuis la section elle-même, ils ramènent à son accueil : c'est le moyen de repartir de zéro.
   const hrefsMenu = navItems.map((i) => i.href);
   const lienSection = (href: string) => {
     if (!profile || href === "/" || sectionDe(pathname ?? "", hrefsMenu) === href) return href;
@@ -172,7 +191,6 @@ export function AppShell({
   const current =
     navItems.find((item) => (item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href))) ??
     (pathname?.startsWith("/candidatures") ? navItems.find((item) => item.href === "/annonces") : undefined);
-  const CurrentIcon = current?.icon;
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -193,54 +211,18 @@ export function AppShell({
             </button>
           )}
 
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={`Navigation : ${current?.label ?? "Menu"}`}
-              aria-expanded={menuOpen}
-              className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-text transition-colors hover:border-coral/60"
-            >
-              {CurrentIcon && <CurrentIcon size={16} strokeWidth={1.75} />}
-              <span className="hidden sm:inline">{current?.label ?? "Menu"}</span>
-              <span className={cn("text-text-muted transition-transform", menuOpen && "rotate-180")}>▾</span>
-            </button>
-
-            {menuOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                <nav className="absolute left-0 top-full z-50 mt-2 flex w-64 flex-col gap-1 rounded-xl border border-border bg-ink-raised-2 p-2 shadow-xl">
-                  {navItems.map((item) =>
-                    item.enabled ? (
-                      <Link
-                        key={item.href}
-                        href={lienSection(item.href)}
-                        onClick={() => setMenuOpen(false)}
-                        className={cn(
-                          "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-ink-raised hover:text-text",
-                          item === current ? "bg-ink-raised text-coral" : "text-text-muted"
-                        )}
-                      >
-                        <item.icon size={16} strokeWidth={1.75} />
-                        {item.label}
-                      </Link>
-                    ) : (
-                      <span
-                        key={item.href}
-                        className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-text-muted/40"
-                        title="Bientôt disponible"
-                      >
-                        {item.label}
-                        <span className="rounded-full bg-ink-raised px-2 py-0.5 text-[10px] uppercase tracking-wide">
-                          bientôt
-                        </span>
-                      </span>
-                    )
-                  )}
-                </nav>
-              </>
-            )}
-          </div>
+          {/* Toujours en haut, à côté du logo : ouvre le lanceur (toutes les sections). Même effet que la touche M. */}
+          <button
+            type="button"
+            onClick={() => setLanceurOuvert(true)}
+            aria-label="Menus : toutes les sections"
+            aria-haspopup="dialog"
+            className="flex items-center gap-2 rounded-full border-2 border-text bg-text px-3 py-2 text-sm font-semibold text-ink transition-opacity hover:opacity-90"
+          >
+            <LayoutGrid size={16} strokeWidth={1.75} />
+            Menus
+            <kbd className="hidden rounded border border-ink px-1 text-xs sm:inline">M</kbd>
+          </button>
         </div>
 
         {profile && (
@@ -257,6 +239,19 @@ export function AppShell({
           </div>
         )}
       </header>
+      <BarreSections entrees={navItems} courante={current?.href} lien={lienSection} />
+      {lanceurOuvert && (
+        <Lanceur
+          entrees={navItems}
+          courante={current?.href}
+          lien={lienSection}
+          aller={(href) => {
+            setLanceurOuvert(false);
+            router.push(lienSection(href));
+          }}
+          onClose={() => setLanceurOuvert(false)}
+        />
+      )}
       {supportChef && (
         // Mode support (compte propriétaire) : rappel permanent qu'on est
         // dans l'espace d'une autre cheffe, pas dans le sien.

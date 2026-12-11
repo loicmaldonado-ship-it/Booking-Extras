@@ -21,9 +21,9 @@ import { BackLink } from "@/components/ui/back-link";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { CandidaturesTable, type Row, type CandidatureSummary } from "@/components/candidatures/candidatures-table";
 import { FiltresCandidatures } from "@/components/candidatures/filtres-candidatures";
-import { AGES, ORDRES, type Ordre } from "@/lib/candidatures/filtres";
+import { ORDRES, lireAge, type Ordre } from "@/lib/candidatures/filtres";
 import { NouvelOnglet } from "@/components/candidatures/nouvel-onglet";
-import { RenommerOnglet } from "@/components/candidatures/renommer-onglet";
+import { OngletRenommable } from "@/components/candidatures/onglet-renommable";
 import type { JourPanneau } from "@/components/candidatures/jours-panneau";
 import { getOngletsForAnnonce, getTournagesConfirmesCount } from "@/lib/candidatures/onglets";
 import { lireDisposAnnonce } from "@/lib/candidatures/dispos-annonce";
@@ -42,8 +42,10 @@ import { hasSectionAccess } from "@/lib/auth/sections";
 import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, getPortraitsParCandidature, pickPortrait } from "@/lib/documents/data";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { computeAge } from "@/lib/documents/fields";
-import { formatDateLong, formatDateShort, formatDayMonth } from "@/lib/format-date";
-import { projetNomPublic } from "@/lib/projets/types";
+import { aujourdhuiIsoParis, formatDateLong, formatDateShort, formatDayMonth } from "@/lib/format-date";
+import { projetNomPublic, type Projet } from "@/lib/projets/types";
+import { chargerCartesProjets } from "@/lib/projets/cartes";
+import { VisuelProjet, VignetteProjet, fondVisuelProjet } from "@/components/projets/visuel-projet";
 import { getAnnonceQuestions, getAnnonceProfils } from "@/lib/annonces/data";
 import { emojiProfil } from "@/lib/annonces/profils-types";
 import { getAnnonceDates } from "@/lib/annonces/data";
@@ -83,7 +85,10 @@ type SearchParams = {
   page?: string;
 } & MensurationFilters;
 
-const CANDIDATURES_PAR_PAGE = 30;
+// 60 se divise par 2, 3, 4, 5 et 6 : quel que soit le nombre de colonnes de la grille (elle s'adapte à la largeur de
+// l'écran), la dernière rangée d'une page pleine est complète. À 30, un écran à 4 colonnes finissait chaque page
+// par 2 cartes et un grand vide (remarque de Loïc, 10/12/2026).
+const CANDIDATURES_PAR_PAGE = 60;
 // Personnes affichées au plus sur la carte.
 const CARTE_MAX = 1200;
 
@@ -167,7 +172,7 @@ export default async function CandidaturesPage({
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, statut, en_ligne, date_recherchee, lieu, projet_id, casting_role_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, projets(nom, confidentiel, nom_code)")
+    .select("id, titre, statut, en_ligne, date_recherchee, lieu, projet_id, casting_role_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, demande_vehicule, projets(nom, confidentiel, nom_code)")
     .order("created_at", { ascending: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
@@ -187,6 +192,7 @@ export default async function CandidaturesPage({
       lieu_decor_lng: number | null;
       lieu_decor_rayon_km: number;
       types_cachet: string[];
+      demande_vehicule: boolean;
       projets: { nom: string; confidentiel: boolean; nom_code: string | null } | null;
     }[]
   >();
@@ -483,8 +489,8 @@ export default async function CandidaturesPage({
   else if (params.vehicule === "velo") candidatures = candidatures.filter((c) => c.figurants?.vehicule_velo);
   else if (params.vehicule === "moto") candidatures = candidatures.filter((c) => c.figurants?.vehicule_moto);
   else if (params.vehicule === "scooter") candidatures = candidatures.filter((c) => c.figurants?.vehicule_scooter);
-  const ageMin = params.age_min ? Number(params.age_min) : null;
-  const ageMax = params.age_max ? Number(params.age_max) : null;
+  const ageMin = lireAge(params.age_min);
+  const ageMax = lireAge(params.age_max);
   if (ageMin !== null || ageMax !== null) {
     candidatures = candidatures.filter((c) => {
       const age = computeAge(c.figurants?.date_naissance ?? null);
@@ -746,7 +752,7 @@ export default async function CandidaturesPage({
     photos: photosDe(c) ?? [],
     // « 📷 Ses photos » sur chaque carte (demande de Loïc, 07/12/2026) : celles envoyées avec la candidature + toutes
     // celles de sa fiche, sans doublon (ni les photos d'essayage d'autres projets).
-    galerie: vue === "carte" ? [] : galeriePartenaire(sansDoublon([...(photosParCandidature.get(c.id) ?? []), ...(c.figurants ? (portraitByFigurant.get(c.figurants.id) ?? []) : [])]), c.annonces?.projet_id),
+    galerie: vue === "carte" ? [] : galeriePartenaire(sansDoublon([...(photosParCandidature.get(c.id) ?? []), ...(c.figurants ? (portraitByFigurant.get(c.figurants.id) ?? []) : [])]), c.annonces?.projet_id, { vehicule: annonce?.demande_vehicule === true }),
   }));
 
   // Adresse de la page avec quelques paramètres changés (les autres
@@ -793,9 +799,16 @@ export default async function CandidaturesPage({
 
   // Onglets du classeur : À trier, les onglets de rangement, Tous, OUT.
   const ongletOut = onglets.find((o) => o.fixe);
-  const tabs = [
+  // « renommable » : onglet créé sur cette annonce (ni commun, ni journée, ni OUT) ; il se renomme dans l'onglet même.
+  const tabs: { key: string; label: string; renommable?: { nom: string; emoji: string } }[] = [
     { key: "a_trier", label: "📥 À trier" },
-    ...onglets.filter((o) => !o.fixe).map((o) => ({ key: o.id, label: `${emojiOnglet(o)} ${o.nom}` })),
+    ...onglets
+      .filter((o) => !o.fixe)
+      .map((o) => ({
+        key: o.id,
+        label: `${emojiOnglet(o)} ${o.nom}`,
+        renommable: o.annonce_id && !o.annonce_date_id ? { nom: o.nom, emoji: emojiOnglet(o) } : undefined,
+      })),
     { key: "tous", label: "👥 Tous" },
     ...(ongletOut ? [{ key: ongletOut.id, label: `🚫 ${ongletOut.nom}` }] : []),
   ];
@@ -803,8 +816,13 @@ export default async function CandidaturesPage({
   // Filtres actifs, chacun retirable d'un clic.
   const labelDate = (id: string) => formatDayMonth(dateIsoById.get(id) ?? "");
   const ageLabel =
-    AGES.find((a) => a.min === (params.age_min ?? "") && a.max === (params.age_max ?? ""))?.label ??
-    (params.age_min || params.age_max ? `${params.age_min || "…"}–${params.age_max || "…"} ans` : null);
+    ageMin !== null && ageMax !== null
+      ? `${ageMin}–${ageMax} ans`
+      : ageMin !== null
+        ? `${ageMin} ans et +`
+        : ageMax !== null
+          ? `Jusqu'à ${ageMax} ans`
+          : null;
   const question = annonceQuestions.find((q) => q.id === params.question_id);
   const actifs: { label: string; href: string }[] = [
     ...(recherche ? [{ label: `« ${recherche} »`, href: hrefAvec({ q: null }) }] : []),
@@ -908,41 +926,76 @@ export default async function CandidaturesPage({
       ])
     : [null, [], []];
   const texteDiffusion = annonceComplete && lienPublic ? texteDiffusionAnnonce(annonceComplete, lienPublic) : "";
+  // En-tête (10/12/2026) : l'image du projet, le titre, l'état et les candidatures à trier, comme les fiches projet et profil.
+  const { data: projetAnnonce } = annonce
+    ? await supabase.from("projets").select("*").eq("id", annonce.projet_id).maybeSingle<Projet>()
+    : { data: null };
+  const [carteProjet] = projetAnnonce ? await chargerCartesProjets(supabase, [projetAnnonce], aujourdhuiIsoParis(), { chiffres: false }) : [];
+  const nomProjetAnnonce = annonce ? projetNomPublic(annonce.projets) || "Sans projet" : "";
+  const aTrierEnTout = candidaturesRaw.filter((c) => c.onglet_id === null).length;
+  const PASTILLE_ENTETE = "whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold";
   const entete = annonce ? (
     <div className="flex flex-col gap-3">
       <BackLink href={accesAnnonce ? "/annonces" : "/candidatures"} label="Toutes les annonces" />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">{projetNomPublic(annonce.projets) || "Sans projet"}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="min-w-0 break-words text-3xl font-semibold">{annonce.titre}</h1>
-            <Badge tone={annonce.statut === "ouverte" ? "turquoise" : "default"}>{annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}</Badge>
-            {annonce.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">
-            <span className="font-medium text-text">📥 {candidaturesRaw.length} candidature{candidaturesRaw.length > 1 ? "s" : ""}</span>
-            {annonce.lieu && <span>📍 {annonce.lieu}</span>}
-            {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
-          </div>
+      <header className="carte-cascade grid overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-sm md:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+        <div
+          className="relative hidden min-h-[132px] overflow-hidden md:block"
+          style={{ backgroundColor: fondVisuelProjet(nomProjetAnnonce, carteProjet?.image ?? null, carteProjet?.couleur ?? null) }}
+          aria-hidden
+        >
+          <VisuelProjet nom={nomProjetAnnonce} image={carteProjet?.image ?? null} sizes="200px" initiales="moyen" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {annonceComplete && <ModifierAnnonceFenetre annonce={annonceComplete} projets={projetsChoix ?? []} />}
-          {hasSectionAccess(profile, "/casting") && (
-            <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3 p-4 md:p-5">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <VignetteProjet
+                nom={nomProjetAnnonce}
+                image={carteProjet?.image ?? null}
+                couleur={carteProjet?.couleur ?? null}
+                className="h-8 w-8 md:hidden"
+              />
+              <p className="text-sm font-bold uppercase tracking-wide text-text">{nomProjetAnnonce}</p>
+              <span className={cn(PASTILLE_ENTETE, annonce.statut === "ouverte" ? "bg-turquoise text-white" : "bg-ink-raised-2 text-text")}>
+                {annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}
+              </span>
+              {annonce.en_ligne === false && <span className={cn(PASTILLE_ENTETE, "bg-[#fde047] text-[#3f2d00]")}>🙈 Masquée</span>}
+            </div>
+            <h1 className="min-w-0 break-words text-3xl font-bold leading-tight text-text">{annonce.titre}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-text">
+              <span className="flex items-baseline gap-1.5">
+                <strong className={cn("text-2xl font-bold leading-none tabular-nums", candidaturesRaw.length === 0 && "text-text-muted")}>
+                  {candidaturesRaw.length}
+                </strong>
+                candidature{candidaturesRaw.length > 1 ? "s" : ""}
+              </span>
+              {aTrierEnTout > 0 ? (
+                <span className={cn(PASTILLE_ENTETE, "bg-coral text-ink")}>📥 {aTrierEnTout} à trier</span>
+              ) : (
+                candidaturesRaw.length > 0 && <span className="text-xs text-text-muted">tout est trié</span>
+              )}
+              {annonce.lieu && <span>📍 {annonce.lieu}</span>}
+              {annonceDates.length > 0 && <span>🗓️ {annonceDates.map((d) => formatDayMonth(d.date)).join(", ")}</span>}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {annonceComplete && <ModifierAnnonceFenetre annonce={annonceComplete} projets={projetsChoix ?? []} />}
+            {hasSectionAccess(profile, "/casting") && (
+              <form action={setCurrentProjet.bind(null, annonce.projet_id, "/casting")}>
+                <Button type="submit" variant="secondary">
+                  🎬 Casting
+                </Button>
+              </form>
+            )}
+            <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
               <Button type="submit" variant="secondary">
-                🎬 Casting
+                📋 Bookings
               </Button>
             </form>
-          )}
-          <form action={setCurrentProjet.bind(null, annonce.projet_id, "/bookings")}>
-            <Button type="submit" variant="secondary">
-              📋 Bookings
-            </Button>
-          </form>
+          </div>
         </div>
-      </div>
+      </header>
       {annonceComplete && (
-        <details className="group rounded-xl border border-border-strong bg-ink-raised">
+        <details className="group rounded-2xl border-2 border-border-strong bg-ink shadow-sm">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
             <span className="font-semibold text-text">
               <span className="inline-block transition-transform group-open:rotate-90">▸</span> 📄 Détail de l&apos;annonce
@@ -1110,35 +1163,44 @@ export default async function CandidaturesPage({
       <nav aria-label="Étapes du tri" className="flex flex-wrap items-end gap-1 border-b-2 border-border">
         {tabs.map((t) => {
           const actif = onglet === t.key;
+          const href = hrefAvec({ onglet_id: t.key === "a_trier" ? null : t.key });
+          const couleur = actif
+            ? "border-border border-b-ink bg-ink text-text"
+            : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text";
+          const compteur = (
+            <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2")}>
+              <CompteurAnime n={tabCounts[t.key] ?? 0} />
+            </span>
+          );
+          if (t.renommable) {
+            return (
+              <OngletRenommable
+                key={t.key}
+                ongletId={t.key}
+                nom={t.renommable.nom}
+                emoji={t.renommable.emoji}
+                href={href}
+                actif={actif}
+                classeCouleur={couleur}
+              >
+                {compteur}
+              </OngletRenommable>
+            );
+          }
           return (
             <Link
               key={t.key}
-              href={hrefAvec({ onglet_id: t.key === "a_trier" ? null : t.key })}
+              href={href}
               aria-current={actif ? "page" : undefined}
               scroll={false}
-              className={cn(
-                "-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-medium transition-colors",
-                actif
-                  ? "border-border border-b-ink bg-ink text-text"
-                  : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text"
-              )}
+              className={cn("-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-medium transition-colors", couleur)}
             >
               {t.label}
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums",
-                  actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2"
-                )}
-              >
-                <CompteurAnime n={tabCounts[t.key] ?? 0} />
-              </span>
+              {compteur}
             </Link>
           );
         })}
         <NouvelOnglet annonceId={annonceId} hrefOnglet={hrefAvec({ onglet_id: "__ONGLET__" })} />
-        {ongletActif && !ongletActif.fixe && ongletActif.annonce_id && !ongletActif.annonce_date_id && (
-          <RenommerOnglet key={ongletActif.id} ongletId={ongletActif.id} nomActuel={ongletActif.nom} />
-        )}
       </nav>
 
       {barreFiltres}

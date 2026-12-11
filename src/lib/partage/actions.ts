@@ -4,10 +4,11 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess } from "@/lib/auth/session";
-import { COLONNES_OPTIONS_REEL, type OptionsReel } from "@/lib/partage/data";
+import { COLONNES_OPTIONS_DOC, COLONNES_OPTIONS_REEL, type OptionsDoc, type OptionsReel, type TypeLienDoc } from "@/lib/partage/data";
 import type { CategorieCachet } from "@/lib/casting/types";
 
-export type PartageType = "documents" | "essayages" | "casting" | "tenues";
+// « costume » : le lien tout-en-un de l'équipe costume (documents + propositions de tenues + essayages).
+export type PartageType = "documents" | "essayages" | "casting" | "tenues" | "costume";
 
 // Un lien casting couvre tout le casting (categorie null) ou une seule
 // catégorie (rôles, silhouettes, doublures) ; les autres types n'en ont pas.
@@ -200,4 +201,23 @@ export async function updateReelOption(projetId: string, cle: keyof OptionsReel,
   );
   if (error) throw new Error("Impossible de modifier les options du lien réal.");
   revalidatePath("/casting");
+}
+
+// Réglage d'un lien Documents ou Essayages : ce qu'il montre (contacts, âge, ville, autres dates, notes) et si les
+// visiteurs peuvent commenter un profil. S'applique tout de suite au lien.
+export async function updateDocOption(projetId: string, type: TypeLienDoc, cle: keyof OptionsDoc, valeur: boolean) {
+  await requireAccessOrThrow(projetId);
+  if (type !== "documents" && type !== "essayages" && type !== "costume" && type !== "tenues") throw new Error("Type de lien invalide.");
+  if (!Object.prototype.hasOwnProperty.call(COLONNES_OPTIONS_DOC, cle)) throw new Error("Option de partage invalide.");
+  if (typeof valeur !== "boolean") throw new Error("Valeur de partage invalide.");
+  const { error } = await createAdminClient()
+    .from("partage_liens")
+    .update({ [COLONNES_OPTIONS_DOC[cle]]: valeur })
+    .eq("projet_id", projetId)
+    .eq("type", type)
+    .is("categorie", null);
+  if (error) throw new Error("Impossible de modifier les réglages du lien.");
+  revalidatePath("/partage");
+  revalidatePath("/essayages");
+  revalidatePath("/bookings/documents");
 }

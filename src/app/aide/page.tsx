@@ -166,15 +166,10 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                <strong className="text-text">Raccourcis</strong> en haut — les sections du site rangées en
-                Recruter (Annonces, Candidatures, Base Profils, Casting), Tourner (Projets, Bookings, Essayages,
-                Partage) et Outils (Modèles, Barème, RGPD, Équipe) : un clic et tu y es.
-              </>,
-              <>
-                <strong className="text-text">Projets en cours</strong> juste dessous — les mêmes cartes que la page
+                <strong className="text-text">Projets en cours</strong> en haut — les mêmes cartes que la page
                 Projets (image, « En tournage » ou « Tournage dans N jours », annonces en ligne, rôles au casting,
                 journées à venir) avec leurs accès directs <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI>,{" "}
-                <UI>🎬 Bookings</UI>. Trois projets au plus : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
+                <UI>🎬 Bookings</UI>. Quatre projets au plus, en cartes plus petites : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
                 pour le reste.
               </>,
               <>
@@ -196,16 +191,29 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                <strong className="text-text">Menu de section</strong> (à côté du logo) — bascule entre Base
-                Profils, Projets, Bookings, etc. Il te ramène à la{" "}
+                <strong className="text-text">Barre de sections</strong> (sous le bandeau, sur toutes les pages) — les
+                sections du quotidien en onglets de classeur : Tableau de bord, Base Profils, Projets, Annonces &amp; candidatures,
+                Bookings, Essayages, Casting. Un seul clic pour passer de l&apos;une à l&apos;autre ; l&apos;onglet de la section où tu es
+                est blanc, plus haut que les autres, et se fond dans la page.
+              </>,
+              <>
+                <strong className="text-text">Menus</strong> (en haut, à côté du logo, ou la touche <UI>M</UI> du clavier) —
+                ouvre une fenêtre avec <strong className="text-text">toutes les sections</strong> en grandes tuiles
+                (Partage, Modèles, Barème, Mineurs, Équipe… en plus de celles de la barre). Clique une tuile, ou tape
+                la touche écrite dessus : <UI>M</UI> puis <UI>4</UI> t&apos;emmène dans Bookings sans la souris.{" "}
+                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Menus</UI> reste en haut.
+              </>,
+              <>
+                La barre et la fenêtre te ramènent à la{" "}
                 <strong className="text-text">dernière page ouverte dans la section</strong> (ex. Casting ›
                 Silhouettes, avec l&apos;onglet, les rôles ouverts, la recherche et les filtres), même après un détour
-                par une autre section. Un clic sur le nom de la section où tu es déjà te ramène à son accueil, pour
+                par une autre section. Un clic sur la section où tu es déjà te ramène à son accueil, pour
                 repartir de zéro. La mémoire dure 12 heures.
               </>,
               <>
-                <strong className="text-text">Loupe</strong> — recherche rapide un profil, un projet ou une
-                annonce par nom (raccourci <UI>⌘K</UI>).
+                <strong className="text-text">Recherche rapide</strong> — au clavier, <UI>⌘K</UI> (ou{" "}
+                <UI>Ctrl</UI> + <UI>K</UI> sur PC) ouvre une fenêtre pour retrouver un profil, un projet ou une
+                annonce par nom. Il n&apos;y a plus de bouton dans le bandeau.
               </>,
               <>
                 <strong className="text-text">Cloche</strong> — notifications de ton équipe, rangées en deux parties :{" "}
@@ -214,10 +222,13 @@ export default function AidePage() {
                 comptes créés), et dans chacune un bloc par projet. Une seule ligne par annonce ou par sorte : « 2
                 nouvelles » ou « Nouveau » dit ce qui n&apos;est pas lu, la ligne d&apos;une annonce donne aussi le nombre de
                 candidatures <UI>à trier</UI>, et chaque ligne dit le jour (« aujourd&apos;hui 14h02 », « hier », « sam.
-                5/12 »). La flèche d&apos;une ligne montre le détail et <UI>Marquer comme lu</UI>. Ce qui est déjà lu et
-                plus vieux qu&apos;hier est rangé dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de
-                nouvelles par sorte. Ce qui est lu l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres
-                cheffes. <UI>Tout marquer comme lu</UI> en haut du panneau.
+                5/12 »). La flèche d&apos;une ligne montre le détail. Sous chaque ligne : <UI>✓ Lu</UI> (la ligne reste,
+                sans « Nouveau ») et <UI>✓✓ Traité</UI> (la ligne s&apos;enlève du panneau et du tableau de bord). La
+                ligne d&apos;une annonce qui a encore des candidatures à trier n&apos;a pas de <UI>Traité</UI> : elle
+                s&apos;enlève toute seule une fois le tri fait. Ce qui est déjà lu et plus vieux qu&apos;hier est rangé
+                dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de nouvelles par sorte. Ce qui
+                est lu ou traité l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres cheffes.{" "}
+                <UI>Tout marquer comme lu</UI> en haut du panneau.
               </>,
               <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et
@@ -278,7 +289,7 @@ export default function AidePage() {
           les dates, le lieu, le nombre d&apos;annonces en ligne, de rôles au casting et de journées à venir, et emmène
           directement vers <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI> ou <UI>🎬 Bookings</UI> de ce projet. La recherche et
           les boutons de type (Film, Série…) s&apos;appliquent tout de suite ; <UI>📦 Voir les archivés</UI> affiche aussi
-          les projets archivés.
+          les projets archivés. Les annonces d&apos;un projet archivé disparaissent de la page Annonces.
         </p>
         <p>
           <strong className="text-text">Image du projet</strong> : sur la carte, <UI>📷 Ajouter une image</UI> (ou glisse
@@ -304,7 +315,7 @@ export default function AidePage() {
         icon={Users}
         title="Base Profils"
         audiences={["tous"]}
-        intro="Le carnet d'adresses partagé de toute l'équipe : chaque figurant·e n'existe qu'une fois, quel que soit le nombre de projets sur lesquels il·elle travaille."
+        intro="Le carnet d'adresses partagé de toute l'équipe : chaque profil n'existe qu'une fois, quel que soit le nombre de projets sur lesquels la personne travaille."
       >
         <Steps
           items={[
@@ -318,16 +329,21 @@ export default function AidePage() {
               l&apos;agrandit), le nom, l&apos;âge, les quatre repères (taille, poids, yeux, cheveux), le téléphone,
               l&apos;email et les actions (<UI>+ Ajouter à un booking</UI>, <UI>🎬 Envoyer en casting</UI>,{" "}
               <UI>✎ Modifier</UI>…). Dessous, à gauche : photos, mensurations (ce qui manque est listé dans « À
-              compléter »), langues et aptitudes, journées, messagerie. À droite : coordonnées, espace personnel,
-              disponibilités, liens, suivi interne.
+              compléter »), langues et aptitudes, journées, messagerie. À droite : coordonnées, <UI>🚗 Véhicule</UI> (type,
+              marque et photo du véhicule, à part des photos de la personne), espace personnel, disponibilités, liens,
+              suivi interne. Si une fiche affiche <UI>🔒 Contact réservé</UI>, ses coordonnées ne sont pas
+              affichées et le site ne lui envoie rien depuis ton compte : passe par la direction de casting.
             </>,
             <>
-              <strong className="text-text">Chercher par critères</strong> : dans{" "}
-              <UI>🔎 Chercher dans la base</UI>, choisis le <UI>Genre</UI> et donne des fourchettes{" "}
-              <UI>Âge</UI>, <UI>Taille</UI>, <UI>Poids</UI> (ex. Homme, 90 à 100 kg), puis{" "}
-              <UI>🔎 Rechercher</UI> : tous les profils de la base qui correspondent s&apos;affichent, avec leur taille
-              et leur poids sur la carte. <UI>Plus de critères</UI> ajoute pointure, tours de poitrine/taille/hanches,
-              veste, pantalon, code postal… Un profil sans la mensuration demandée n&apos;apparaît pas. Le genre seul ne suffit pas : ajoute-lui un autre critère (âge, taille, poids, ville…).
+              <strong className="text-text">Chercher par critères</strong> : sous le champ du nom, clique le{" "}
+              <UI>Genre</UI> (Femme, Homme…) : la recherche part tout de suite. Donne des fourchettes{" "}
+              <UI>Âge de … à … ans</UI>, <UI>Taille de … à … cm</UI>, <UI>Poids de … à … kg</UI> (ex. Homme, 90 à
+              100 kg), puis Entrée ou <UI>Rechercher</UI> ; un seul côté rempli veut dire « au moins » ou « au plus ».
+              Les menus (<UI>Compte Myrole</UI>, <UI>Véhicule</UI>, langues, sports, aptitudes) s&apos;appliquent dès
+              le choix. <UI>＋ Plus de critères</UI> ajoute code postal, pointure, tours de poitrine/taille/hanches,
+              veste, pantalon… Un critère en cours passe en couleur pleine ; <UI>✕ Tout effacer</UI> les retire tous
+              d&apos;un coup. Tous les profils de la base qui correspondent s&apos;affichent, avec leur taille et leur
+              poids sur la carte ; un profil sans la mensuration demandée n&apos;apparaît pas.
             </>,
             <>
               <strong className="text-text">Chercher par langue, sport ou aptitude</strong> : les menus{" "}
@@ -355,7 +371,7 @@ export default function AidePage() {
             </>,
             <>
               Le calendrier de <strong className="text-text">disponibilités</strong> peut être rempli par toi
-              ou directement par le figurant·e via son lien (à copier dans <UI>Disponibilités</UI>).
+              ou directement par la personne via son lien (à copier dans <UI>Disponibilités</UI>).
             </>,
             <>
               Pour une personne <strong className="text-text">ajoutée à la main</strong> (sans compte), active
@@ -366,17 +382,17 @@ export default function AidePage() {
           ]}
         />
         <Callout>
-          <strong className="text-text">Profil : Figurant·es / Comédien·nes.</strong> Les deux pools sont
-          toujours séparés — bascule d&apos;un clic en haut de la page. Coche <UI>Comédien·ne</UI> sur un profil
-          pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration. Un·e figurant·e qui joue aussi
-          des rôles garde sa fiche (compte, photos) : <UI>Figurant·e et aussi comédien·ne</UI> la montre dans les deux.
-          C&apos;est coché tout seul quand tu l&apos;envoies vers un rôle depuis les candidatures. Coché, son profil
-          devient <strong className="text-text">privé à ton équipe</strong> : les autres équipes ne le voient plus
-          dans la base commune (ni fiche, ni coordonnées, ni agent), sauf si la personne est déjà liée à un de leurs
-          projets (candidature, booking, casting).
+          <strong className="text-text">Deux onglets : Profils / Rôle.</strong> Les rôles sont une catégorie à
+          part, toujours séparée — bascule d&apos;un clic en haut de la page. Coche <UI>Rôle (comédien·ne)</UI> sur un profil
+          pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration. Un profil qui joue aussi
+          des rôles garde sa fiche (compte, photos) : <UI>Fait aussi des rôles</UI> la montre dans les deux.
+          C&apos;est coché tout seul quand tu l&apos;envoies vers un rôle depuis les candidatures. Coché, le profil{" "}
+          <strong className="text-text">reste dans la base commune</strong> : les autres équipes continuent de le
+          voir et de le booker en figuration. Elles ne voient rien de ton casting (rôle, photos et vidéos de casting,
+          notes du rôle), ni l&apos;agent sur la fiche.
         </Callout>
         <Callout>
-          <strong className="text-text">Fiche incomplète.</strong> Depuis son espace, le·la figurant·e voit
+          <strong className="text-text">Fiche incomplète.</strong> Depuis son espace, la personne voit
           « Ma fiche » automatiquement ouverte en édition, avec la liste des champs obligatoires manquants —
           pratique quand tu renvoies le lien de connexion justement pour lui faire compléter une info.
         </Callout>
@@ -411,14 +427,18 @@ export default function AidePage() {
         icon={Megaphone}
         title="Annonces"
         audiences={["chef", "assistant"]}
-        intro="Une annonce est l'offre publique que tu diffuses pour recruter des figurant·es sur un projet — elle génère un lien de candidature et, si besoin, une affiche."
+        intro="Une annonce est l'offre publique que tu diffuses pour recruter des profils sur un projet — elle génère un lien de candidature et, si besoin, une affiche."
       >
         <Steps
           items={[
             <>
-              <strong className="text-text">Annonces et candidatures au même endroit</strong> : le menu{" "}
-              <UI>Annonces &amp; candidatures</UI> liste tes annonces par projet, avec le nombre de candidatures et
-              combien sont <UI>📥 à trier</UI>. Un clic ouvre l&apos;annonce sur ses candidatures. Juste en dessous du
+              <strong className="text-text">Annonces et candidatures au même endroit</strong> : la section{" "}
+              <UI>Annonces &amp; candidatures</UI> montre tes annonces en cartes, rangées par projet (avec l&apos;image
+              du projet) : état <UI>Ouverte</UI> / <UI>Fermée</UI> / <UI>🙈 Masquée</UI>, date, lieu, nombre de
+              candidatures et combien sont <UI>📥 à trier</UI>. En haut, la recherche (titre, lieu, projet) et les
+              boutons <UI>Toutes</UI>, <UI>Ouvertes</UI>, <UI>📥 À trier</UI>, <UI>🙈 Masquées</UI>,{" "}
+              <UI>Fermées</UI> et un bouton par projet filtrent tout de suite ; <UI>Tout réafficher</UI> remet la
+              liste entière. Un clic sur une carte ouvre l&apos;annonce sur ses candidatures. Juste en dessous du
               titre, <UI>📄 Détail de l&apos;annonce</UI> se déplie : lien public à copier,{" "}
               <strong className="text-text">affiche Instagram / Facebook</strong> (<UI>Partager l&apos;affiche</UI> sur
               téléphone, <UI>Télécharger</UI>, carré ou story), <UI>Télécharger le QR code</UI>, description, profils
@@ -428,6 +448,14 @@ export default function AidePage() {
               casting lié et la suppression restent sur la page complète (<UI>Rôle lié, supprimer l&apos;annonce →</UI>).
             </>,
             "Crée l'annonce depuis un projet : titre, description, dates recherchées, questions éventuelles aux candidat·es (un clic sur une question proposée l'ajoute : celles de ton équipe, puis des questions courantes prêtes à l'emploi). Coche « Si la réponse est oui, demander de préciser » pour qu'un oui ouvre une case « Précise » obligatoire (ex. « Parles-tu une autre langue ? » → « wolof ») ; sur une question déjà posée, « + Demander de préciser ». La précision s'affiche avec la réponse dans Candidatures.",
+            <>
+              <strong className="text-text">Véhicule</strong> : coche <UI>🚗 Demander le véhicule</UI> dans
+              l&apos;annonce (covoiturage, véhicule à l&apos;image) pour que le formulaire demande le type, la marque et
+              une photo du véhicule. Décochée, rien n&apos;est demandé, et ni la photo ni la mention du véhicule
+              n&apos;apparaissent dans les candidatures de cette annonce. La photo d&apos;un véhicule n&apos;est jamais
+              dans un rôle de casting ni dans les galeries de photos : elle est dans la section{" "}
+              <UI>🚗 Véhicule</UI> de la fiche.
+            </>,
             <>
               Une nouvelle annonce est créée <strong className="text-text">🙈 masquée</strong> : elle n&apos;apparaît
               nulle part sur le site et son lien affiche « pas encore en ligne ». Prends le temps de la préparer
@@ -542,7 +570,9 @@ export default function AidePage() {
               défaut), <UI>✅ Retenu</UI>, <UI>🤔 Peut-être</UI>, tes onglets perso, <UI>👥 Tous</UI> et{" "}
               <UI>🚫 OUT</UI>. Chaque onglet affiche son nombre de profils avec les filtres en cours.{" "}
               <UI>＋ Onglet</UI> en crée un sur cette annonce seulement (les autres cheffes et tes autres annonces ne le
-              voient pas).
+              voient pas). Pour le renommer : le petit <UI>✎</UI> dans l&apos;onglet (ou un double-clic sur son nom), tape
+              le nouveau nom à la place, puis Entrée ou <UI>OK</UI> ; Échap ou <UI>Annuler</UI> referme sans rien
+              changer.
             </>,
             <>
               <strong className="text-text">Profils recherchés</strong> : si l&apos;annonce en a (ex. Couple, Agent de
@@ -866,6 +896,14 @@ export default function AidePage() {
                 (et la déplace si tu choisis un autre rôle) ; <UI>Refuser (retirer du rôle)</UI> la retire du Casting, avec ses
                 photos (après confirmation). Les photos importées de sa page vont directement sur sa fiche. Les propositions
                 plus anciennes, arrivées avant ce changement, gardent <UI>Ajouter au rôle</UI>.
+                Si la personne proposée porte <strong className="text-text">le même prénom et le même nom qu&apos;un profil de la base</strong>, sa
+                carte l&apos;annonce : <UI>⚠️ Même nom qu&apos;un profil de la base</UI>, avec l&apos;âge et la ville du profil (clique sur son
+                nom pour ouvrir sa fiche et comparer). Rien n&apos;est jamais réuni tout seul, deux personnes peuvent porter le même
+                nom. <UI>✓ C&apos;est la même personne</UI> (réservé aux chef·fes, avec confirmation) ne garde qu&apos;une fiche : le profil de
+                la base, avec son compte et ses photos, auquel sont rattachés le rôle, les photos et vidéos de casting et
+                l&apos;agent. Les autres équipes continuent de voir ce profil, sans ton casting, son agent ni sa page d&apos;agence ; sa
+                bande démo rejoint sa fiche. On ne peut pas revenir en arrière. <UI>✕ Ce n&apos;est pas elle</UI> fait disparaître
+                l&apos;alerte pour de bon.
                 Les propositions sont rangées par <strong className="text-text">onglets, un par agent</strong> (avec le nombre à traiter),
                 puis par <strong className="text-text">sous-onglets de rôle</strong> (un par rôle visé, plus <UI>Déjà traitées</UI>). Le menu <UI>Rôle</UI> de chaque proposition permet de la mettre dans{" "}
                 <strong className="text-text">un autre rôle</strong> que celui visé par l&apos;agent. Le sous-onglet <UI>Déjà traitées</UI> garde la
@@ -926,8 +964,13 @@ export default function AidePage() {
                 <UI>Ajouter au casting</UI> — choisis le rôle existant dans le menu déroulant.
               </>,
               <>
-                Depuis le rôle lui-même : <UI>+ Ajouter un profil depuis la base</UI> (tape un nom ; toute la base est
-                cherchée), ou <UI>📋 Ajouter depuis une annonce</UI> : choisis l&apos;annonce du projet, et tu vois chaque
+                Depuis le rôle lui-même : <UI>+ Ajouter un profil depuis la base</UI> ouvre une fenêtre de recherche. Tape un
+                prénom, un nom, ou les deux (dans n&apos;importe quel ordre, sans te soucier des accents ni des tirets) : la
+                fenêtre annonce combien de profils correspondent et les montre avec leur photo, leur âge et leur ville.
+                S&apos;il y en a beaucoup, ajoute le nom de famille ou clique <UI>Afficher plus</UI>. <UI>＋ Ajouter</UI> met
+                la personne dans le rôle sans fermer la fenêtre (tu peux en ajouter plusieurs à la suite) ; une personne
+                déjà dans le rôle est marquée <UI>Déjà dans ce rôle</UI> ; une personne déjà dans un autre rôle du projet reste ajoutable, avec <UI>🎬 Déjà dans : …</UI> sous son nom. Si personne ne correspond, la personne n&apos;a pas
+                encore de fiche : utilise <UI>⚡ Ajout rapide</UI>. Autre chemin, <UI>📋 Ajouter depuis une annonce</UI> : choisis l&apos;annonce du projet, et tu vois chaque
                 candidat·e avec sa photo, son âge, sa ville, sa taille, son poids et son message. Les onglets de
                 Candidatures sont repris (<UI>📥 À trier</UI>, <UI>✅ Retenu</UI>, <UI>🤔 Peut-être</UI>…, <UI>👥 Tous</UI>,{" "}
                 <UI>🚫 OUT</UI>) pour n&apos;afficher que ceux que tu as gardés. Coche (ou <UI>Tout cocher</UI>, qui coche
@@ -1418,7 +1461,8 @@ export default function AidePage() {
           <strong className="text-text">Lien pour la costumière</strong> : en bas de la page Essayages,{" "}
           <UI>Créer un lien de partage</UI> donne un planning en lecture seule, sans compte, avec les essayages
           confirmés et faits, rangés par créneau (les personnes sans heure en dernier), le numéro de costume, le
-          planning et les fiches mensuration à télécharger.
+          planning et les fiches mensuration à télécharger. Sous le lien, des cases règlent ce qu&apos;il montre
+          (téléphone et email, âge, ville, dates de tournage, notes) et si la costumière peut commenter un profil.
         </Callout>
       </GuideChapter>
 
@@ -1496,7 +1540,10 @@ export default function AidePage() {
           Chaque fiche indique où en est la personne : <UI>En attente de photos</UI>, <UI>Incomplet</UI>, <UI>À regarder</UI>,{" "}
           <UI>⚠️ À revoir</UI> ou <UI>✅ Validé</UI> (minimum de photos validées atteint) ; les boutons du haut filtrent.{" "}
           <UI>Clore les dépôts</UI> bloque l&apos;ajout et le retrait de photos (tout reste visible). Renvoyer la demande à une personne
-          déjà sollicitée garde son lien et ses photos. Une photo validée ne peut plus être retirée par la personne. À l&apos;archivage du projet, les photos de tenues et le moodboard sont effacés définitivement et les liens ne s&apos;ouvrent plus.
+          déjà sollicitée garde son lien et ses photos. Une photo validée ne peut plus être retirée par la personne. Une personne
+          annulée, désistée ou retirée de la journée garde sa fiche avec la mention <UI>⛔ Ne vient plus ce jour-là</UI> ; le bouton{" "}
+          <UI>⛔ Ne viennent plus</UI> les regroupe. L&apos;équipe costume ne voit que les personnes confirmées, avec leur téléphone et
+          leur email si le lien est réglé pour les montrer (page Partage). À l&apos;archivage du projet, les photos de tenues et le moodboard sont effacés définitivement et les liens ne s&apos;ouvrent plus.
         </Callout>
       </GuideChapter>
 
@@ -1509,7 +1556,50 @@ export default function AidePage() {
       >
         <Steps
           items={[
-            "Génère un lien pour une journée précise (documents) ou pour tout le casting d'un projet.",
+            <>
+              La page <UI>Partage</UI> montre <strong className="text-text">tous les liens ouverts</strong>, projet par
+              projet : à qui chacun s&apos;adresse, ce qu&apos;il montre et ne montre pas, qui l&apos;a ouvert. Une
+              recherche et des boutons par type de lien filtrent la liste. Les liens encore ouverts sur un projet archivé
+              sont signalés en haut.
+            </>,
+            <>
+              Sur chaque lien : <UI>🔗 Copier le lien</UI>, <UI>👁️ Aperçu</UI>, <UI>⚙️ Régler et suivre</UI> (ce que
+              montre le lien, qui l&apos;a vu, les commentaires, et <UI>🔄 Nouvelle adresse</UI> si le lien a trop
+              circulé) et <UI>✂️ Couper le lien</UI>, qui demande confirmation : l&apos;adresse cesse aussitôt de
+              fonctionner pour tout le monde.
+            </>,
+            <>
+              <strong className="text-text">Lien costume</strong> (<UI>＋ Lien costume</UI> sur la carte du projet) : une
+              seule adresse pour l&apos;équipe costume, sans compte, en trois onglets — <UI>📋 Booking</UI>,{" "}
+              <UI>👚 Propositions de tenues</UI>, <UI>👗 Essayages</UI>. Couper ce lien ferme les trois d&apos;un coup.
+            </>,
+            <>
+              L&apos;espace costume ne montre que les <strong className="text-text">personnes confirmées</strong> — jamais
+              quelqu&apos;un en PER, proposé ou en attente — et il suit les bookings en direct jusqu&apos;au jour du
+              tournage : rien à renvoyer quand la liste change.
+            </>,
+            <>
+              <strong className="text-text">Qui ne vient plus</strong> : une personne confirmée puis annulée, désistée
+              (indisponible) ou retirée de la journée disparaît du trombi et des fiches, mais reste nommée dans le bloc{" "}
+              <UI>⛔ Ne viennent plus — ne plus contacter</UI> sous la journée, avec la date du changement. Sa
+              proposition de tenues garde la même mention, sans téléphone, sans email et sans case pour lui écrire. Si
+              tu la rebookes et qu&apos;elle est reconfirmée, la mention disparaît.
+            </>,
+            <>
+              <strong className="text-text">Aperçu du booking</strong> : un lien Documents ou costume s&apos;ouvre sur
+              le booking de la prochaine journée de tournage — les journées en boutons, et pour la journée choisie les
+              personnes confirmées avec leur photo, leur heure de convocation et leurs tailles principales, rangées par
+              cachet puis par fonction. <UI>⬇️ Télécharger le trombi (PDF)</UI> et{" "}
+              <UI>⬇️ Télécharger les fiches mensuration (PDF)</UI> lancent le téléchargement directement ;{" "}
+              <UI>🖼️ Voir le trombi</UI> et <UI>📏 Voir les fiches mensuration</UI> les ouvrent à l&apos;écran.
+            </>,
+            <>
+              <strong className="text-text">Trombis et fiches en onglets</strong> : sur un lien Documents ou costume, on
+              passe d&apos;une journée à l&apos;autre et du trombi aux fiches mensuration par des boutons en haut de la
+              page, sans changer de fenêtre. L&apos;ordre est toujours le même : silhouettes, doublures, puis les
+              figurant·es groupé·es par fonction (tous les passants, puis tous les clients de bar…), par ordre
+              alphabétique dans chaque groupe.
+            </>,
             <>
               Choisis si le lien montre les <strong className="text-text">coordonnées</strong>{" "}
               (téléphone/email) — désactivé par défaut.
@@ -1531,6 +1621,22 @@ export default function AidePage() {
               ligne (point vert), et le fil de commentaires laissés avec le bouton <UI>💬 Commentaires</UI>, auquel tu peux
               répondre. Chaque commentaire arrive aussi dans la cloche (filtre « Liens partagés »).
             </>,
+            <>
+              <strong className="text-text">Régler ce que montre un lien</strong> (page Partage, bouton{" "}
+              <UI>⚙️ Régler et suivre</UI> ; lien Essayages, aussi en bas de la page Essayages) : des cases s&apos;appliquent
+              tout de suite, comme sur le lien réal. <UI>Téléphone et email</UI>, <UI>Âge</UI>, <UI>Ville</UI>, les{" "}
+              <UI>autres dates</UI> où la personne est confirmée sur ce projet, et pour les essayages les <UI>Notes</UI>.
+              Sur le lien costume et le lien des propositions de tenues, <UI>Téléphone et email</UI> affiche aussi le
+              contact de chaque personne sur sa proposition de tenues, pour la joindre vite. Ce qui est
+              décoché n&apos;est plus affiché ni proposé au visiteur. Le nom, les photos et les mensurations restent
+              toujours. Un lien ne montre jamais les bookings d&apos;une personne sur un autre projet.
+            </>,
+            <>
+              <strong className="text-text">Commentaires par profil</strong> : case cochée, chaque fiche mensuration du
+              lien a son bouton <UI>💬 Commentaires sur ce profil</UI>. Le visiteur y écrit un mot sur cette personne
+              précise ; tu le reçois dans la cloche et tu le retrouves dans le suivi du lien, avec le nom du profil.
+              Ces commentaires ne sont jamais imprimés.
+            </>,
           ]}
         />
       </GuideChapter>
@@ -1540,7 +1646,7 @@ export default function AidePage() {
         icon={MessageCircle}
         title="Messagerie"
         audiences={["tous"]}
-        intro="Chaque fiche figurant·e a son propre fil de discussion, visible uniquement par les chef·fes concerné·es par ses projets en cours."
+        intro="Chaque fiche de profil a son propre fil de discussion, visible uniquement par les chef·fes concerné·es par ses projets en cours."
       >
         <Steps
           items={[
@@ -1551,7 +1657,7 @@ export default function AidePage() {
             </>,
             <>Coche <strong className="text-text">Notifier par email</strong> pour que le message parte aussi par mail.</>,
             <>
-              Côté figurant·e, l&apos;espace ne sert qu&apos;à consulter et cocher <UI>BIEN REÇU</UI> — pour
+              Côté profil, l&apos;espace ne sert qu&apos;à consulter et cocher <UI>BIEN REÇU</UI> — pour
               répondre, c&apos;est par email, pas depuis l&apos;appli. Ses messages y sont rangés par projet puis par
               catégorie, tout replié sauf ce qui reste à cocher (pastille « à cocher »). À l&apos;archivage d&apos;un
               projet, tous ses messages sont effacés définitivement (espace perso, historique des fiches et onglet{" "}

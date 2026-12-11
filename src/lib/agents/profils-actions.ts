@@ -2,7 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortraitsByFigurantId } from "@/lib/documents/data";
-import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
+import { partieRoleClause } from "@/lib/figurants/comedien-privacy";
 import { equipeAgents } from "./equipe";
 
 export type ProfilDeLAgent = { id: string; prenom: string; nom: string; photo: string | null };
@@ -10,7 +10,8 @@ export type ProfilDeLAgent = { id: string; prenom: string; nom: string; photo: s
 const literalLike = (v: string) => v.replace(/[\\%_]/g, "\\$&");
 
 // Profils rattachés à un agent du répertoire de l'équipe : fiches dont l'agent a cet email (ou, sans email, ce nom).
-// Mêmes règles de visibilité que la Base Profils (comédien·nes privé·es des autres équipes exclu·es). 200 au plus.
+// Partie « rôle » des fiches : la base privée de l'équipe, et les profils avec compte que cette équipe a castés (ou
+// que personne n'a castés) ; jamais ceux qu'une autre équipe gère comme comédien·nes. 200 au plus.
 export async function profilsDeLAgent(agentId: string): Promise<{ error?: string; profils?: ProfilDeLAgent[]; tronque?: boolean }> {
   const { profile, lecture } = await equipeAgents();
   if (!profile || lecture.length === 0) return { error: "Non autorisé." };
@@ -20,7 +21,7 @@ export async function profilsDeLAgent(agentId: string): Promise<{ error?: string
 
   let requete = supabase.from("figurants").select("id, prenom, nom").order("nom").order("prenom").limit(201);
   requete = agent.email ? requete.ilike("agent_email", literalLike(agent.email.trim())) : requete.ilike("agent_nom", literalLike(agent.nom.trim()));
-  const clause = comedienPoolClause(profile);
+  const clause = partieRoleClause(profile);
   if (clause) requete = requete.or(clause);
   const { data, error } = await requete.returns<{ id: string; prenom: string; nom: string }[]>();
   if (error) return { error: "Impossible de charger les profils." };

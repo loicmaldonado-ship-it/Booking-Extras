@@ -1,13 +1,16 @@
 import { nomComplet } from "@/lib/noms";
+import { sortiesDuProjet } from "@/lib/bookings/sorties";
+import { visibleCostumeProjet } from "@/lib/bookings/sorties-regles";
 import { Fragment } from "react";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { resolvePartageToken } from "@/lib/partage/data";
+import { resolvePartageToken, getDocOptions, accueilLien } from "@/lib/partage/data";
 import {
   getPhotosByFigurantId,
   pickPortrait,
   getCachetFonctionByFigurant,
   getProjetBookingDatesByFigurant,
+  type FutureBooking,
 } from "@/lib/documents/data";
 import { buildSlotItems, type PartageEssayageRow } from "@/lib/essayages/partage-planning";
 import { PrintSheet } from "@/components/documents/print-sheet";
@@ -58,7 +61,13 @@ export default async function PartageEssayagesPlanningPage({
     .in("statut", ["confirmé", "fait"])
     .returns<PartageEssayageRow[]>();
 
-  const essayages = essayagesRaw ?? [];
+  // Réglages du lien : les notes et les dates de tournage que l'équipe a retirées ne quittent pas le serveur.
+  const options = await getDocOptions({ token, type: "essayages" });
+  // Lien costume : seulement les personnes confirmées sur le projet (jamais quelqu'un en PER ou proposé).
+  const sorties = projet.lienCostume ? await sortiesDuProjet(projet.id) : null;
+  const essayages = (essayagesRaw ?? [])
+    .filter((e) => !sorties || !e.figurants || visibleCostumeProjet(sorties, e.figurants.id))
+    .map((e) => (options.notes ? e : { ...e, notes: null }));
 
   const creneauIds = essayages.map((e) => e.creneau_id).filter((id): id is string => !!id);
   const figurantIds = essayages.map((e) => e.figurants?.id).filter((id): id is string => !!id);
@@ -68,7 +77,7 @@ export default async function PartageEssayagesPlanningPage({
       : Promise.resolve({ data: [] as { id: string; heure_debut: string; heure_fin: string }[] }),
     getPhotosByFigurantId(figurantIds),
     getCachetFonctionByFigurant(projet.id, figurantIds),
-    getProjetBookingDatesByFigurant(projet.id, figurantIds),
+    options.autresDates ? getProjetBookingDatesByFigurant(projet.id, figurantIds) : Promise.resolve(new Map<string, FutureBooking[]>()),
     getEssayageLieuProjet(projet.id),
   ]);
   const creneauById = new Map((creneauxRaw ?? []).map((c) => [c.id, c]));
@@ -79,7 +88,7 @@ export default async function PartageEssayagesPlanningPage({
   return (
     <div className="flex flex-col gap-4">
       <ButtonLink variant="ghost" taille="petit" className="print-hide self-start"
-        href={`/partage/essayages/${token}?lang=${lang}`}
+        href={accueilLien(token, "essayages", projet.lienCostume, lang)}
       >
         {t(lang, "retour_planning")}
       </ButtonLink>
