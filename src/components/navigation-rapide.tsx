@@ -151,21 +151,28 @@ export function BarreSections({
   const quotidien = entrees.filter((e) => estQuotidien(e.href));
   const ailleurs = courante && !quotidien.some((e) => e.href === courante) ? entrees.find((e) => e.href === courante) : undefined;
   return (
-    <nav aria-label="Sections" className="print:hidden flex items-center gap-2 overflow-x-auto border-b border-border bg-ink-raised px-3 py-2 sm:flex-wrap sm:overflow-visible sm:px-6">
+    <nav aria-label="Sections" className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2">
+      {/* Onglets de classeur : posés sur un trait, celui de la section ouverte est plus haut et se fond dans la page. */}
+      <span aria-hidden className="w-2 shrink-0 self-stretch border-b-2 border-border-strong sm:w-5" />
       {[...quotidien, ...(ailleurs ? [ailleurs] : [])].map((e) => {
         const ici = e.href === courante;
         return (
-          <Link
-            key={e.href}
-            href={lien(e.href)}
-            aria-current={ici ? "page" : undefined}
-            className={cn("flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors", ici ? ACTIVE : REPOS)}
-          >
-            <e.icon size={16} strokeWidth={1.75} />
-            {e.label}
-          </Link>
+          <span key={e.href} className="shrink-0 border-b-2 border-border-strong pl-1">
+            <Link
+              href={lien(e.href)}
+              aria-current={ici ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 whitespace-nowrap rounded-t-xl border-2 border-b-0 px-4 text-sm font-semibold transition-colors",
+                ici ? "-mb-0.5 border-text bg-ink py-2.5 text-text" : "border-border-strong bg-ink-raised-2 py-1.5 text-text hover:bg-ink"
+              )}
+            >
+              <e.icon size={16} strokeWidth={ici ? 2.25 : 1.75} />
+              {e.label}
+            </Link>
+          </span>
         );
       })}
+      <span aria-hidden className="min-w-2 flex-1 self-stretch border-b-2 border-border-strong" />
     </nav>
   );
 }
