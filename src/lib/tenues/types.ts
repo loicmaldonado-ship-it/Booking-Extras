@@ -32,6 +32,11 @@ export type DemandeTenue = {
   envoyee_le: string | null;
   photos: PhotoTenue[];
   messages: MessageTenue[];
+  // La personne ne vient plus ce jour-là (annulée, désistée, retirée) : libellé à afficher, sinon null.
+  sortie?: string | null;
+  // Pour joindre vite la personne (lien costume, si le lien montre les contacts) ; jamais pour quelqu'un qui ne vient plus.
+  telephone?: string | null;
+  email?: string | null;
 };
 
 export type ImageMoodboard = { id: string; url: string | null; date: string | null };

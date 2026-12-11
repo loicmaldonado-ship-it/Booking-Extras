@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/field";
 import {
   CHAMPS_APTITUDES,
@@ -10,6 +10,7 @@ import {
   type ChampAptitude,
   type CleAptitude,
 } from "@/lib/figurants/aptitudes";
+import { vocabulaireAptitudesCourant } from "@/lib/figurants/aptitudes-vocabulaire";
 
 // Langues, sports, aptitudes : une liste d'étiquettes par champ (× pour retirer), une case pour en taper une autre,
 // et des suggestions en un clic. Envoyé au serveur sous forme d'un champ caché par valeur (voir lireAptitudes).
@@ -21,27 +22,63 @@ export function AptitudesChamps({
   // true : textes adressés à la personne (son espace, sa candidature) ; false : fiche remplie par l'équipe.
   tutoiement?: boolean;
 }) {
+  // Valeurs déjà courantes dans la Base Profils (« Fitness », « Padel »…), chargées après l'affichage : elles
+  // s'ajoutent aux suggestions et servent à corriger les fautes de frappe. En cas d'échec, les suggestions suffisent.
+  const [courantes, setCourantes] = useState<Partial<Record<CleAptitude, string[]>>>({});
+  useEffect(() => {
+    let annule = false;
+    vocabulaireAptitudesCourant()
+      .then((v) => {
+        if (!annule) setCourantes(v);
+      })
+      .catch(() => {});
+    return () => {
+      annule = true;
+    };
+  }, []);
   return (
     <div className="flex flex-col gap-4">
       <input type="hidden" name="aptitudes_presentes" value="1" />
       {CHAMPS_APTITUDES.map((champ) => (
-        <ListeAptitude key={champ.cle} champ={champ} initial={initial[champ.cle] ?? []} tutoiement={tutoiement} />
+        <ListeAptitude
+          key={champ.cle}
+          champ={champ}
+          vocabulaire={[...champ.suggestions, ...(courantes[champ.cle] ?? [])]}
+          initial={initial[champ.cle] ?? []}
+          tutoiement={tutoiement}
+        />
       ))}
     </div>
   );
 }
 
-function ListeAptitude({ champ, initial, tutoiement }: { champ: ChampAptitude; initial: string[]; tutoiement: boolean }) {
+function ListeAptitude({
+  champ,
+  vocabulaire,
+  initial,
+  tutoiement,
+}: {
+  champ: ChampAptitude;
+  vocabulaire: string[];
+  initial: string[];
+  tutoiement: boolean;
+}) {
   const [valeurs, setValeurs] = useState<string[]>(initial);
   const [saisie, setSaisie] = useState("");
+  // « fitnesss » ajouté comme « Fitness » : on le dit, pour que la correction ne passe pas inaperçue.
+  const [correction, setCorrection] = useState<{ tape: string; retenu: string } | null>(null);
   const plein = valeurs.length >= NOMBRE_MAX_APTITUDES;
 
   function ajouter(texte: string) {
-    setValeurs((v) => normaliserAptitudes([...v, texte], champ.suggestions));
+    const tape = texte.replace(/\s+/g, " ").trim();
+    const [retenu] = normaliserAptitudes([tape], vocabulaire);
+    setValeurs((v) => normaliserAptitudes([...v, tape], vocabulaire));
+    // Seulement pour une vraie faute : « anglais » devenu « Anglais » ne mérite pas de message.
+    setCorrection(retenu && sansAccent(retenu) !== sansAccent(tape) ? { tape, retenu } : null);
     setSaisie("");
   }
 
-  const suggestions = plein ? [] : suggestionsPour(champ, saisie, valeurs);
+  const suggestions = plein ? [] : suggestionsPour(champ, saisie, valeurs, vocabulaire);
   const idSaisie = `aptitude-${champ.cle}`;
 
   return (
@@ -104,6 +141,12 @@ function ListeAptitude({ champ, initial, tutoiement }: { champ: ChampAptitude; i
         </div>
       )}
 
+      {correction && (
+        <p className="text-xs text-text-muted" role="status">
+          « {correction.tape} » ajouté comme <strong className="text-text">{correction.retenu}</strong>.
+        </p>
+      )}
+
       {suggestions.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-text-muted">Suggestions :</span>
@@ -122,6 +165,12 @@ function ListeAptitude({ champ, initial, tutoiement }: { champ: ChampAptitude; i
     </div>
   );
 }
+
+const sansAccent = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 // Affichage en lecture (fiche, candidature) : une ligne par champ rempli.
 export function AptitudesLecture({ figurant }: { figurant: Partial<Record<CleAptitude, string[] | null>> }) {

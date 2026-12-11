@@ -19,6 +19,8 @@ const PUBLIC_PREFIXES = [
   "/partage/casting",
   "/partage/validation",
   "/partage/tenues",
+  // Lien costume : une page, trois onglets (trombis et fiches, propositions de tenues, essayages).
+  "/partage/costume",
   // Lien personnel de dépôt des propositions de tenues (jeton = accès, sans compte).
   "/tenues/",
   "/casting/upload",

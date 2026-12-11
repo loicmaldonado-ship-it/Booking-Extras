@@ -20,22 +20,43 @@ const DICT = {
 
   // Index documents
   trombis_fiches_journee: {
-    fr: "Trombis et fiches mensuration du {date} — lecture seule.",
-    en: "Head shots and measurement sheets for {date} — read only.",
+    fr: "Booking du {date}, avec le trombi et les fiches mensuration à télécharger — lecture seule.",
+    en: "Booking for {date}, with head shots and measurement sheets to download — read only.",
   },
   trombis_fiches_par_journee: {
-    fr: "Trombis et fiches mensuration par journée — lecture seule.",
-    en: "Head shots and measurement sheets by day — read only.",
+    fr: "Booking par journée, avec le trombi et les fiches mensuration à télécharger — lecture seule.",
+    en: "Booking by day, with head shots and measurement sheets to download — read only.",
   },
   trombis: { fr: "Trombis", en: "Head Shot" },
   fiches_mensuration: { fr: "Fiches mensuration", en: "Measurement sheets" },
   aucune_journee: { fr: "Aucune journée pour l'instant.", en: "No day yet." },
+  // Personnes confirmées puis annulées, désistées ou retirées : à ne plus contacter.
+  ne_viennent_plus: { fr: "Ne viennent plus — ne plus contacter", en: "No longer coming — do not contact" },
+  ne_vient_plus: { fr: "Ne vient plus — ne plus contacter", en: "No longer coming — do not contact" },
+  ne_tourne_plus: { fr: "Ne tourne plus — ne plus contacter", en: "No longer on the shoot — do not contact" },
+  sortie_annulé: { fr: "annulé·e", en: "cancelled" },
+  sortie_indisponible: { fr: "désisté·e (indisponible)", en: "withdrew (unavailable)" },
+  sortie_a_annuler: { fr: "en cours d'annulation", en: "being cancelled" },
+  sortie_a_rebooker: { fr: "à remplacer", en: "to be replaced" },
+  sortie_supprimé: { fr: "retiré·e de la journée", en: "removed from the day" },
+  le_date: { fr: "le {date}", en: "on {date}" },
   confirme: { fr: "confirmé·e", en: "confirmed" },
   confirmes: { fr: "confirmé·es", en: "confirmed" },
   au_total: { fr: "au total", en: "total" },
 
   // Trombis / fiches toolbar
   telecharger_pdf: { fr: "Télécharger le PDF", en: "Download PDF" },
+  pdf_se_prepare: { fr: "⬇️ Le PDF se prépare, il se télécharge tout seul…", en: "⬇️ Preparing the PDF, it will download by itself…" },
+  pdf_telecharge: { fr: "✓ PDF téléchargé", en: "✓ PDF downloaded" },
+  // Aperçu du booking (lien Documents ou costume)
+  telecharger_trombi: { fr: "⬇️ Télécharger le trombi (PDF)", en: "⬇️ Download the head shots (PDF)" },
+  telecharger_fiches_mensu: { fr: "⬇️ Télécharger les fiches mensuration (PDF)", en: "⬇️ Download the measurement sheets (PDF)" },
+  voir_trombi: { fr: "🖼️ Voir le trombi", en: "🖼️ View the head shots" },
+  voir_fiches: { fr: "📏 Voir les fiches mensuration", en: "📏 View the measurement sheets" },
+  journees_tournage: { fr: "Journées de tournage", en: "Shooting days" },
+  booking_du_jour: { fr: "Booking du {date}", en: "Booking for {date}" },
+  convoque_a: { fr: "Convocation {heure}", en: "Call time {heure}" },
+  heure_a_venir: { fr: "Heure de convocation à venir", en: "Call time to come" },
   generation_pdf: { fr: "Génération...", en: "Generating..." },
   imprimer: { fr: "Imprimer / Enregistrer en PDF", en: "Print / Save as PDF" },
   champs_a_afficher: { fr: "Champs à afficher :", en: "Fields to show:" },
@@ -147,7 +168,7 @@ const DICT = {
   planning_essayage_titre: { fr: "Planning essayage", en: "Fitting schedule" },
   fiches_mensuration_titre: { fr: "Fiches de mensuration", en: "Measurement sheets" },
   retour_planning: { fr: "← Retour au planning", en: "← Back to schedule" },
-  retour_journees: { fr: "← Retour aux journées", en: "← Back to days" },
+  retour_journees: { fr: "← Retour au booking", en: "← Back to the booking" },
   choisir_journee: { fr: "Choisis une journée depuis le planning.", en: "Choose a day from the schedule." },
   date_a_confirmer: { fr: "Date à confirmer", en: "Date to be confirmed" },
 } as const;

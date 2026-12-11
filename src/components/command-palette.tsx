@@ -9,8 +9,8 @@ import { cn } from "@/lib/cn";
 const KIND_ICON = { figurant: Users, projet: Clapperboard, annonce: Megaphone } as const;
 const KIND_LABEL = { figurant: "Profil", projet: "Projet", annonce: "Annonce" } as const;
 
-// Recherche rapide (⌘K) pour naviguer sans repasser par le menu — utile vu le
-// nombre de sections quand on vit dans l'appli toute la journée.
+// Recherche rapide pour naviguer sans repasser par le menu. Depuis le 11/12/2026 (demande de Loïc), plus de bouton
+// « Rechercher » dans le bandeau : la fenêtre s'ouvre seulement au clavier, avec ⌘K (Ctrl+K sur PC).
 export function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -88,17 +88,6 @@ export function CommandPalette() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={openPalette}
-        aria-label="Rechercher"
-        className="flex items-center gap-2 rounded-xl border border-border-strong px-3 py-2 text-sm text-text transition-colors hover:border-coral/60 hover:text-text"
-      >
-        <Search size={16} strokeWidth={1.75} />
-        <span className="hidden sm:inline">Rechercher</span>
-        <kbd aria-hidden="true" className="hidden rounded border border-border px-1.5 py-0.5 text-[10px] text-text-muted sm:inline">⌘K</kbd>
-      </button>
-
       {open && (
         <div
           className="fixed inset-0 z-[100] flex items-start justify-center bg-ink/60 px-4 pt-[15vh]"
