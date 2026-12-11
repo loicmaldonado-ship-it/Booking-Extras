@@ -166,12 +166,7 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                <strong className="text-text">Raccourcis</strong> en haut — les sections du site rangées en
-                Recruter (Annonces, Candidatures, Base Profils, Casting), Tourner (Projets, Bookings, Essayages,
-                Partage) et Outils (Modèles, Barème, RGPD, Équipe) : un clic et tu y es.
-              </>,
-              <>
-                <strong className="text-text">Projets en cours</strong> juste dessous — les mêmes cartes que la page
+                <strong className="text-text">Projets en cours</strong> en haut — les mêmes cartes que la page
                 Projets (image, « En tournage » ou « Tournage dans N jours », annonces en ligne, rôles au casting,
                 journées à venir) avec leurs accès directs <UI>📣 Annonces</UI>, <UI>🎭 Casting</UI>,{" "}
                 <UI>🎬 Bookings</UI>. Quatre projets au plus, en cartes plus petites : ceux en tournage d&apos;abord ; <UI>Tous les projets →</UI>{" "}
@@ -196,16 +191,29 @@ export default function AidePage() {
           <Steps
             items={[
               <>
-                <strong className="text-text">Menu de section</strong> (à côté du logo) — bascule entre Base
-                Profils, Projets, Bookings, etc. Il te ramène à la{" "}
+                <strong className="text-text">Barre de sections</strong> (sous le bandeau, sur toutes les pages) — les
+                sections du quotidien en onglets de classeur : Tableau de bord, Base Profils, Projets, Annonces &amp; candidatures,
+                Bookings, Essayages, Casting. Un seul clic pour passer de l&apos;une à l&apos;autre ; l&apos;onglet de la section où tu es
+                est blanc, plus haut que les autres, et se fond dans la page.
+              </>,
+              <>
+                <strong className="text-text">Menus</strong> (en haut, à côté du logo, ou la touche <UI>M</UI> du clavier) —
+                ouvre une fenêtre avec <strong className="text-text">toutes les sections</strong> en grandes tuiles
+                (Partage, Modèles, Barème, Mineurs, Équipe… en plus de celles de la barre). Clique une tuile, ou tape
+                la touche écrite dessus : <UI>M</UI> puis <UI>4</UI> t&apos;emmène dans Bookings sans la souris.{" "}
+                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Menus</UI> reste en haut.
+              </>,
+              <>
+                La barre et la fenêtre te ramènent à la{" "}
                 <strong className="text-text">dernière page ouverte dans la section</strong> (ex. Casting ›
                 Silhouettes, avec l&apos;onglet, les rôles ouverts, la recherche et les filtres), même après un détour
-                par une autre section. Un clic sur le nom de la section où tu es déjà te ramène à son accueil, pour
+                par une autre section. Un clic sur la section où tu es déjà te ramène à son accueil, pour
                 repartir de zéro. La mémoire dure 12 heures.
               </>,
               <>
-                <strong className="text-text">Loupe</strong> — recherche rapide un profil, un projet ou une
-                annonce par nom (raccourci <UI>⌘K</UI>).
+                <strong className="text-text">Recherche rapide</strong> — au clavier, <UI>⌘K</UI> (ou{" "}
+                <UI>Ctrl</UI> + <UI>K</UI> sur PC) ouvre une fenêtre pour retrouver un profil, un projet ou une
+                annonce par nom. Il n&apos;y a plus de bouton dans le bandeau.
               </>,
               <>
                 <strong className="text-text">Cloche</strong> — notifications de ton équipe, rangées en deux parties :{" "}
@@ -424,7 +432,7 @@ export default function AidePage() {
         <Steps
           items={[
             <>
-              <strong className="text-text">Annonces et candidatures au même endroit</strong> : le menu{" "}
+              <strong className="text-text">Annonces et candidatures au même endroit</strong> : la section{" "}
               <UI>Annonces &amp; candidatures</UI> montre tes annonces en cartes, rangées par projet (avec l&apos;image
               du projet) : état <UI>Ouverte</UI> / <UI>Fermée</UI> / <UI>🙈 Masquée</UI>, date, lieu, nombre de
               candidatures et combien sont <UI>📥 à trier</UI>. En haut, la recherche (titre, lieu, projet) et les
@@ -1453,7 +1461,8 @@ export default function AidePage() {
           <strong className="text-text">Lien pour la costumière</strong> : en bas de la page Essayages,{" "}
           <UI>Créer un lien de partage</UI> donne un planning en lecture seule, sans compte, avec les essayages
           confirmés et faits, rangés par créneau (les personnes sans heure en dernier), le numéro de costume, le
-          planning et les fiches mensuration à télécharger.
+          planning et les fiches mensuration à télécharger. Sous le lien, des cases règlent ce qu&apos;il montre
+          (téléphone et email, âge, ville, dates de tournage, notes) et si la costumière peut commenter un profil.
         </Callout>
       </GuideChapter>
 
@@ -1531,7 +1540,10 @@ export default function AidePage() {
           Chaque fiche indique où en est la personne : <UI>En attente de photos</UI>, <UI>Incomplet</UI>, <UI>À regarder</UI>,{" "}
           <UI>⚠️ À revoir</UI> ou <UI>✅ Validé</UI> (minimum de photos validées atteint) ; les boutons du haut filtrent.{" "}
           <UI>Clore les dépôts</UI> bloque l&apos;ajout et le retrait de photos (tout reste visible). Renvoyer la demande à une personne
-          déjà sollicitée garde son lien et ses photos. Une photo validée ne peut plus être retirée par la personne. À l&apos;archivage du projet, les photos de tenues et le moodboard sont effacés définitivement et les liens ne s&apos;ouvrent plus.
+          déjà sollicitée garde son lien et ses photos. Une photo validée ne peut plus être retirée par la personne. Une personne
+          annulée, désistée ou retirée de la journée garde sa fiche avec la mention <UI>⛔ Ne vient plus ce jour-là</UI> ; le bouton{" "}
+          <UI>⛔ Ne viennent plus</UI> les regroupe. L&apos;équipe costume ne voit que les personnes confirmées, avec leur téléphone et
+          leur email si le lien est réglé pour les montrer (page Partage). À l&apos;archivage du projet, les photos de tenues et le moodboard sont effacés définitivement et les liens ne s&apos;ouvrent plus.
         </Callout>
       </GuideChapter>
 
@@ -1544,7 +1556,50 @@ export default function AidePage() {
       >
         <Steps
           items={[
-            "Génère un lien pour une journée précise (documents) ou pour tout le casting d'un projet.",
+            <>
+              La page <UI>Partage</UI> montre <strong className="text-text">tous les liens ouverts</strong>, projet par
+              projet : à qui chacun s&apos;adresse, ce qu&apos;il montre et ne montre pas, qui l&apos;a ouvert. Une
+              recherche et des boutons par type de lien filtrent la liste. Les liens encore ouverts sur un projet archivé
+              sont signalés en haut.
+            </>,
+            <>
+              Sur chaque lien : <UI>🔗 Copier le lien</UI>, <UI>👁️ Aperçu</UI>, <UI>⚙️ Régler et suivre</UI> (ce que
+              montre le lien, qui l&apos;a vu, les commentaires, et <UI>🔄 Nouvelle adresse</UI> si le lien a trop
+              circulé) et <UI>✂️ Couper le lien</UI>, qui demande confirmation : l&apos;adresse cesse aussitôt de
+              fonctionner pour tout le monde.
+            </>,
+            <>
+              <strong className="text-text">Lien costume</strong> (<UI>＋ Lien costume</UI> sur la carte du projet) : une
+              seule adresse pour l&apos;équipe costume, sans compte, en trois onglets — <UI>📋 Booking</UI>,{" "}
+              <UI>👚 Propositions de tenues</UI>, <UI>👗 Essayages</UI>. Couper ce lien ferme les trois d&apos;un coup.
+            </>,
+            <>
+              L&apos;espace costume ne montre que les <strong className="text-text">personnes confirmées</strong> — jamais
+              quelqu&apos;un en PER, proposé ou en attente — et il suit les bookings en direct jusqu&apos;au jour du
+              tournage : rien à renvoyer quand la liste change.
+            </>,
+            <>
+              <strong className="text-text">Qui ne vient plus</strong> : une personne confirmée puis annulée, désistée
+              (indisponible) ou retirée de la journée disparaît du trombi et des fiches, mais reste nommée dans le bloc{" "}
+              <UI>⛔ Ne viennent plus — ne plus contacter</UI> sous la journée, avec la date du changement. Sa
+              proposition de tenues garde la même mention, sans téléphone, sans email et sans case pour lui écrire. Si
+              tu la rebookes et qu&apos;elle est reconfirmée, la mention disparaît.
+            </>,
+            <>
+              <strong className="text-text">Aperçu du booking</strong> : un lien Documents ou costume s&apos;ouvre sur
+              le booking de la prochaine journée de tournage — les journées en boutons, et pour la journée choisie les
+              personnes confirmées avec leur photo, leur heure de convocation et leurs tailles principales, rangées par
+              cachet puis par fonction. <UI>⬇️ Télécharger le trombi (PDF)</UI> et{" "}
+              <UI>⬇️ Télécharger les fiches mensuration (PDF)</UI> lancent le téléchargement directement ;{" "}
+              <UI>🖼️ Voir le trombi</UI> et <UI>📏 Voir les fiches mensuration</UI> les ouvrent à l&apos;écran.
+            </>,
+            <>
+              <strong className="text-text">Trombis et fiches en onglets</strong> : sur un lien Documents ou costume, on
+              passe d&apos;une journée à l&apos;autre et du trombi aux fiches mensuration par des boutons en haut de la
+              page, sans changer de fenêtre. L&apos;ordre est toujours le même : silhouettes, doublures, puis les
+              figurant·es groupé·es par fonction (tous les passants, puis tous les clients de bar…), par ordre
+              alphabétique dans chaque groupe.
+            </>,
             <>
               Choisis si le lien montre les <strong className="text-text">coordonnées</strong>{" "}
               (téléphone/email) — désactivé par défaut.
@@ -1565,6 +1620,22 @@ export default function AidePage() {
               d&apos;écrire un commentaire). Tout est traduit avec le bouton FR/EN, lien de validation MES compris. Sous chaque lien, tu vois qui l&apos;a ouvert, qui est en
               ligne (point vert), et le fil de commentaires laissés avec le bouton <UI>💬 Commentaires</UI>, auquel tu peux
               répondre. Chaque commentaire arrive aussi dans la cloche (filtre « Liens partagés »).
+            </>,
+            <>
+              <strong className="text-text">Régler ce que montre un lien</strong> (page Partage, bouton{" "}
+              <UI>⚙️ Régler et suivre</UI> ; lien Essayages, aussi en bas de la page Essayages) : des cases s&apos;appliquent
+              tout de suite, comme sur le lien réal. <UI>Téléphone et email</UI>, <UI>Âge</UI>, <UI>Ville</UI>, les{" "}
+              <UI>autres dates</UI> où la personne est confirmée sur ce projet, et pour les essayages les <UI>Notes</UI>.
+              Sur le lien costume et le lien des propositions de tenues, <UI>Téléphone et email</UI> affiche aussi le
+              contact de chaque personne sur sa proposition de tenues, pour la joindre vite. Ce qui est
+              décoché n&apos;est plus affiché ni proposé au visiteur. Le nom, les photos et les mensurations restent
+              toujours. Un lien ne montre jamais les bookings d&apos;une personne sur un autre projet.
+            </>,
+            <>
+              <strong className="text-text">Commentaires par profil</strong> : case cochée, chaque fiche mensuration du
+              lien a son bouton <UI>💬 Commentaires sur ce profil</UI>. Le visiteur y écrit un mot sur cette personne
+              précise ; tu le reçois dans la cloche et tu le retrouves dans le suivi du lien, avec le nom du profil.
+              Ces commentaires ne sont jamais imprimés.
             </>,
           ]}
         />

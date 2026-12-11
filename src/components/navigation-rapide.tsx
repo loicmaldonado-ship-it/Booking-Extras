@@ -1,0 +1,183 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+// Navigation rapide (11/12/2026, choix de Loïc) : une barre de sections toujours visible sous le bandeau — un seul clic
+// pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Menus » du bandeau ou touche M).
+export type EntreeNav = { label: string; href: string; icon: LucideIcon };
+
+const GROUPES: { titre: string; hrefs: string[] }[] = [
+  { titre: "Au quotidien", hrefs: ["/", "/projets", "/annonces", "/candidatures", "/bookings", "/casting", "/essayages", "/figurants"] },
+  { titre: "Outils", hrefs: ["/partage", "/modeles", "/bareme"] },
+  { titre: "Cadre et équipe", hrefs: ["/mineurs", "/rgpd", "/equipe", "/admin"] },
+];
+
+// Sections du quotidien : celles de la barre (les autres restent à un clic, dans « Menus »).
+export const estQuotidien = (href: string) => GROUPES[0].hrefs.includes(href);
+
+// Une touche par section : 1 à 9, puis 0, puis A, B, C…
+const TOUCHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "A", "B", "C", "D", "E", "F"];
+
+const TUILE = "rounded-2xl border-2 text-sm font-semibold transition-colors";
+const ACTIVE = "border-text bg-coral text-ink";
+const REPOS = "border-border-strong bg-ink text-text hover:border-text";
+
+// Frappe dans un champ : jamais un raccourci.
+export function frappeDansUnChamp(e: KeyboardEvent) {
+  const c = e.target;
+  return c instanceof HTMLElement && (c.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(c.tagName));
+}
+
+// Lanceur : une fenêtre au milieu de l'écran, toutes les sections en grandes tuiles. Un clic, ou la touche écrite
+// sur la tuile, et on y est. Échap ou clic à côté pour fermer.
+export function Lanceur({
+  entrees,
+  courante,
+  lien,
+  aller,
+  onClose,
+}: {
+  entrees: EntreeNav[];
+  courante?: string;
+  lien: (href: string) => string;
+  aller: (href: string) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const rangees = GROUPES.map((g) => ({ titre: g.titre, entrees: g.hrefs.map((h) => entrees.find((e) => e.href === h)).filter((e): e is EntreeNav => !!e) })).filter((g) => g.entrees.length > 0);
+  const ordre = rangees.flatMap((g) => g.entrees);
+
+  // Dernières valeurs lues par l'écoute du clavier, posée une seule fois à l'ouverture.
+  const derniers = useRef({ ordre, aller, onClose });
+  useEffect(() => {
+    derniers.current = { ordre, aller, onClose };
+  });
+
+  useEffect(() => {
+    function surTouche(e: KeyboardEvent) {
+      const { ordre, aller, onClose } = derniers.current;
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const liens = Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>("a[data-tuile]") ?? []);
+      const i = liens.indexOf(document.activeElement as HTMLAnchorElement);
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        liens[(i + 1) % liens.length]?.focus();
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        liens[(i - 1 + liens.length) % liens.length]?.focus();
+      } else {
+        const n = TOUCHES.indexOf(e.key.toUpperCase());
+        if (n >= 0 && ordre[n]) {
+          e.preventDefault();
+          aller(ordre[n].href);
+        }
+      }
+    }
+    document.addEventListener("keydown", surTouche, true);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // La section où l'on est reçoit le curseur : les flèches partent de là.
+    (ref.current?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ?? ref.current?.querySelector<HTMLAnchorElement>("a[data-tuile]"))?.focus();
+    return () => {
+      document.removeEventListener("keydown", surTouche, true);
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Aller à une section" className="fond-entree fixed inset-0 z-[900] flex items-start justify-center bg-ink/70 p-4 pt-[8vh]" onClick={onClose}>
+      <div ref={ref} className="fenetre-entree flex max-h-[84vh] w-full max-w-4xl flex-col gap-5 overflow-y-auto rounded-2xl border-2 border-border-strong bg-ink-raised p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-semibold">Aller à…</h2>
+          <p className="text-sm text-text-muted">
+            Clique une section, ou tape sa touche. <kbd className="rounded border border-border-strong bg-ink px-1.5 font-semibold text-text">Échap</kbd> pour fermer.
+          </p>
+        </div>
+        {rangees.map((g) => (
+          <section key={g.titre} className="flex flex-col gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-text">{g.titre}</h3>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {g.entrees.map((e) => {
+                const ici = e.href === courante;
+                return (
+                  <Link
+                    key={e.href}
+                    data-tuile
+                    href={lien(e.href)}
+                    aria-current={ici ? "page" : undefined}
+                    onClick={onClose}
+                    className={cn(TUILE, "relative flex flex-col items-center gap-2 px-3 py-5 text-center focus:outline-none focus-visible:ring-4 focus-visible:ring-text/40", ici ? ACTIVE : REPOS)}
+                  >
+                    <kbd className={cn("absolute right-2 top-2 rounded border px-1.5 text-xs font-bold", ici ? "border-ink text-ink" : "border-border-strong text-text-muted")}>
+                      {TOUCHES[ordre.indexOf(e)]}
+                    </kbd>
+                    <e.icon size={30} strokeWidth={1.6} />
+                    <span>{e.label}</span>
+                    {ici && <span className="text-xs font-medium">Tu es ici</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. Le bouton « Menus » du bandeau
+// (ou la touche M) ouvre le lanceur. Écran étroit : la barre tient sur une ligne qui défile du doigt.
+export function BarreSections({
+  entrees,
+  courante,
+  lien,
+}: {
+  entrees: EntreeNav[];
+  courante?: string;
+  lien: (href: string) => string;
+}) {
+  const quotidien = entrees.filter((e) => estQuotidien(e.href));
+  const ailleurs = courante && !quotidien.some((e) => e.href === courante) ? entrees.find((e) => e.href === courante) : undefined;
+  // Écran étroit : l'onglet de la section ouverte est amené à l'écran, la barre ne défile pas pour rien.
+  const barre = useRef<HTMLElement>(null);
+  useEffect(() => {
+    barre.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [courante]);
+  return (
+    <nav ref={barre} aria-label="Sections" className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2">
+      {/* Onglets de classeur : posés sur un trait, celui de la section ouverte est plus haut et se fond dans la page. */}
+      <span aria-hidden className="w-2 shrink-0 self-stretch border-b-2 border-border-strong sm:w-5" />
+      {[...quotidien, ...(ailleurs ? [ailleurs] : [])].map((e) => {
+        const ici = e.href === courante;
+        return (
+          <span key={e.href} className="shrink-0 border-b-2 border-border-strong pl-1">
+            <Link
+              href={lien(e.href)}
+              aria-current={ici ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 whitespace-nowrap rounded-t-xl border-2 border-b-0 px-4 text-sm font-semibold transition-colors",
+                ici ? "-mb-0.5 border-text bg-ink py-2.5 text-text" : "border-border-strong bg-ink-raised-2 py-1.5 text-text hover:bg-ink"
+              )}
+            >
+              <e.icon size={16} strokeWidth={ici ? 2.25 : 1.75} />
+              {e.label}
+            </Link>
+          </span>
+        );
+      })}
+      <span aria-hidden className="min-w-2 flex-1 self-stretch border-b-2 border-border-strong" />
+    </nav>
+  );
+}
