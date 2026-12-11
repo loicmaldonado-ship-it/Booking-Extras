@@ -1,6 +1,7 @@
 import { nomComplet } from "@/lib/noms";
 import { getValeursAptitudes } from "@/lib/figurants/aptitudes-data";
-import { CHAMPS_APTITUDES, PARAM_APTITUDE, resumeAptitudes } from "@/lib/figurants/aptitudes";
+import { CHAMPS_APTITUDES, PARAM_APTITUDE, doublonsAptitude, resumeAptitudes } from "@/lib/figurants/aptitudes";
+import { AptitudesDoublonsPanel } from "@/components/figurants/aptitudes-doublons-panel";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
@@ -188,6 +189,15 @@ export default async function FigurantsPage({
       </div>
 
         {libreService && peutChercher && <DoublonsPanel groupes={doublons} canDelete={isOwner(profile)} />}
+        {libreService && (
+          <AptitudesDoublonsPanel
+            champs={CHAMPS_APTITUDES.map((c) => ({
+              cle: c.cle,
+              label: c.label,
+              groupes: doublonsAptitude(c.suggestions, valeursAptitudes[c.cle]),
+            }))}
+          />
+        )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <nav className={GROUPE_ONGLETS} aria-label="Type de profil">
