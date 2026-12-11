@@ -991,6 +991,96 @@ export async function deplacerCastingEntry(
   return { success: true, roleNom: cible.nom };
 }
 
+// Barre de sélection du casting : « ↪ Autres rôles » pour plusieurs profils d'un coup, vers des rôles du MÊME projet.
+// - deplacer : un seul rôle visé ; chaque entrée change de rôle avec tout ce qu'elle porte (statut, notes, photos,
+//   vidéos, avis du réal, lien d'envoi), comme deplacerCastingEntry.
+// - ajouter : un ou plusieurs rôles visés ; le profil reste dans son rôle et entre en plus dans les autres, comme un
+//   ajout depuis la Base Profils (nouvelle entrée, statut de départ, candidature d'origine gardée).
+// Un profil déjà présent dans un rôle visé y est laissé tel quel (compté dans « deja »).
+export async function deplacerOuAjouterCastingEntries(
+  entryIds: string[],
+  roleCibleIds: string[],
+  action: "deplacer" | "ajouter"
+): Promise<{ error?: string; ok?: number; deja?: number; echecs?: number }> {
+  const ids = Array.from(new Set(Array.isArray(entryIds) ? entryIds.filter((i) => typeof i === "string") : []));
+  const roles = Array.from(new Set(Array.isArray(roleCibleIds) ? roleCibleIds.filter((i) => typeof i === "string") : []));
+  if (ids.length === 0) return { error: "Aucun profil sélectionné." };
+  if (ids.length > 500) return { error: "500 profils au maximum à la fois." };
+  if (action !== "deplacer" && action !== "ajouter") return { error: "Action inconnue." };
+  if (roles.length === 0) return { error: "Choisis un rôle." };
+  if (action === "deplacer" && roles.length !== 1) return { error: "Choisis un seul rôle où les déplacer." };
+  if (roles.length > 50) return { error: "Trop de rôles choisis." };
+
+  const supabase = createAdminClient();
+  const { data: entries, error: lectureEntrees } = await supabase
+    .from("casting_entries")
+    .select("id, projet_id, role_id, figurant_id, candidature_id")
+    .in("id", ids);
+  if (lectureEntrees) return { error: "Lecture des profils impossible, réessaie." };
+  if (!entries || entries.length === 0) return { error: "Profils introuvables." };
+  const projetId = entries[0].projet_id;
+  if (entries.some((e) => e.projet_id !== projetId)) return { error: "Les profils doivent venir du même projet." };
+  const accessError = await checkProjetAccess(projetId);
+  if (accessError) return { error: accessError };
+
+  const { data: cibles } = await supabase.from("casting_roles").select("id, projet_id, mode").in("id", roles);
+  if (!cibles || cibles.length !== roles.length || cibles.some((r) => r.projet_id !== projetId)) {
+    return { error: "Rôle introuvable dans ce projet." };
+  }
+
+  // Profils déjà présents dans les rôles visés : laissés tels quels.
+  const figurantIds = Array.from(new Set(entries.map((e) => e.figurant_id)));
+  const { data: presents, error: lecturePresents } = await supabase
+    .from("casting_entries")
+    .select("role_id, figurant_id")
+    .in("role_id", roles)
+    .in("figurant_id", figurantIds);
+  if (lecturePresents) return { error: "Vérification impossible, réessaie." };
+  const dejaLa = new Set((presents ?? []).map((p) => `${p.role_id}|${p.figurant_id}`));
+
+  let ok = 0;
+  let deja = 0;
+  let echecs = 0;
+  if (action === "deplacer") {
+    const cible = roles[0];
+    for (const e of entries) {
+      if (e.role_id === cible || dejaLa.has(`${cible}|${e.figurant_id}`)) {
+        deja++;
+        continue;
+      }
+      const { data: modifie, error } = await supabase
+        .from("casting_entries")
+        .update({ role_id: cible })
+        .eq("id", e.id)
+        .eq("role_id", e.role_id)
+        .select("id");
+      if (error?.code === "23505") deja++;
+      else if (error || !modifie || modifie.length === 0) echecs++;
+      else {
+        ok++;
+        dejaLa.add(`${cible}|${e.figurant_id}`);
+      }
+    }
+  } else {
+    for (const r of cibles) {
+      for (const e of entries) {
+        if (e.role_id === r.id || dejaLa.has(`${r.id}|${e.figurant_id}`)) {
+          deja++;
+          continue;
+        }
+        const res = await createCastingEntry(r.id, projetId, e.figurant_id, r.mode as CastingMode, e.candidature_id ? { candidatureId: e.candidature_id } : undefined);
+        if (res.error) echecs++;
+        else if (res.created) ok++;
+        else deja++;
+        dejaLa.add(`${r.id}|${e.figurant_id}`);
+      }
+    }
+  }
+
+  revalidatePath("/casting");
+  return { ok, deja, echecs };
+}
+
 export async function deleteCastingEntry(entryId: string): Promise<{ error?: string }> {
   const supabase = createAdminClient();
   const { data: entry } = await supabase
