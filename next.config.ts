@@ -52,6 +52,15 @@ const nextConfig: NextConfig = {
     "/api/cron/alleger-videos": ["./node_modules/ffmpeg-static/ffmpeg"],
   },
   experimental: {
+    // Vitesse (11/12/2026) : une section déjà affichée (ou préchargée parce qu'on visait son onglet) est gardée
+    // 30 secondes par le navigateur — y revenir ne redemande rien au serveur. Toute action qui enregistre quelque
+    // chose et tout rafraîchissement vident cette mémoire : on ne revoit jamais ses propres modifications en retard.
+    // Seul décalage possible : ce qu'une autre personne a changé entre-temps, 30 secondes au plus (5 minutes par
+    // défaut pour un préchargement complet, d'où la valeur « static » abaissée elle aussi).
+    staleTimes: {
+      dynamic: 30,
+      static: 30,
+    },
     // Server Actions default to a 1MB request body — too small for photo
     // uploads (portrait/pied/autres/selfie submitted together from a form).
     serverActions: {

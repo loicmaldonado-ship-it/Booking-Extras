@@ -57,3 +57,31 @@ test('bandeau : plus de bouton Rechercher, la recherche rapide reste au clavier'
   assert.match(palette, /\(e\.metaKey \|\| e\.ctrlKey\) && e\.key\.toLowerCase\(\) === "k"/);
   assert.match(lire('src/components/app-shell.tsx'), /<CommandPalette \/>/);
 });
+
+// 11/12/2026, Loïc : « Tu peux améliorer la vitesse du site ? ». Passer d'une section à l'autre : une section déjà vue
+// est gardée 30 secondes par le navigateur, et celle dont on vise l'onglet est demandée avant le clic.
+test('vitesse : mémoire de 30 secondes et préchargement de la section visée', () => {
+  const config = lire('next.config.ts');
+  assert.match(config, /staleTimes: \{\s*dynamic: 30,\s*static: 30,\s*\}/);
+  const nav = lire('src/components/navigation-rapide.tsx');
+  // Préchargement complet seulement pendant qu'on vise l'onglet, jamais pour la section où l'on est déjà.
+  assert.match(nav, /prefetch=\{visee && !ici \? true : null\}/);
+  assert.match(nav, /pose\.current = setTimeout\(\(\) => setVisee\(true\), POSE_MS\)/);
+  assert.match(nav, /onMouseLeave=\{lacher\}/);
+  assert.match(nav, /onBlur=\{lacher\}/);
+  // La barre et le lanceur passent tous deux par ce lien.
+  assert.equal((nav.match(/<LienSection\n/g) ?? []).length, 2);
+  assert.match(lire('src/app/aide/page.tsx'), /Passage rapide d&apos;une section à l&apos;autre/);
+});
+
+// Les lectures indépendantes partent ensemble : moins d'allers-retours à la suite avant d'afficher la page.
+test('vitesse : Base Profils, Annonces et tableau de bord lisent en parallèle', () => {
+  const base = lire('src/app/figurants/page.tsx');
+  assert.match(base, /\] = await Promise\.all\(\[\s*getValeursAptitudes\(\),/);
+  assert.match(base, /const \[portraitByFigurant, traces, portraitsCarte\] = await Promise\.all\(\[/);
+  assert.doesNotMatch(base, /const valeursAptitudes = await getValeursAptitudes\(\);/);
+  const annonces = lire('src/app/annonces/page.tsx');
+  assert.match(annonces, /await Promise\.all\(\[lireCandidatures\(\), lireCartesProjets\(\)\]\)/);
+  const accueil = lire('src/app/page.tsx');
+  assert.match(accueil, /const \[\{ data: candidaturesRaw \}, cartes, bookingsRaw\] = await Promise\.all\(\[/);
+});
