@@ -424,8 +424,11 @@ export default async function CastingPage({
             initiales: profils
               .slice(0, 3)
               .map((e) => `${(e.figurants?.prenom ?? "?")[0] ?? ""}${(e.figurants?.nom ?? "")[0] ?? ""}`.toUpperCase()),
+            // Clé obligatoire : la carte part du serveur comme un morceau à part et s'affiche au milieu d'autres
+            // éléments ; sans elle, React signale une « key » manquante dans la liste des rôles.
             carte: (
               <CastingRoleSection
+                key={role.id}
                 projetId={currentProjetId}
                 projetNom={projet.nom}
                 origin={origin}
