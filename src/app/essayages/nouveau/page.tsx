@@ -22,12 +22,16 @@ export default async function NouvelEssayagePage({
   if (accessibleIds !== null) projetsQuery = projetsQuery.in("id", idsOrNone(accessibleIds));
 
   // Liste soumise à la RLS (SEC-04/CAN-02) : profils sans compte et comédien·nes de la base privée des autres équipes exclus.
-  let figurantsQuery = (await createServerSupabaseClient()).from("figurants").select("id, prenom, nom").order("nom").order("prenom").order("id");
+  // Une requête neuve par paquet : .range() sur une requête partagée faisait lire la même plage à tous les paquets.
+  const clientRls = await createServerSupabaseClient();
   const comedienClause = comedienPoolClause(profile);
-  if (comedienClause) figurantsQuery = figurantsQuery.or(comedienClause);
+  const figurantsQuery = () => {
+    const q = clientRls.from("figurants").select("id, prenom, nom").order("nom").order("prenom").order("id");
+    return comedienClause ? q.or(comedienClause) : q;
+  };
 
   const [{ data: figurantsRls }, { data: projets }] = await Promise.all([
-    fetchAll((a, b) => figurantsQuery.range(a, b)),
+    fetchAll((a, b) => figurantsQuery().range(a, b)),
     projetsQuery,
   ]);
   const figurants = await completerChoix(figurantsRls, profile, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom }));
