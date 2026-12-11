@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { apercu, apercuProjet } from "@/lib/apercu-lien";
 import { formatPrenom } from "@/lib/noms";
-import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
@@ -70,9 +69,6 @@ export default async function CastingUploadPage({
   }
 
   const dateLimite = entry.casting_roles?.date_limite_envoi ?? null;
-  // Venu·e par le lien casting sans compte : on propose (sans obliger) d'en
-  // créer un, indispensable pour postuler aux annonces.
-  const proposerCompte = !!entry.figurants?.cree_via_casting;
   const deadlinePassed = !!dateLimite && dateLimite < new Date().toISOString().slice(0, 10);
 
   return (
@@ -96,7 +92,6 @@ export default async function CastingUploadPage({
           <p className="text-sm text-text-muted">
             Tout a bien été reçu. L&apos;équipe de casting te recontacte si besoin.
           </p>
-          {proposerCompte && <InviteCompte />}
         </Card>
       ) : deadlinePassed ? (
         <Card className="flex flex-col gap-2">
@@ -112,7 +107,9 @@ export default async function CastingUploadPage({
           nbVideos={entry.casting_roles?.nb_videos ?? 1}
           photoLabels={entry.casting_roles?.photo_labels ?? []}
           demandeBandeDemo={entry.casting_roles?.demande_bande_demo ?? false}
-          apresEnvoi={proposerCompte ? <InviteCompte /> : null}
+          // Plus d'invitation « Créer mon compte » après l'envoi (11/12/2026) : l'inscription créait une deuxième fiche à
+          // côté de la fiche proposée, qu'il fallait ensuite réunir.
+          apresEnvoi={null}
           questions={entry.casting_roles?.questions ?? []}
           fiche={{
             date_naissance: entry.figurants?.date_naissance ?? null,
@@ -131,16 +128,3 @@ export default async function CastingUploadPage({
   );
 }
 
-function InviteCompte() {
-  return (
-    <div className="mt-2 flex flex-col gap-2 rounded-xl border border-border bg-ink px-4 py-3 text-sm">
-      <p>
-        Envie de recevoir d&apos;autres propositions ? Crée ton compte Booking Extras (gratuit) : il te permet de
-        postuler aux annonces de figuration en quelques clics.
-      </p>
-      <Link href="/compte/inscription" className="self-start font-semibold text-coral hover:underline">
-        Créer mon compte →
-      </Link>
-    </div>
-  );
-}
