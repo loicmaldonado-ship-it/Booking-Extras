@@ -16,7 +16,7 @@ const GROUPES: { titre: string; hrefs: string[] }[] = [
   { titre: "Cadre et équipe", hrefs: ["/mineurs", "/rgpd", "/equipe", "/admin"] },
 ];
 
-// Sections du quotidien : celles de la barre (les autres restent à un clic, dans « Tout »).
+// Sections du quotidien : celles de la barre (les autres restent à un clic, dans « Menus »).
 export const estQuotidien = (href: string) => GROUPES[0].hrefs.includes(href);
 
 // Une touche par section : 1 à 9, puis 0, puis A, B, C…
