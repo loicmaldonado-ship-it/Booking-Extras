@@ -20,6 +20,23 @@ test('navigation : barre de sections toujours visible et lanceur en fenêtre', (
   assert.match(shell, /router\.push\(lienSection\(href\)\)/);
 });
 
+// 11/12/2026 : la mémoire vit dans le navigateur, le serveur ne la connaît pas. Lue pendant l'activation de la page,
+// elle donnait aux onglets une autre adresse que celle du serveur (erreur d'hydratation dans la console).
+test('barre de sections : la dernière page visitée n’est lue qu’une fois la page active', () => {
+  const shell = lire('src/components/app-shell.tsx');
+  assert.match(shell, /const pageActive = useSyncExternalStore\(pasAbonnement, \(\) => true, \(\) => false\);/);
+  assert.match(shell, /if \(!pageActive \|\| !profile \|\| href === "\/" \|\| sectionDe\(pathname \?\? "", hrefsMenu\) === href\) return href;\s*return derniereUrl\(profile\.id, href\) \?\? href;/);
+  // Le crochet est posé avant toute sortie anticipée du composant (pages publiques, fiche à compléter).
+  assert.ok(shell.indexOf('const pageActive') < shell.indexOf('if (isPublic) {'));
+});
+
+// Casting : la carte d'un rôle est préparée par le serveur et affichée par la liste. Sans clé, React signale
+// « Each child in a list should have a unique "key" prop » (CastingRolesListe, enfant venu de CastingPage).
+test('casting : la carte de chaque rôle porte sa clé', () => {
+  const page = lire('src/app/casting/page.tsx');
+  assert.match(page, /carte: \(\s*<CastingRoleSection\s+key=\{role\.id\}/);
+});
+
 test('lanceur et barre : section courante écrite, une touche par tuile, jamais la couleur seule', () => {
   const nav = lire('src/components/navigation-rapide.tsx');
   assert.match(nav, /aria-current=\{ici \? "page" : undefined\}/);

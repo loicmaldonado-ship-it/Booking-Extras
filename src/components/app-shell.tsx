@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -82,6 +82,9 @@ const PUBLIC_PREFIXES = [
   "/mineurs/partage/",
 ];
 
+// Rien à écouter : sert seulement à savoir si la page a fini de s'activer dans le navigateur.
+const pasAbonnement = () => () => {};
+
 export function AppShell({
   children,
   profile,
@@ -94,6 +97,8 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [lanceurOuvert, setLanceurOuvert] = useState(false);
+  // Faux au rendu serveur et pendant l'activation de la page dans le navigateur, vrai ensuite.
+  const pageActive = useSyncExternalStore(pasAbonnement, () => true, () => false);
   // Touche M (hors saisie) : ouvre ou ferme le lanceur de sections.
   useEffect(() => {
     if (!profile) return;
@@ -184,9 +189,11 @@ export function AppShell({
 
   // La barre et le lanceur ramènent à la dernière page vue de la section (ex. Casting › silhouettes › boulangers).
   // Depuis la section elle-même, ils ramènent à son accueil : c'est le moyen de repartir de zéro.
+  // Cette mémoire vit dans le navigateur, le serveur ne la connaît pas : elle n'est lue qu'une fois la page active.
+  // Avant, l'onglet porte l'adresse d'accueil de la section, la même des deux côtés (sinon React signale un écart).
   const hrefsMenu = navItems.map((i) => i.href);
   const lienSection = (href: string) => {
-    if (!profile || href === "/" || sectionDe(pathname ?? "", hrefsMenu) === href) return href;
+    if (!pageActive || !profile || href === "/" || sectionDe(pathname ?? "", hrefsMenu) === href) return href;
     return derniereUrl(profile.id, href) ?? href;
   };
 
