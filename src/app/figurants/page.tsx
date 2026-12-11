@@ -60,12 +60,6 @@ export default async function FigurantsPage({
   const profile = await getCurrentProfile();
   const accessibleIds = profile ? await getAccessibleProjetIds(profile) : null;
   const currentProjetId = await getCurrentProjetId();
-  // Menus « Langue / Sport / Aptitude » : seulement les valeurs déjà présentes dans la base.
-  const valeursAptitudes = await getValeursAptitudes();
-  const { data: currentProjet } = currentProjetId
-    ? await supabase.from("projets").select("nom").eq("id", currentProjetId).single()
-    : { data: null };
-
   // Pagination — le pool de figurant·es est partagé entre tous les comptes,
   // donc potentiellement des milliers de profils : jamais tout charger (et
   // surtout jamais générer les URL signées des photos) d'un coup. Le
@@ -77,35 +71,64 @@ export default async function FigurantsPage({
   const criteresActifs = Boolean(recherche || parCriteres || filters.genre);
   const pageParamNum = libreService ? Math.max(1, Number(pageParam) || 1) : 1;
   const parPage = libreService ? FIGURANTS_PAR_PAGE : RESULTATS_MAX;
-  // La carte montre tous les profils qui correspondent (jusqu'à CARTE_MAX), pas une page : la zone visible se choisit
-  // sur la carte. Hors accès complet, la limite des résultats reste celle de la liste.
-  const { data: figurants, error, count: totalCount } = !peutChercher
-    ? { data: [] as Figurant[], error: null, count: 0 }
-    : isCarte && libreService
-      ? await (async () => {
-          const tout = await fetchAll<Figurant>((from, to) =>
-            buildFigurantsQuery(supabase, filters, { profile }).range(from, Math.min(to, CARTE_MAX - 1)).returns<Figurant[]>()
-          );
-          const lignes = tout.data.slice(0, CARTE_MAX);
-          return { data: lignes, error: tout.error, count: lignes.length };
-        })()
-      : await buildFigurantsQuery(supabase, filters, { withCount: true, profile })
-          .range((pageParamNum - 1) * parPage, pageParamNum * parPage - 1)
-          .returns<Figurant[]>();
-  const totalPages = libreService && !isCarte ? Math.max(1, Math.ceil((totalCount ?? 0) / FIGURANTS_PAR_PAGE)) : 1;
-  const page = Math.min(totalPages, pageParamNum);
-
-  const portraitByFigurant = isTrombi
-    ? await getPhotosByFigurantId((figurants ?? []).map((f) => f.id))
-    : new Map();
-
-  const traces = isTrombi ? await tracesCasting((figurants ?? []).map((f) => f.id), profile ? accessibleIds : []) : new Map<string, string[]>();
-
-  const portraitsCarte = isCarte ? await getPortraitsByFigurantId((figurants ?? []).map((f) => f.id)) : new Map<string, string>();
 
   let projetsQuery = supabase.from("projets").select("id, nom").order("nom");
   if (accessibleIds !== null) projetsQuery = projetsQuery.in("id", idsOrNone(accessibleIds));
-  const { data: projets } = isTrombi || isCarte ? await projetsQuery : { data: [] };
+
+  let doublonsQuery = supabase
+    .from("figurants")
+    .select("id, prenom, nom, telephone, email, created_at, est_comedien")
+    .not("telephone", "is", null)
+    .order("created_at", { ascending: true });
+  const doublonsComedienClause = comedienPoolClause(profile);
+  if (doublonsComedienClause) doublonsQuery = doublonsQuery.or(doublonsComedienClause);
+
+  // Vitesse (11/12/2026) : ces lectures ne dépendent pas les unes des autres — lancées ensemble, en un seul
+  // aller-retour d'attente, au lieu de cinq à la suite.
+  const [
+    // Menus « Langue / Sport / Aptitude » : seulement les valeurs déjà présentes dans la base.
+    valeursAptitudes,
+    { data: currentProjet },
+    // La carte montre tous les profils qui correspondent (jusqu'à CARTE_MAX), pas une page : la zone visible se choisit
+    // sur la carte. Hors accès complet, la limite des résultats reste celle de la liste.
+    { data: figurants, error, count: totalCount },
+    { data: projets },
+    { data: tousLesFigurants },
+  ] = await Promise.all([
+    getValeursAptitudes(),
+    currentProjetId
+      ? supabase.from("projets").select("nom").eq("id", currentProjetId).single()
+      : { data: null },
+    !peutChercher
+      ? { data: [] as Figurant[], error: null, count: 0 }
+      : isCarte && libreService
+        ? (async () => {
+            const tout = await fetchAll<Figurant>((from, to) =>
+              buildFigurantsQuery(supabase, filters, { profile }).range(from, Math.min(to, CARTE_MAX - 1)).returns<Figurant[]>()
+            );
+            const lignes = tout.data.slice(0, CARTE_MAX);
+            return { data: lignes, error: tout.error, count: lignes.length };
+          })()
+        : buildFigurantsQuery(supabase, filters, { withCount: true, profile })
+            .range((pageParamNum - 1) * parPage, pageParamNum * parPage - 1)
+            .returns<Figurant[]>(),
+    isTrombi || isCarte ? projetsQuery : { data: [] },
+    !libreService || !peutChercher
+      ? { data: [] }
+      : doublonsQuery.returns<
+          { id: string; prenom: string; nom: string; telephone: string | null; email: string | null; created_at: string; est_comedien: boolean }[]
+        >(),
+  ]);
+  const totalPages = libreService && !isCarte ? Math.max(1, Math.ceil((totalCount ?? 0) / FIGURANTS_PAR_PAGE)) : 1;
+  const page = Math.min(totalPages, pageParamNum);
+
+  // Photos, traces de casting et repères de la carte : ensemble aussi, une fois la liste connue.
+  const idsListe = (figurants ?? []).map((f) => f.id);
+  const [portraitByFigurant, traces, portraitsCarte] = await Promise.all([
+    isTrombi ? getPhotosByFigurantId(idsListe) : new Map(),
+    isTrombi ? tracesCasting(idsListe, profile ? accessibleIds : []) : new Map<string, string[]>(),
+    isCarte ? getPortraitsByFigurantId(idsListe) : new Map<string, string>(),
+  ]);
 
   const query = queryListe(filters, typeRecherche);
   // Suffixe des liens vers une fiche : elle garde les filtres et la vue, pour proposer Précédent / Suivant dans la même
@@ -133,19 +156,6 @@ export default async function FigurantsPage({
     const qs = sp.toString();
     return `/figurants${qs ? `?${qs}` : ""}`;
   }
-
-  let doublonsQuery = supabase
-    .from("figurants")
-    .select("id, prenom, nom, telephone, email, created_at, est_comedien")
-    .not("telephone", "is", null)
-    .order("created_at", { ascending: true });
-  const doublonsComedienClause = comedienPoolClause(profile);
-  if (doublonsComedienClause) doublonsQuery = doublonsQuery.or(doublonsComedienClause);
-  const { data: tousLesFigurants } = !libreService || !peutChercher
-    ? { data: [] }
-    : await doublonsQuery.returns<
-    { id: string; prenom: string; nom: string; telephone: string | null; email: string | null; created_at: string; est_comedien: boolean }[]
-  >();
 
   // Une fiche comédien·ne et une fiche figurant·e peuvent légitimement
   // partager nom+téléphone (même personne, deux profils voulus — voir

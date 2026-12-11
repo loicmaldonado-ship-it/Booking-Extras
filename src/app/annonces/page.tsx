@@ -48,19 +48,29 @@ export default async function AnnoncesPage({
   const accesCandidatures = hasSectionAccess(profile, "/candidatures");
   const annonceIds = (annonces ?? []).map((a) => a.id);
   const projetIds = [...new Set((annonces ?? []).map((a) => a.projet_id))];
-  const [{ data: cands }, { data: reserve }] = accesCandidatures && annonceIds.length > 0
-    ? await Promise.all([
-        fetchAll((from, to) =>
-          supabase.from("candidatures").select("id, annonce_id, onglet_id, figurant_id").in("annonce_id", annonceIds)
-            .is("envoyee_en_booking_le", null).order("id").range(from, to)
-            .returns<{ id: string; annonce_id: string; onglet_id: string | null; figurant_id: string }[]>()
-        ),
-        fetchAll((from, to) =>
-          supabase.from("reserve_profils").select("projet_id, figurant_id").in("projet_id", projetIds).order("id").range(from, to)
-            .returns<{ projet_id: string; figurant_id: string }[]>()
-        ),
-      ])
-    : [{ data: [] as { id: string; annonce_id: string; onglet_id: string | null; figurant_id: string }[] }, { data: [] as { projet_id: string; figurant_id: string }[] }];
+  // Vitesse (11/12/2026) : les candidatures et les images des projets ne dépendent pas l'une de l'autre — lues ensemble.
+  const lireCandidatures = async () =>
+    accesCandidatures && annonceIds.length > 0
+      ? Promise.all([
+          fetchAll((from, to) =>
+            supabase.from("candidatures").select("id, annonce_id, onglet_id, figurant_id").in("annonce_id", annonceIds)
+              .is("envoyee_en_booking_le", null).order("id").range(from, to)
+              .returns<{ id: string; annonce_id: string; onglet_id: string | null; figurant_id: string }[]>()
+          ),
+          fetchAll((from, to) =>
+            supabase.from("reserve_profils").select("projet_id, figurant_id").in("projet_id", projetIds).order("id").range(from, to)
+              .returns<{ projet_id: string; figurant_id: string }[]>()
+          ),
+        ])
+      : ([{ data: [] as { id: string; annonce_id: string; onglet_id: string | null; figurant_id: string }[] }, { data: [] as { projet_id: string; figurant_id: string }[] }] as const);
+  // Image de chaque projet (la sienne, sinon le logo de la production), comme sur la page Projets.
+  const lireCartesProjets = async () => {
+    const { data: projetsDesAnnonces } = projetIds.length
+      ? await supabase.from("projets").select("*").in("id", projetIds).returns<Projet[]>()
+      : { data: [] as Projet[] };
+    return chargerCartesProjets(supabase, projetsDesAnnonces ?? [], aujourdhuiIsoParis(), { chiffres: false });
+  };
+  const [[{ data: cands }, { data: reserve }], cartesProjets] = await Promise.all([lireCandidatures(), lireCartesProjets()]);
   const enReserve = new Set((reserve ?? []).map((r) => `${r.projet_id}:${r.figurant_id}`));
   const projetDeLAnnonce = new Map((annonces ?? []).map((a) => [a.id, a.projet_id]));
   const compte = new Map<string, { total: number; aTrier: number }>();
@@ -72,11 +82,6 @@ export default async function AnnoncesPage({
     compte.set(c.annonce_id, n);
   }
   const hrefAnnonce = (id: string) => (accesCandidatures ? `/candidatures?annonce_id=${id}` : `/annonces/${id}`);
-  // Image de chaque projet (la sienne, sinon le logo de la production), comme sur la page Projets.
-  const { data: projetsDesAnnonces } = projetIds.length
-    ? await supabase.from("projets").select("*").in("id", projetIds).returns<Projet[]>()
-    : { data: [] as Projet[] };
-  const cartesProjets = await chargerCartesProjets(supabase, projetsDesAnnonces ?? [], aujourdhuiIsoParis(), { chiffres: false });
   const visuels = Object.fromEntries(cartesProjets.map((c) => [c.id, { image: c.image, couleur: c.couleur }]));
 
   const cartes: AnnonceCarte[] = (annonces ?? []).map((a) => ({
