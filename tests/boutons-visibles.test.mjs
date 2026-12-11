@@ -23,8 +23,8 @@ test('« ← Toutes les annonces » est un vrai bouton dans l\'en-tête de l\'an
 
 test('« Changer de projet » / « Changer d\'annonce » sont de vrais boutons partout', () => {
   for (const f of [
+    // La journée de tournage reprend ce bandeau (Bookings en une seule page, 12/12/2026).
     'src/components/bookings/entete-projet.tsx',
-    'src/app/bookings/documents/page.tsx',
     'src/app/casting/page.tsx',
     'src/app/casting/presentiel/page.tsx',
   ]) {

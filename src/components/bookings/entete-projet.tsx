@@ -63,6 +63,10 @@ export async function EnteteProjet({
       surtitre={
         <>
           {actif === "essayages" ? "👗 Essayages" : "📋 Bookings"}
+          {/* À côté du nom de la page, pas parmi les raccourcis de droite (Loïc, 12/12/2026). */}
+          <ButtonLink variant="secondary" taille="petit" className="normal-case tracking-normal" href={actif === "essayages" ? "/essayages?switch=1" : "/bookings?switch=1"}>
+            Changer de projet
+          </ButtonLink>
           {projet.confidentiel && <Badge tone="yellow">Confidentiel</Badge>}
         </>
       }
@@ -75,9 +79,6 @@ export async function EnteteProjet({
       }
       actions={
         <>
-          <ButtonLink variant="secondary" href={actif === "essayages" ? "/essayages?switch=1" : "/bookings?switch=1"}>
-            Changer de projet
-          </ButtonLink>
           {voitBookings && (
             <ButtonLink variant="secondary" href={`/bookings/resume?projet_id=${projetId}`}>
               Vue globale

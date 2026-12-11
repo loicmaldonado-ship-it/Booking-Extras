@@ -1,13 +1,12 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, Badge } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { getJournees } from "@/lib/bookings/journees";
-import { deleteJournee } from "@/lib/bookings/actions";
 import { CalendrierJournees } from "@/components/bookings/calendrier-journees";
-import { formatDateLong, formatDayMonth } from "@/lib/format-date";
+import { journeeParDefaut } from "@/lib/bookings/journee-par-defaut";
+import { aujourdhuiIsoParis } from "@/lib/format-date";
 import { getCurrentProjetId } from "@/lib/projet-context";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
-import { JourneeDeleteButton } from "@/components/bookings/journee-delete-button";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { isOwner } from "@/lib/auth/owner";
 import { getLiens } from "@/lib/validation/data";
@@ -100,6 +99,11 @@ export default async function BookingsPage({
 
   const journees = await getJournees(currentProjetId);
 
+  // Bookings en une seule page (12/12/2026) : dès qu'il existe une journée, on ouvre directement la prochaine à venir
+  // (ou la dernière si tout est passé). Ses onglets mènent aux autres ; « ＋ Journées » y crée les suivantes.
+  const ouverture = journeeParDefaut(journees.map((j) => j.date), aujourdhuiIsoParis());
+  if (ouverture) redirect(`/bookings/documents?projet_id=${currentProjetId}&date=${ouverture}`);
+
   return (
     <div className="flex flex-col gap-6">
       {entete}
@@ -107,52 +111,17 @@ export default async function BookingsPage({
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Journées de tournage</h2>
         <p className="text-sm text-text-muted">
-          Clique une journée pour son tableau de bord : bookings, message, essayage, covoiturage, documents.
+          Aucune journée pour l&apos;instant sur ce projet. Clique les jours de tournage dans le calendrier, puis « Créer » :
+          la première journée s&apos;ouvre aussitôt.
         </p>
-        <div className="flex flex-wrap gap-3">
-          {journees.map((j) => (
-            <div key={j.id} className="relative">
-              {j.total === 0 && <JourneeDeleteButton journeeId={j.id} action={deleteJournee} />}
-              <Link
-                href={`/bookings/documents?projet_id=${j.projet_id}&date=${j.date}`}
-                className="flex aspect-square w-52 flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-ink px-3 text-center transition-colors hover:border-coral/60"
-              >
-                <span className="text-xs font-medium uppercase tracking-wide text-text-muted">J{j.numero}</span>
-                <span className="text-base font-semibold uppercase leading-tight">{formatDateLong(j.date)}</span>
-                {j.pdt_vers && <Badge tone="danger">PDT modifié → {formatDayMonth(j.pdt_vers)}</Badge>}
-                {j.total_requis ? (
-                  <Badge tone={j.actifs >= j.total_requis ? "turquoise" : "yellow"}>
-                    {j.actifs}/{j.total_requis}
-                  </Badge>
-                ) : (
-                  <Badge tone={j.confirmes > 0 ? "turquoise" : "default"}>{j.total} au total</Badge>
-                )}
-                <div className="flex gap-1.5">
-                  <Badge tone="turquoise">{j.confirmes} confirmé·e{j.confirmes > 1 ? "s" : ""}</Badge>
-                  <Badge tone="yellow">{j.per} PER</Badge>
-                </div>
-                <div className="flex gap-1.5">
-                  <Badge>{j.hommes} H</Badge>
-                  <Badge>{j.femmes} F</Badge>
-                  {j.nonBinaires > 0 && <Badge>{j.nonBinaires} NB</Badge>}
-                </div>
-              </Link>
-            </div>
-          ))}
-
-        </div>
         <CalendrierJournees
           projetId={currentProjetId}
-          existantes={Object.fromEntries(journees.map((j) => [j.date, j.numero]))}
+          existantes={{}}
           debutProjet={projet.date_debut}
           finProjet={projet.date_fin}
-          aujourdhui={new Date().toISOString().slice(0, 10)}
+          aujourdhui={aujourdhuiIsoParis()}
         />
-        {journees.length === 0 && (
-          <p className="text-sm text-text-muted">Aucune journée pour l&apos;instant sur ce projet.</p>
-        )}
       </Card>
-
     </div>
   );
 }

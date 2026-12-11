@@ -279,7 +279,8 @@ test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui o
   assert.match(b, /<Link\s+href=\{l\.lien\}\s+onClick=\{\(\) => setOuverte\(false\)\}/);
   assert.match(lire('src/app/casting/page.tsx'), /<BoutonActivite projetId=\{currentProjetId\} section="casting" \/>/);
   assert.match(lire('src/components/bookings/entete-projet.tsx'), /\{voitBookings && <BoutonActivite projetId=\{projetId\} section="booking" \/>\}/);
-  assert.match(lire('src/app/bookings/documents/page.tsx'), /<BoutonActivite projetId=\{projet_id\} section="booking" \/>/);
+  // La journée de tournage reprend le bandeau commun de Bookings (une seule page, 12/12/2026) : même bouton.
+  assert.match(lire('src/app/bookings/documents/page.tsx'), /<EnteteProjet[\s\S]*?actif="journees"/);
   assert.match(lire('src/app/aide/page.tsx'), /Activité du projet/);
 });
 
