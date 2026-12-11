@@ -8,7 +8,7 @@ const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 // autre », puis « pars sur 1 et 2 et on enlève les carrés » (lanceur + barre, sans les raccourcis du tableau de bord).
 test('navigation : barre de sections toujours visible et lanceur en fenêtre', () => {
   const shell = lire('src/components/app-shell.tsx');
-  assert.match(shell, /<BarreSections entrees=\{navItems\} courante=\{current\?\.href\} lien=\{lienSection\} ouvrirTout=/);
+  assert.match(shell, /<BarreSections entrees=\{navItems\} courante=\{current\?\.href\} lien=\{lienSection\} \/>/);
   assert.match(shell, /\{lanceurOuvert && \(\s*<Lanceur/);
   // Plus de menu déroulant.
   assert.doesNotMatch(shell, /menuOpen/);
@@ -29,9 +29,13 @@ test('lanceur et barre : section courante écrite, une touche par tuile, jamais 
   assert.match(nav, /if \(e\.key === "Escape"\)/);
   // Une section hors du quotidien où l'on se trouve apparaît quand même dans la barre.
   assert.match(nav, /const ailleurs = courante && !quotidien\.some/);
-  // Écran étroit : la barre défile sur une ligne, et le bouton Menu du bandeau ouvre le lanceur.
+  // Écran étroit : la barre défile sur une ligne, le bouton Tout du bandeau reste en haut.
   assert.match(nav, /overflow-x-auto border-b border-border bg-ink-raised px-3 py-2 sm:flex-wrap sm:overflow-visible/);
-  assert.match(lire('src/components/app-shell.tsx'), /onClick=\{\(\) => setLanceurOuvert\(true\)\}[\s\S]{0,400}sm:hidden/);
+  // 11/12/2026, Loïc : « remets quand même en haut le bouton Tout » — dans le bandeau, à toutes les largeurs.
+  const shell = lire('src/components/app-shell.tsx');
+  assert.match(shell, /aria-label="Toutes les sections"[\s\S]{0,400}Tout\s*<kbd/);
+  assert.doesNotMatch(shell, /aria-label="Toutes les sections"[\s\S]{0,300}sm:hidden/);
+  assert.doesNotMatch(nav, /ouvrirTout/);
 });
 
 test('tableau de bord : plus de carrés de raccourcis, la barre les remplace', () => {

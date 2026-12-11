@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 // Navigation rapide (11/12/2026, choix de Loïc) : une barre de sections toujours visible sous le bandeau — un seul clic
-// pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Tout » ou touche M).
+// pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Tout » du bandeau ou touche M).
 export type EntreeNav = { label: string; href: string; icon: LucideIcon };
 
 const GROUPES: { titre: string; hrefs: string[] }[] = [
@@ -137,18 +137,16 @@ export function Lanceur({
   );
 }
 
-// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. « Tout » ouvre le lanceur.
-// Écran étroit : la barre tient sur une ligne qui défile du doigt, et le bouton Menu du bandeau ouvre le lanceur.
+// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. Le bouton « Tout » du bandeau
+// (ou la touche M) ouvre le lanceur. Écran étroit : la barre tient sur une ligne qui défile du doigt.
 export function BarreSections({
   entrees,
   courante,
   lien,
-  ouvrirTout,
 }: {
   entrees: EntreeNav[];
   courante?: string;
   lien: (href: string) => string;
-  ouvrirTout: () => void;
 }) {
   const quotidien = entrees.filter((e) => estQuotidien(e.href));
   const ailleurs = courante && !quotidien.some((e) => e.href === courante) ? entrees.find((e) => e.href === courante) : undefined;
@@ -168,10 +166,6 @@ export function BarreSections({
           </Link>
         );
       })}
-      <button type="button" onClick={ouvrirTout} className="ml-auto hidden shrink-0 items-center gap-2 rounded-full border-2 border-text bg-text px-3 py-1.5 text-sm font-semibold text-ink hover:opacity-90 sm:flex">
-        Tout
-        <kbd className="rounded border border-ink px-1 text-xs">M</kbd>
-      </button>
     </nav>
   );
 }
