@@ -41,6 +41,7 @@ import { QuickAddFigurantCasting } from "@/components/casting/quick-add-figurant
 import { AjoutRapideCasting } from "@/components/casting/ajout-rapide-casting";
 import { AjoutDepuisAnnonce } from "@/components/casting/ajout-depuis-annonce";
 import { EnvoyerEnBooking } from "@/components/casting/envoyer-en-booking";
+import { AutresRolesSelection } from "@/components/casting/autres-roles-selection";
 import {
   CATEGORIE_CACHET_LABELS,
   CASTING_MODE_LABELS,
@@ -160,7 +161,7 @@ export function CastingRoleSection({
   const [bulkStatut, setBulkStatut] = useState<BookingStatut | "">("");
   const [bulkStatutError, setBulkStatutError] = useState<string | null>(null);
   // Fenêtre d'action ouverte depuis la barre flottante (le message a la sienne : messageOuvert).
-  const [fenetre, setFenetre] = useState<"statut" | "booking" | "presentiel" | null>(null);
+  const [fenetre, setFenetre] = useState<"statut" | "roles" | "booking" | "presentiel" | null>(null);
   // Rangement des profils : par statut (défaut, du plus urgent au plus avancé) ou par ordre alphabétique, avec un filtre
   // sur un statut. Le choix de rangement est mémorisé sur cet ordinateur (confort d'affichage, jamais indispensable).
   const [rangement, setRangement] = useState<Rangement>("statut");
@@ -864,6 +865,9 @@ export function CastingRoleSection({
               <Button type="button" variant="secondary" onClick={() => setFenetre("statut")}>
                 Statut
               </Button>
+              <Button type="button" variant="secondary" onClick={() => setFenetre("roles")}>
+                ↪ Déplacer / Ajouter
+              </Button>
               <Button type="button" variant="secondary" disabled={vcardsPending} onClick={telechargerVcards}>
                 {vcardsPending ? "Préparation…" : "📇 vCards"}
               </Button>
@@ -923,6 +927,23 @@ export function CastingRoleSection({
             </Button>
             {bulkStatutError && <span className="text-xs text-danger">{bulkStatutError}</span>}
           </div>
+            </Modale>
+          )}
+          {fenetre === "roles" && (
+            <Modale
+              titre="↪ Déplacer / Ajouter dans un autre rôle"
+              sousTitre={`${selected.size} profil${selected.size > 1 ? "s" : ""} de « ${role.nom} »`}
+              onClose={() => setFenetre(null)}
+            >
+              <AutresRolesSelection
+                projetId={projetId}
+                roleActuelId={role.id}
+                entryIds={entries.filter((e) => selected.has(e.id)).map((e) => e.id)}
+                onTermine={() => {
+                  setFenetre(null);
+                  setSelected(new Set());
+                }}
+              />
             </Modale>
           )}
           {fenetre === "booking" && (
