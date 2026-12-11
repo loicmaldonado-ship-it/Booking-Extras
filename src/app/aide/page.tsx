@@ -211,6 +211,11 @@ export default function AidePage() {
                 repartir de zéro. La mémoire dure 12 heures.
               </>,
               <>
+                Dans le Casting, taper un nom dans la recherche affiche les profils trouvés : <UI>→ Prénom NOM · rôle</UI>
+                ouvre le rôle et descend jusqu&apos;à sa carte. Une notification « a envoyé sa vidéo » mène, elle aussi,
+                directement à la carte de la personne.
+              </>,
+              <>
                 <strong className="text-text">Passage rapide d&apos;une section à l&apos;autre</strong> — une section que
                 tu viens de voir se réaffiche tout de suite quand tu y reviens dans les 30 secondes, et celle dont tu
                 vises l&apos;onglet commence à se charger avant ton clic. Ce que tu enregistres toi-même apparaît
