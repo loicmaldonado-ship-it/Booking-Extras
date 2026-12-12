@@ -24,3 +24,12 @@ test('Casting : recherche d’un nom → boutons « → Prénom NOM · rôle » 
   assert.match(p, /profil\?: string/);
   assert.match(p, /profilCible=\{entreeCiblee \?/);
 });
+
+// 13/12/2026 : une deuxième notification cliquée alors qu'on est déjà dans le Casting ne menait nulle part (la liste
+// retenait seulement « déjà fait »). Elle retient maintenant qui a été ciblé.
+test('arrivée par une notification : une autre personne ciblée ensuite est bien ouverte, la même ne rejoue pas', () => {
+  const liste = lire('src/components/casting/casting-roles-liste.tsx');
+  assert.match(liste, /const cibleFaite = useRef<string \| null>\(null\);/);
+  assert.match(liste, /const cleCible = profilCible \? `\$\{profilCible\.roleId\}:\$\{profilCible\.figurantId\}` : null;/);
+  assert.match(liste, /if \(!profilCible \|\| !cleCible \|\| cibleFaite\.current === cleCible\) return;\s+cibleFaite\.current = cleCible;/);
+});
