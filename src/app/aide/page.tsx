@@ -1308,6 +1308,14 @@ export default function AidePage() {
               <UI>📋 Dupliquer la journée</UI>).
             </>,
             <>
+              <strong className="text-text">Tournage sur plusieurs mois :</strong> dès que les journées s&apos;étalent
+              sur plus d&apos;un mois, elles se rangent toutes seules par mois. Une ligne de boutons apparaît au-dessus
+              de la rangée (<UI>Décembre 2026 · J1 à J6</UI>, <UI>Janvier 2027 · J7 à J10</UI>…) : un clic montre les
+              journées de ce mois, sans changer de page. Le mois de la journée ouverte est choisi au départ, et reste
+              repéré par la mention « journée ouverte » quand on regarde un autre mois. Tant que tout tient dans un
+              seul mois, rien ne change.
+            </>,
+            <>
               <strong className="text-text">🔗 Lien de validation MES</strong> (onglet <UI>✅ Liens de validation</UI> de la page
               Bookings du projet) — la validation MES ne se fait que depuis Bookings : <UI>📅 Créer le lien de toutes les
               journées</UI> montre à la mise en scène chaque journée à venir (et les journées passées qui ont encore des
