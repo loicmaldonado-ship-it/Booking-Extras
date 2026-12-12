@@ -12,7 +12,6 @@ import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
 import { type Row, type MessageRow } from "@/components/bookings/bookings-table";
 import { type EssayageRow, type BookedFigurant } from "@/components/bookings/essayages-panel";
 import { type CovoiturageRow } from "@/components/bookings/covoiturage-board";
@@ -27,9 +26,10 @@ import { getJournees } from "@/lib/bookings/journees";
 import { getBesoinsByJournee } from "@/lib/bookings/besoins";
 import { getJourneePartageLien } from "@/lib/partage/actions";
 import { getSiteOrigin } from "@/lib/partage/data";
-import { aujourdhuiIsoParis, formatDateLong, formatDateShort } from "@/lib/format-date";
+import { aujourdhuiIsoParis, formatDateLong } from "@/lib/format-date";
 import { EnteteProjet } from "@/components/bookings/entete-projet";
 import { BoutonJournees, SupprimerJourneeVide } from "@/components/bookings/bouton-journees";
+import { RangeeJournees } from "@/components/bookings/rangee-journees";
 import { getUnreviewedReplies } from "@/lib/email/inbox";
 import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -372,44 +372,36 @@ export default async function JourneeDashboardPage({
       />
 
       <section aria-label="Journée de tournage" className="flex flex-col gap-4 rounded-2xl border border-border bg-ink px-5 py-4 shadow-sm sm:px-7">
-        <nav aria-label="Journées du projet" className="flex items-end gap-2">
-          {prevJournee ? (
-            <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
-              ← Précédente
-            </ButtonLink>
-          ) : null}
-          {/* Une journée = un onglet (intercalaire) ; la journée ouverte est pleine, posée sur le trait. */}
-          <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto border-b-4 border-coral px-1">
-            {journees.map((j) => (
-              <Link
-                key={j.id}
-                href={`/bookings/documents?projet_id=${projet_id}&date=${j.date}`}
-                aria-current={j.date === date ? "page" : undefined}
-                className={cn(
-                  "flex shrink-0 flex-col items-center rounded-t-xl border-2 border-b-0 px-4 text-center transition-colors",
-                  j.date === date
-                    ? "border-coral bg-coral py-2.5 text-ink"
-                    : "border-border bg-ink-raised-2 py-1.5 text-text-muted hover:border-coral hover:text-coral"
-                )}
-              >
-                <span className="text-[11px] font-bold uppercase tracking-wide">J{j.numero}</span>
-                <span className="text-sm font-semibold">{formatDateShort(j.date)}</span>
-              </Link>
-            ))}
-          </div>
-          <BoutonJournees
-            projetId={projet_id}
-            existantes={Object.fromEntries(journees.map((j) => [j.date, j.numero]))}
-            debutProjet={projet?.date_debut ?? null}
-            finProjet={projet?.date_fin ?? null}
-            aujourdhui={aujourdhuiIsoParis()}
-          />
-          {nextJournee ? (
-            <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`} aria-label={`Journée suivante : J${nextJournee.numero}`}>
-              Suivante →
-            </ButtonLink>
-          ) : null}
-        </nav>
+        {/* key : en changeant de journée, la rangée se remet sur le mois de la journée ouverte. */}
+        <RangeeJournees
+          key={date}
+          projetId={projet_id}
+          date={date}
+          journees={journees.map((j) => ({ id: j.id, date: j.date, numero: j.numero }))}
+          avant={
+            prevJournee ? (
+              <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
+                ← Précédente
+              </ButtonLink>
+            ) : null
+          }
+          apres={
+            <>
+              <BoutonJournees
+                projetId={projet_id}
+                existantes={Object.fromEntries(journees.map((j) => [j.date, j.numero]))}
+                debutProjet={projet?.date_debut ?? null}
+                finProjet={projet?.date_fin ?? null}
+                aujourdhui={aujourdhuiIsoParis()}
+              />
+              {nextJournee ? (
+                <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${nextJournee.date}`} aria-label={`Journée suivante : J${nextJournee.numero}`}>
+                  Suivante →
+                </ButtonLink>
+              ) : null}
+            </>
+          }
+        />
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h2 className="text-2xl font-bold text-text first-letter:uppercase">
