@@ -541,7 +541,6 @@ export function CastingRoleSection({
       else {
         setSelected(new Set());
         setFenetre(null);
-        router.refresh();
       }
     });
   }
@@ -550,7 +549,6 @@ export function CastingRoleSection({
     startTransition(async () => {
       const res = await deleteCastingRole(role.id);
       if (res?.error) alert(res.error);
-      router.refresh();
     });
   }
 
@@ -558,14 +556,12 @@ export function CastingRoleSection({
     if (visible === role.visible_partage) return;
     startTransition(async () => {
       await updateCastingRoleVisiblePartage(role.id, visible);
-      router.refresh();
     });
   }
 
   function changeAllEntriesVisible(visible: boolean) {
     startTransition(async () => {
       await updateAllCastingEntriesVisiblePartage(role.id, visible);
-      router.refresh();
     });
   }
 
@@ -574,7 +570,6 @@ export function CastingRoleSection({
     if (!Number.isFinite(n) || n === position) return;
     startTransition(async () => {
       await setCastingRolePosition(role.id, n);
-      router.refresh();
     });
   }
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import Image from "@/components/ui/image";
 import { Card } from "@/components/ui/card";
 import { adresseDocument, adresseJournee, type DocumentsShareContext } from "@/lib/partage/data";

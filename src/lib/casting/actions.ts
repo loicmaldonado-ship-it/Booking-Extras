@@ -250,7 +250,10 @@ export async function deleteCastingRole(roleId: string): Promise<{ error?: strin
     .select("projet_id, pdf_storage_path")
     .eq("id", roleId)
     .maybeSingle();
-  if (!role) return {};
+  if (!role) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+    return {};
+  }
   const accessError = await checkProjetAccess(role.projet_id);
   if (accessError) return { error: accessError };
 
@@ -449,7 +452,10 @@ export async function updateCastingEntryMode(entryId: string, mode: CastingMode)
       .eq("projet_id", entry.projet_id)
       .eq("role_id", entry.role_id)
       .eq("figurant_id", entry.figurant_id);
-    if (sortie) return { error: "Impossible de le·la sortir du présentiel." };
+    if (sortie) {
+      revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+      return { error: "Impossible de le·la sortir du présentiel." };
+    }
   }
 
   const { error } = await supabase.from("casting_entries").update({ mode }).eq("id", entryId);
@@ -549,7 +555,10 @@ export async function ajouterPhotoCarteCasting(
   const ajout = await insertFigurantPhoto(supabase, entry.figurant_id, "portrait", file);
   if (ajout.error || !ajout.id) return { error: ajout.error ?? "Photo non enregistrée." };
   const { error } = await supabase.from("casting_entries").update({ photo_vignette_id: ajout.id }).eq("id", entryId);
-  if (error) return { error: "Photo ajoutée à la fiche, mais pas mise sur la carte. Choisis-la avec 🖼️." };
+  if (error) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+    return { error: "Photo ajoutée à la fiche, mais pas mise sur la carte. Choisis-la avec 🖼️." };
+  }
 
   revalidatePath("/casting");
   revalidatePath(`/figurants/${entry.figurant_id}`);
@@ -621,7 +630,10 @@ export async function setCastingRolePosition(
   const finale = tous.map((r) => (r.categorie_cachet === role.categorie_cachet ? membres[suivant++] : r));
   const results = await Promise.all(finale.map((r, i) => supabase.from("casting_roles").update({ ordre: i }).eq("id", r.id)));
   const failed = results.find((r) => r.error);
-  if (failed?.error) return { error: failed.error.message };
+  if (failed?.error) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+    return { error: failed.error.message };
+  }
 
   revalidatePath("/casting");
   return { success: true };
@@ -879,6 +891,7 @@ export async function updateCastingEntriesStatutBulk(
     .select("id");
   if (error) return { error: error.message };
   if (!updated || updated.length !== validated.ids.length) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue
     return { error: "Mise à jour incomplète. Actualise la page pour voir les statuts réels." };
   }
 
@@ -982,10 +995,16 @@ export async function deplacerCastingEntry(
     .eq("role_id", entry.role_id)
     .select("id");
   if (error) {
-    if (error.code === "23505") return { error: `Ce profil est déjà dans « ${cible.nom} ».` };
+    if (error.code === "23505") {
+      revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+      return { error: `Ce profil est déjà dans « ${cible.nom} ».` };
+    }
     return { error: "Le déplacement a échoué ; réessaie." };
   }
-  if (!modifie || modifie.length === 0) return { error: "Le profil vient de changer de rôle : recharge la page." };
+  if (!modifie || modifie.length === 0) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+    return { error: "Le profil vient de changer de rôle : recharge la page." };
+  }
 
   revalidatePath("/casting");
   return { success: true, roleNom: cible.nom };
@@ -1088,7 +1107,10 @@ export async function deleteCastingEntry(entryId: string): Promise<{ error?: str
     .select("projet_id, video_storage_paths")
     .eq("id", entryId)
     .maybeSingle();
-  if (!entry) return {};
+  if (!entry) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+    return {};
+  }
   const accessError = await checkProjetAccess(entry.projet_id);
   if (accessError) return { error: accessError };
 
@@ -1111,14 +1133,20 @@ export async function deleteCastingPhoto(photoId: string): Promise<{ error?: str
     .select("storage_path, casting_entry_id")
     .eq("id", photoId)
     .maybeSingle();
-  if (!photo?.casting_entry_id) return {};
+  if (!photo?.casting_entry_id) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+    return {};
+  }
 
   const { data: entry } = await supabase
     .from("casting_entries")
     .select("projet_id")
     .eq("id", photo.casting_entry_id)
     .maybeSingle();
-  if (!entry) return {};
+  if (!entry) {
+    revalidatePath("/casting"); // écran possiblement dépassé : la page est relue (plus de rechargement côté navigateur)
+    return {};
+  }
   const accessError = await checkProjetAccess(entry.projet_id);
   if (accessError) return { error: accessError };
 

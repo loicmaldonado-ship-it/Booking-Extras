@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { cn } from "@/lib/cn";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";

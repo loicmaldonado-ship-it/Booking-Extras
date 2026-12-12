@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Card } from "@/components/ui/card";
 import { ZoomableImage } from "@/components/ui/zoomable-image";
 import { SuiviTenuesCostume } from "@/components/tenues/suivi-tenues-costume";

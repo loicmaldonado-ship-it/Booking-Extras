@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
-import { activiteNouvelle, lireActivite } from "@/lib/equipe-fil/actions";
+import { lireActivite } from "@/lib/equipe-fil/actions";
+import { releverActiviteNouvelle } from "@/lib/releve-client";
 import { quandCourt, type LigneActivite, type SectionActivite } from "@/lib/equipe-fil/activite";
 
 // Bouton « 🕘 Activité » du bandeau de titre (Casting, Bookings, journée) — 11/12/2026, Loïc : « Activité de la page, on
@@ -27,12 +28,10 @@ export function BoutonActivite({ projetId, section }: { projetId: string; sectio
   useEffect(() => {
     let arrete = false;
     const depart = setTimeout(async () => {
-      try {
-        const n = await activiteNouvelle(projetId, section);
-        if (!arrete) setNouveau(n);
-      } catch {
-        // Simple repère : sans réponse, le bouton reste sans mention.
-      }
+      // Simple demande (src/app/api/releve), hors de la file des actions serveur. Simple repère : sans réponse, le
+      // bouton reste sans mention.
+      const releve = await releverActiviteNouvelle(projetId, section);
+      if (!arrete && releve) setNouveau(releve.nouveau);
     }, 0);
     return () => {
       arrete = true;

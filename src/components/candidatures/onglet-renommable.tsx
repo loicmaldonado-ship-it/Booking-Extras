@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { useRouter } from "next/navigation";
 import { renameCandidatureOnglet } from "@/lib/candidatures/actions";
 import { cn } from "@/lib/cn";

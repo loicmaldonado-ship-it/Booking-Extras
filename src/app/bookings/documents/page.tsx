@@ -5,7 +5,7 @@ import { getLiens, dernierVoteParProfil } from "@/lib/validation/data";
 import { getEnvoisJournee } from "@/lib/messages/envois";
 import { listerFonctionsProjet } from "@/lib/projets/fonctions";
 import { trierParNom } from "@/lib/noms";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { getModelesEquipe } from "@/lib/templates/equipe";
 import { piecesDesJournees, piecesDesModeles } from "@/lib/pieces/data";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
@@ -27,7 +27,7 @@ import { getBesoinsByJournee } from "@/lib/bookings/besoins";
 import { getJourneePartageLien } from "@/lib/partage/actions";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { aujourdhuiIsoParis, formatDateLong } from "@/lib/format-date";
-import { EnteteProjet } from "@/components/bookings/entete-projet";
+import { EnteteProjet, prechargerEnteteProjet } from "@/components/bookings/entete-projet";
 import { BoutonJournees, SupprimerJourneeVide } from "@/components/bookings/bouton-journees";
 import { RangeeJournees } from "@/components/bookings/rangee-journees";
 import { getUnreviewedReplies } from "@/lib/email/inbox";
@@ -75,6 +75,7 @@ export default async function JourneeDashboardPage({
   }
   await requireProjetAccess(projet_id);
   const profile = await getCurrentProfile();
+  prechargerEnteteProjet(projet_id, profile);
 
   const supabase = createAdminClient();
   // La liste des profils pour « + Ajouter un profil » n'est plus chargée ici, seulement au clic (choix-actions.ts).
@@ -82,12 +83,15 @@ export default async function JourneeDashboardPage({
   // Audit du 05/12/2026 : la page enchaînait une vingtaine de lectures l'une après l'autre. Elles partent maintenant
   // en trois vagues — 1) tout ce qui ne dépend que du projet et de la date, 2) tout ce qui dépend des personnes
   // bookées, 3) les visages de secours — et toute liste de personnes est lue par lots (voir par-lots.ts).
+  // Vitesse (12/12/2026) : la signature enchaîne deux lectures (projet, puis propriétaire) et ne sert qu'à l'affichage
+  // final — elle part tout de suite et n'est attendue qu'avec la deuxième vague, au lieu de retenir la première.
+  const signatureDemandee = getProjetSignatureOrOwnerName(supabase, projet_id);
+  signatureDemandee.catch(() => {});
   const [
     { data: projet },
     { data: bookingsRaw },
     templates,
     { data: projetIndemnites },
-    resolvedSignature,
     journees,
     fonctionsProjet,
     envois,
@@ -121,7 +125,6 @@ export default async function JourneeDashboardPage({
       .eq("projet_id", projet_id)
       .order("created_at")
       .returns<ProjetIndemnite[]>(),
-    getProjetSignatureOrOwnerName(supabase, projet_id),
     getJournees(projet_id),
     listerFonctionsProjet(projet_id),
     getEnvoisJournee(projet_id, date),
@@ -166,6 +169,7 @@ export default async function JourneeDashboardPage({
     { data: geoRows },
     { data: rebookRaw },
     initialReplies,
+    resolvedSignature,
   ] = await Promise.all([
     Promise.all(bookingsRaw.filter(b => b.statut !== "annulé").map(async b => {
       const age = ageOnDate(b.figurants?.date_naissance, b.date);
@@ -263,6 +267,7 @@ export default async function JourneeDashboardPage({
       : Promise.resolve({ data: [] as { id: string }[] }),
     // Réponses des seules personnes bookées dans cette journée.
     getUnreviewedReplies(projet_id, figurantIds),
+    signatureDemandee,
   ]);
   const unresolvedAgeAlerts = ageAlerts.filter((message): message is string => message !== null);
   const rebookEnAttente = rebookRaw.length;

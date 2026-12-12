@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { cn } from "@/lib/cn";
 import { SORT_DIMENSIONS, type Dimension, type DocSort } from "@/lib/documents/sort";
 

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { OngletsBookings, ONGLETS_BOOKINGS, type OngletBookings } from "@/components/bookings/onglets-bookings";
 import type { PoliceTitre } from "@/components/projets/polices-titre";
 import { compterReserve } from "@/lib/reserve/data";
-import { getCurrentProfile } from "@/lib/auth/session";
+import { getCurrentProfile, type CurrentProfile } from "@/lib/auth/session";
 import { hasSectionAccess } from "@/lib/auth/sections";
 import { formatDayMonth } from "@/lib/format-date";
 
@@ -23,6 +24,22 @@ async function compter(table: "journees" | "essayage_journees" | "liens_validati
   if (table === "liens_validation") q = q.eq("source", "bookings");
   const { count } = await q;
   return count ?? 0;
+}
+
+// Compteurs des onglets. Mémorisés le temps d'un rendu : une page peut les demander dès qu'elle connaît le projet
+// (prechargerEnteteProjet), pendant qu'elle lit ses propres données — l'en-tête les trouve alors déjà là, au lieu de
+// poser ses quatre questions après tout le reste (vitesse, 12/12/2026).
+const compteursOnglets = cache((projetId: string, voitBookings: boolean, voitEssayages: boolean) =>
+  Promise.all([
+    voitBookings ? compter("journees", projetId) : 0,
+    voitEssayages ? compter("essayage_journees", projetId) : 0,
+    voitBookings ? compterReserve(projetId) : 0,
+    voitBookings ? compter("liens_validation", projetId) : 0,
+  ])
+);
+
+export function prechargerEnteteProjet(projetId: string, profile: CurrentProfile | null) {
+  void compteursOnglets(projetId, hasSectionAccess(profile, "/bookings"), hasSectionAccess(profile, "/essayages"));
 }
 
 // Haut des pages Bookings et Essayages : bandeau du projet + onglets (journées, essayages, réserve, liens de
@@ -43,12 +60,7 @@ export async function EnteteProjet({
   const voitEssayages = hasSectionAccess(profile, "/essayages");
   const visibles = ONGLETS_BOOKINGS.filter((o) => (o === "essayages" ? voitEssayages : voitBookings));
 
-  const [journees, essayages, reserve, validation] = await Promise.all([
-    voitBookings ? compter("journees", projetId) : 0,
-    voitEssayages ? compter("essayage_journees", projetId) : 0,
-    voitBookings ? compterReserve(projetId) : 0,
-    voitBookings ? compter("liens_validation", projetId) : 0,
-  ]);
+  const [journees, essayages, reserve, validation] = await compteursOnglets(projetId, voitBookings, voitEssayages);
 
   const periode =
     projet.date_debut && projet.date_fin

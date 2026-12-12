@@ -36,7 +36,7 @@ import { hasSectionAccess } from "@/lib/auth/sections";
 import { galeriePartenaire } from "@/lib/candidatures/galerie-partenaire";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { CastingOngletsNav } from "@/components/casting/casting-onglets-nav";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
@@ -72,18 +72,15 @@ export default async function CastingPage({
     return <ProjetPicker projets={await accessibleProjets()} redirectTo="/casting" sectionLabel="Casting" />;
   }
 
-  const { data: projet } = await supabase.from("projets").select("nom, confidentiel").eq("id", currentProjetId).single();
-  if (!projet) {
-    return <ProjetPicker projets={await accessibleProjets()} redirectTo="/casting" sectionLabel="Casting" />;
-  }
-
   // Onglet ouvert : une catégorie à la fois (rôles, silhouettes, doublures).
   const CATEGORIES = Object.keys(CATEGORIE_CACHET_LABELS) as CategorieCachet[];
 
   // La liste des profils pour « + Ajouter un profil depuis la base » n'est plus chargée ici : seulement à l'ouverture
   // de la recherche (src/lib/figurants/choix-actions.ts).
 
+  // Vitesse (12/12/2026) : le projet est lu dans la même vague que tout le reste, plus avant.
   const [
+    { data: projet },
     roles,
     onglets,
     nbPropositions,
@@ -95,6 +92,7 @@ export default async function CastingPage({
     presentielAssignments,
     retourReel,
   ] = await Promise.all([
+    supabase.from("projets").select("nom, confidentiel").eq("id", currentProjetId).single(),
     getCastingRoles(currentProjetId),
     getCastingOnglets(currentProjetId),
     compterPropositionsEnAttente(currentProjetId),
@@ -106,18 +104,8 @@ export default async function CastingPage({
     getPresentielAssignmentsByRole(currentProjetId),
     getRetourReel(currentProjetId),
   ]);
-
-  // Comédien·nes privé·es à une autre équipe (projet partagé entre équipes) : visibles sur le rôle, mais on ne peut pas
-  // leur écrire — même règle que le serveur (requireStaffMessageAccess, recordFigurantMessage). La fenêtre d'envoi le
-  // dit tout de suite au lieu d'échouer sur « Profil introuvable ».
-  if (!isOwner(profile)) {
-    const pool = comedienPoolIdFor(profile);
-    const idsComediens = [...new Set(entries.filter((e) => e.figurants?.est_comedien).map((e) => e.figurant_id))];
-    if (idsComediens.length > 0) {
-      const { data: fiches } = await createAdminClient().from("figurants").select("id, comedien_pool_id").in("id", idsComediens);
-      const autres = new Set((fiches ?? []).filter((f) => f.comedien_pool_id !== pool).map((f) => f.id));
-      for (const e of entries) if (autres.has(e.figurant_id)) e.hors_equipe = true;
-    }
+  if (!projet) {
+    return <ProjetPicker projets={await accessibleProjets()} redirectTo="/casting" sectionLabel="Casting" />;
   }
 
   const roleIdsParCategorie = new Map<CategorieCachet, Set<string>>(CATEGORIES.map((c) => [c, new Set<string>()]));
@@ -137,19 +125,6 @@ export default async function CastingPage({
       { roles: roleIdsParCategorie.get(c)!.size, profils: entries.filter((e) => roleIdsParCategorie.get(c)!.has(e.role_id)).length },
     ])
   ) as Record<CategorieCachet, { roles: number; profils: number }>;
-
-  // Un lien pour la catégorie ouverte, un autre pour tout le casting.
-  const [liensCategorie, lienTout] = await Promise.all(
-    [categorie, null].map(async (cat) => {
-      const [token, titre, docs, options] = await Promise.all([
-        getPartageToken(currentProjetId, "casting", cat),
-        getPartageTitre(currentProjetId, "casting", cat),
-        getCastingDocsVisibility(currentProjetId, cat),
-        getReelOptions({ projetId: currentProjetId, categorie: cat }),
-      ]);
-      return { cat, token, titre, docs, options };
-    })
-  );
 
   // Filtre appliqué avant même de récupérer photos/vidéos des entrées
   // écartées — pas la peine de les signer si elles ne s'affichent pas.
@@ -171,16 +146,6 @@ export default async function CastingPage({
     return q ? `/casting?${q}` : "/casting";
   };
   const entriesFiltered = params.mode || params.statut;
-  // Vidéos à ranger par journée (bac des vidéos), seulement quand le volet des journées est ouvert.
-  const videosARanger: Record<string, number> = {};
-  if (voletPresentiel && !journeeOuverte && presentielJournees.length > 0) {
-    const { data: bac } = await supabase
-      .from("casting_presentiel_videos_bac")
-      .select("journee_id")
-      .eq("projet_id", currentProjetId)
-      .limit(5000);
-    for (const v of bac ?? []) videosARanger[v.journee_id as string] = (videosARanger[v.journee_id as string] ?? 0) + 1;
-  }
   const totalCategorie = comptes[categorie].profils;
 
   // + les partenaires des couples, pour « 📷 Ses photos » sur la carte.
@@ -188,7 +153,24 @@ export default async function CastingPage({
     ...new Set([...filteredEntries.map((e) => e.figurant_id), ...filteredEntries.flatMap((e) => (e.partenaire_id ? [e.partenaire_id] : []))]),
   ];
   const entryIds = filteredEntries.map((e) => e.id);
-  const [photosByFigurant, videoPairsByEntry, entryPhotosByEntry, origineByEntry, homonymesByEntry] = await Promise.all([
+  // Vitesse (12/12/2026) : tout ce qui ne dépend que des rôles et des profils déjà lus part ensemble — photos, vidéos,
+  // liens de partage, équipes des comédien·nes, bac des vidéos. Avant : quatre lectures l'une après l'autre.
+  // Comédien·nes privé·es à une autre équipe (projet partagé entre équipes) : visibles sur le rôle, mais on ne peut pas
+  // leur écrire — même règle que le serveur (requireStaffMessageAccess, recordFigurantMessage). La fenêtre d'envoi le
+  // dit tout de suite au lieu d'échouer sur « Profil introuvable ».
+  const idsComediens = isOwner(profile) ? [] : [...new Set(entries.filter((e) => e.figurants?.est_comedien).map((e) => e.figurant_id))];
+  // Vidéos à ranger par journée (bac des vidéos), seulement quand le volet des journées est ouvert.
+  const lireBac = voletPresentiel && !journeeOuverte && presentielJournees.length > 0;
+  const [
+    photosByFigurant,
+    videoPairsByEntry,
+    entryPhotosByEntry,
+    origineByEntry,
+    homonymesByEntry,
+    [liensCategorie, lienTout],
+    { data: fichesComediens },
+    { data: bac },
+  ] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCastingVideoUrlPairsByEntries(
       filteredEntries.map((e) => ({ id: e.id, video_storage_paths: e.video_storage_paths, video_labels: e.video_labels }))
@@ -197,7 +179,32 @@ export default async function CastingPage({
     getOriginesEntrees(entryIds),
     // Fiches de rôle sans compte qui portent le nom d'un profil de la base (proposition d'agent, par exemple).
     getHomonymesEntrees(filteredEntries, !!profile && (profile.isOwner || profile.role === "chef")),
+    // Un lien pour la catégorie ouverte, un autre pour tout le casting.
+    Promise.all(
+      [categorie, null].map(async (cat) => {
+        const [token, titre, docs, options] = await Promise.all([
+          getPartageToken(currentProjetId, "casting", cat),
+          getPartageTitre(currentProjetId, "casting", cat),
+          getCastingDocsVisibility(currentProjetId, cat),
+          getReelOptions({ projetId: currentProjetId, categorie: cat }),
+        ]);
+        return { cat, token, titre, docs, options };
+      })
+    ),
+    idsComediens.length > 0
+      ? supabase.from("figurants").select("id, comedien_pool_id").in("id", idsComediens)
+      : Promise.resolve({ data: [] as { id: string; comedien_pool_id: string | null }[] }),
+    lireBac
+      ? supabase.from("casting_presentiel_videos_bac").select("journee_id").eq("projet_id", currentProjetId).limit(5000)
+      : Promise.resolve({ data: [] as { journee_id: string }[] }),
   ]);
+  if (idsComediens.length > 0) {
+    const pool = comedienPoolIdFor(profile);
+    const autres = new Set((fichesComediens ?? []).filter((f) => f.comedien_pool_id !== pool).map((f) => f.id));
+    for (const e of entries) if (autres.has(e.figurant_id)) e.hors_equipe = true;
+  }
+  const videosARanger: Record<string, number> = {};
+  for (const v of bac ?? []) videosARanger[v.journee_id as string] = (videosARanger[v.journee_id as string] ?? 0) + 1;
   const vignetteByEntry = new Map(
     filteredEntries.map((e) => [e.id, photoCarteCasting(e, photosByFigurant.get(e.figurant_id), currentProjetId)])
   );

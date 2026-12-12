@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";
-import { fetchMyTeamPresence } from "@/lib/auth/team-presence-actions";
+import { releverPresence } from "@/lib/releve-client";
 import type { PresenceMember } from "@/components/equipe/team-presence-list";
 
 const POLL_INTERVAL_MS = 60_000;
@@ -16,21 +16,20 @@ export function TeamPresenceStrip() {
 
   useEffect(() => {
     let cancelled = false;
+    // Simple demande (src/app/api/releve), hors de la file des actions serveur. Pas de réponse (changement de page,
+    // réseau coupé) : on garde l'affichage précédent, nouvel essai au tour suivant.
     async function load() {
-      // Appel interrompu (changement de page, réseau coupé) : on garde l'affichage précédent au lieu d'une erreur
-      // non gérée — relevé par la passe complète sous Firefox et WebKit (30/10/2026).
-      try {
-        const data = await fetchMyTeamPresence();
-        if (!cancelled) setMembers(data);
-      } catch {
-        // prochain essai au tour suivant
-      }
+      if (document.hidden) return; // onglet en arrière-plan : personne ne regarde
+      const data = await releverPresence();
+      if (!cancelled && data) setMembers(data);
     }
     load();
     const timer = setInterval(load, POLL_INTERVAL_MS);
+    document.addEventListener("visibilitychange", load);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
     };
   }, []);
 

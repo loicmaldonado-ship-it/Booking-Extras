@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { cn } from "@/lib/cn";
 import { DOC_STATUTS, type DocStatut } from "@/lib/documents/statuts";
 
