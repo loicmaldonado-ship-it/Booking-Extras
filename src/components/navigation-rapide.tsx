@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -180,6 +180,11 @@ export function BarreSections({
 }) {
   const quotidien = entrees.filter((e) => estQuotidien(e.href));
   const ailleurs = courante && !quotidien.some((e) => e.href === courante) ? entrees.find((e) => e.href === courante) : undefined;
+  // Vitesse (12/12/2026) : l'onglet cliqué prend tout de suite la forme de l'onglet ouvert, sans attendre la réponse du
+  // serveur. Le choix ne vaut que tant qu'on est encore sur la section d'où l'on a cliqué : dès que la page change, c'est
+  // de nouveau la section réellement ouverte qui décide.
+  const [choix, setChoix] = useState<{ href: string; depuis: string | undefined } | null>(null);
+  const affichee = choix && choix.depuis === courante ? choix.href : courante;
   // Écran étroit : l'onglet de la section ouverte est amené à l'écran, la barre ne défile pas pour rien.
   const barre = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -190,13 +195,20 @@ export function BarreSections({
       {/* Onglets de classeur : posés sur un trait, celui de la section ouverte est plus haut et se fond dans la page. */}
       <span aria-hidden className="w-2 shrink-0 self-stretch border-b-2 border-border-strong sm:w-5" />
       {[...quotidien, ...(ailleurs ? [ailleurs] : [])].map((e) => {
-        const ici = e.href === courante;
+        const ouverte = e.href === courante;
+        const ici = e.href === affichee;
         return (
           <span key={e.href} className="shrink-0 border-b-2 border-border-strong pl-1">
             <LienSection
-              ici={ici}
+              ici={ouverte}
               href={lien(e.href)}
-              aria-current={ici ? "page" : undefined}
+              aria-current={ouverte ? "page" : undefined}
+              onClick={(clic) => {
+                // Clic simple seulement : avec une touche (nouvel onglet du navigateur), la page ne change pas ici.
+                if (!ouverte && clic.button === 0 && !clic.metaKey && !clic.ctrlKey && !clic.shiftKey && !clic.altKey) {
+                  setChoix({ href: e.href, depuis: courante });
+                }
+              }}
               className={cn(
                 "flex items-center gap-2 whitespace-nowrap rounded-t-xl border-2 border-b-0 px-4 text-sm font-semibold transition-colors",
                 ici ? "-mb-0.5 border-text bg-ink py-2.5 text-text" : "border-border-strong bg-ink-raised-2 py-1.5 text-text hover:bg-ink"

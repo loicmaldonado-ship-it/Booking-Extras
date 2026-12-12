@@ -1,6 +1,6 @@
 import { getGuardiansForVerifiedCandidate } from "@/lib/minors/data";
 import { nomComplet } from "@/lib/noms";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { redirect } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
 import { ZoomableImage } from "@/components/ui/zoomable-image";

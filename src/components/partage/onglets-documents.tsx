@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { getJournees } from "@/lib/bookings/journees";
 import { sortiesDuProjet } from "@/lib/bookings/sorties";
 import { formatDateShort } from "@/lib/format-date";

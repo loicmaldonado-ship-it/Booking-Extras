@@ -14,7 +14,7 @@ import { getSiteOrigin } from "@/lib/partage/data";
 import { LiensValidation } from "@/components/validation/liens-validation";
 import { getReserve } from "@/lib/reserve/data";
 import { ReservePanel } from "@/components/bookings/reserve-panel";
-import { EnteteProjet } from "@/components/bookings/entete-projet";
+import { EnteteProjet, prechargerEnteteProjet } from "@/components/bookings/entete-projet";
 import { ongletBookings } from "@/components/bookings/onglets-bookings";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +53,12 @@ export default async function BookingsPage({
     return <ProjetPicker projets={await accessibleProjets()} />;
   }
 
+  const onglet = ongletBookings(params.onglet);
+  // Vitesse (12/12/2026) : l'accès au projet est vérifié ci-dessus ; ses journées et les compteurs de l'en-tête sont
+  // demandés en même temps que sa fiche, au lieu d'attendre chacun la réponse du précédent.
+  const journeesDemandees = onglet === "journees" ? getJournees(currentProjetId) : null;
+  journeesDemandees?.catch(() => {});
+  if (onglet !== "journees") prechargerEnteteProjet(currentProjetId, profile);
   const { data: projet } = await supabase
     .from("projets")
     .select("nom, confidentiel, lieu, date_debut, date_fin")
@@ -64,7 +70,6 @@ export default async function BookingsPage({
     return <ProjetPicker projets={await accessibleProjets()} />;
   }
 
-  const onglet = ongletBookings(params.onglet);
   const entete = <EnteteProjet projetId={currentProjetId} projet={projet} actif={onglet} />;
 
   if (onglet === "reserve") {
@@ -97,7 +102,7 @@ export default async function BookingsPage({
     );
   }
 
-  const journees = await getJournees(currentProjetId);
+  const journees = await (journeesDemandees ?? getJournees(currentProjetId));
 
   // Bookings en une seule page (12/12/2026) : dès qu'il existe une journée, on ouvre directement la prochaine à venir
   // (ou la dernière si tout est passé). Ses onglets mènent aux autres ; « ＋ Journées » y crée les suivantes.

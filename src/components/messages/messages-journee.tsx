@@ -12,7 +12,8 @@ import { rowTokens, type Row, type MessageRow } from "@/components/bookings/book
 import { substituteTokens } from "@/lib/bookings/convocation";
 import { STATUTS, statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { bulkUpdateBookings, recordBookingMessage } from "@/lib/bookings/actions";
-import { releverReponsesAuto, marquerReponseLueGmail } from "@/lib/bookings/inbox-actions";
+import { marquerReponseLueGmail } from "@/lib/bookings/inbox-actions";
+import { releverMails } from "@/lib/releve-client";
 import { mettreEnFileTextos } from "@/lib/textos/actions";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
 import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
@@ -615,22 +616,24 @@ function Panneau(props: PanneauProps) {
   // ouvert ; une tâche planifiée la fait aussi toutes les 5 min en fond.
   useEffect(() => {
     let actif = true;
-    async function relever() {
+    // Simple demande (src/app/api/releve), plus une action serveur : la relève peut durer plusieurs secondes, et
+    // pendant ce temps aucun enregistrement (envoi, statut…) ne passait (vitesse, 12/12/2026).
+    async function relever(aLOuverture: boolean) {
+      if (!aLOuverture && document.hidden) return; // onglet du navigateur en arrière-plan : au prochain tour
       setReleve((r) => ({ ...r, enCours: true }));
-      let res;
-      try {
-        res = await releverReponsesAuto(projetId);
-      } catch {
-        if (actif) setReleve((r) => ({ ...r, enCours: false }));
-        return; // appel interrompu : nouvel essai au tour suivant
-      }
+      const res = await releverMails(projetId);
       if (!actif) return;
+      if (!res) {
+        setReleve((r) => ({ ...r, enCours: false }));
+        return; // pas de réponse : nouvel essai au tour suivant
+      }
       setReleve({ le: res.releveLe, erreur: res.erreur, enCours: false });
-      // Recharge aussi pour les réponses texto remontées par le relais Mac.
-      router.refresh();
+      // À l'ouverture, la page vient d'être lue : on ne la recharge que si la relève a trouvé du nouveau. Ensuite,
+      // toutes les 2 minutes, on recharge aussi pour les réponses texto remontées par le relais Mac.
+      if (!aLOuverture || res.nouvelles > 0) router.refresh();
     }
-    relever();
-    const minuteur = setInterval(relever, 2 * 60 * 1000);
+    relever(true);
+    const minuteur = setInterval(() => relever(false), 2 * 60 * 1000);
     return () => {
       actif = false;
       clearInterval(minuteur);

@@ -229,6 +229,35 @@ fieldset {
   .squelette::after { animation: none; display: none; }
 }
 
+/* Changement de page (12/12/2026) : un trait fin passe en haut de l'écran entre le clic et l'arrivée de la page, à la
+   place de l'ancien écran d'attente gris. Il n'apparaît qu'au bout de 120 ms : une page prête avant ne le montre pas. */
+.trait-chargement {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  height: 4px;
+  overflow: hidden;
+  background: var(--color-ink-raised-2);
+  opacity: 0;
+  animation: trait-apparait 1ms linear 120ms forwards;
+  pointer-events: none;
+}
+.trait-chargement > span {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--color-text);
+  animation: trait-passe 900ms ease-in-out 120ms infinite;
+}
+@keyframes trait-apparait { to { opacity: 1; } }
+@keyframes trait-passe { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .trait-chargement > span { animation: none; width: 100%; }
+}
+@media print { .trait-chargement { display: none; } }
+
 /* ---- Animations, troisième série (09/12/2026). ---- */
 
 /* Saut d'un élément sans toucher à son affichage (pastille de la cloche…). */

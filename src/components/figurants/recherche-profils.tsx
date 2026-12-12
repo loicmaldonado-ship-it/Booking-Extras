@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { useRouter } from "next/navigation";
 import { MapPin, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import {
   ChevronRight,
   Clapperboard as ClapIcon,
@@ -90,11 +90,13 @@ export default async function Home() {
     .limit(8);
   if (accessibleIds !== null) journeesQuery = journeesQuery.in("projet_id", idsOrNone(accessibleIds));
 
-  const [{ data: projets }, { data: annoncesRaw }, { data: journeesRaw }, panneau] = await Promise.all([
+  // Vitesse (12/12/2026) : le panneau des notifications enchaîne trois lectures à lui seul. Il part tout de suite et
+  // n'est attendu qu'à la fin, avec la deuxième vague — avant, tout le reste patientait derrière lui.
+  const panneauDemande = getNotificationsPanel();
+  const [{ data: projets }, { data: annoncesRaw }, { data: journeesRaw }] = await Promise.all([
     projetsQuery.returns<Projet[]>(),
     annoncesQuery.returns<DashboardAnnonce[]>(),
     journeesQuery.returns<ProchaineJournee[]>(),
-    getNotificationsPanel(),
   ]);
   // Le projet peut être archivé après coup sans que l'annonce elle-même
   // change de statut — filtré ici plutôt que dans la requête (jointure
@@ -105,7 +107,7 @@ export default async function Home() {
   const annonceIds = annoncesToutes.map((a) => a.id);
   // Vitesse (11/12/2026) : candidatures, cartes des projets et bookings des prochaines journées ne dépendent pas les
   // uns des autres — lus ensemble, en une seule attente au lieu de trois à la suite.
-  const [{ data: candidaturesRaw }, cartes, bookingsRaw] = await Promise.all([
+  const [{ data: candidaturesRaw }, cartes, bookingsRaw, panneau] = await Promise.all([
     annonceIds.length > 0
       ? fetchAll((from, to) =>
           supabase.from("candidatures").select("annonce_id, id").in("annonce_id", annonceIds).order("id").range(from, to)
@@ -125,6 +127,7 @@ export default async function Home() {
             .range(from, to)
         ).then((r) => r.data ?? [])
       : [],
+    panneauDemande,
   ]);
   const candidatureCounts = new Map<string, number>();
   for (const c of candidaturesRaw ?? []) {

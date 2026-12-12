@@ -2,7 +2,7 @@ import { nomComplet } from "@/lib/noms";
 import { getValeursAptitudes } from "@/lib/figurants/aptitudes-data";
 import { CHAMPS_APTITUDES, PARAM_APTITUDE, doublonsAptitude, resumeAptitudes } from "@/lib/figurants/aptitudes";
 import { AptitudesDoublonsPanel } from "@/components/figurants/aptitudes-doublons-panel";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";

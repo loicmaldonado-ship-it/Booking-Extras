@@ -270,7 +270,9 @@ test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui o
   // bouton pour voir l'autre ; le tri est fait par le serveur, et le repère « nouveau » est tenu par section.
   assert.doesNotMatch(b, /aria-pressed|"tout"/);
   assert.match(b, /await lireActivite\(projetId, section\)/);
-  assert.match(b, /await activiteNouvelle\(projetId, section\)/);
+  // Repère lu par une simple demande, hors de la file des actions serveur (vitesse, 12/12/2026).
+  assert.match(b, /await releverActiviteNouvelle\(projetId, section\)/);
+  assert.match(lire('src/app/api/releve/route.ts'), /await activiteNouvelle\(params\.get\("projet"\) \?\? "", \(params\.get\("section"\) \?\? ""\) as SectionActivite\)/);
   const a = lire('src/lib/equipe-fil/actions.ts');
   assert.match(a, /\]\.filter\(\(l\) => l\.section === section\)\.sort/);
   assert.match(a, /await marquerVu\(ctx, `activite:\$\{section\}:\$\{cle\}`\);/);

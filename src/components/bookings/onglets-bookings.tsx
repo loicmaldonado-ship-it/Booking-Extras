@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { cn } from "@/lib/cn";
 
 // Onglets sous le bandeau du projet (demande de Loïc, 05/12/2026) : journées de tournage, essayages, réserve, liens de

@@ -83,5 +83,5 @@ test('vitesse : Base Profils, Annonces et tableau de bord lisent en parallèle',
   const annonces = lire('src/app/annonces/page.tsx');
   assert.match(annonces, /await Promise\.all\(\[lireCandidatures\(\), lireCartesProjets\(\)\]\)/);
   const accueil = lire('src/app/page.tsx');
-  assert.match(accueil, /const \[\{ data: candidaturesRaw \}, cartes, bookingsRaw\] = await Promise\.all\(\[/);
+  assert.match(accueil, /const \[\{ data: candidaturesRaw \}, cartes, bookingsRaw, panneau\] = await Promise\.all\(\[/);
 });

@@ -5,7 +5,7 @@ import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
 import { notFound } from "next/navigation";
 import { comedienPoolIdFor, estComedienDeLEquipe, sansLienDeRole, sansPartieRole, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { headers } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";

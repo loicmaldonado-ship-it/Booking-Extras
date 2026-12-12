@@ -61,7 +61,9 @@ test('calibrage d’un rôle : fenêtre rangée en blocs, champs agents seulemen
 
 test('casting : comédien·ne d’une autre équipe signalé·e avant l’envoi, au lieu de « Profil introuvable »', () => {
   const page = readFileSync(new URL('../src/app/casting/page.tsx', import.meta.url), 'utf8');
-  assert.match(page, /if \(!isOwner\(profile\)\) \{\s+const pool = comedienPoolIdFor\(profile\);/);
+  // Lecture regroupée avec la dernière vague de la page (vitesse, 12/12/2026) ; jamais pour le compte propriétaire.
+  assert.match(page, /const idsComediens = isOwner\(profile\) \? \[\] : /);
+  assert.match(page, /if \(idsComediens\.length > 0\) \{\s+const pool = comedienPoolIdFor\(profile\);/);
   assert.match(page, /f\.comedien_pool_id !== pool/);
   assert.match(page, /e\.hors_equipe = true/);
   const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');

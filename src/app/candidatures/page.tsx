@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/field";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { classeTitreProjet } from "@/components/projets/polices-titre";
 import { grouperParProjet } from "@/lib/projets/grouper";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { notFound, redirect } from "next/navigation";
 import { setCurrentProjet } from "@/lib/projet-context";
 import { cn } from "@/lib/cn";

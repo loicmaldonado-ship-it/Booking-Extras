@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Card } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { CreerCompteForm } from "@/components/candidats/creer-compte-form";

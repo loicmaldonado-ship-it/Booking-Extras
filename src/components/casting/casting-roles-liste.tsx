@@ -3,7 +3,6 @@
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { NewCastingRoleCard } from "@/components/casting/new-casting-role-card";
@@ -89,7 +88,6 @@ export function CastingRolesListe({
   // ?profil=… : ouvrir son rôle et descendre jusqu'à sa carte à l'arrivée.
   profilCible?: { roleId: string; figurantId: string } | null;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [vue, setVue] = useState<Vue>("all");
   const [filtre, setFiltre] = useState<EtatRole | null>(null);
@@ -206,7 +204,6 @@ export function CastingRolesListe({
     startTransition(async () => {
       const res = await rangerRoles(projetId, roleIds, ongletId);
       if (res.error) setErreur(res.error);
-      router.refresh();
     });
   }
 
@@ -216,7 +213,6 @@ export function CastingRolesListe({
     startTransition(async () => {
       const res = await updateCastingRoleVisiblePartage(roleId, visible);
       if (res.error) setErreur(res.error);
-      router.refresh();
     });
   }
 
@@ -226,7 +222,6 @@ export function CastingRolesListe({
     startTransition(async () => {
       const res = await ouvrirRolesAuxAgents(projetId, [roleId], ouvert);
       if (res.error) setErreur(res.error);
-      router.refresh();
     });
   }
 
@@ -240,7 +235,6 @@ export function CastingRolesListe({
     startTransition(async () => {
       const res = await ouvrirRolesAuxAgents(projetId, ids, ouvert);
       if (res.error) setErreur(res.error);
-      router.refresh();
     });
   }
 
@@ -255,7 +249,6 @@ export function CastingRolesListe({
     startTransition(async () => {
       const res = await updateCastingRolesVisiblePartage(projetId, ids, visible, profils);
       if (res.error) setErreur(res.error);
-      router.refresh();
     });
   }
 
@@ -271,7 +264,6 @@ export function CastingRolesListe({
         if (res.error) return setErreur(res.error);
       }
       setPanneau(null);
-      router.refresh();
     });
   }
 
@@ -282,7 +274,6 @@ export function CastingRolesListe({
       const res = await supprimerOnglet(ongletCourant.id);
       if (res.error) return setErreur(res.error);
       setVue("none");
-      router.refresh();
     });
   }
 
@@ -328,7 +319,6 @@ export function CastingRolesListe({
     startTransition(async () => {
       const res = await setCastingRolePosition(roleId, n);
       if (res.error) setErreur(res.error);
-      router.refresh();
     });
   }
 

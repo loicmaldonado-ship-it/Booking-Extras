@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import type { ReactNode } from "react";
 import {
   BookOpen as HelpIcon,
@@ -218,7 +218,9 @@ export default function AidePage() {
               <>
                 <strong className="text-text">Passage rapide d&apos;une section à l&apos;autre</strong> — une section que
                 tu viens de voir se réaffiche tout de suite quand tu y reviens dans les 30 secondes, et celle dont tu
-                vises l&apos;onglet commence à se charger avant ton clic. Ce que tu enregistres toi-même apparaît
+                vises l&apos;onglet commence à se charger avant ton clic. Au clic, l&apos;onglet choisi s&apos;allume
+                tout de suite ; si la page met un instant à venir, un trait de chargement passe tout en haut de
+                l&apos;écran pendant que la page en cours reste affichée. Ce que tu enregistres toi-même apparaît
                 toujours aussitôt. Ce qu&apos;une autre personne de l&apos;équipe vient de changer peut mettre jusqu&apos;à
                 30 secondes à apparaître quand tu reviens sur une section : recharge la page pour l&apos;avoir tout de suite.
               </>,

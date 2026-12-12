@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { telephoneInternational, type DestinataireTexto } from "@/lib/textos/telephone";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { apercu, apercuProjet } from "@/lib/apercu-lien";
 import { getGuardiansForVerifiedCandidate } from "@/lib/minors/data";
 import Image from "@/components/ui/image";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";

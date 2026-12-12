@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/ui/logo";
 import { PostulerForm } from "@/components/candidatures/postuler-form";

@@ -4,7 +4,7 @@ import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useState, useTransition, type ReactNode } from "react";
 import Image from "@/components/ui/image";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { FonctionsDatalist } from "@/components/projets/fonctions-datalist";
@@ -388,7 +388,6 @@ export function CandidaturesTable({
           ok: true,
           texte: `✓ « ${e.nom} » ${pose ? "posée sur" : "retirée de"} ${res.n} profil${(res.n ?? 0) > 1 ? "s" : ""}.`,
         });
-        router.refresh();
       }
     });
   }
@@ -411,7 +410,6 @@ export function CandidaturesTable({
           ok: true,
           texte: `✓ « ${cree.etiquette.nom} » posée sur ${res.n} profil${(res.n ?? 0) > 1 ? "s" : ""}.`,
         });
-        router.refresh();
       }
     });
   }
