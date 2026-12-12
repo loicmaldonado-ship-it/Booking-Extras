@@ -49,7 +49,8 @@ import { MenuStatut } from "@/components/ui/menu-statut";
 import { statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, type CastingEntry, type CastingMode } from "@/lib/casting/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
-import { formatDateLong } from "@/lib/format-date";
+import { formatDateLong, formatDayMonth } from "@/lib/format-date";
+import { selftapeEnvoyee } from "@/lib/casting/rangement";
 import { AlerteHomonyme } from "@/components/casting/alerte-homonyme";
 import type { Homonymes } from "@/lib/casting/homonymes";
 
@@ -1159,6 +1160,17 @@ export function CastingEntryManageCard({
           {open ? "▾ Replier" : "▸ Vidéos / photos"}
         </span>
       </button>
+      {/* Pastille « selftape envoyée » (13/12/2026, demande de Loïc) : visible d'un coup d'œil en tête de carte, quel que
+          soit le statut posé par l'équipe. Texte + pictogramme, jamais la couleur seule. Sous le nom plutôt que sur la
+          photo : la photo est trop étroite sur ordinateur, la pastille y était coupée. */}
+      {selftapeEnvoyee(entry) && (
+        <span
+          className="self-start rounded-full border-2 border-text bg-turquoise px-2.5 py-1 text-xs font-bold text-white"
+          title={`Selftape envoyée le ${formatDateLong(entry.submitted_at!)}`}
+        >
+          🎥 Selftape envoyée · {formatDayMonth(entry.submitted_at!)}
+        </span>
+      )}
       {homonymes && <AlerteHomonyme homonymes={homonymes} />}
       {entry.partenaire && photosPartenaire.length > 0 && (
         <BoutonGalerie
