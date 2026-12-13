@@ -1350,7 +1350,10 @@ export default function AidePage() {
               <UI>Proposé MES</UI> (photos, âge, mensurations, fonction, jamais les coordonnées). Un profil qui change de
               statut quitte le lien. Elle répond{" "}
               <UI>✅ Oui</UI> ou <UI>🚫 Non</UI> et peut commenter ; le lien se met à jour tout seul. Dans la journée, le
-              badge <UI>🎬 Validé MES</UI> s&apos;affiche à côté du nom.
+              badge <UI>🎬 Validé MES</UI> s&apos;affiche à côté du nom. Dans chaque journée, les profils sont rangés en
+              blocs séparés — <strong className="text-text">Silhouettes</strong>, <strong className="text-text">Doublures</strong>,{" "}
+              <strong className="text-text">Figurant·es</strong> — d&apos;après le cachet du booking, écrit sur chaque
+              carte ; la rangée <UI>Catégorie</UI> permet de n&apos;en garder qu&apos;une.
             </>,
             <>
               Choisis le projet puis la <strong className="text-text">journée</strong> dans la rangée — elle se crée
@@ -1667,6 +1670,20 @@ export default function AidePage() {
               L&apos;espace costume ne montre que les <strong className="text-text">personnes confirmées</strong> — jamais
               quelqu&apos;un en PER, proposé ou en attente — et il suit les bookings en direct jusqu&apos;au jour du
               tournage : rien à renvoyer quand la liste change.
+            </>,
+            <>
+              <strong className="text-text">Silhouettes, doublures, figurant·es séparés.</strong> Dans <UI>📋 Booking</UI>,
+              chaque catégorie a son bloc, avec son nombre de personnes et ses propres boutons{" "}
+              <UI>⬇️ Trombi (PDF)</UI> et <UI>⬇️ Fiches mensuration (PDF)</UI> pour ne télécharger qu&apos;elle. Sur le
+              trombi et les fiches, la rangée <UI>Catégorie</UI> fait le même tri ; dans le trombi complet, chaque
+              catégorie commence sur sa propre page, son nom rappelé en haut. La catégorie vient du{" "}
+              <strong className="text-text">cachet</strong> du booking : sans cachet, la personne est rangée dans{" "}
+              <UI>Autres</UI>.
+            </>,
+            <>
+              <strong className="text-text">La fiche d&apos;une seule personne</strong> : <UI>⬇️ Sa fiche mensuration</UI>{" "}
+              sous chaque vignette du booking, ou <UI>⬇️ Télécharger cette fiche seule (PDF)</UI> au-dessus de chaque
+              fiche. Le PDF porte son nom. Pareil sur un lien Documents.
             </>,
             <>
               <strong className="text-text">Qui ne vient plus</strong> : une personne confirmée puis annulée, désistée

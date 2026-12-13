@@ -162,7 +162,7 @@ export function ValidationMes({
       : [
           ...jours.map((d) => ({ cle: d, date: d as string | null, titre: dateLongue(d, lang), items: visibles.filter(({ p }) => dansJour(p, d) && deLaFamille(p, d)) })),
           { cle: "sans", date: null, titre: ts(lang, "sans_jour_prevu"), items: visibles.filter(({ p }) => sansJour(p) && familleFiltre === "toutes") },
-        ].filter((x) => (jourFiltre === "tous" || jourFiltre === x.cle) && (x.items.length > 0 || (x.date !== null && filtre === "tous")));
+        ].filter((x) => (jourFiltre === "tous" || jourFiltre === x.cle) && (x.items.length > 0 || (x.date !== null && filtre === "tous" && familleFiltre === "toutes")));
 
   // Galerie plein écran : flèches, Échap.
   useEffect(() => {

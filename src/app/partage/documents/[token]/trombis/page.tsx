@@ -103,7 +103,7 @@ export default async function PartageTrombisPage({
   const pages = parCategorie.flatMap((g) =>
     paginateGroupedItems(g.membres, (i) => i.groupe).map((page) => ({
       page,
-      rappel: titrer ? ` · ${LIBELLE_FAMILLE[g.famille][lang]} (${g.membres.length})` : "",
+      rappel: titrer ? `${LIBELLE_FAMILLE[g.famille][lang]} (${g.membres.length})` : "",
     }))
   );
   const documentTemplate = await getDocumentTemplate(createAdminClient(), projet.id);
@@ -161,7 +161,17 @@ export default async function PartageTrombisPage({
             <DocumentLetterhead
               societe={projet.societe_production}
               filmNom={projetNomPublic(projet)}
-              dateLabel={`${formatDateLong(date, localeFor(lang))}${rappel}`}
+              dateLabel={
+                <>
+                  {formatDateLong(date, localeFor(lang))}
+                  {rappel && (
+                    <>
+                      {" · "}
+                      <strong className="font-bold uppercase text-black">{rappel}</strong>
+                    </>
+                  )}
+                </>
+              }
               realisateur={projet.realisateur}
             logoUrl={documentTemplate.logoUrl}
             accentColor={documentTemplate.accentColor}

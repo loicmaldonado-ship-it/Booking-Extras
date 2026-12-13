@@ -12,7 +12,8 @@ export function DocumentLetterhead({
 }: {
   societe: string | null;
   filmNom: string;
-  dateLabel: string;
+  // La date ; une page peut y ajouter un rappel en gras (la catégorie d'un trombi, par exemple).
+  dateLabel: React.ReactNode;
   realisateur?: string | null;
   logoUrl?: string | null;
   accentColor?: string | null;

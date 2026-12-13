@@ -130,7 +130,8 @@ test('règles : rangement par projet, filtres, projets archivés', () => {
 test('trombis et fiches : des onglets en haut de la page, jamais une autre fenêtre', () => {
   const onglets = lire('src/components/partage/onglets-documents.tsx');
   assert.match(onglets, /share\.costume && <OngletsCostume token=\{token\} projetId=\{projet\.id\} actif="documents"/);
-  assert.match(onglets, /href=\{adresseDocument\(token, actif, j\.date, lang, apercu\)\}/);
+  // (14/12/2026 : la catégorie choisie — silhouettes, doublures, figurant·es — suit d'une journée à l'autre.)
+  assert.match(onglets, /href=\{adresseDocument\(token, actif, j\.date, lang, apercu, false, \{ famille \}\)\}/);
   assert.match(onglets, /\(\["trombis", "fiches"\] as const\)\.map/);
   assert.match(onglets, /className="print-hide flex flex-col gap-4"/);
   assert.match(onglets, /<NeViennentPlus liste=\{sorties\.nomsParDate\.get\(date\)\}/);
@@ -220,7 +221,10 @@ test('ordre des trombis et fiches : silhouettes, doublures, puis figurant·es pa
   assert.equal(cleGroupe(p('', '', 'Figurant', 'Client de bar')), cleGroupe(p('', '', 'Figurant', 'client de bar ')));
   for (const f of ['trombis', 'fiches']) assert.match(lire(`src/app/partage/documents/[token]/${f}/page.tsx`), /rangerParCachetEtFonction\(/, f);
   // L'ordre ne dépend plus de la case « Fonction » : un intertitre par cachet et fonction.
-  assert.match(lire('src/app/partage/documents/[token]/trombis/page.tsx'), /paginateGroupedItems\(rangerPourTrombi\(bookings, lang\), \(i\) => i\.groupe\)/);
+  // (14/12/2026 : la mise en pages se fait catégorie par catégorie, chacune sur ses propres feuilles.)
+  const trombi = lire('src/app/partage/documents/[token]/trombis/page.tsx');
+  assert.match(trombi, /const items = rangerPourTrombi\(bookings, lang\);/);
+  assert.match(trombi, /paginateGroupedItems\(g\.membres, \(i\) => i\.groupe\)/);
 });
 
 // 11/12/2026, Loïc : « faudra que ça garde la trace des gens annulés, supprimés, désistés, pour qu'elles ne continuent
