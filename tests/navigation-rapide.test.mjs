@@ -20,6 +20,27 @@ test('navigation : barre de sections toujours visible et lanceur en fenêtre', (
   assert.match(shell, /router\.push\(lienSection\(href\)\)/);
 });
 
+// 13/12/2026 : sur chaque page, React signalait un écart entre la page du serveur et celle du navigateur — le serveur
+// écrivait href="/bookings", le navigateur la dernière page vue de la section (gardée dans son stockage). La mémoire
+// n'est plus lue qu'après la prise en main de la page : même href des deux côtés au premier rendu, dernière page vue
+// juste après.
+test('barre de sections : même lien au premier rendu que sur le serveur, la dernière page vue ensuite', () => {
+  const memoire = lire('src/components/memoire-sections.tsx');
+  // Instantané serveur (et premier rendu du navigateur) : faux ; ensuite : vrai.
+  assert.match(memoire, /export function useMemoireSectionsLisible\(\): boolean \{\s*return useSyncExternalStore\(pasAbonnement, \(\) => true, \(\) => false\);/);
+  const shell = lire('src/components/app-shell.tsx');
+  assert.match(shell, /const memoireLisible = useMemoireSectionsLisible\(\);/);
+  // Le crochet est appelé avant toute sortie anticipée du composant (règle des crochets de React).
+  assert.ok(shell.indexOf('useMemoireSectionsLisible()') < shell.indexOf('if (isPublic) {'));
+  // Tant que la mémoire n'est pas lisible, le lien est l'adresse habituelle de la section.
+  assert.match(shell, /if \(!memoireLisible \|\| !profile \|\| href === "\/" \|\| sectionDe\(pathname \?\? "", hrefsMenu\) === href\) return href;\s*return derniereUrl\(profile\.id, href\) \?\? href;/);
+  // La mémoire du navigateur n'est lue nulle part ailleurs pendant un rendu.
+  const lecteurs = ['src/components/app-shell.tsx', 'src/components/navigation-rapide.tsx', 'src/components/ui/lien.tsx']
+    .filter((f) => /derniereUrl\(/.test(lire(f)));
+  assert.deepEqual(lecteurs, ['src/components/app-shell.tsx']);
+  assert.equal((shell.match(/derniereUrl\(/g) ?? []).length, 1);
+});
+
 test('lanceur et barre : section courante écrite, une touche par tuile, jamais la couleur seule', () => {
   const nav = lire('src/components/navigation-rapide.tsx');
   assert.match(nav, /aria-current=\{ici \? "page" : undefined\}/);
