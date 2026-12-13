@@ -413,8 +413,8 @@ button[aria-pressed="true"] { --rebond: 1; }
 /* Lanceur « Menus » : les tuiles arrivent en cascade serrée (le lanceur reste utilisable tout de suite au clavier). */
 .tuile-cascade { animation: carte-cascade 200ms ease-out backwards; animation-delay: calc(var(--rang, 0) * 16ms); }
 
-/* Barre de sections : l'onglet ouvert grandit en douceur au lieu de sauter. */
-nav[aria-label="Sections"] a { transition: padding 160ms ease-out, margin 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out; }
+/* Barre de sections : le bloc clair de la section ouverte arrive en fondu au lieu de sauter. */
+nav[aria-label="Sections"] a { transition: background-color 160ms ease-out; }
 
 @layer base {
   /* Champs de saisie : un halo doux arrive quand on entre dans le champ. */
