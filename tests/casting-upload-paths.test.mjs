@@ -17,11 +17,14 @@ test("restricts photos to a configured label and exact entry", () => {
   assert.equal(castingPhotoPathValid(path, figurant, entry, "Pied"), false);
   assert.equal(castingPhotoPathValid(`${figurant}/casting-Portrait face-${uuid}.jpg`, figurant, entry, "Portrait face"), false);
 });
-test("submitted or accepted self-tapes cannot be reopened by a public token", () => {
+// 13/12/2026 (Loïc) : « il faut que la personne puisse envoyer tant que le délai n'est pas fermé, pas lié au statut ».
+test("un envoi déjà transmis ferme le dépôt ; le statut, lui, ne le ferme jamais", () => {
   assert.equal(isCastingSubmissionLocked({submitted_at: null, statut: "proposé"}), false);
   assert.equal(isCastingSubmissionLocked({submitted_at: new Date().toISOString(), statut: "envoyé"}), true);
-  assert.equal(isCastingSubmissionLocked({submitted_at: null, statut: "valide"}), true);
-  assert.equal(isCastingSubmissionLocked({submitted_at: null, statut: "annulé"}), true);
+  for (const statut of ["attente_validation", "valide", "confirmé", "indisponible", "annulé"]) {
+    assert.equal(isCastingSubmissionLocked({submitted_at: null, statut}), false, statut);
+    assert.equal(isCastingSubmissionLocked({submitted_at: new Date().toISOString(), statut}), true, statut + " déjà transmis");
+  }
 });
 
 test("staff video slots stay bound to the candidate and entry without accepting public numbered slots", () => {
