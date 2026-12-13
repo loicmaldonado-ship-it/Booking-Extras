@@ -193,22 +193,24 @@ export default function AidePage() {
               <>
                 <strong className="text-text">Barre de sections</strong> (sous le bandeau, sur toutes les pages) — les
                 sections du quotidien dans une bande de couleur : Tableau de bord, Base Profils, Casting, Annonces &amp; candidatures,
-                Bookings, Essayages, Projets. Un seul clic pour passer de l&apos;une à l&apos;autre ; la section où tu es
+                Bookings, Essayages, Projets, Partage. Un seul clic pour passer de l&apos;une à l&apos;autre ; la section où tu es
                 est dans un bloc blanc, et son nom est souligné.
               </>,
               <>
                 <strong className="text-text">Menus</strong> (en haut, à côté du logo, ou la touche <UI>M</UI> du clavier) —
-                ouvre une fenêtre avec <strong className="text-text">toutes les sections</strong> en grandes tuiles
-                (Partage, Modèles, Barème, Mineurs, Équipe… en plus de celles de la barre). Clique une tuile, ou tape
-                la touche écrite dessus : <UI>M</UI> puis <UI>4</UI> t&apos;emmène dans Bookings sans la souris.{" "}
-                <UI>Échap</UI> ferme la fenêtre. Sur téléphone, la barre défile du doigt et le bouton <UI>Menus</UI> reste en haut.
+                ouvre une fenêtre avec <strong className="text-text">les sections qui ne sont pas dans la barre</strong>, en
+                grandes tuiles (Modèles, Barème, Mineurs, Équipe…). Clique une tuile, ou tape la touche écrite dessus :{" "}
+                <UI>M</UI> puis <UI>1</UI> t&apos;emmène dans Modèles sans la souris. <UI>Échap</UI> ferme la fenêtre.
+                Sur téléphone, la barre défile du doigt et le bouton <UI>Menus</UI> reste en haut.
               </>,
               <>
                 La barre et la fenêtre te ramènent à la{" "}
                 <strong className="text-text">dernière page ouverte dans la section</strong> (ex. Casting ›
                 Silhouettes, avec l&apos;onglet, les rôles ouverts, la recherche et les filtres), même après un détour
                 par une autre section. Un clic sur la section où tu es déjà te ramène à son accueil, pour
-                repartir de zéro. La mémoire dure 12 heures.
+                repartir de zéro. La mémoire dure 12 heures. Deux exceptions :{" "}
+                <strong className="text-text">Base Profils</strong> rouvre toujours sur son accueil, et dans Casting tu
+                retrouves le rôle ouvert, mais pas le profil sur lequel tu étais arrivé·e.
               </>,
               <>
                 Dans le Casting, taper un nom dans la recherche affiche les profils trouvés : <UI>→ Prénom NOM · rôle</UI>
