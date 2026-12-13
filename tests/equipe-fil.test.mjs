@@ -3,7 +3,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   FIL_GENERAL,
+  PIECE_MAX_OCTETS,
+  REACTIONS,
+  TYPES_PIECE,
+  VOCAL_MAX_S,
+  apercuMessage,
+  basculerReactionLocale,
+  cheminPieceValide,
+  dureeCourte,
+  typeSimple,
+  estReaction,
   grouperEnvois,
+  phraseSaisie,
+  phraseVu,
+  regrouperReactions,
+  signatureFil,
   lienNotification,
   quandCourt,
   sectionEnvoi,
@@ -139,12 +153,204 @@ test('fenêtre d’équipe : en bas à droite, Discussion + Rappels, se déplie 
   assert.match(f, /if \(!releveUtile\(\) \|\| Date\.now\(\) - dernierReleveCache\.current < RELEVE_CACHE_MS - 5_000\) return;/);
   assert.match(f, /releverEquipe\(vu\.ouverte && !cache \? \{ lire: vu\.onglet, cle: vu\.cle \} : null\)/);
   // 11/12/2026, Loïc : « les petites têtes de l'équipe à côté du prénom dans le chat ».
-  assert.match(f, /<AvatarPresence avatarUrl=\{m\.photo\} nom=\{m\.auteur\} email=\{null\} online=\{false\} size=\{24\} \/>/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /<AvatarPresence avatarUrl=\{m\.photo\} nom=\{m\.auteur\} email=\{null\} online=\{false\} size=\{24\} \/>/);
   assert.match(lire('src/lib/equipe-fil/actions.ts'), /photo: \(m\.auteur_id && photos\.get\(m\.auteur_id\)\) \|\| null/);
   // Entrée envoie, Maj + Entrée va à la ligne.
-  assert.match(f, /e\.key === "Enter" && !e\.shiftKey/);
+  assert.match(d, /e\.key === "Enter" && !e\.shiftKey/);
   assert.match(lire('src/components/app-shell.tsx'), /\{profile && <FenetreEquipe \/>\}/);
   assert.match(lire('src/app/aide/page.tsx'), /Fenêtre d&apos;équipe/);
+});
+
+// 13/12/2026, Loïc : « Améliore le chat équipe : voir les bulles quand quelqu'un écrit. La vitesse, là c'est saccadé
+// quand on écrit. Liker et mettre des emojis au message. »
+
+const msg = (id, extra = {}) => ({ id, auteurId: 'a', auteur: 'Alex DURAND', photo: null, texte: 'x', le: '2026-12-13T10:00:00Z', deMoi: false, reactions: [], piece: null, ...extra });
+
+test('réactions : rangées par message dans l’ordre proposé, noms écrits, « Toi » en tête', () => {
+  assert.deepEqual([...REACTIONS], ['👍', '❤️', '😂', '😮', '🙏', '✅']);
+  assert.equal(estReaction('👍'), true);
+  assert.equal(estReaction('💩'), false);
+  assert.equal(estReaction(42), false);
+  const noms = new Map([['alex', 'Alex DURAND'], ['cam', 'Camille MARTIN']]);
+  const r = regrouperReactions(
+    [
+      { message_id: 'm1', profile_id: 'alex', emoji: '❤️' },
+      { message_id: 'm1', profile_id: 'alex', emoji: '👍' },
+      { message_id: 'm1', profile_id: 'moi', emoji: '👍' },
+      { message_id: 'm2', profile_id: 'inconnu', emoji: '✅' },
+    ],
+    'moi',
+    noms
+  );
+  assert.deepEqual(r.get('m1'), [
+    { emoji: '👍', nb: 2, moi: true, qui: ['Toi', 'Alex DURAND'] },
+    { emoji: '❤️', nb: 1, moi: false, qui: ['Alex DURAND'] },
+  ]);
+  assert.deepEqual(r.get('m2'), [{ emoji: '✅', nb: 1, moi: false, qui: ["Membre de l'équipe"] }]);
+  assert.equal(r.get('m3'), undefined);
+});
+
+test('réactions : ma réaction se pose et se retire tout de suite à l’écran', () => {
+  const depart = [msg('m1', { reactions: [{ emoji: '👍', nb: 1, moi: false, qui: ['Alex DURAND'] }] }), msg('m2')];
+  const aussi = basculerReactionLocale(depart, 'm1', '👍');
+  assert.deepEqual(aussi[0].reactions, [{ emoji: '👍', nb: 2, moi: true, qui: ['Toi', 'Alex DURAND'] }]);
+  assert.equal(aussi[1], depart[1], 'les autres messages ne sont pas recréés');
+  // La retirer rend l'état de départ ; retirer la seule réaction fait disparaître la pastille.
+  assert.deepEqual(basculerReactionLocale(aussi, 'm1', '👍')[0].reactions, depart[0].reactions);
+  const seule = basculerReactionLocale(depart, 'm2', '❤️');
+  assert.deepEqual(seule[1].reactions, [{ emoji: '❤️', nb: 1, moi: true, qui: ['Toi'] }]);
+  assert.deepEqual(basculerReactionLocale(seule, 'm2', '❤️')[1].reactions, []);
+  assert.equal(depart[0].reactions[0].nb, 1, 'la liste de départ n’est pas modifiée');
+});
+
+test('fluidité : un relevé qui rapporte la même chose ne redessine rien', () => {
+  const a = [msg('m1'), msg('m2', { reactions: [{ emoji: '👍', nb: 1, moi: true, qui: ['Toi'] }] })];
+  const pareil = JSON.parse(JSON.stringify(a));
+  assert.equal(signatureFil(a), signatureFil(pareil));
+  assert.notEqual(signatureFil(a), signatureFil([...a, msg('m3')]));
+  assert.notEqual(signatureFil(a), signatureFil(basculerReactionLocale(a, 'm2', '👍')));
+  const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
+  assert.match(f, /setMessages\(\(avant\) => \(signatureFil\(avant\) === signatureFil\(fil\.messages\) \? avant : fil\.messages\)\);/);
+  // La zone de saisie a son propre état : taper ne redessine plus la fenêtre ni la liste (gardée par memo).
+  assert.doesNotMatch(f, /setTexte|<textarea/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /export const ListeMessages = memo\(function ListeMessages\(/);
+  assert.match(d, /export function SaisieMessage\(/);
+  // La liste ne redescend que pour un nouveau message ou une saisie en cours, pas pour une réaction posée plus haut.
+  assert.match(d, /\}, \[dernierId, saisie\]\);/);
+});
+
+test('envoi : le message s’affiche tout de suite, le fil revient dans la même réponse, jamais en double', () => {
+  const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
+  // Affiché avant tout appel au serveur ; un vocal ou une image est déposé d'abord, puis le message le désigne.
+  assert.match(f, /setEnAttente\(\(liste\) => \[\.\.\.liste, provisoire\]\);\s+try \{/);
+  assert.match(f, /const depot = piece \? await deposerPiece\(filEnvoi, piece\) : null;/);
+  assert.match(f, /const res = await envoyerMessageEquipe\(filEnvoi, texte, depot \? \{ chemin: depot\.chemin, genre: depot\.genre, duree: piece\?\.duree \} : undefined\);/);
+  assert.match(f, /!messages\.some\(\(m\) => m\.deMoi && m\.texte === p\.texte && \(m\.piece\?\.genre \?\? null\) === p\.genre && !p\.avant\.has\(m\.id\)\)/);
+  assert.doesNotMatch(f, /lireFil\(/, 'plus de second aller-retour après l’envoi');
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /export async function envoyerMessageEquipe\(\s+cle: string,\s+texte: string,\s+piece\?: \{ chemin: string; genre: GenrePiece; duree\?: number \}\s+\): Promise<\{ error\?: string; fil\?: FilLuEquipe \}>/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  // Échec : le texte revient dans la zone de saisie (sauf si la personne a déjà écrit autre chose).
+  assert.match(d, /if \(!parti\) \{\s+setTexte\(\(actuel\) => \(actuel \? actuel : propre\)\);\s+if \(jointe\) setImage\(/);
+  assert.match(d, /m\.enAttente \? "envoi…" : quandCourt\(m\.le\)/);
+});
+
+test('en train d’écrire : phrase en toutes lettres, signal espacé, hors de la file des actions serveur', () => {
+  assert.equal(phraseSaisie([]), null);
+  assert.equal(phraseSaisie(['Marie KERJEAN']), 'Marie KERJEAN écrit');
+  assert.equal(phraseSaisie(['Marie KERJEAN', 'Jodie RICCOBONO']), 'Marie KERJEAN et Jodie RICCOBONO écrivent');
+  assert.equal(phraseSaisie(['a', 'b', 'c']), '3 personnes écrivent');
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /if \(valeur\.trim\(\) && Date\.now\(\) - dernierSignal\.current > SAISIE_SIGNAL_MS\) \{/);
+  assert.match(d, /import \{ signalerSaisie \} from "@\/lib\/releve-client";/);
+  const route = lire('src/app/api/releve/route.ts');
+  assert.match(route, /if \(corps\?\.quoi === "saisie"\)/);
+  assert.match(route, /if \(corps\?\.quoi === "reaction"\)/);
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  // On ne se voit pas soi-même écrire, et le signal s'efface à l'envoi.
+  assert.match(a, /\.neq\("profile_id", ctx\.profile\.id\)\s+\.gte\("ecrit_at", new Date\(Date\.now\(\) - SAISIE_VISIBLE_MS\)\.toISOString\(\)\)/);
+  assert.match(a, /await ctx\.supabase\.from\("equipe_saisie"\)\.delete\(\)\.eq\("profile_id", ctx\.profile\.id\);/);
+  assert.match(a, /if \(!ctx \|\| typeof cle !== "string" \|\| !filPermis\(ctx, cle\)\) return \{ ok: false \};/);
+});
+
+test('réactions et saisie : accès au fil vérifié, tables réservées au serveur, jamais la couleur seule', () => {
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /!UUID\.test\(messageId\) \|\| !estReaction\(emoji\)\) return \{ error: "Réaction invalide\." \};/);
+  assert.match(a, /const permis = !!message && \(message\.projet_id \? filPermis\(ctx, message\.projet_id\) : message\.equipe_id === ctx\.equipeId\);/);
+  const sql = lire('supabase/migrations/20261213000003_equipe_chat_vivant.sql');
+  for (const table of ['equipe_reactions', 'equipe_saisie']) {
+    assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security;`));
+    assert.match(sql, new RegExp(`revoke all on public\\.${table} from anon, authenticated;`));
+    assert.match(sql, new RegExp(`grant all on public\\.${table} to service_role;`));
+  }
+  assert.match(sql, /primary key \(message_id, profile_id, emoji\)/);
+  assert.match(sql, /references public\.equipe_messages \(id\) on delete cascade/);
+  assert.doesNotMatch(sql, /create policy/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  // Ma réaction : état dit aux lecteurs d'écran, contour épais, et les noms au survol.
+  assert.match(d, /aria-pressed=\{r\.moi\}\s+title=\{r\.qui\.join\(", "\)\}/);
+  assert.match(d, /r\.moi \? "border-2 border-text bg-coral text-ink"/);
+  assert.match(d, /\{r\.emoji\} \{r\.nb\}/);
+  // La bulle dit qui écrit ; les points animés sont décoratifs.
+  assert.match(d, /\{saisie\}\s+<span className="points-envoi" aria-hidden="true">/);
+});
+
+// 13/12/2026, Loïc : « C'est possible de faire une possibilité de déposer des vocaux ? Envoyer des gifs ? »
+
+test('pièces : seul le fichier préparé pour ce fil, cette personne et ce genre est accepté', () => {
+  const moi = '00000000-0000-4000-8000-00000000c0c0';
+  const autre = '00000000-0000-4000-8000-00000000a551';
+  const id = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
+  const dossier = 'projet-00000000-0000-4000-8000-0000000070e0';
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.m4a`, dossier, moi, 'vocal'), true);
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.gif`, dossier, moi, 'image'), true);
+  // Un vocal annoncé comme image, le fichier d'un·e collègue, d'un autre fil, ou un chemin qui remonte : refusés.
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.m4a`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`${dossier}/${autre}/${id}.gif`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`equipe-${moi}/${moi}/${id}.gif`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/../${autre}/${id}.gif`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.exe`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(null, dossier, moi, 'image'), false);
+});
+
+test('pièces : types acceptés identiques à ceux de l’espace de stockage, tailles et durées bornées', () => {
+  const sql = lire('supabase/migrations/20261213000004_equipe_chat_pieces.sql');
+  const [, liste] = sql.match(/array\[([^\]]+)\]/);
+  assert.deepEqual(liste.split(',').map((x) => x.trim().replace(/'/g, '')).sort(), Object.keys(TYPES_PIECE).sort());
+  assert.match(sql, /values \(\s+'equipe-pieces', 'equipe-pieces', false, 10485760,/);
+  assert.equal(PIECE_MAX_OCTETS, 10485760);
+  assert.equal(VOCAL_MAX_S, 120);
+  // Un message sans pièce a toujours besoin d'un texte ; pièce et genre vont ensemble.
+  assert.match(sql, /check \(char_length\(texte\) <= 2000 and \(piece_chemin is not null or char_length\(btrim\(texte\)\) >= 1\)\)/);
+  assert.match(sql, /check \(\(piece_chemin is null\) = \(piece_genre is null\)\)/);
+  assert.doesNotMatch(sql, /create policy/);
+  assert.equal(typeSimple('audio/webm;codecs=opus'), 'audio/webm');
+  assert.equal(typeSimple(' Audio/MP4 '), 'audio/mp4');
+  assert.equal(dureeCourte(7), '0:07');
+  assert.equal(dureeCourte(92), '1:32');
+  assert.equal(apercuMessage('  ', 'vocal'), '🎤 Message vocal');
+  assert.equal(apercuMessage('', 'image'), '🖼️ Image');
+  assert.equal(apercuMessage('Regarde', 'image'), 'Regarde');
+});
+
+test('pièces : espace privé, lecture réservée aux personnes qui voient le fil, fichier jamais passé par le serveur du site', () => {
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  // Préparer l'envoi et lire une pièce vérifient le fil ; l'envoi vérifie le chemin et la présence du fichier.
+  assert.match(a, /export async function preparerPieceEquipe\([\s\S]{0,260}if \(typeof cle !== "string" \|\| !filPermis\(ctx, cle\)\) return \{ error: "Fil introuvable\." \};/);
+  assert.match(a, /if \(!genre \|\| !cheminPieceValide\(piece\.chemin, dossierPieces\(ctx, cle\), ctx\.profile\.id, genre\)\) return \{ error: "Fichier non autorisé\." \};/);
+  assert.match(a, /storage\.from\(BUCKET_PIECES_EQUIPE\)\.info\(piece\.chemin\)/);
+  const lecture = a.slice(a.indexOf('export async function adressePieceEquipe('));
+  assert.match(lecture.slice(0, 900), /const permis = message\.projet_id \? filPermis\(ctx, message\.projet_id\) : message\.equipe_id === ctx\.equipeId;\s+if \(!permis\) return null;/);
+  assert.match(lecture.slice(0, 1100), /createSignedUrl\(message\.piece_chemin, 3600\)/);
+  const route = lire('src/app/api/equipe/piece/[id]/route.ts');
+  assert.match(route, /if \(!adresse\) return new Response\("Fichier introuvable\.", \{ status: 404/);
+  assert.match(route, /"Cache-Control": "private, max-age=3000"/);
+  // Le fil ne contient pas d'adresse signée : rien n'est signé à chaque relevé.
+  assert.doesNotMatch(a.slice(a.indexOf('async function lireFilPermis('), a.indexOf('export async function lireFil(')), /createSignedUrl/);
+  const envoi = lire('src/lib/equipe-fil/envoi-piece.ts');
+  assert.match(envoi, /\.uploadToSignedUrl\(cible\.path, cible\.token, piece\.fichier, \{ contentType: type \}\)/);
+  // MP4 d'abord : c'est le format que tous les navigateurs relisent, iPhone compris.
+  assert.match(envoi, /for \(const type of \["audio\/mp4", "audio\/webm;codecs=opus", "audio\/webm", "audio\/ogg;codecs=opus"\]\)/);
+});
+
+test('vocal et image : boutons écrits en toutes lettres, enregistrement annoncé, micro relâché', () => {
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /🎤 Vocal\s+<\/button>/);
+  assert.match(d, /🖼️ Image ou GIF\s+<\/button>/);
+  assert.match(d, /🎤 Enregistrement en cours · \{dureeCourte\(vocal\)\}/);
+  assert.match(d, /■ Arrêter et envoyer/);
+  assert.match(d, /✕ Annuler/);
+  assert.match(d, /if \(secondes >= VOCAL_MAX_S\) enregistreur\.current\?\.arreter\(true\);/);
+  assert.match(d, /flux\.getTracks\(\)\.forEach\(\(piste\) => piste\.stop\(\)\);/);
+  // Fenêtre repliée pendant un enregistrement : rien n'est envoyé.
+  assert.match(d, /useEffect\(\(\) => \(\) => enregistreur\.current\?\.arreter\(false\), \[\]\);/);
+  assert.match(d, /Micro refusé : autorise le micro pour ce site dans ton navigateur, puis réessaie\./);
+  // Le son n'est demandé qu'à la lecture ; l'image se charge quand elle arrive à l'écran.
+  assert.match(d, /<audio controls preload="none" src=\{`\/api\/equipe\/piece\/\$\{m\.id\}`\}/);
+  assert.match(d, /loading="lazy"/);
+  assert.match(d, /accept="image\/gif,image\/png,image\/jpeg,image\/webp"/);
 });
 
 // 11/12/2026, Loïc : « là-dedans il faudrait un système de rappel comme Rappels d'Apple. On ajoute des requêtes selon
@@ -294,4 +500,22 @@ test('rappels : les petites têtes de la personne à qui c’est confié et de c
   const a = lire('src/lib/equipe-fil/actions.ts');
   assert.match(a, /pourPhoto: \(r\.assigne_a && photos\.get\(r\.assigne_a\)\) \|\| null/);
   assert.match(a, /dePhoto: \(r\.cree_par && photos\.get\(r\.cree_par\)\) \|\| null/);
+});
+
+test('vu par : phrase en toutes lettres, repère propre à l’équipe pour le fil Général, jamais soi-même', () => {
+  assert.equal(phraseVu([]), 'Envoyé · pas encore vu');
+  assert.equal(phraseVu(['Marie KERJEAN']), '✓ Vu par Marie KERJEAN');
+  assert.equal(phraseVu(['Marie KERJEAN', 'Jodie RICCOBONO']), '✓ Vu par Marie KERJEAN et Jodie RICCOBONO');
+  assert.equal(phraseVu(['a', 'b', 'c']), '✓ Vu par 3 personnes');
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  // « chat:general » est le même mot pour toutes les équipes : le « Vu par » du fil Général lit un repère par équipe.
+  assert.match(a, /const repereVu = \(ctx: Contexte, cle: string\) => \(cle === FIL_GENERAL \? `vu:equipe:\$\{ctx\.equipeId\}` : `chat:\$\{cle\}`\);/);
+  assert.match(a, /if \(cle === `chat:\$\{FIL_GENERAL\}`\) lignes\.push\(/);
+  // Seules les ouvertures postérieures à mon dernier message comptent, et jamais la mienne.
+  assert.match(a, /\.eq\("cle", repereVu\(ctx, cle\)\)\s+\.neq\("profile_id", ctx\.profile\.id\)\s+\.gte\("vu_at", mien\.created_at\)/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /\{vuPar\?\.id === m\.id && \(/);
+  // Réactions posées sur la bulle : à cheval sur son bord, sans hauteur quand il n'y en a aucune.
+  assert.match(d, /"relative z-\[1\] -mt-2\.5 flex flex-wrap items-center gap-1 px-2"/);
+  assert.match(d, /m\.reactions\.length === 0 && choixOuvert !== m\.id && "-mb-2\.5"/);
 });

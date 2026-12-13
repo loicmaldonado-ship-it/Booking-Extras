@@ -1,21 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { SelectMenu } from "@/components/ui/menu-choix";
-import { AvatarPresence } from "@/components/equipe/avatar-presence";
-import { envoyerMessageEquipe, etatEquipe, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
-import { releverEquipe } from "@/lib/releve-client";
+import { envoyerMessageEquipe, etatEquipe, lireRappels } from "@/lib/equipe-fil/actions";
+import { reagir as posterReaction, releverEquipe } from "@/lib/releve-client";
 import { jouerSonNotif, RELEVE_CACHE_MS, releveUtile } from "@/lib/son-notifs";
+import { deposerPiece, type PieceAEnvoyer } from "@/lib/equipe-fil/envoi-piece";
 import {
   FIL_GENERAL,
-  TEXTE_MAX,
-  quandCourt,
+  apercuMessage,
+  basculerReactionLocale,
+  signatureFil,
   type EtatEquipe,
+  type FilLuEquipe,
+  type GenrePiece,
   type MessageEquipe,
+  type VuPar,
 } from "@/lib/equipe-fil/activite";
 import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
+import { ListeMessages, SaisieMessage } from "./discussion-equipe";
 import { RappelsEquipe } from "./rappels-equipe";
 
 // Fenêtre d'équipe (11/12/2026, demande de Loïc) : « une petite fenêtre volante en bas à droite, qui se déplie quand
@@ -23,7 +28,13 @@ import { RappelsEquipe } from "./rappels-equipe";
 // de l'équipe (fil « Général » ou fil d'un projet) et les rappels (demandes confiées à quelqu'un, voir
 // rappels-equipe.tsx). Le tableau d'activité, lui, s'ouvre depuis le bandeau de titre des pages (bouton-activite.tsx).
 const RELEVE_REPLIEE_MS = 20_000;
-const RELEVE_DISCUSSION_MS = 5_000;
+// Discussion ouverte : relevée toutes les 3 secondes (5 avant le 13/12/2026), pour que la bulle « en train d'écrire »
+// et les réactions des autres arrivent vite.
+const RELEVE_DISCUSSION_MS = 3_000;
+
+// Message affiché tout de suite à l'envoi, en attendant la réponse du serveur. `avant` : les messages déjà là au moment
+// de l'envoi, pour reconnaître le sien quand un relevé le rapporte avant la fin de l'envoi (jamais affiché deux fois).
+type EnAttente = { id: string; texte: string; genre: GenrePiece | null; le: string; avant: Set<string> };
 
 type Onglet = "chat" | "rappels";
 
@@ -41,10 +52,20 @@ export function FenetreEquipe() {
   const [messages, setMessages] = useState<MessageEquipe[]>([]);
   const [rappels, setRappels] = useState<RappelEquipe[]>([]);
   const [membres, setMembres] = useState<MembreEquipe[]>([]);
-  const [texte, setTexte] = useState("");
+  const [ecrivent, setEcrivent] = useState<string[]>([]);
+  const [vuPar, setVuPar] = useState<VuPar | null>(null);
+  const [enAttente, setEnAttente] = useState<EnAttente[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [envoi, setEnvoi] = useState(false);
-  const liste = useRef<HTMLDivElement>(null);
+  // La relève en cours d'usage, pour la relancer tout de suite après une réaction.
+  const releverMaintenant = useRef<() => void>(() => {});
+
+  // Ce qu'un fil lu rapporte. Même contenu qu'à l'écran : on ne touche à rien, la liste ne se redessine pas.
+  const afficherFil = useCallback((fil: FilLuEquipe) => {
+    setMessages((avant) => (signatureFil(avant) === signatureFil(fil.messages) ? avant : fil.messages));
+    setEcrivent((avant) => (avant.join("|") === fil.ecrivent.join("|") ? avant : fil.ecrivent));
+    const vu = fil.vuPar ?? null;
+    setVuPar((avant) => (avant?.id === vu?.id && avant?.noms.join("|") === vu?.noms.join("|") ? avant : vu));
+  }, []);
 
   const cle = choix ?? etat?.projetCourant ?? FIL_GENERAL;
 
@@ -76,7 +97,7 @@ export function FenetreEquipe() {
         const res = releve.lu;
         if (res) {
           if (res.error) setErreur(res.error);
-          else if ("messages" in res) setMessages(res.messages);
+          else if ("messages" in res) afficherFil(res);
           else {
             setRappels(res.rappels);
             setMembres(res.membres);
@@ -111,6 +132,7 @@ export function FenetreEquipe() {
         // Appel interrompu (page quittée, réseau coupé) : nouvel essai au tour suivant.
       }
     }
+    releverMaintenant.current = relever;
     const depart = setTimeout(relever, 0);
     const tour = setInterval(relever, ouverte && onglet === "chat" ? RELEVE_DISCUSSION_MS : RELEVE_REPLIEE_MS);
     const auRetour = () => {
@@ -125,33 +147,94 @@ export function FenetreEquipe() {
     };
     // Fenêtre repliée : le fil affiché ne compte pas (seuls les compteurs sont relevés). Sans cela, la relève partait
     // deux fois à chaque ouverture de page — une fois au départ, une fois quand le fil du projet en cours était connu.
-  }, [ouverte, onglet, filSuivi]);
+  }, [ouverte, onglet, filSuivi, afficherFil]);
 
-  // Discussion : toujours calée sur le dernier message.
-  useEffect(() => {
-    if (ouverte && onglet === "chat" && liste.current) liste.current.scrollTop = liste.current.scrollHeight;
-  }, [messages, ouverte, onglet]);
-
-  async function envoyer() {
-    const propre = texte.trim();
-    if (!propre || envoi) return;
-    setEnvoi(true);
-    setErreur(null);
-    try {
-      const res = await envoyerMessageEquipe(cle, propre);
-      if (res.error) {
-        setErreur(res.error);
-        return;
-      }
-      setTexte("");
-      const suite = await lireFil(cle);
-      if (!suite.error) setMessages(suite.messages);
-    } catch {
-      setErreur("Message non envoyé (connexion coupée ?). Réessaie.");
-    } finally {
-      setEnvoi(false);
-    }
+  // Fil changé : les « en train d'écrire » de l'ancien fil ne valent plus.
+  const [filAffiche, setFilAffiche] = useState(cle);
+  if (filAffiche !== cle) {
+    setFilAffiche(cle);
+    setEcrivent([]);
+    setVuPar(null);
   }
+
+  // Derniers messages reçus, lus par l'envoi sans le recréer à chaque relevé.
+  const derniersMessages = useRef<MessageEquipe[]>([]);
+  useEffect(() => {
+    derniersMessages.current = messages;
+  });
+
+  // Envoi : le message s'affiche tout de suite (« envoi… »), la zone de saisie est déjà libre ; le fil à jour revient
+  // dans la même réponse. En cas d'échec, le message est retiré et son texte rendu à la zone de saisie.
+  const envoyer = useCallback(
+    async (texte: string, piece?: PieceAEnvoyer): Promise<boolean> => {
+      const provisoire: EnAttente = {
+        id: `attente-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        texte,
+        genre: piece?.genre ?? null,
+        le: new Date().toISOString(),
+        avant: new Set(derniersMessages.current.map((m) => m.id)),
+      };
+      const filEnvoi = derniers.current.cle;
+      setErreur(null);
+      setEnAttente((liste) => [...liste, provisoire]);
+      try {
+        // Vocal ou image : le fichier part d'abord dans l'espace de stockage, puis le message le désigne.
+        const depot = piece ? await deposerPiece(filEnvoi, piece) : null;
+        if (depot && "error" in depot) {
+          setErreur(depot.error);
+          return false;
+        }
+        const res = await envoyerMessageEquipe(filEnvoi, texte, depot ? { chemin: depot.chemin, genre: depot.genre, duree: piece?.duree } : undefined);
+        if (res.error) {
+          setErreur(res.error);
+          return false;
+        }
+        if (res.fil && derniers.current.cle === filEnvoi) afficherFil(res.fil);
+        return true;
+      } catch {
+        setErreur("Message non envoyé (connexion coupée ?). Réessaie.");
+        return false;
+      } finally {
+        setEnAttente((liste) => liste.filter((m) => m.id !== provisoire.id));
+      }
+    },
+    [afficherFil]
+  );
+
+  // Réaction : posée ou retirée tout de suite à l'écran, puis confirmée par une relève.
+  const reagir = useCallback((id: string, emoji: string) => {
+    setErreur(null);
+    setMessages((avant) => basculerReactionLocale(avant, id, emoji));
+    void posterReaction(id, emoji).then((res) => {
+      if (!res || res.error) setErreur(res?.error ?? "Réaction non enregistrée (connexion coupée ?). Réessaie.");
+      releverMaintenant.current();
+    });
+  }, []);
+
+  // Messages affichés : ceux du serveur, puis mes envois en cours que le serveur n'a pas encore rapportés.
+  const affiches = useMemo(() => {
+    const restants = enAttente.filter(
+      (p) => !messages.some((m) => m.deMoi && m.texte === p.texte && (m.piece?.genre ?? null) === p.genre && !p.avant.has(m.id))
+    );
+    if (restants.length === 0) return messages;
+    const mien = [...messages].reverse().find((m) => m.deMoi);
+    return [
+      ...messages,
+      ...restants.map<MessageEquipe>((p) => ({
+        id: p.id,
+        auteurId: mien?.auteurId ?? null,
+        auteur: mien?.auteur ?? "Toi",
+        photo: mien?.photo ?? null,
+        // Vocal ou image en cours d'envoi : une ligne le dit (« 🎤 Message vocal »), le lecteur arrive avec le message.
+        texte: apercuMessage(p.texte, p.genre),
+        le: p.le,
+        deMoi: true,
+        reactions: [],
+        piece: null,
+        enAttente: true,
+      })),
+    ];
+  }, [messages, enAttente]);
 
   // Après une demande ajoutée, cochée ou supprimée : la liste et les compteurs sont relus tout de suite.
   async function rechargerRappels() {
@@ -249,61 +332,8 @@ export function FenetreEquipe() {
 
       {onglet === "chat" ? (
         <>
-          <div ref={liste} className="flex flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
-            {messages.length === 0 ? (
-              <p className="m-auto text-center text-sm text-text-muted">
-                Aucun message dans « {nomDuFil} ».<br />Écris le premier.
-              </p>
-            ) : (
-              messages.map((m) => (
-                <div key={m.id} className={cn("flex max-w-[88%] flex-col gap-0.5", m.deMoi ? "self-end items-end" : "self-start items-start")}>
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-text">
-                    {/* La petite tête de la personne (ses initiales si elle n'a pas de photo), à côté de son nom. */}
-                    <AvatarPresence avatarUrl={m.photo} nom={m.auteur} email={null} online={false} size={24} />
-                    <span>
-                      {m.deMoi ? "Toi" : m.auteur} <span className="font-normal text-text-muted">· {quandCourt(m.le)}</span>
-                    </span>
-                  </span>
-                  <p className={cn("whitespace-pre-wrap break-words rounded-2xl border-2 px-3 py-2 text-sm", m.deMoi ? "border-text bg-ink-raised-2" : "border-border-strong bg-ink-raised")}>
-                    {m.texte}
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-          <form
-            className="flex flex-col gap-2 border-t-2 border-border-strong p-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              envoyer();
-            }}
-          >
-            {erreur && <p role="alert" className="text-sm font-semibold text-text">⚠️ {erreur}</p>}
-            <div className="flex items-end gap-2">
-              <textarea
-                value={texte}
-                onChange={(e) => setTexte(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    envoyer();
-                  }
-                }}
-                rows={2}
-                maxLength={TEXTE_MAX}
-                aria-label={`Message pour « ${nomDuFil} »`}
-                placeholder={`Écrire dans « ${nomDuFil} »…`}
-                className="min-w-0 flex-1 resize-none rounded-xl border-2 border-border-strong bg-ink px-3 py-2 text-sm text-text"
-              />
-              <button
-                type="submit"
-                disabled={envoi || !texte.trim()}
-                className="rounded-full border-2 border-text bg-text px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
-              >
-                {envoi ? "Envoi…" : "Envoyer"}
-              </button>
-            </div>
-          </form>
+          <ListeMessages messages={affiches} ecrivent={ecrivent} vuPar={vuPar} nomDuFil={nomDuFil} reagir={reagir} />
+          <SaisieMessage cle={cle} nomDuFil={nomDuFil} erreur={erreur} envoyer={envoyer} />
         </>
       ) : (
         <RappelsEquipe cle={cle} nomDuFil={nomDuFil} pathname={pathname} moi={etat?.moi ?? null} rappels={rappels} membres={membres} recharger={rechargerRappels} />

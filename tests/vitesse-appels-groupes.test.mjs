@@ -213,5 +213,7 @@ test('enregistrements : la page est relue une seule fois, par l’action — plu
 test('fenêtre d’équipe : repliée, elle ne relève qu’une fois à l’ouverture d’une page', () => {
   const fenetre = lire('src/components/equipe-fil/fenetre-equipe.tsx');
   assert.match(fenetre, /const filSuivi = ouverte \? cle : null;/);
-  assert.match(fenetre, /\}, \[ouverte, onglet, filSuivi\]\);/);
+  // `afficherFil` est une fonction stable (useCallback sans dépendance) : elle ne relance pas la relève.
+  assert.match(fenetre, /\}, \[ouverte, onglet, filSuivi, afficherFil\]\);/);
+  assert.match(fenetre, /const afficherFil = useCallback\(\(fil: FilLuEquipe\) => \{[\s\S]*?\}, \[\]\);/);
 });
