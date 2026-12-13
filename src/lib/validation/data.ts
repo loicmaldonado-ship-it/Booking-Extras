@@ -65,6 +65,8 @@ export type Planche = {
   joursDispo: string[];
   // Fonction tenue chaque jour (lien Bookings).
   fonctions: Record<string, string>;
+  // Cachet de chaque jour (lien Bookings) : sépare silhouettes, doublures et figurant·es sur la page.
+  cachets: Record<string, string>;
 };
 
 const LIBELLES: Record<string, string> = { portrait: "Portrait", pied: "En pied", autre: "Photo", tenue: "Essayage" };
@@ -172,10 +174,10 @@ export async function journeesDuProjet(projetId: string) {
   const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
   const [{ data: journees }, { data: bookings }] = await Promise.all([
     supabase.from("journees").select("date").eq("projet_id", projetId).gte("date", aujourdhui).order("date"),
-    fetchAll<{ figurant_id: string; date: string; fonction: string | null }>((from, to) =>
+    fetchAll<{ figurant_id: string; date: string; fonction: string | null; cachet: string | null }>((from, to) =>
       supabase
         .from("bookings")
-        .select("figurant_id, date, fonction")
+        .select("figurant_id, date, fonction, cachet")
         .eq("projet_id", projetId)
         .eq("statut", "proposé")
         .order("id")
@@ -184,12 +186,14 @@ export async function journeesDuProjet(projetId: string) {
   ]);
   const joursPar = new Map<string, string[]>();
   const fonctionsPar = new Map<string, Record<string, string>>();
+  const cachetsPar = new Map<string, Record<string, string>>();
   for (const b of bookings) {
+    if (b.cachet) cachetsPar.set(b.figurant_id, { ...(cachetsPar.get(b.figurant_id) ?? {}), [b.date]: b.cachet });
     joursPar.set(b.figurant_id, Array.from(new Set([...(joursPar.get(b.figurant_id) ?? []), b.date])).sort());
     if (b.fonction) fonctionsPar.set(b.figurant_id, { ...(fonctionsPar.get(b.figurant_id) ?? {}), [b.date]: b.fonction });
   }
   const dates = Array.from(new Set([...(journees ?? []).map((j) => j.date), ...bookings.map((b) => b.date)])).sort();
-  return { dates, joursPar, fonctionsPar };
+  return { dates, joursPar, fonctionsPar, cachetsPar };
 }
 
 // Planches d'un lien : identité, âge, mensurations, photos, réponses aux
@@ -220,6 +224,7 @@ async function planchesBookings(lien: LienValidation): Promise<{ planches: Planc
       joursJournee: journees.joursPar.get(f.id) ?? [],
       joursDispo: [],
       fonctions: journees.fonctionsPar.get(f.id) ?? {},
+      cachets: journees.cachetsPar.get(f.id) ?? {},
     }));
   return { planches, dates: journees.dates };
 }
@@ -287,6 +292,7 @@ async function planchesCandidatures(lien: LienValidation): Promise<{ planches: P
       .map((x) => dateDe.get(x.annonce_date_id)!)
       .sort(),
     fonctions: {},
+    cachets: {},
   }));
   return { planches, dates: journees.dates };
 }

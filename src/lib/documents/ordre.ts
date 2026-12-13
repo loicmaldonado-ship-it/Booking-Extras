@@ -34,3 +34,41 @@ export function rangerParCachetEtFonction<T>(items: T[], lire: (item: T) => Rang
 export function cleGroupe(r: Pick<Rangeable, "cachet" | "fonction">): string {
   return `${r.cachet ?? ""}·${(r.fonction ?? "").trim().toLocaleLowerCase("fr")}`;
 }
+
+// 14/12/2026, Loïc : « dans les liens partagés costumes et MES il faudra bien séparer Figurants Silhouettes doublures,
+// pour la présentation et le téléchargement ». Trois catégories, toujours dans le même ordre (celui des trombis :
+// silhouettes, doublures, puis figurant·es) ; « autres » recueille un cachet non précisé ou hors barème.
+export const FAMILLES = ["silhouettes", "doublures", "figurants", "autres"] as const;
+export type FamilleCachet = (typeof FAMILLES)[number];
+
+export function familleCachet(cachet: string | null | undefined): FamilleCachet {
+  const c = (cachet ?? "").trim().toLocaleLowerCase("fr");
+  if (c.startsWith("silhouette")) return "silhouettes";
+  if (c.startsWith("doublure")) return "doublures";
+  if (c === "figurant") return "figurants";
+  return "autres";
+}
+
+// Catégorie demandée dans l'adresse (?famille=…) : rien d'autre que les quatre valeurs connues.
+export function parseFamille(valeur: string | string[] | null | undefined): FamilleCachet | null {
+  return typeof valeur === "string" && (FAMILLES as readonly string[]).includes(valeur) ? (valeur as FamilleCachet) : null;
+}
+
+export const LIBELLE_FAMILLE: Record<FamilleCachet, { fr: string; en: string }> = {
+  silhouettes: { fr: "Silhouettes", en: "Featured extras" },
+  doublures: { fr: "Doublures", en: "Stand-ins and doubles" },
+  figurants: { fr: "Figurant·es", en: "Extras" },
+  autres: { fr: "Autres", en: "Other" },
+};
+
+// Une liste déjà rangée, coupée en catégories (les vides sont omises, l'ordre interne est gardé).
+export function parFamille<T>(items: T[], cachetDe: (item: T) => string | null | undefined): { famille: FamilleCachet; membres: T[] }[] {
+  return FAMILLES.map((famille) => ({ famille, membres: items.filter((i) => familleCachet(cachetDe(i)) === famille) })).filter(
+    (g) => g.membres.length > 0
+  );
+}
+
+// Un intertitre de catégorie n'a de sens que s'il sépare vraiment : pas quand tout le monde est « autres ».
+export function familleATitrer(groupes: { famille: FamilleCachet }[]): boolean {
+  return groupes.some((g) => g.famille !== "autres");
+}

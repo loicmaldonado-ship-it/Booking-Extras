@@ -44,6 +44,8 @@ const DICT = {
   tous_les_jours: { fr: "Tous les jours", en: "All days" },
   sans_jour: { fr: "Sans jour", en: "No day" },
   sans_jour_prevu: { fr: "Sans jour prévu", en: "No day planned" },
+  categorie: { fr: "Catégorie", en: "Category" },
+  toutes_categories: { fr: "Toutes", en: "All" },
   dans_la_journee: { fr: "Dans la journée", en: "Booked for the day" },
   en_cours: { fr: "En cours de choix", en: "Being considered" },
   personne_jour: { fr: "Personne pour ce jour pour l'instant.", en: "Nobody for this day yet." },

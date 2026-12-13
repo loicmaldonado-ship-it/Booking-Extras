@@ -21,6 +21,7 @@ export async function OngletsDocuments({
   actif,
   lang,
   apercu = false,
+  famille = null,
 }: {
   token: string;
   share: DocumentsShareContext;
@@ -28,6 +29,8 @@ export async function OngletsDocuments({
   actif: "trombis" | "fiches";
   lang: Lang;
   apercu?: boolean;
+  // Catégorie affichée (silhouettes, doublures, figurant·es) : gardée d'une journée et d'un document à l'autre.
+  famille?: string | null;
 }) {
   const { projet, dateLock } = share;
   const [journees, sorties] = await Promise.all([dateLock ? [] : getJournees(projet.id), sortiesDuProjet(projet.id)]);
@@ -43,7 +46,7 @@ export async function OngletsDocuments({
         {journees.map((j) => (
           <Link
             key={j.id}
-            href={adresseDocument(token, actif, j.date, lang, apercu)}
+            href={adresseDocument(token, actif, j.date, lang, apercu, false, { famille })}
             aria-current={j.date === date ? "page" : undefined}
             className={cn(PASTILLE, j.date === date ? ACTIVE : REPOS)}
           >
@@ -56,7 +59,7 @@ export async function OngletsDocuments({
         {(["trombis", "fiches"] as const).map((doc) => (
           <Link
             key={doc}
-            href={adresseDocument(token, doc, date, lang, apercu)}
+            href={adresseDocument(token, doc, date, lang, apercu, false, { famille })}
             aria-current={doc === actif ? "page" : undefined}
             className={cn(PASTILLE, doc === actif ? ACTIVE : REPOS)}
           >

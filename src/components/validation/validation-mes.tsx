@@ -8,7 +8,8 @@ import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/ui/logo";
 import { LangToggle } from "@/components/partage/lang-toggle";
-import type { Lang } from "@/lib/i18n/partage";
+import { tCachet, type Lang } from "@/lib/i18n/partage";
+import { FAMILLES, LIBELLE_FAMILLE, familleATitrer, familleCachet, parFamille, type FamilleCachet } from "@/lib/documents/ordre";
 import { dateHeure, dateLongue, jourMois, ts, type SuiviKey } from "@/lib/i18n/suivi";
 import { AccueilVisiteur, oublierVisiteur, useVisiteur } from "@/components/partage/visiteur";
 import { signalerVisite, voterProfil, commenterLien } from "@/lib/validation/actions";
@@ -64,6 +65,8 @@ export function ValidationMes({
   const [erreur, setErreur] = useState<string | null>(null);
   const [filtre, setFiltre] = useState<"tous" | "a_voir" | VoteMes>("tous");
   const [jourFiltre, setJourFiltre] = useState<string>("tous");
+  // 14/12/2026, Loïc : silhouettes, doublures et figurant·es bien séparés. La catégorie vient du cachet du jour.
+  const [familleFiltre, setFamilleFiltre] = useState<FamilleCachet | "toutes">("toutes");
   const [galerie, setGalerie] = useState<{ planche: number; photo: number } | null>(null);
   const [com, setCom] = useState("");
   const [comProfil, setComProfil] = useState("");
@@ -143,13 +146,22 @@ export function ValidationMes({
   // cours de choix (prévus) et ceux déjà dans la journée. Un profil sur deux
   // jours apparaît dans les deux (même vote).
   const dansJour = (p: Planche, d: string) => p.joursPrevus.includes(d) || p.joursJournee.includes(d);
+  // Catégories d'un profil : une par jour où il est booké (il peut être silhouette un jour et figurant·e un autre).
+  const famillesDe = (p: Planche) => new Set(p.joursJournee.map((d) => familleCachet(p.cachets[d])));
+  const comptesFamilles =
+    source === "bookings"
+      ? FAMILLES.map((f) => ({ famille: f, n: planches.filter((p) => famillesDe(p).has(f)).length })).filter((c) => c.n > 0)
+      : [];
+  const parCategorie = comptesFamilles.length > 1;
+  const deLaFamille = (p: Planche, d: string | null) =>
+    familleFiltre === "toutes" || (d ? familleCachet(p.cachets[d]) === familleFiltre : famillesDe(p).has(familleFiltre));
   const sansJour = (p: Planche) => !jours.some((d) => dansJour(p, d));
   const sections =
     jours.length === 0
       ? [{ cle: "tous", date: null as string | null, titre: null as string | null, items: visibles }]
       : [
-          ...jours.map((d) => ({ cle: d, date: d as string | null, titre: dateLongue(d, lang), items: visibles.filter(({ p }) => dansJour(p, d)) })),
-          { cle: "sans", date: null, titre: ts(lang, "sans_jour_prevu"), items: visibles.filter(({ p }) => sansJour(p)) },
+          ...jours.map((d) => ({ cle: d, date: d as string | null, titre: dateLongue(d, lang), items: visibles.filter(({ p }) => dansJour(p, d) && deLaFamille(p, d)) })),
+          { cle: "sans", date: null, titre: ts(lang, "sans_jour_prevu"), items: visibles.filter(({ p }) => sansJour(p) && familleFiltre === "toutes") },
         ].filter((x) => (jourFiltre === "tous" || jourFiltre === x.cle) && (x.items.length > 0 || (x.date !== null && filtre === "tous")));
 
   // Galerie plein écran : flèches, Échap.
@@ -243,6 +255,29 @@ export function ValidationMes({
             ))}
           </div>
         )}
+        {parCategorie && (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={ts(lang, "categorie")}>
+            <span className="text-xs font-medium text-text-muted">{ts(lang, "categorie")} :</span>
+            {[
+              ["toutes", `${ts(lang, "toutes_categories")} (${planches.length})`] as const,
+              ...comptesFamilles.map((c) => [c.famille, `${LIBELLE_FAMILLE[c.famille][lang]} (${c.n})`] as const),
+            ].map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setFamilleFiltre(k)}
+                aria-pressed={familleFiltre === k}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs font-medium",
+                  familleFiltre === k ? "border-coral bg-coral/15 text-coral" : "border-border-strong hover:border-coral/60"
+                )}
+              >
+                {familleFiltre === k ? "✓ " : ""}
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {erreur && <p className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger">{erreur}</p>}
       </div>
 
@@ -261,8 +296,20 @@ export function ValidationMes({
           </h2>
         )}
         {sec.date && sec.items.length === 0 && <p className="text-sm text-text-muted">{ts(lang, "personne_jour")}</p>}
+      {(() => {
+        // Dans une journée de Bookings : un bloc par catégorie, dans l'ordre silhouettes, doublures, figurant·es.
+        const blocs: { famille: FamilleCachet | null; membres: typeof sec.items }[] =
+          source === "bookings" && sec.date ? parFamille(sec.items, ({ p }) => p.cachets[sec.date!]) : [{ famille: null, membres: sec.items }];
+        const titrer = blocs.every((b) => b.famille) && familleATitrer(blocs as { famille: FamilleCachet }[]);
+        return blocs.map((bloc) => (
+      <div key={bloc.famille ?? "tous"} className="flex flex-col gap-3" data-famille={bloc.famille ?? undefined}>
+        {titrer && bloc.famille && (
+          <h3 className="rounded-lg border-2 border-text bg-ink px-3 py-1.5 text-base font-bold text-text">
+            {LIBELLE_FAMILLE[bloc.famille][lang]} ({bloc.membres.length})
+          </h3>
+        )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {sec.items.map(({ p, i }) => {
+        {bloc.membres.map(({ p, i }) => {
           const mien = voteDe(p.profilId);
           const autres = votes.filter((v) => v.profilId === p.profilId && v.cle !== maCle && (v.vote || v.note));
           return (
@@ -314,9 +361,9 @@ export function ValidationMes({
                   </p>
                 )}
                 {sec.date && source === "bookings" ? (
-                  p.fonctions[sec.date] && (
+                  (p.cachets[sec.date] || p.fonctions[sec.date]) && (
                     <span className="mt-1 inline-block rounded-full bg-coral/15 px-2 py-0.5 text-[11px] font-semibold text-coral">
-                      {p.fonctions[sec.date]}
+                      {[tCachet(lang, p.cachets[sec.date] ?? null), p.fonctions[sec.date]].filter(Boolean).join(" · ")}
                     </span>
                   )
                 ) : sec.date && (
@@ -389,6 +436,9 @@ export function ValidationMes({
           );
         })}
       </div>
+      </div>
+        ));
+      })()}
       </section>
       ))}
       {sections.length === 0 && <p className="py-8 text-center text-text-muted">Aucun profil ici.</p>}
