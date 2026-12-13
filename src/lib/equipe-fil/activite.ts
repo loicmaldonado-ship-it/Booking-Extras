@@ -16,6 +16,46 @@ export const estReaction = (x: unknown): x is (typeof REACTIONS)[number] => type
 // Une réaction posée sur un message : combien, par qui (noms écrits, jamais la couleur seule), et si j'en fais partie.
 export type ReactionMessage = { emoji: string; nb: number; moi: boolean; qui: string[] };
 
+// Pièce d'un message (13/12/2026, Loïc : « déposer des vocaux », « envoyer des gifs ») : un vocal enregistré dans le
+// navigateur, ou une image (GIF compris). Le fichier se lit par /api/equipe/piece/<id du message>.
+export type GenrePiece = "vocal" | "image";
+export type PieceMessage = { genre: GenrePiece; duree: number | null };
+export const VOCAL_MAX_S = 120;
+export const PIECE_MAX_OCTETS = 10 * 1024 * 1024;
+// Types acceptés, les mêmes que ceux de l'espace de stockage (migration 20261213000004).
+export const TYPES_PIECE: Record<string, { genre: GenrePiece; ext: string }> = {
+  "audio/mp4": { genre: "vocal", ext: "m4a" },
+  "audio/webm": { genre: "vocal", ext: "webm" },
+  "audio/ogg": { genre: "vocal", ext: "ogg" },
+  "audio/mpeg": { genre: "vocal", ext: "mp3" },
+  "image/gif": { genre: "image", ext: "gif" },
+  "image/png": { genre: "image", ext: "png" },
+  "image/jpeg": { genre: "image", ext: "jpg" },
+  "image/webp": { genre: "image", ext: "webp" },
+};
+// « audio/webm;codecs=opus » → « audio/webm » : l'espace de stockage compare le type sans ses précisions.
+export const typeSimple = (mime: string) => mime.split(";")[0].trim().toLowerCase();
+
+// Dossier d'un fil dans l'espace de stockage, puis un sous-dossier par personne : <fil>/<personne>/<fichier>.
+const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+// Le chemin annoncé à l'envoi d'un message doit être celui que le serveur a préparé pour CE fil, CETTE personne et
+// CE genre de pièce : jamais le fichier d'un autre fil ni celui d'un·e collègue.
+export function cheminPieceValide(chemin: unknown, dossier: string, profilId: string, genre: GenrePiece): boolean {
+  if (typeof chemin !== "string") return false;
+  const prefixe = `${dossier}/${profilId}/`;
+  if (!chemin.startsWith(prefixe)) return false;
+  const extensions = Object.values(TYPES_PIECE).filter((t) => t.genre === genre).map((t) => t.ext);
+  return new RegExp(`^${ID}\\.(${extensions.join("|")})$`, "i").test(chemin.slice(prefixe.length));
+}
+
+// « 0:07 », « 1:32 ».
+export const dureeCourte = (secondes: number) => `${Math.floor(secondes / 60)}:${String(Math.round(secondes) % 60).padStart(2, "0")}`;
+
+// Ce qu'on écrit d'un message quand il faut le résumer en une ligne (aperçu, message en cours d'envoi).
+export function apercuMessage(texte: string, genre: GenrePiece | null): string {
+  return texte.trim() || (genre === "vocal" ? "🎤 Message vocal" : genre === "image" ? "🖼️ Image" : "");
+}
+
 // `photo` : adresse de la photo de profil de l'auteur·e (celle de sa fiche membre), ou null — on montre alors ses initiales.
 // `enAttente` : message affiché tout de suite à l'envoi, pas encore confirmé par le serveur.
 export type MessageEquipe = {
@@ -27,6 +67,7 @@ export type MessageEquipe = {
   le: string;
   deMoi: boolean;
   reactions: ReactionMessage[];
+  piece: PieceMessage | null;
   enAttente?: boolean;
 };
 

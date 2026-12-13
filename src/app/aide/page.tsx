@@ -234,7 +234,11 @@ export default function AidePage() {
                 s&apos;affiche tout de suite. Quand un·e collègue est en train d&apos;écrire dans le fil, une bulle le
                 dit en bas (« … écrit »). Sous chaque message, <UI>🙂＋</UI> ouvre six réactions (👍 ❤️ 😂 😮 🙏 ✅) : la
                 pastille affiche l&apos;emoji et le nombre, les noms apparaissent au survol, et un clic sur ta propre
-                réaction la retire. La fenêtre repliée{" "}
+                réaction la retire. Sous la zone de saisie, <UI>🎤 Vocal</UI> enregistre un message vocal (ton
+                navigateur demande le micro la première fois ; 2 minutes au plus) : <UI>■ Arrêter et envoyer</UI> le
+                fait partir, <UI>✕ Annuler</UI> le jette. <UI>🖼️ Image ou GIF</UI> joint une image de ton ordinateur ou
+                de ton téléphone (10 Mo au plus) ; tu peux aussi coller une image copiée directement dans la zone de
+                saisie. Vocaux et images ne sont lisibles que par les personnes qui voient le fil. La fenêtre repliée{" "}
                 <strong className="text-text">se déplie toute seule</strong> quand quelqu&apos;un t&apos;écrit ou te
                 confie une demande ; le bouton écrit le nombre de messages non lus et de rappels pour toi.{" "}
                 <UI>▾ Replier</UI> la range. Le second onglet, <UI>✅ Rappels</UI>, est décrit juste après.

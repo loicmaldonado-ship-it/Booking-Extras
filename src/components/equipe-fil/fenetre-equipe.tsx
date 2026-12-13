@@ -7,12 +7,15 @@ import { SelectMenu } from "@/components/ui/menu-choix";
 import { envoyerMessageEquipe, etatEquipe, lireRappels } from "@/lib/equipe-fil/actions";
 import { reagir as posterReaction, releverEquipe } from "@/lib/releve-client";
 import { jouerSonNotif, RELEVE_CACHE_MS, releveUtile } from "@/lib/son-notifs";
+import { deposerPiece, type PieceAEnvoyer } from "@/lib/equipe-fil/envoi-piece";
 import {
   FIL_GENERAL,
+  apercuMessage,
   basculerReactionLocale,
   signatureFil,
   type EtatEquipe,
   type FilLuEquipe,
+  type GenrePiece,
   type MessageEquipe,
 } from "@/lib/equipe-fil/activite";
 import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
@@ -30,7 +33,7 @@ const RELEVE_DISCUSSION_MS = 3_000;
 
 // Message affiché tout de suite à l'envoi, en attendant la réponse du serveur. `avant` : les messages déjà là au moment
 // de l'envoi, pour reconnaître le sien quand un relevé le rapporte avant la fin de l'envoi (jamais affiché deux fois).
-type EnAttente = { id: string; texte: string; le: string; avant: Set<string> };
+type EnAttente = { id: string; texte: string; genre: GenrePiece | null; le: string; avant: Set<string> };
 
 type Onglet = "chat" | "rappels";
 
@@ -158,10 +161,11 @@ export function FenetreEquipe() {
   // Envoi : le message s'affiche tout de suite (« envoi… »), la zone de saisie est déjà libre ; le fil à jour revient
   // dans la même réponse. En cas d'échec, le message est retiré et son texte rendu à la zone de saisie.
   const envoyer = useCallback(
-    async (texte: string): Promise<boolean> => {
+    async (texte: string, piece?: PieceAEnvoyer): Promise<boolean> => {
       const provisoire: EnAttente = {
         id: `attente-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         texte,
+        genre: piece?.genre ?? null,
         le: new Date().toISOString(),
         avant: new Set(derniersMessages.current.map((m) => m.id)),
       };
@@ -169,7 +173,13 @@ export function FenetreEquipe() {
       setErreur(null);
       setEnAttente((liste) => [...liste, provisoire]);
       try {
-        const res = await envoyerMessageEquipe(filEnvoi, texte);
+        // Vocal ou image : le fichier part d'abord dans l'espace de stockage, puis le message le désigne.
+        const depot = piece ? await deposerPiece(filEnvoi, piece) : null;
+        if (depot && "error" in depot) {
+          setErreur(depot.error);
+          return false;
+        }
+        const res = await envoyerMessageEquipe(filEnvoi, texte, depot ? { chemin: depot.chemin, genre: depot.genre, duree: piece?.duree } : undefined);
         if (res.error) {
           setErreur(res.error);
           return false;
@@ -198,7 +208,9 @@ export function FenetreEquipe() {
 
   // Messages affichés : ceux du serveur, puis mes envois en cours que le serveur n'a pas encore rapportés.
   const affiches = useMemo(() => {
-    const restants = enAttente.filter((p) => !messages.some((m) => m.deMoi && m.texte === p.texte && !p.avant.has(m.id)));
+    const restants = enAttente.filter(
+      (p) => !messages.some((m) => m.deMoi && m.texte === p.texte && (m.piece?.genre ?? null) === p.genre && !p.avant.has(m.id))
+    );
     if (restants.length === 0) return messages;
     const mien = [...messages].reverse().find((m) => m.deMoi);
     return [
@@ -208,10 +220,12 @@ export function FenetreEquipe() {
         auteurId: mien?.auteurId ?? null,
         auteur: mien?.auteur ?? "Toi",
         photo: mien?.photo ?? null,
-        texte: p.texte,
+        // Vocal ou image en cours d'envoi : une ligne le dit (« 🎤 Message vocal »), le lecteur arrive avec le message.
+        texte: apercuMessage(p.texte, p.genre),
         le: p.le,
         deMoi: true,
         reactions: [],
+        piece: null,
         enAttente: true,
       })),
     ];

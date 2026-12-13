@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   FIL_GENERAL,
+  PIECE_MAX_OCTETS,
   REACTIONS,
+  TYPES_PIECE,
+  VOCAL_MAX_S,
+  apercuMessage,
   basculerReactionLocale,
+  cheminPieceValide,
+  dureeCourte,
+  typeSimple,
   estReaction,
   grouperEnvois,
   phraseSaisie,
@@ -157,7 +164,7 @@ test('fenêtre d’équipe : en bas à droite, Discussion + Rappels, se déplie 
 // 13/12/2026, Loïc : « Améliore le chat équipe : voir les bulles quand quelqu'un écrit. La vitesse, là c'est saccadé
 // quand on écrit. Liker et mettre des emojis au message. »
 
-const msg = (id, extra = {}) => ({ id, auteurId: 'a', auteur: 'Alex DURAND', photo: null, texte: 'x', le: '2026-12-13T10:00:00Z', deMoi: false, reactions: [], ...extra });
+const msg = (id, extra = {}) => ({ id, auteurId: 'a', auteur: 'Alex DURAND', photo: null, texte: 'x', le: '2026-12-13T10:00:00Z', deMoi: false, reactions: [], piece: null, ...extra });
 
 test('réactions : rangées par message dans l’ordre proposé, noms écrits, « Toi » en tête', () => {
   assert.deepEqual([...REACTIONS], ['👍', '❤️', '😂', '😮', '🙏', '✅']);
@@ -215,14 +222,17 @@ test('fluidité : un relevé qui rapporte la même chose ne redessine rien', () 
 
 test('envoi : le message s’affiche tout de suite, le fil revient dans la même réponse, jamais en double', () => {
   const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
-  assert.match(f, /setEnAttente\(\(liste\) => \[\.\.\.liste, provisoire\]\);\s+try \{\s+const res = await envoyerMessageEquipe\(filEnvoi, texte\);/);
-  assert.match(f, /enAttente\.filter\(\(p\) => !messages\.some\(\(m\) => m\.deMoi && m\.texte === p\.texte && !p\.avant\.has\(m\.id\)\)\)/);
+  // Affiché avant tout appel au serveur ; un vocal ou une image est déposé d'abord, puis le message le désigne.
+  assert.match(f, /setEnAttente\(\(liste\) => \[\.\.\.liste, provisoire\]\);\s+try \{/);
+  assert.match(f, /const depot = piece \? await deposerPiece\(filEnvoi, piece\) : null;/);
+  assert.match(f, /const res = await envoyerMessageEquipe\(filEnvoi, texte, depot \? \{ chemin: depot\.chemin, genre: depot\.genre, duree: piece\?\.duree \} : undefined\);/);
+  assert.match(f, /!messages\.some\(\(m\) => m\.deMoi && m\.texte === p\.texte && \(m\.piece\?\.genre \?\? null\) === p\.genre && !p\.avant\.has\(m\.id\)\)/);
   assert.doesNotMatch(f, /lireFil\(/, 'plus de second aller-retour après l’envoi');
   const a = lire('src/lib/equipe-fil/actions.ts');
-  assert.match(a, /export async function envoyerMessageEquipe\(cle: string, texte: string\): Promise<\{ error\?: string; fil\?: FilLuEquipe \}>/);
+  assert.match(a, /export async function envoyerMessageEquipe\(\s+cle: string,\s+texte: string,\s+piece\?: \{ chemin: string; genre: GenrePiece; duree\?: number \}\s+\): Promise<\{ error\?: string; fil\?: FilLuEquipe \}>/);
   const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
   // Échec : le texte revient dans la zone de saisie (sauf si la personne a déjà écrit autre chose).
-  assert.match(d, /if \(!parti\) setTexte\(\(actuel\) => \(actuel \? actuel : propre\)\);/);
+  assert.match(d, /if \(!parti\) \{\s+setTexte\(\(actuel\) => \(actuel \? actuel : propre\)\);\s+if \(jointe\) setImage\(/);
   assert.match(d, /m\.enAttente \? "envoi…" : quandCourt\(m\.le\)/);
 });
 
@@ -264,6 +274,82 @@ test('réactions et saisie : accès au fil vérifié, tables réservées au serv
   assert.match(d, /\{r\.emoji\} \{r\.nb\}/);
   // La bulle dit qui écrit ; les points animés sont décoratifs.
   assert.match(d, /\{saisie\}\s+<span className="points-envoi" aria-hidden="true">/);
+});
+
+// 13/12/2026, Loïc : « C'est possible de faire une possibilité de déposer des vocaux ? Envoyer des gifs ? »
+
+test('pièces : seul le fichier préparé pour ce fil, cette personne et ce genre est accepté', () => {
+  const moi = '00000000-0000-4000-8000-00000000c0c0';
+  const autre = '00000000-0000-4000-8000-00000000a551';
+  const id = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
+  const dossier = 'projet-00000000-0000-4000-8000-0000000070e0';
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.m4a`, dossier, moi, 'vocal'), true);
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.gif`, dossier, moi, 'image'), true);
+  // Un vocal annoncé comme image, le fichier d'un·e collègue, d'un autre fil, ou un chemin qui remonte : refusés.
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.m4a`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`${dossier}/${autre}/${id}.gif`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`equipe-${moi}/${moi}/${id}.gif`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/../${autre}/${id}.gif`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(`${dossier}/${moi}/${id}.exe`, dossier, moi, 'image'), false);
+  assert.equal(cheminPieceValide(null, dossier, moi, 'image'), false);
+});
+
+test('pièces : types acceptés identiques à ceux de l’espace de stockage, tailles et durées bornées', () => {
+  const sql = lire('supabase/migrations/20261213000004_equipe_chat_pieces.sql');
+  const [, liste] = sql.match(/array\[([^\]]+)\]/);
+  assert.deepEqual(liste.split(',').map((x) => x.trim().replace(/'/g, '')).sort(), Object.keys(TYPES_PIECE).sort());
+  assert.match(sql, /values \(\s+'equipe-pieces', 'equipe-pieces', false, 10485760,/);
+  assert.equal(PIECE_MAX_OCTETS, 10485760);
+  assert.equal(VOCAL_MAX_S, 120);
+  // Un message sans pièce a toujours besoin d'un texte ; pièce et genre vont ensemble.
+  assert.match(sql, /check \(char_length\(texte\) <= 2000 and \(piece_chemin is not null or char_length\(btrim\(texte\)\) >= 1\)\)/);
+  assert.match(sql, /check \(\(piece_chemin is null\) = \(piece_genre is null\)\)/);
+  assert.doesNotMatch(sql, /create policy/);
+  assert.equal(typeSimple('audio/webm;codecs=opus'), 'audio/webm');
+  assert.equal(typeSimple(' Audio/MP4 '), 'audio/mp4');
+  assert.equal(dureeCourte(7), '0:07');
+  assert.equal(dureeCourte(92), '1:32');
+  assert.equal(apercuMessage('  ', 'vocal'), '🎤 Message vocal');
+  assert.equal(apercuMessage('', 'image'), '🖼️ Image');
+  assert.equal(apercuMessage('Regarde', 'image'), 'Regarde');
+});
+
+test('pièces : espace privé, lecture réservée aux personnes qui voient le fil, fichier jamais passé par le serveur du site', () => {
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  // Préparer l'envoi et lire une pièce vérifient le fil ; l'envoi vérifie le chemin et la présence du fichier.
+  assert.match(a, /export async function preparerPieceEquipe\([\s\S]{0,260}if \(typeof cle !== "string" \|\| !filPermis\(ctx, cle\)\) return \{ error: "Fil introuvable\." \};/);
+  assert.match(a, /if \(!genre \|\| !cheminPieceValide\(piece\.chemin, dossierPieces\(ctx, cle\), ctx\.profile\.id, genre\)\) return \{ error: "Fichier non autorisé\." \};/);
+  assert.match(a, /storage\.from\(BUCKET_PIECES_EQUIPE\)\.info\(piece\.chemin\)/);
+  const lecture = a.slice(a.indexOf('export async function adressePieceEquipe('));
+  assert.match(lecture.slice(0, 900), /const permis = message\.projet_id \? filPermis\(ctx, message\.projet_id\) : message\.equipe_id === ctx\.equipeId;\s+if \(!permis\) return null;/);
+  assert.match(lecture.slice(0, 1100), /createSignedUrl\(message\.piece_chemin, 3600\)/);
+  const route = lire('src/app/api/equipe/piece/[id]/route.ts');
+  assert.match(route, /if \(!adresse\) return new Response\("Fichier introuvable\.", \{ status: 404/);
+  assert.match(route, /"Cache-Control": "private, max-age=3000"/);
+  // Le fil ne contient pas d'adresse signée : rien n'est signé à chaque relevé.
+  assert.doesNotMatch(a.slice(a.indexOf('async function lireFilPermis('), a.indexOf('export async function lireFil(')), /createSignedUrl/);
+  const envoi = lire('src/lib/equipe-fil/envoi-piece.ts');
+  assert.match(envoi, /\.uploadToSignedUrl\(cible\.path, cible\.token, piece\.fichier, \{ contentType: type \}\)/);
+  // MP4 d'abord : c'est le format que tous les navigateurs relisent, iPhone compris.
+  assert.match(envoi, /for \(const type of \["audio\/mp4", "audio\/webm;codecs=opus", "audio\/webm", "audio\/ogg;codecs=opus"\]\)/);
+});
+
+test('vocal et image : boutons écrits en toutes lettres, enregistrement annoncé, micro relâché', () => {
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /🎤 Vocal\s+<\/button>/);
+  assert.match(d, /🖼️ Image ou GIF\s+<\/button>/);
+  assert.match(d, /🎤 Enregistrement en cours · \{dureeCourte\(vocal\)\}/);
+  assert.match(d, /■ Arrêter et envoyer/);
+  assert.match(d, /✕ Annuler/);
+  assert.match(d, /if \(secondes >= VOCAL_MAX_S\) enregistreur\.current\?\.arreter\(true\);/);
+  assert.match(d, /flux\.getTracks\(\)\.forEach\(\(piste\) => piste\.stop\(\)\);/);
+  // Fenêtre repliée pendant un enregistrement : rien n'est envoyé.
+  assert.match(d, /useEffect\(\(\) => \(\) => enregistreur\.current\?\.arreter\(false\), \[\]\);/);
+  assert.match(d, /Micro refusé : autorise le micro pour ce site dans ton navigateur, puis réessaie\./);
+  // Le son n'est demandé qu'à la lecture ; l'image se charge quand elle arrive à l'écran.
+  assert.match(d, /<audio controls preload="none" src=\{`\/api\/equipe\/piece\/\$\{m\.id\}`\}/);
+  assert.match(d, /loading="lazy"/);
+  assert.match(d, /accept="image\/gif,image\/png,image\/jpeg,image\/webp"/);
 });
 
 // 11/12/2026, Loïc : « là-dedans il faudrait un système de rappel comme Rappels d'Apple. On ajoute des requêtes selon

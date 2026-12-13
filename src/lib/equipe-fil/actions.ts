@@ -10,6 +10,10 @@ import {
   FIL_GENERAL,
   SAISIE_VISIBLE_MS,
   TEXTE_MAX,
+  TYPES_PIECE,
+  VOCAL_MAX_S,
+  apercuMessage,
+  cheminPieceValide,
   estReaction,
   grouperEnvois,
   regrouperReactions,
@@ -19,6 +23,7 @@ import {
   texteEnvoi,
   type EtatEquipe,
   type FilLuEquipe,
+  type GenrePiece,
   type SectionActivite,
   type LigneActivite,
   type MailEquipe,
@@ -94,12 +99,12 @@ export async function etatEquipe(): Promise<EtatEquipe | null> {
     vues(ctx),
     supabase
       .from("equipe_messages")
-      .select("id, equipe_id, projet_id, auteur_id, texte, created_at")
+      .select("id, equipe_id, projet_id, auteur_id, texte, piece_genre, created_at")
       .or(filtreFils)
       .gte("created_at", depuis)
       .order("created_at", { ascending: false })
       .limit(300)
-      .returns<{ id: string; equipe_id: string | null; projet_id: string | null; auteur_id: string | null; texte: string; created_at: string }[]>(),
+      .returns<{ id: string; equipe_id: string | null; projet_id: string | null; auteur_id: string | null; texte: string; piece_genre: GenrePiece | null; created_at: string }[]>(),
     getCurrentProjetId(),
     supabase
       .from("equipe_rappels")
@@ -119,7 +124,7 @@ export async function etatEquipe(): Promise<EtatEquipe | null> {
     const vuLe = vu.get(`chat:${cle}`);
     if (vuLe && m.created_at <= vuLe) continue;
     nonLus.set(cle, (nonLus.get(cle) ?? 0) + 1);
-    if (!dernier) dernier = { cle, id: m.id, auteurId: m.auteur_id, texte: m.texte };
+    if (!dernier) dernier = { cle, id: m.id, auteurId: m.auteur_id, texte: apercuMessage(m.texte, m.piece_genre) };
   }
   // Demande confiée par quelqu'un d'autre depuis la dernière visite de l'onglet Rappels.
   const rappelsVus = vu.get("rappels");
@@ -147,9 +152,15 @@ const filSaisie = (ctx: Contexte, cle: string) => (cle === FIL_GENERAL ? `equipe
 // Les 80 derniers messages d'un fil, du plus ancien au plus récent, avec leurs réactions et les personnes en train
 // d'y écrire. Les lire les marque comme vus. L'accès au fil est vérifié par l'appelant.
 async function lireFilPermis(ctx: Contexte, cle: string): Promise<FilLuEquipe> {
-  let q = ctx.supabase.from("equipe_messages").select("id, auteur_id, texte, created_at").order("created_at", { ascending: false }).limit(80);
+  let q = ctx.supabase
+    .from("equipe_messages")
+    .select("id, auteur_id, texte, piece_genre, piece_duree_s, created_at")
+    .order("created_at", { ascending: false })
+    .limit(80);
   q = cle === FIL_GENERAL ? q.eq("equipe_id", ctx.equipeId) : q.eq("projet_id", cle);
-  const { data, error } = await q.returns<{ id: string; auteur_id: string | null; texte: string; created_at: string }[]>();
+  const { data, error } = await q.returns<
+    { id: string; auteur_id: string | null; texte: string; piece_genre: GenrePiece | null; piece_duree_s: number | null; created_at: string }[]
+  >();
   if (error) return { error: "Messages impossibles à lire, réessaie.", messages: [], ecrivent: [] };
   const ids = (data ?? []).map((m) => m.id);
   const [{ data: reactions }, { data: saisies }] = await Promise.all([
@@ -187,6 +198,7 @@ async function lireFilPermis(ctx: Contexte, cle: string): Promise<FilLuEquipe> {
       le: m.created_at,
       deMoi: m.auteur_id === ctx.profile.id,
       reactions: parMessage.get(m.id) ?? [],
+      piece: m.piece_genre ? { genre: m.piece_genre, duree: m.piece_duree_s } : null,
     })),
     ecrivent: (saisies ?? []).map((x) => noms.get(x.profile_id) ?? "Quelqu'un de l'équipe"),
   };
@@ -199,25 +211,76 @@ export async function lireFil(cle: string): Promise<FilLuEquipe> {
   return lireFilPermis(ctx, cle);
 }
 
-// Envoie un message et rend le fil à jour dans la même réponse (un seul aller-retour, 13/12/2026).
-export async function envoyerMessageEquipe(cle: string, texte: string): Promise<{ error?: string; fil?: FilLuEquipe }> {
+const BUCKET_PIECES_EQUIPE = "equipe-pieces";
+// Dossier d'un fil dans l'espace de stockage : celui de l'équipe pour le fil Général, celui du projet sinon.
+const dossierPieces = (ctx: Contexte, cle: string) => (cle === FIL_GENERAL ? `equipe-${ctx.equipeId}` : `projet-${cle}`);
+
+// Prépare l'envoi d'un vocal ou d'une image : le navigateur dépose ensuite le fichier directement dans l'espace de
+// stockage, avec cette adresse signée (il ne passe pas par le serveur du site).
+export async function preparerPieceEquipe(
+  cle: string,
+  type: string
+): Promise<{ error?: string; bucket?: string; path?: string; token?: string; genre?: GenrePiece }> {
+  const ctx = await contexte();
+  if (!ctx) return { error: "Non autorisé." };
+  if (typeof cle !== "string" || !filPermis(ctx, cle)) return { error: "Fil introuvable." };
+  const sorte = typeof type === "string" ? TYPES_PIECE[type] : undefined;
+  if (!sorte) return { error: "Ce type de fichier n'est pas accepté (vocal, GIF, PNG, JPEG ou WebP)." };
+  const path = `${dossierPieces(ctx, cle)}/${ctx.profile.id}/${crypto.randomUUID()}.${sorte.ext}`;
+  const { data, error } = await ctx.supabase.storage.from(BUCKET_PIECES_EQUIPE).createSignedUploadUrl(path);
+  if (error || !data) return { error: "Impossible de préparer l'envoi. Réessaie." };
+  return { bucket: BUCKET_PIECES_EQUIPE, path: data.path, token: data.token, genre: sorte.genre };
+}
+
+// Envoie un message (texte, vocal ou image) et rend le fil à jour dans la même réponse (un seul aller-retour).
+export async function envoyerMessageEquipe(
+  cle: string,
+  texte: string,
+  piece?: { chemin: string; genre: GenrePiece; duree?: number }
+): Promise<{ error?: string; fil?: FilLuEquipe }> {
   const ctx = await contexte();
   if (!ctx) return { error: "Non autorisé." };
   if (!filPermis(ctx, cle)) return { error: "Fil introuvable." };
   const propre = typeof texte === "string" ? texte.trim() : "";
-  if (!propre) return { error: "Message vide." };
+  if (!propre && !piece) return { error: "Message vide." };
   if (propre.length > TEXTE_MAX) return { error: `Message trop long (${TEXTE_MAX} caractères au plus).` };
+  let jointe: { piece_chemin: string; piece_genre: GenrePiece; piece_duree_s: number | null } | null = null;
+  if (piece) {
+    const genre = piece.genre === "vocal" || piece.genre === "image" ? piece.genre : null;
+    if (!genre || !cheminPieceValide(piece.chemin, dossierPieces(ctx, cle), ctx.profile.id, genre)) return { error: "Fichier non autorisé." };
+    const { error: absent } = await ctx.supabase.storage.from(BUCKET_PIECES_EQUIPE).info(piece.chemin);
+    if (absent) return { error: "Le fichier n'a pas été retrouvé dans le stockage. Réessaie." };
+    const duree = typeof piece.duree === "number" && Number.isFinite(piece.duree) ? Math.min(VOCAL_MAX_S, Math.max(1, Math.round(piece.duree))) : null;
+    jointe = { piece_chemin: piece.chemin, piece_genre: genre, piece_duree_s: genre === "vocal" ? duree : null };
+  }
   const { error } = await ctx.supabase.from("equipe_messages").insert({
     equipe_id: cle === FIL_GENERAL ? ctx.equipeId : null,
     projet_id: cle === FIL_GENERAL ? null : cle,
     auteur_id: ctx.profile.id,
     texte: propre,
+    ...(jointe ?? {}),
   });
   if (error) return { error: "Message non enregistré, réessaie." };
   // Le message est parti : la personne n'est plus « en train d'écrire ».
   await ctx.supabase.from("equipe_saisie").delete().eq("profile_id", ctx.profile.id);
   const fil = await lireFilPermis(ctx, cle);
   return fil.error ? {} : { fil };
+}
+
+// Adresse signée (une heure) de la pièce d'un message, pour une personne qui voit son fil. null sinon.
+export async function adressePieceEquipe(messageId: string): Promise<string | null> {
+  const ctx = await contexte();
+  if (!ctx || typeof messageId !== "string" || !UUID.test(messageId)) return null;
+  const { data: message } = await ctx.supabase
+    .from("equipe_messages")
+    .select("equipe_id, projet_id, piece_chemin")
+    .eq("id", messageId)
+    .maybeSingle<{ equipe_id: string | null; projet_id: string | null; piece_chemin: string | null }>();
+  if (!message?.piece_chemin) return null;
+  const permis = message.projet_id ? filPermis(ctx, message.projet_id) : message.equipe_id === ctx.equipeId;
+  if (!permis) return null;
+  const { data } = await ctx.supabase.storage.from(BUCKET_PIECES_EQUIPE).createSignedUrl(message.piece_chemin, 3600);
+  return data?.signedUrl ?? null;
 }
 
 // « En train d'écrire » : signalé par le navigateur pendant la frappe (au plus toutes les 2,5 secondes).

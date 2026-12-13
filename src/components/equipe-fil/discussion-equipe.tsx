@@ -4,7 +4,18 @@ import { memo, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";
 import { signalerSaisie } from "@/lib/releve-client";
-import { REACTIONS, SAISIE_SIGNAL_MS, TEXTE_MAX, phraseSaisie, quandCourt, type MessageEquipe } from "@/lib/equipe-fil/activite";
+import { refusPiece, typeVocal, type PieceAEnvoyer } from "@/lib/equipe-fil/envoi-piece";
+import {
+  REACTIONS,
+  SAISIE_SIGNAL_MS,
+  TEXTE_MAX,
+  VOCAL_MAX_S,
+  dureeCourte,
+  phraseSaisie,
+  quandCourt,
+  typeSimple,
+  type MessageEquipe,
+} from "@/lib/equipe-fil/activite";
 
 // Discussion de la fenêtre d'équipe, en deux morceaux séparés (13/12/2026, Loïc : « la vitesse, là c'est saccadé quand
 // on écrit ») : la liste des messages, qui ne se redessine que quand un message ou une réaction change, et la zone de
@@ -54,15 +65,35 @@ export const ListeMessages = memo(function ListeMessages({
                 <span className="font-normal text-text-muted">· {m.enAttente ? "envoi…" : quandCourt(m.le)}</span>
               </span>
             </span>
-            <p
-              className={cn(
-                "whitespace-pre-wrap break-words rounded-2xl border-2 px-3 py-2 text-sm",
-                m.deMoi ? "border-text bg-ink-raised-2" : "border-border-strong bg-ink-raised",
-                m.enAttente && "opacity-70"
-              )}
-            >
-              {m.texte}
-            </p>
+            {m.piece?.genre === "vocal" && (
+              // Vocal : le son n'est demandé au serveur qu'au moment où on appuie sur lecture.
+              <div className={cn("flex flex-col gap-1 rounded-2xl border-2 px-3 py-2", m.deMoi ? "border-text bg-ink-raised-2" : "border-border-strong bg-ink-raised")}>
+                <span className="text-xs font-semibold text-text">🎤 Message vocal{m.piece.duree ? ` · ${dureeCourte(m.piece.duree)}` : ""}</span>
+                <audio controls preload="none" src={`/api/equipe/piece/${m.id}`} aria-label={`Message vocal de ${m.deMoi ? "toi" : m.auteur}`} className="h-9 w-56 max-w-full" />
+              </div>
+            )}
+            {m.piece?.genre === "image" && (
+              <a href={`/api/equipe/piece/${m.id}`} target="_blank" rel="noreferrer" title="Ouvrir l'image en grand" className="block">
+                {/* eslint-disable-next-line @next/next/no-img-element -- image ou GIF animé du chat (adresse signée), à ne pas retraiter */}
+                <img
+                  src={`/api/equipe/piece/${m.id}`}
+                  alt={`Image envoyée par ${m.deMoi ? "toi" : m.auteur}`}
+                  loading="lazy"
+                  className="max-h-56 max-w-full rounded-xl border-2 border-border-strong"
+                />
+              </a>
+            )}
+            {m.texte && (
+              <p
+                className={cn(
+                  "whitespace-pre-wrap break-words rounded-2xl border-2 px-3 py-2 text-sm",
+                  m.deMoi ? "border-text bg-ink-raised-2" : "border-border-strong bg-ink-raised",
+                  m.enAttente && "opacity-70"
+                )}
+              >
+                {m.texte}
+              </p>
+            )}
             {!m.enAttente && (
               <div className={cn("flex flex-wrap items-center gap-1", m.deMoi && "justify-end")}>
                 {m.reactions.map((r) => (
@@ -124,6 +155,8 @@ export const ListeMessages = memo(function ListeMessages({
   );
 });
 
+const BOUTON_PIECE = "rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-text disabled:opacity-50 max-sm:px-4 max-sm:py-2 max-sm:text-sm";
+
 export function SaisieMessage({
   cle,
   nomDuFil,
@@ -134,10 +167,26 @@ export function SaisieMessage({
   nomDuFil: string;
   erreur: string | null;
   // Rend false si le message n'est pas parti : le texte est alors remis dans la zone de saisie.
-  envoyer: (texte: string) => Promise<boolean>;
+  envoyer: (texte: string, piece?: PieceAEnvoyer) => Promise<boolean>;
 }) {
   const [texte, setTexte] = useState("");
   const dernierSignal = useRef(0);
+  // Image ou GIF choisi (ou collé), montré en vignette au-dessus de la zone de saisie jusqu'à l'envoi.
+  const [image, setImage] = useState<{ fichier: File; apercu: string } | null>(null);
+  const [refus, setRefus] = useState<string | null>(null);
+  // Vocal en cours d'enregistrement : secondes écoulées. null : pas d'enregistrement.
+  const [vocal, setVocal] = useState<number | null>(null);
+  const enregistreur = useRef<{ arreter: (envoyerAussi: boolean) => void } | null>(null);
+  const choixImage = useRef<HTMLInputElement>(null);
+
+  // Fenêtre repliée ou page quittée pendant un enregistrement : le micro est relâché, rien n'est envoyé.
+  useEffect(() => () => enregistreur.current?.arreter(false), []);
+  useEffect(() => {
+    const apercu = image?.apercu;
+    return () => {
+      if (apercu) URL.revokeObjectURL(apercu);
+    };
+  }, [image]);
 
   function surFrappe(valeur: string) {
     setTexte(valeur);
@@ -148,14 +197,78 @@ export function SaisieMessage({
     }
   }
 
+  function choisirImage(fichier: File | null | undefined) {
+    if (!fichier) return;
+    const motif = refusPiece(fichier) ?? (typeSimple(fichier.type).startsWith("image/") ? null : "Choisis une image ou un GIF.");
+    setRefus(motif);
+    if (!motif) setImage({ fichier, apercu: URL.createObjectURL(fichier) });
+  }
+
   async function partir() {
     const propre = texte.trim();
-    if (!propre) return;
+    const jointe = image;
+    if (!propre && !jointe) return;
     // La zone se vide tout de suite : on peut déjà écrire la suite pendant que le message part.
     setTexte("");
+    setImage(null);
+    setRefus(null);
     dernierSignal.current = 0;
-    const parti = await envoyer(propre);
-    if (!parti) setTexte((actuel) => (actuel ? actuel : propre));
+    const parti = await envoyer(propre, jointe ? { fichier: jointe.fichier, genre: "image" } : undefined);
+    if (!parti) {
+      setTexte((actuel) => (actuel ? actuel : propre));
+      if (jointe) setImage((actuelle) => actuelle ?? { fichier: jointe.fichier, apercu: URL.createObjectURL(jointe.fichier) });
+    }
+  }
+
+  // Vocal : le navigateur demande le micro, on enregistre, « Arrêter et envoyer » le fait partir. 2 minutes au plus.
+  async function enregistrer() {
+    const type = typeVocal();
+    if (type === null) {
+      setRefus("Ce navigateur ne sait pas enregistrer de vocal.");
+      return;
+    }
+    setRefus(null);
+    let flux: MediaStream;
+    try {
+      flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setRefus("Micro refusé : autorise le micro pour ce site dans ton navigateur, puis réessaie.");
+      return;
+    }
+    const appareil = new MediaRecorder(flux, { mimeType: type });
+    const morceaux: Blob[] = [];
+    const debut = Date.now();
+    let aEnvoyer = false;
+    const horloge = setInterval(() => {
+      const secondes = Math.floor((Date.now() - debut) / 1000);
+      setVocal(secondes);
+      if (secondes >= VOCAL_MAX_S) enregistreur.current?.arreter(true);
+    }, 250);
+    appareil.ondataavailable = (e) => {
+      if (e.data.size > 0) morceaux.push(e.data);
+    };
+    appareil.onstop = () => {
+      clearInterval(horloge);
+      flux.getTracks().forEach((piste) => piste.stop());
+      enregistreur.current = null;
+      setVocal(null);
+      if (!aEnvoyer) return;
+      const fichier = new Blob(morceaux, { type: typeSimple(appareil.mimeType || type) });
+      const duree = Math.max(1, Math.round((Date.now() - debut) / 1000));
+      if (fichier.size === 0) {
+        setRefus("Rien n'a été enregistré. Réessaie.");
+        return;
+      }
+      void envoyer("", { fichier, genre: "vocal", duree });
+    };
+    enregistreur.current = {
+      arreter: (envoyerAussi) => {
+        aEnvoyer = envoyerAussi;
+        if (appareil.state !== "inactive") appareil.stop();
+      },
+    };
+    setVocal(0);
+    appareil.start();
   }
 
   return (
@@ -166,31 +279,84 @@ export function SaisieMessage({
         void partir();
       }}
     >
-      {erreur && <p role="alert" className="text-sm font-semibold text-text">⚠️ {erreur}</p>}
-      <div className="flex items-end gap-2">
-        <textarea
-          value={texte}
-          onChange={(e) => surFrappe(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void partir();
-            }
-          }}
-          rows={2}
-          maxLength={TEXTE_MAX}
-          aria-label={`Message pour « ${nomDuFil} »`}
-          placeholder={`Écrire dans « ${nomDuFil} »…`}
-          className="min-w-0 flex-1 resize-none rounded-xl border-2 border-border-strong bg-ink px-3 py-2 text-sm text-text"
-        />
-        <button
-          type="submit"
-          disabled={!texte.trim()}
-          className="rounded-full border-2 border-text bg-text px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
-        >
-          Envoyer
-        </button>
-      </div>
+      {(erreur || refus) && <p role="alert" className="text-sm font-semibold text-text">⚠️ {refus ?? erreur}</p>}
+      {vocal !== null ? (
+        // Enregistrement en cours : dit en toutes lettres, avec le temps écoulé (jamais un simple point rouge).
+        <div className="flex flex-wrap items-center gap-2" role="status">
+          <span className="text-sm font-semibold text-text">🎤 Enregistrement en cours · {dureeCourte(vocal)}</span>
+          <button type="button" onClick={() => enregistreur.current?.arreter(true)} className="rounded-full border-2 border-text bg-text px-3 py-1.5 text-sm font-semibold text-ink">
+            ■ Arrêter et envoyer
+          </button>
+          <button type="button" onClick={() => enregistreur.current?.arreter(false)} className={BOUTON_PIECE}>
+            ✕ Annuler
+          </button>
+        </div>
+      ) : (
+        <>
+          {image && (
+            <div className="flex items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local du fichier choisi */}
+              <img src={image.apercu} alt="Image à envoyer" className="h-14 w-14 rounded-lg border-2 border-border-strong object-cover" />
+              <span className="min-w-0 flex-1 truncate text-xs text-text-muted">{image.fichier.name || "Image collée"}</span>
+              <button type="button" onClick={() => setImage(null)} className={BOUTON_PIECE}>
+                Retirer
+              </button>
+            </div>
+          )}
+          <div className="flex items-end gap-2">
+            <textarea
+              value={texte}
+              onChange={(e) => surFrappe(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void partir();
+                }
+              }}
+              onPaste={(e) => {
+                // Image ou GIF copié puis collé dans la zone : il devient la pièce du message.
+                const collee = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+                if (collee) {
+                  e.preventDefault();
+                  choisirImage(collee);
+                }
+              }}
+              rows={2}
+              maxLength={TEXTE_MAX}
+              aria-label={`Message pour « ${nomDuFil} »`}
+              placeholder={`Écrire dans « ${nomDuFil} »…`}
+              className="min-w-0 flex-1 resize-none rounded-xl border-2 border-border-strong bg-ink px-3 py-2 text-sm text-text"
+            />
+            <button
+              type="submit"
+              disabled={!texte.trim() && !image}
+              className="rounded-full border-2 border-text bg-text px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+            >
+              Envoyer
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => void enregistrer()} className={BOUTON_PIECE}>
+              🎤 Vocal
+            </button>
+            <button type="button" onClick={() => choixImage.current?.click()} className={BOUTON_PIECE}>
+              🖼️ Image ou GIF
+            </button>
+            <input
+              ref={choixImage}
+              type="file"
+              accept="image/gif,image/png,image/jpeg,image/webp"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                choisirImage(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </div>
+        </>
+      )}
     </form>
   );
 }
