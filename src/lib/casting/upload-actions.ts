@@ -39,6 +39,10 @@ async function loadEntry(requestToken: string): Promise<EntryWithRole | null> {
   return data;
 }
 
+// Dépôt fermé (déjà envoyé, ou statut validé, confirmé, indisponible, annulé) : la personne ne peut rien y faire
+// seule, on lui dit à qui s'adresser.
+const DEPOT_FERME = "L'envoi est fermé pour ce casting. Contacte l'équipe de casting pour qu'elle le rouvre.";
+
 // Vérifié à chaque étape (préparation d'un slot d'upload ET finalisation) —
 // pas seulement affiché côté page, qui peut être restée ouverte depuis
 // avant la deadline ou contournée directement via les Server Actions.
@@ -133,7 +137,7 @@ export async function createCastingUploadSlot(
   const entry = await loadEntry(requestToken);
   if (!entry) return { error: "Ce lien n'est plus valide." };
   if (deadlinePassed(entry.casting_roles)) return { error: "La date limite d'envoi est passée." };
-  if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis ou clôturé." };
+  if (isCastingSubmissionLocked(entry)) return { error: DEPOT_FERME };
 
   const role = entry.casting_roles;
   let normalizedSlot = slot;
@@ -177,7 +181,7 @@ export async function finalizeCastingUpload(
   const entry = await loadEntry(requestToken);
   if (!entry) return { error: "Ce lien n'est plus valide." };
   if (deadlinePassed(entry.casting_roles)) return { error: "La date limite d'envoi est passée." };
-  if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis ou clôturé." };
+  if (isCastingSubmissionLocked(entry)) return { error: DEPOT_FERME };
 
   const role = entry.casting_roles;
   const nbVideos = role?.nb_videos ?? 1;

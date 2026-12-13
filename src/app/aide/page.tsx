@@ -897,6 +897,10 @@ export default function AidePage() {
           qu&apos;ils en renvoient, et <UI>À traiter</UI> / <UI>Complet</UI> repassent en <UI>Incomplet</UI>. Les profils{" "}
           <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, <UI>Indisponible</UI> ou <UI>Annulé</UI> ne sont pas rouverts d&apos;office : change
           d&apos;abord leur statut. La date limite d&apos;envoi du rôle, si elle est passée, ferme toujours le lien.
+          Attention : ces quatre statuts ferment le lien <strong className="text-text">même si la personne n&apos;a encore rien
+          envoyé</strong>. Elle lit alors « L&apos;envoi est fermé pour ce casting. Contacte l&apos;équipe de casting pour
+          qu&apos;elle le rouvre. » : repasse sa carte sur un statut ouvert (<UI>PER</UI>, <UI>Incomplet</UI>…), elle n&apos;a plus
+          qu&apos;à réessayer.
         </Callout>
         <Callout>
           <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil

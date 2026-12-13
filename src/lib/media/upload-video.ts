@@ -180,7 +180,10 @@ export async function envoyerVideo({
     try {
       const slot = await createSlot();
       if (slot.error || !slot.bucket || !slot.path || !slot.token) {
-        throw new ErreurEnvoi(translateUploadErrorMessage(slot.error ?? ""), false);
+        // Le refus vient de notre serveur, avec sa raison écrite pour la personne (dépôt fermé, date limite passée,
+        // lien plus valide…) : on l'affiche telle quelle. Elle était remplacée par « Envoi impossible pour le
+        // moment », qui faisait réessayer pour rien (13/12/2026, deux comédiens bloqués sur un dépôt fermé).
+        throw new ErreurEnvoi(slot.error || translateUploadErrorMessage(""), false);
       }
       onProgress({ pct: 0, restant: null, essai });
       await envoyerUneFois({ bucket: slot.bucket, path: slot.path, token: slot.token }, file, signal, (envoyes, total, debut) => {
