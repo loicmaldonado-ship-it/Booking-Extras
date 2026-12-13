@@ -41,3 +41,8 @@ test('iPhone : les champs de saisie font 16 px sur téléphone, pour que Safari 
   assert.notEqual(debut, -1, 'la règle doit rester enfermée dans une largeur de téléphone');
   assert.match(css.slice(debut, debut + 400), /textarea, select, \[contenteditable="true"\] \{\n    font-size: 16px;/);
 });
+
+test('iPhone : une rangée « date + Ajouter » passe à la ligne sur téléphone au lieu de sortir de l’écran', () => {
+  assert.match(lire('src/components/annonces/dates-manager.tsx'), /className="flex gap-3 max-sm:flex-wrap"/);
+  assert.match(lire('src/components/figurants/figurant-form.tsx'), /<div className="flex items-center gap-3 max-sm:flex-wrap">\n          <input\n            type="date"/);
+});

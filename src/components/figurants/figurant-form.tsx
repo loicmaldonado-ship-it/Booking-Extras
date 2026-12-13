@@ -465,7 +465,8 @@ export function FigurantForm({
         <p className="text-sm text-text-muted">
           Ajoute rapidement une date où {formatPrenom(figurant.prenom)} n&apos;est pas disponible.
         </p>
-        <div className="flex items-center gap-3">
+        {/* Téléphone : le bouton passe à la ligne plutôt que de sortir de l'écran (champ date à 16 px, écran de 320 px). */}
+        <div className="flex items-center gap-3 max-sm:flex-wrap">
           <input
             type="date"
             aria-label="Date d'indisponibilité à ajouter"
