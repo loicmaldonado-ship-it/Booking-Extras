@@ -20,14 +20,25 @@ test('navigation : barre de sections toujours visible et lanceur en fenêtre', (
   assert.match(shell, /router\.push\(lienSection\(href\)\)/);
 });
 
-// 11/12/2026 : la mémoire vit dans le navigateur, le serveur ne la connaît pas. Lue pendant l'activation de la page,
-// elle donnait aux onglets une autre adresse que celle du serveur (erreur d'hydratation dans la console).
-test('barre de sections : la dernière page visitée n’est lue qu’une fois la page active', () => {
+// 13/12/2026 : sur chaque page, React signalait un écart entre la page du serveur et celle du navigateur — le serveur
+// écrivait href="/bookings", le navigateur la dernière page vue de la section (gardée dans son stockage). La mémoire
+// n'est plus lue qu'après la prise en main de la page : même href des deux côtés au premier rendu, dernière page vue
+// juste après.
+test('barre de sections : même lien au premier rendu que sur le serveur, la dernière page vue ensuite', () => {
+  const memoire = lire('src/components/memoire-sections.tsx');
+  // Instantané serveur (et premier rendu du navigateur) : faux ; ensuite : vrai.
+  assert.match(memoire, /export function useMemoireSectionsLisible\(\): boolean \{\s*return useSyncExternalStore\(pasAbonnement, \(\) => true, \(\) => false\);/);
   const shell = lire('src/components/app-shell.tsx');
-  assert.match(shell, /const pageActive = useSyncExternalStore\(pasAbonnement, \(\) => true, \(\) => false\);/);
-  assert.match(shell, /if \(!pageActive \|\| !profile \|\| href === "\/" \|\| sectionDe\(pathname \?\? "", hrefsMenu\) === href\) return href;\s*return derniereUrl\(profile\.id, href\) \?\? href;/);
-  // Le crochet est posé avant toute sortie anticipée du composant (pages publiques, fiche à compléter).
-  assert.ok(shell.indexOf('const pageActive') < shell.indexOf('if (isPublic) {'));
+  assert.match(shell, /const memoireLisible = useMemoireSectionsLisible\(\);/);
+  // Le crochet est appelé avant toute sortie anticipée du composant (règle des crochets de React).
+  assert.ok(shell.indexOf('useMemoireSectionsLisible()') < shell.indexOf('if (isPublic) {'));
+  // Tant que la mémoire n'est pas lisible, le lien est l'adresse habituelle de la section.
+  assert.match(shell, /if \(!memoireLisible \|\| !profile \|\| href === "\/" \|\| sectionDe\(pathname \?\? "", hrefsMenu\) === href\) return href;\s*return derniereUrl\(profile\.id, href\) \?\? href;/);
+  // La mémoire du navigateur n'est lue nulle part ailleurs pendant un rendu.
+  const lecteurs = ['src/components/app-shell.tsx', 'src/components/navigation-rapide.tsx', 'src/components/ui/lien.tsx']
+    .filter((f) => /derniereUrl\(/.test(lire(f)));
+  assert.deepEqual(lecteurs, ['src/components/app-shell.tsx']);
+  assert.equal((shell.match(/derniereUrl\(/g) ?? []).length, 1);
 });
 
 // Casting : la carte d'un rôle est préparée par le serveur et affichée par la liste. Sans clé, React signale
