@@ -1059,7 +1059,8 @@ export function CastingEntryManageCard({
     <div
       className={cn(
         // Photo à gauche, réglages principaux à droite, le reste sur toute la largeur en dessous : pas de vide sous la photo.
-        "carte-survol relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-[480px]:grid-cols-[38%_minmax(0,1fr)]",
+        // Sur téléphone (moins de 480 px) : petite photo à gauche du nom, voir « .carte-casting » dans globals.css.
+        "carte-casting carte-survol relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-[480px]:grid-cols-[38%_minmax(0,1fr)]",
         selected ? "border-coral bg-coral/10" : "border-border bg-ink-raised"
       )}
     >
@@ -1068,7 +1069,7 @@ export function CastingEntryManageCard({
           et celles de son profil, comme sur le lien réal. */}
       <div
         className={cn(
-          "relative aspect-[4/5] w-full self-start overflow-hidden rounded-lg bg-ink-raised-2",
+          "carte-casting-photo relative aspect-[4/5] w-full self-start overflow-hidden rounded-lg bg-ink-raised-2",
           photoSurvolee && "outline outline-2 outline-offset-2 outline-coral"
         )}
         // Glisser une image depuis l'ordinateur sur la photo : elle devient la photo du profil.
@@ -1131,14 +1132,14 @@ export function CastingEntryManageCard({
         {toutesLesPhotos.length > 0 && (
           <BoutonGalerie
             photos={toutesLesPhotos}
-            className="absolute bottom-2 right-2 rounded-full border-2 border-text bg-white px-2.5 py-1 text-xs font-semibold text-text shadow hover:bg-ink"
+            className="carte-casting-nb-photos absolute bottom-2 right-2 rounded-full border-2 border-text bg-white px-2.5 py-1 text-xs font-semibold text-text shadow hover:bg-ink"
             title="Toutes ses photos : envoyées pour le rôle et celles de son profil"
           >
             📷 {toutesLesPhotos.length} photo{toutesLesPhotos.length > 1 ? "s" : ""}
           </BoutonGalerie>
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-2.5">
+      <div className="carte-casting-reglages flex min-w-0 flex-col gap-2.5">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -1207,7 +1208,7 @@ export function CastingEntryManageCard({
           {formatDateLong(dateLimiteEnvoi)}
         </p>
       )}
-      <div className="flex gap-1.5">
+      <div className="carte-casting-sous-photo flex gap-1.5">
         {(Object.keys(CASTING_MODE_LABELS) as CastingMode[]).map((m) => (
           <button
             key={m}
@@ -1320,7 +1321,7 @@ export function CastingEntryManageCard({
       </div>
       </div>
       {/* Sur toute la largeur de la carte, sous la photo (demande de Loïc, 07/12/2026). */}
-      <div className="flex min-w-0 flex-col gap-2.5 min-[480px]:col-span-2">
+      <div className="carte-casting-suite flex min-w-0 flex-col gap-2.5 min-[480px]:col-span-2">
       {liensFiche.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {liensFiche.map((l) => (
