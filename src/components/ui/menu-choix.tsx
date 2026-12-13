@@ -186,11 +186,12 @@ export function MenuChoix<V extends string>({
         aria-label={label ? `${label} : ${courant?.label || "aucun"}` : undefined}
         className={cn(
           "flex min-w-0 max-w-full items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60",
-          tonBouton !== undefined && cn("rounded-full border-2 border-text/15 px-3.5 py-1.5 text-sm font-medium", couleurTon(tonBouton)),
+          // Téléphone : un statut long (« PER (pas encore de réponse) ») s'écrit sur plusieurs lignes au lieu d'être coupé.
+          tonBouton !== undefined && cn("rounded-full border-2 border-text/15 px-3.5 py-1.5 text-sm font-medium max-sm:rounded-2xl max-sm:px-3 max-sm:leading-tight", couleurTon(tonBouton)),
           className
         )}
       >
-        <span className={cn("min-w-0 truncate", casse)}>{courant?.label ?? value}</span>
+        <span className={cn("min-w-0 truncate", tonBouton !== undefined && "max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]", casse)}>{courant?.label ?? value}</span>
         <span aria-hidden className="shrink-0 text-xs">
           {ouvert ? "▴" : "▾"}
         </span>

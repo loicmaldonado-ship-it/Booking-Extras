@@ -46,3 +46,17 @@ test('iPhone : une rangée « date + Ajouter » passe à la ligne sur téléphon
   assert.match(lire('src/components/annonces/dates-manager.tsx'), /className="flex gap-3 max-sm:flex-wrap"/);
   assert.match(lire('src/components/figurants/figurant-form.tsx'), /<div className="flex items-center gap-3 max-sm:flex-wrap">\n          <input\n            type="date"/);
 });
+
+test('téléphone, deuxième passage : statuts longs lisibles, aperçu plus grand, catégories du Casting sur une rangée, boutons moins larges', () => {
+  const menu = lire('src/components/ui/menu-choix.tsx');
+  // Le libellé ne passe sur plusieurs lignes que sur téléphone, et seulement pour les menus de statut colorés.
+  assert.match(menu, /"min-w-0 truncate", tonBouton !== undefined && "max-sm:whitespace-normal max-sm:\[overflow-wrap:anywhere\]"/);
+  for (const f of ['src/components/figurants/figurants-trombi-grid.tsx', 'src/components/bookings/bookings-table.tsx']) {
+    assert.match(lire(f), /flex h-6 w-6 max-sm:h-9 max-sm:w-9 /, `${f} : bouton d'aperçu plus grand sur téléphone seulement`);
+  }
+  const onglets = lire('src/components/casting/casting-onglets-nav.tsx');
+  assert.match(onglets, /<nav className="flex flex-wrap gap-2 max-sm:-mx-1 max-sm:flex-nowrap max-sm:overflow-x-auto/);
+  assert.match(lire('src/components/casting/casting-role-section.tsx'), /<div className="flex items-center gap-1\.5 max-sm:flex-wrap">\n          <button\n            type="button"\n            onClick=\{toggleSelectAll\}/);
+  const css = lire('src/app/globals.css');
+  assert.match(css, /@media \(max-width: 639px\) \{\n  \.btn\.px-5 \{ padding-left: 0\.875rem; padding-right: 0\.875rem; \}\n\}/);
+});
