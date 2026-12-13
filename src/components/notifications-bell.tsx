@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "@/components/ui/lien";
 import { Bell, Check, CheckCheck, ChevronDown, Clapperboard, Share2, FileText, MessageCircle, UserPlus, Video, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -10,6 +10,7 @@ import {
   markNotificationsTraitees,
 } from "@/lib/notifications/actions";
 import { releverCloche } from "@/lib/releve-client";
+import { aDuNouveau, jouerSonNotif, preparerSon, reglerSon, sonActif, suivreReglageSon, type RelevePrecedent } from "@/lib/son-notifs";
 import type { AppNotification, NotificationType } from "@/lib/notifications/types";
 import { libelleJour, retirerTraitees, type BlocProjet, type LigneNotif, type PanneauRange } from "@/lib/notifications/rangement";
 
@@ -63,12 +64,24 @@ export function NotificationsBell() {
   const [, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const relevePrecedent = useRef<RelevePrecedent | null>(null);
+  // Réglage du son, par appareil. Côté serveur (premier rendu) : activé, comme le réglage de départ.
+  const son = useSyncExternalStore(suivreReglageSon, sonActif, () => true);
+  useEffect(() => preparerSon(), []);
 
   // Relevé par une simple demande (src/app/api/releve), plus par une action serveur : celles-ci passent une à la fois,
   // et un clic qui enregistre attendait la fin du relevé en cours (vitesse, 12/12/2026).
   async function refresh() {
     const panel = await releverCloche();
     if (!panel) return; // pas de réponse (page quittée, réseau coupé, session expirée) : nouvel essai au tour suivant
+    // Petit son quand une notification « À faire » arrive (envoi de casting, retour de la MES, commentaire, réponse).
+    // Pas pour « Pour info » (candidatures, comptes créés : il en arrive toute la journée — demande de Loïc), jamais
+    // au premier relevé de la page, ni quand on marque « lu ».
+    const lignesAFaire = panel.rangement.aFaire.flatMap((bloc) => bloc.lignes);
+    const idsNonLus = lignesAFaire.flatMap((l) => l.items.filter((n) => !n.lu_at).map((n) => n.id));
+    const nonLusAFaire = lignesAFaire.reduce((n, l) => n + l.nbNonLus, 0);
+    if (aDuNouveau(relevePrecedent.current, idsNonLus, nonLusAFaire)) jouerSonNotif();
+    relevePrecedent.current = { ids: new Set([...(relevePrecedent.current?.ids ?? []), ...idsNonLus]), compte: nonLusAFaire };
     setRangement(panel.rangement);
     setUnreadCount(panel.unreadCount);
   }
@@ -329,7 +342,37 @@ export function NotificationsBell() {
       {open && (
         <div className="fixed inset-x-3 top-16 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-xl border border-border-strong bg-ink-raised-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[27rem]">
           <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-            <span className="text-sm font-semibold">Notifications</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold">Notifications</span>
+              {/* Son des notifications : le bouton dit son état en toutes lettres ; l'activer le fait entendre. */}
+              <button
+                type="button"
+                aria-pressed={son}
+                onClick={() => {
+                  reglerSon(!son);
+                  if (!son) jouerSonNotif({ essai: true });
+                }}
+                title={son ? "Un petit son quand une notification « À faire » arrive, ou un message ou un rappel de l'équipe. Cliquer pour le couper." : "Aucun son. Cliquer pour l'activer."}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
+                  son ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink text-text hover:border-text"
+                )}
+              >
+                {son ? "🔔 Son activé" : "🔕 Son coupé"}
+              </button>
+              {/* Deux sons à écouter : celui d'une notification, celui d'un message ou d'un rappel de l'équipe. */}
+              {son &&
+                (["cloche", "equipe"] as const).map((sorte) => (
+                  <button
+                    key={sorte}
+                    type="button"
+                    onClick={() => jouerSonNotif({ essai: true, sorte })}
+                    className="rounded-full border border-border-strong bg-ink px-2.5 py-1 text-xs font-semibold text-text transition-colors hover:border-text"
+                  >
+                    {sorte === "cloche" ? "▶ Notification" : "▶ Équipe"}
+                  </button>
+                ))}
+            </span>
             {unreadCount > 0 ? (
               <button
                 type="button"
