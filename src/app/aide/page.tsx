@@ -894,9 +894,10 @@ export default function AidePage() {
           nouvelle version demandée). Dans la fenêtre <UI>📹 Selftape (lien)</UI>, un encadré jaune liste les profils sélectionnés dans ce cas, et les envois restent bloqués
           tant qu&apos;ils ne sont pas rouverts :{" "}
           <UI>Rouvrir l&apos;envoi</UI> fait refonctionner le même lien, leurs fichiers déjà reçus restent visibles jusqu&apos;à ce
-          qu&apos;ils en renvoient, et <UI>À traiter</UI> / <UI>Complet</UI> repassent en <UI>Incomplet</UI>. Les profils{" "}
-          <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, <UI>Indisponible</UI> ou <UI>Annulé</UI> ne sont pas rouverts d&apos;office : change
-          d&apos;abord leur statut. La date limite d&apos;envoi du rôle, si elle est passée, ferme toujours le lien.
+          qu&apos;ils en renvoient, et <UI>À traiter</UI> / <UI>Complet</UI> repassent en <UI>Incomplet</UI> (les autres statuts
+          ne bougent pas). Le statut d&apos;un profil ne ferme jamais son lien : tant qu&apos;il n&apos;a rien envoyé, il peut
+          envoyer, même <UI>CONFIRMÉ</UI> ou <UI>Validé</UI>. Seule la date limite d&apos;envoi du rôle, une fois passée, ferme le
+          lien.
         </Callout>
         <Callout>
           <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil
