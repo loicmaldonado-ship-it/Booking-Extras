@@ -17,6 +17,7 @@ import {
   type FilLuEquipe,
   type GenrePiece,
   type MessageEquipe,
+  type VuPar,
 } from "@/lib/equipe-fil/activite";
 import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
 import { ListeMessages, SaisieMessage } from "./discussion-equipe";
@@ -52,6 +53,7 @@ export function FenetreEquipe() {
   const [rappels, setRappels] = useState<RappelEquipe[]>([]);
   const [membres, setMembres] = useState<MembreEquipe[]>([]);
   const [ecrivent, setEcrivent] = useState<string[]>([]);
+  const [vuPar, setVuPar] = useState<VuPar | null>(null);
   const [enAttente, setEnAttente] = useState<EnAttente[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
   // La relève en cours d'usage, pour la relancer tout de suite après une réaction.
@@ -61,6 +63,8 @@ export function FenetreEquipe() {
   const afficherFil = useCallback((fil: FilLuEquipe) => {
     setMessages((avant) => (signatureFil(avant) === signatureFil(fil.messages) ? avant : fil.messages));
     setEcrivent((avant) => (avant.join("|") === fil.ecrivent.join("|") ? avant : fil.ecrivent));
+    const vu = fil.vuPar ?? null;
+    setVuPar((avant) => (avant?.id === vu?.id && avant?.noms.join("|") === vu?.noms.join("|") ? avant : vu));
   }, []);
 
   const cle = choix ?? etat?.projetCourant ?? FIL_GENERAL;
@@ -150,6 +154,7 @@ export function FenetreEquipe() {
   if (filAffiche !== cle) {
     setFilAffiche(cle);
     setEcrivent([]);
+    setVuPar(null);
   }
 
   // Derniers messages reçus, lus par l'envoi sans le recréer à chaque relevé.
@@ -327,7 +332,7 @@ export function FenetreEquipe() {
 
       {onglet === "chat" ? (
         <>
-          <ListeMessages messages={affiches} ecrivent={ecrivent} nomDuFil={nomDuFil} reagir={reagir} />
+          <ListeMessages messages={affiches} ecrivent={ecrivent} vuPar={vuPar} nomDuFil={nomDuFil} reagir={reagir} />
           <SaisieMessage cle={cle} nomDuFil={nomDuFil} erreur={erreur} envoyer={envoyer} />
         </>
       ) : (

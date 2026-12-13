@@ -12,9 +12,11 @@ import {
   VOCAL_MAX_S,
   dureeCourte,
   phraseSaisie,
+  phraseVu,
   quandCourt,
   typeSimple,
   type MessageEquipe,
+  type VuPar,
 } from "@/lib/equipe-fil/activite";
 
 // Discussion de la fenêtre d'équipe, en deux morceaux séparés (13/12/2026, Loïc : « la vitesse, là c'est saccadé quand
@@ -25,14 +27,19 @@ import {
 // Téléphone : pastilles plus hautes, pour le doigt (rien ne change sur ordinateur).
 const PASTILLE = "rounded-full border px-2 py-0.5 text-xs font-semibold leading-5 transition-colors max-sm:px-3 max-sm:py-1.5 max-sm:text-sm";
 
+// Le petit « 🙂＋ » posé sur le coin de chaque bulle : plus discret que les réactions déjà données.
+const PASTILLE_REAGIR = "rounded-full border px-1.5 text-[11px] font-semibold leading-5 transition-colors max-sm:px-3 max-sm:py-1.5 max-sm:text-sm";
+
 export const ListeMessages = memo(function ListeMessages({
   messages,
   ecrivent,
+  vuPar,
   nomDuFil,
   reagir,
 }: {
   messages: MessageEquipe[];
   ecrivent: string[];
+  vuPar: VuPar | null;
   nomDuFil: string;
   reagir: (id: string, emoji: string) => void;
 }) {
@@ -95,7 +102,15 @@ export const ListeMessages = memo(function ListeMessages({
               </p>
             )}
             {!m.enAttente && (
-              <div className={cn("flex flex-wrap items-center gap-1", m.deMoi && "justify-end")}>
+              // Réactions posées SUR la bulle, à cheval sur son bord du bas (13/12/2026, Loïc : « sur la bulle, pas en
+              // dessous, ça prend trop de place »). Sans réaction, le petit « 🙂＋ » ne prend aucune hauteur.
+              <div
+                className={cn(
+                  "relative z-[1] -mt-2.5 flex flex-wrap items-center gap-1 px-2",
+                  m.deMoi && "justify-end",
+                  m.reactions.length === 0 && choixOuvert !== m.id && "-mb-2.5"
+                )}
+              >
                 {m.reactions.map((r) => (
                   <button
                     key={r.emoji}
@@ -116,7 +131,7 @@ export const ListeMessages = memo(function ListeMessages({
                   aria-label="Réagir à ce message"
                   title="Réagir"
                   onClick={() => setChoixOuvert(choixOuvert === m.id ? null : m.id)}
-                  className={cn(PASTILLE, "border-border-strong bg-ink text-text hover:border-text")}
+                  className={cn(PASTILLE_REAGIR, "border-border-strong bg-ink text-text hover:border-text")}
                 >
                   {choixOuvert === m.id ? "✕" : "🙂＋"}
                 </button>
@@ -136,6 +151,12 @@ export const ListeMessages = memo(function ListeMessages({
                     </button>
                   ))}
               </div>
+            )}
+            {vuPar?.id === m.id && (
+              // Sous mon dernier message : qui a ouvert la discussion depuis (les noms en toutes lettres).
+              <span className="mt-1 text-[11px] font-semibold text-text-muted" title={vuPar.noms.join(", ") || undefined}>
+                {phraseVu(vuPar.noms)}
+              </span>
             )}
           </div>
         ))

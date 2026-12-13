@@ -72,7 +72,19 @@ export type MessageEquipe = {
 };
 
 // Un fil tel que le serveur le rend : ses messages et les personnes en train d'y écrire (noms complets).
-export type FilLuEquipe = { error?: string; messages: MessageEquipe[]; ecrivent: string[] };
+export type FilLuEquipe = { error?: string; messages: MessageEquipe[]; ecrivent: string[]; vuPar?: VuPar | null };
+
+// « Vu par » (13/12/2026, Loïc : « ajoute vu par la personne ») : qui a ouvert la discussion depuis mon dernier message.
+// `id` : ce message ; `noms` : les collègues qui l'ont vu (noms complets), liste vide tant que personne ne l'a ouvert.
+export type VuPar = { id: string; noms: string[] };
+
+// « ✓ Vu par Marie KERJEAN », « ✓ Vu par Marie KERJEAN et Jodie RICCOBONO », « ✓ Vu par 3 personnes ».
+export function phraseVu(noms: string[]): string {
+  if (noms.length === 0) return "Envoyé · pas encore vu";
+  if (noms.length === 1) return `✓ Vu par ${noms[0]}`;
+  if (noms.length === 2) return `✓ Vu par ${noms[0]} et ${noms[1]}`;
+  return `✓ Vu par ${noms.length} personnes`;
+}
 
 // Réactions rangées par message, dans l'ordre de la liste proposée. « Toi » en tête quand j'en fais partie.
 export function regrouperReactions(

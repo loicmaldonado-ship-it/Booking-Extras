@@ -61,8 +61,16 @@ function filPermis(ctx: Contexte, cle: string): boolean {
 }
 
 async function marquerVu(ctx: Contexte, cle: string) {
-  await ctx.supabase.from("equipe_vues").upsert({ profile_id: ctx.profile.id, cle, vu_at: new Date().toISOString() });
+  const vu_at = new Date().toISOString();
+  const lignes = [{ profile_id: ctx.profile.id, cle, vu_at }];
+  // Fil « Général » : « chat:general » ne dit pas de quelle équipe il s'agit. Un second repère, propre à l'équipe,
+  // sert au « Vu par » (les fils de projet portent déjà l'identifiant du projet).
+  if (cle === `chat:${FIL_GENERAL}`) lignes.push({ profile_id: ctx.profile.id, cle: repereVu(ctx, FIL_GENERAL), vu_at });
+  await ctx.supabase.from("equipe_vues").upsert(lignes);
 }
+
+// Repère « discussion ouverte » d'un fil, tel que le lit le « Vu par ».
+const repereVu = (ctx: Contexte, cle: string) => (cle === FIL_GENERAL ? `vu:equipe:${ctx.equipeId}` : `chat:${cle}`);
 
 async function vues(ctx: Contexte): Promise<Map<string, string>> {
   const { data } = await ctx.supabase.from("equipe_vues").select("cle, vu_at").eq("profile_id", ctx.profile.id);
@@ -163,7 +171,10 @@ async function lireFilPermis(ctx: Contexte, cle: string): Promise<FilLuEquipe> {
   >();
   if (error) return { error: "Messages impossibles à lire, réessaie.", messages: [], ecrivent: [] };
   const ids = (data ?? []).map((m) => m.id);
-  const [{ data: reactions }, { data: saisies }] = await Promise.all([
+  // « Vu par » : les collègues qui ont ouvert cette discussion depuis mon dernier message (data va du plus récent au
+  // plus ancien : le premier trouvé est le dernier envoyé).
+  const mien = (data ?? []).find((m) => m.auteur_id === ctx.profile.id) ?? null;
+  const [{ data: reactions }, { data: saisies }, { data: lectures }] = await Promise.all([
     ids.length > 0
       ? ctx.supabase
           .from("equipe_reactions")
@@ -180,10 +191,20 @@ async function lireFilPermis(ctx: Contexte, cle: string): Promise<FilLuEquipe> {
       .gte("ecrit_at", new Date(Date.now() - SAISIE_VISIBLE_MS).toISOString())
       .order("ecrit_at")
       .returns<{ profile_id: string }[]>(),
+    mien
+      ? ctx.supabase
+          .from("equipe_vues")
+          .select("profile_id")
+          .eq("cle", repereVu(ctx, cle))
+          .neq("profile_id", ctx.profile.id)
+          .gte("vu_at", mien.created_at)
+          .order("vu_at")
+          .returns<{ profile_id: string }[]>()
+      : Promise.resolve({ data: [] as { profile_id: string }[] }),
   ]);
   const auteurs = (data ?? []).map((m) => m.auteur_id);
   const [noms, photos] = await Promise.all([
-    nomsDesProfils(ctx.supabase, [...auteurs, ...(reactions ?? []).map((r) => r.profile_id), ...(saisies ?? []).map((x) => x.profile_id)]),
+    nomsDesProfils(ctx.supabase, [...auteurs, ...(reactions ?? []).map((r) => r.profile_id), ...(saisies ?? []).map((x) => x.profile_id), ...(lectures ?? []).map((x) => x.profile_id)]),
     photosDesProfils(ctx.supabase, auteurs),
   ]);
   const parMessage = regrouperReactions(reactions ?? [], ctx.profile.id, noms);
@@ -201,6 +222,7 @@ async function lireFilPermis(ctx: Contexte, cle: string): Promise<FilLuEquipe> {
       piece: m.piece_genre ? { genre: m.piece_genre, duree: m.piece_duree_s } : null,
     })),
     ecrivent: (saisies ?? []).map((x) => noms.get(x.profile_id) ?? "Quelqu'un de l'équipe"),
+    vuPar: mien ? { id: mien.id, noms: (lectures ?? []).map((x) => noms.get(x.profile_id) ?? "Quelqu'un de l'équipe") } : null,
   };
 }
 

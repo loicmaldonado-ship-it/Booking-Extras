@@ -15,6 +15,7 @@ import {
   estReaction,
   grouperEnvois,
   phraseSaisie,
+  phraseVu,
   regrouperReactions,
   signatureFil,
   lienNotification,
@@ -499,4 +500,22 @@ test('rappels : les petites têtes de la personne à qui c’est confié et de c
   const a = lire('src/lib/equipe-fil/actions.ts');
   assert.match(a, /pourPhoto: \(r\.assigne_a && photos\.get\(r\.assigne_a\)\) \|\| null/);
   assert.match(a, /dePhoto: \(r\.cree_par && photos\.get\(r\.cree_par\)\) \|\| null/);
+});
+
+test('vu par : phrase en toutes lettres, repère propre à l’équipe pour le fil Général, jamais soi-même', () => {
+  assert.equal(phraseVu([]), 'Envoyé · pas encore vu');
+  assert.equal(phraseVu(['Marie KERJEAN']), '✓ Vu par Marie KERJEAN');
+  assert.equal(phraseVu(['Marie KERJEAN', 'Jodie RICCOBONO']), '✓ Vu par Marie KERJEAN et Jodie RICCOBONO');
+  assert.equal(phraseVu(['a', 'b', 'c']), '✓ Vu par 3 personnes');
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  // « chat:general » est le même mot pour toutes les équipes : le « Vu par » du fil Général lit un repère par équipe.
+  assert.match(a, /const repereVu = \(ctx: Contexte, cle: string\) => \(cle === FIL_GENERAL \? `vu:equipe:\$\{ctx\.equipeId\}` : `chat:\$\{cle\}`\);/);
+  assert.match(a, /if \(cle === `chat:\$\{FIL_GENERAL\}`\) lignes\.push\(/);
+  // Seules les ouvertures postérieures à mon dernier message comptent, et jamais la mienne.
+  assert.match(a, /\.eq\("cle", repereVu\(ctx, cle\)\)\s+\.neq\("profile_id", ctx\.profile\.id\)\s+\.gte\("vu_at", mien\.created_at\)/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /\{vuPar\?\.id === m\.id && \(/);
+  // Réactions posées sur la bulle : à cheval sur son bord, sans hauteur quand il n'y en a aucune.
+  assert.match(d, /"relative z-\[1\] -mt-2\.5 flex flex-wrap items-center gap-1 px-2"/);
+  assert.match(d, /m\.reactions\.length === 0 && choixOuvert !== m\.id && "-mb-2\.5"/);
 });
