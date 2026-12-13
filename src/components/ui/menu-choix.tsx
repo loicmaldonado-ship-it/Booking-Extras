@@ -211,7 +211,7 @@ export function MenuChoix<V extends string>({
               minWidth: position.minWidth,
               maxHeight: position.maxHeight,
             }}
-            className="fixed z-[1000] flex w-max max-w-[calc(100vw-16px)] flex-col gap-1 overflow-y-auto rounded-xl border-2 border-text bg-white p-1.5 font-sans shadow-xl"
+            className="menu-entree fixed z-[1000] flex w-max max-w-[calc(100vw-16px)] flex-col gap-1 overflow-y-auto rounded-xl border-2 border-text bg-white p-1.5 font-sans shadow-xl"
             onKeyDown={(e) => {
               // Dans le champ de recherche : ↓ descend dans la liste, Entrée choisit le premier résultat.
               if (e.target instanceof HTMLInputElement) {

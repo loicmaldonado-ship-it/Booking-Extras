@@ -35,7 +35,8 @@ export function Logo({
   // Cap-height du nom ≈ 0,3 × hauteur du clap : lisible dès 36 px de clap.
   const largeurNom = Math.round(iconSize * (vertical ? 4.6 : 4.8));
   return (
-    <span className={`inline-flex items-center ${vertical ? "flex-col gap-3" : "gap-3"}`}>
+    // « logo-clap » : le clap claque au survol du lien qui porte le logo (globals.css).
+    <span className={`logo-clap inline-flex items-center ${vertical ? "flex-col gap-3" : "gap-3"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- logo statique, déjà dimensionné */}
       <img src="/logo/clap.png" alt="" height={hauteurClap} width={Math.round(hauteurClap * CLAP_RATIO)} style={{ height: hauteurClap, width: "auto" }} />
       {showText && (
