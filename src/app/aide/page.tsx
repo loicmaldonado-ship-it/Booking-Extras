@@ -824,8 +824,11 @@ export default function AidePage() {
               </>,
               <>
                 Les rôles s&apos;affichent en <strong className="text-text">cartes</strong> (nom, état, initiales des
-                profils). Clique sur une carte pour ouvrir le rôle en grand — <UI>Retour aux cartes</UI> et les flèches ‹ ›
-                te ramènent à la grille ou passent au rôle voisin.
+                profils). Clique sur une carte pour déplier le rôle sur place, en grand. Tant que tu es dans ce rôle,
+                une barre reste collée en haut de l&apos;écran : elle écrit son nom et le nombre de profils, et porte{" "}
+                <UI>▲ Replier</UI> — pas besoin de remonter, et la page te ramène sur la carte du rôle. Avec plusieurs
+                rôles dépliés, <UI>▲ Tout replier</UI> les range tous d&apos;un coup. Le nom du rôle est aussi écrit sur
+                chaque carte de profil (<UI>🎭 Nom du rôle</UI>), sous le nom de la personne.
               </>,
               <>
                 <UI>＋ Onglet</UI> crée un onglet à ton nom (« Épisode 1 », « Session 2 »…), propre au projet.
