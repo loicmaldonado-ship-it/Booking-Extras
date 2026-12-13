@@ -20,11 +20,12 @@ export function CastingOngletsNav({
 }) {
   const classe = (estActif: boolean) =>
     cn(
-      "rounded-full border px-4 py-2 text-sm font-semibold",
+      "rounded-full border px-4 py-2 text-sm font-semibold max-sm:shrink-0 max-sm:whitespace-nowrap",
       estActif ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
     );
   return (
-    <nav className="flex flex-wrap gap-2" aria-label="Onglets du casting">
+    // Téléphone : une seule rangée qui défile sur le côté, au lieu de trois lignes empilées.
+    <nav className="flex flex-wrap gap-2 max-sm:-mx-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1" aria-label="Onglets du casting">
       {CATEGORIES.map((c) => (
         <Link key={c} href={`/casting?cat=${c}`} aria-current={actif === c ? "page" : undefined} className={classe(actif === c)}>
           {CATEGORIE_CACHET_LABELS[c]}s · {comptes[c].roles}

@@ -695,7 +695,8 @@ export function CastingRoleSection({
       </div>
 
       {entries.length > 0 && (
-        <div className="flex items-center gap-1.5">
+        // Téléphone : la rangée passe à la ligne (« Sélectionner les validés » sortait de l'écran à 320 px).
+        <div className="flex items-center gap-1.5 max-sm:flex-wrap">
           <button
             type="button"
             onClick={toggleSelectAll}

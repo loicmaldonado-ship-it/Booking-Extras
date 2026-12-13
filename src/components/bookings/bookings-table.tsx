@@ -1388,7 +1388,7 @@ export function BookingsTable({
           <PreviewButton
             items={previewItems}
             index={previewIndexByBookingId.get(r.id)!}
-            className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-ink/80 text-xs hover:bg-ink"
+            className="absolute right-2 top-2 z-10 flex h-6 w-6 max-sm:h-9 max-sm:w-9 max-sm:text-base items-center justify-center rounded-full bg-ink/80 text-xs hover:bg-ink"
           />
         )}
         <Link href={`/bookings/${r.id}`} className="flex w-full flex-col items-center gap-2">
