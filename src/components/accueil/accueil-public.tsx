@@ -30,7 +30,7 @@ export async function AccueilPublic() {
   const [candidat, references] = await Promise.all([getCurrentFigurant(), getReferences({ visiblesSeulement: true })]);
 
   return (
-    <div className="flex flex-col gap-12">
+    <div data-titres="libres" className="flex flex-col gap-12">
       <SessionEquipeExpiree />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Logo iconSize={44} />

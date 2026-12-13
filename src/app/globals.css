@@ -67,12 +67,14 @@ h1, h2, h3, h4 {
   letter-spacing: -0.01em;
 }
 /* Titres (13/12/2026) : graisse de Clash Display et tailles franches, pour que le titre se voie du premier coup d'œil.
-   Hors couche : ces tailles passent avant une classe de taille posée sur le titre. Les titres de projet, eux,
-   gardent la police choisie pour le projet (classe « __className » de next/font) et leur propre taille. */
-h1, h2, h3 { font-weight: 600; }
-h1:not([class*="__className"]) { font-size: clamp(1.9rem, 1.2rem + 2vw, 2.6rem); line-height: 1.05; }
-h2 { font-size: 1.5rem; line-height: 1.15; }
-h3 { font-size: 1.15rem; line-height: 1.2; }
+   Hors couche : ces tailles passent avant une classe de taille posée sur le titre. Deux exceptions gardent leur
+   propre taille : les titres de projet (police choisie pour le projet, classe « __className » de next/font) et les
+   pages qui règlent leurs titres au plus juste, marquées data-titres="libres" (l'accueil public, dont le titre tient
+   sur une seule ligne). Un nom très long passe à la ligne au lieu de sortir de l'écran. */
+h1, h2, h3 { font-weight: 600; overflow-wrap: break-word; }
+h1:not([class*="__className"], [data-titres="libres"] *) { font-size: clamp(1.9rem, 1.2rem + 2vw, 2.6rem); line-height: 1.05; }
+h2:not([data-titres="libres"] *) { font-size: 1.5rem; line-height: 1.15; }
+h3:not([data-titres="libres"] *) { font-size: 1.15rem; line-height: 1.2; }
 
 ::selection {
   background: var(--color-coral);

@@ -20,9 +20,11 @@ test('polices : Clash Display et Satoshi hébergées dans le site, jamais charg�
 });
 
 test('titres : tailles franches, et le titre de projet garde sa police et sa taille', () => {
-  assert.match(css, /h1, h2, h3 \{ font-weight: 600; \}/);
-  assert.match(css, /h1:not\(\[class\*="__className"\]\) \{ font-size: clamp\(/);
-  assert.match(css, /h2 \{ font-size: 1\.5rem;/);
+  assert.match(css, /h1, h2, h3 \{ font-weight: 600; overflow-wrap: break-word; \}/);
+  assert.match(css, /h1:not\(\[class\*="__className"\], \[data-titres="libres"\] \*\) \{ font-size: clamp\(/);
+  assert.match(css, /h2:not\(\[data-titres="libres"\] \*\) \{ font-size: 1\.5rem;/);
+  // L'accueil public règle son titre pour tenir sur une ligne : il garde ses tailles (sinon la page déborde).
+  assert.match(lire('src/components/accueil/accueil-public.tsx'), /<div data-titres="libres"/);
 });
 
 test('formes : action ronde, choix rectangulaire coché, étiquette à coins droits', () => {
