@@ -278,7 +278,14 @@ export default function AidePage() {
                 s&apos;enlève toute seule une fois le tri fait. Ce qui est déjà lu et plus vieux qu&apos;hier est rangé
                 dans <UI>Plus ancien</UI>, en bas. Les filtres du haut donnent le nombre de nouvelles par sorte. Ce qui
                 est lu ou traité l&apos;est pour toute l&apos;équipe du projet, jamais pour les autres cheffes.{" "}
-                <UI>Tout marquer comme lu</UI> en haut du panneau.
+                <UI>Tout marquer comme lu</UI> en haut du panneau.{" "}
+                <strong className="text-text">Sons :</strong> deux notes claires quand une notification{" "}
+                <strong className="text-text">À faire</strong> arrive ; trois petites notes plus graves pour un message
+                ou un rappel de l&apos;équipe ; rien pour ce qui est <strong className="text-text">Pour info</strong>.
+                En haut du panneau, <UI>🔔 Son activé</UI> coupe les deux (<UI>🔕 Son coupé</UI> les remet),{" "}
+                <UI>▶ Notification</UI> et <UI>▶ Équipe</UI> les font entendre. Le réglage vaut pour l&apos;appareil
+                sur lequel tu le fais. Les sons jouent quand le site est à l&apos;écran, ou à ton retour sur son onglet ;
+                jamais à l&apos;ouverture d&apos;une page pour ce qui était déjà là.
               </>,
               <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et

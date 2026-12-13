@@ -7,6 +7,7 @@ import { SelectMenu } from "@/components/ui/menu-choix";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";
 import { envoyerMessageEquipe, etatEquipe, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
 import { releverEquipe } from "@/lib/releve-client";
+import { jouerSonNotif } from "@/lib/son-notifs";
 import {
   FIL_GENERAL,
   TEXTE_MAX,
@@ -81,6 +82,7 @@ export function FenetreEquipe() {
         // message. Déjà dépliée, elle ne change pas de fil sous les doigts : le compteur du fil suffit.
         if (e.dernier && e.dernier.id !== derniers.current.annonce) {
           derniers.current.annonce = e.dernier.id;
+          jouerSonNotif({ sorte: "equipe" }); // son de l'équipe, différent de celui de la cloche (même réglage, dans son panneau)
           if (!vu.ouverte) {
             setChoix(e.dernier.cle);
             setOnglet("chat");
@@ -91,6 +93,7 @@ export function FenetreEquipe() {
         // Même chose quand quelqu'un vient de lui confier une demande : la fenêtre repliée se déplie sur ses rappels.
         if (e.rappelNouveau && e.rappelNouveau.id !== derniers.current.rappelAnnonce) {
           derniers.current.rappelAnnonce = e.rappelNouveau.id;
+          jouerSonNotif({ sorte: "equipe" });
           if (!vu.ouverte) {
             setChoix(e.rappelNouveau.cle);
             setOnglet("rappels");
