@@ -106,3 +106,24 @@ test('fusion : les photos hors casting de la fiche proposée deviennent des phot
   assert.match(n, /hint = 'photos_sans_role'/);
   assert.ok(n.indexOf("set type = 'casting'") < n.indexOf('for relation in'), 'photos rangées avant le transfert');
 });
+
+// 13/12/2026 : sur le vrai site, la page Casting mettait 6,6 s pour 330 profils. Avec les règles d'accès de la table,
+// Postgres ne peut pas se servir de l'index sur nom_normalise() et relisait toute la base pour chaque fiche.
+test('homonymes : la base est lue une seule fois par appel, pas une fois par fiche de rôle', () => {
+  const rapide = sansCommentaires(lire('supabase/migrations/20261213000001_homonymes_rapides.sql'));
+  // Mêmes droits, même périmètre, même résultat qu'à l'origine.
+  assert.match(rapide, /language sql stable security invoker set search_path = '' set enable_nestloop = off/);
+  assert.match(rapide, /m\.est_comedien and not m\.acces_compte and m\.cree_via_casting and not m\.sensible/);
+  assert.match(rapide, /k\.acces_compte and not k\.est_comedien/);
+  assert.match(rapide, /not \(k\.id = any \(m\.homonymes_ecartes\)\)/);
+  assert.match(rapide, /nom_normalise\(m\.nom\) <> ''/);
+  // Le nom des fiches demandées est calculé une fois, puis rapproché de la base par hachage.
+  assert.match(rapide, /with fiches as materialized \(/);
+  assert.match(rapide, /nom_normalise\(k\.nom\) = m\.cle_nom\s+and public\.nom_normalise\(k\.prenom\) = m\.cle_prenom/);
+  assert.match(rapide, /revoke all on function public\.homonymes_base\(uuid\[\]\) from public, anon;/);
+  assert.match(rapide, /grant execute on function public\.homonymes_base\(uuid\[\]\) to authenticated;/);
+  // La vitesse et les résultats sont vérifiés sur une vraie base par tests/homonymes-rapides-local.sql.
+  assert.match(lire('tests/homonymes-rapides-local.sql'), /assert duree < interval '2 seconds'/);
+  // Côté page : les lots partent ensemble.
+  assert.match(lire('src/lib/casting/homonymes.ts'), /await Promise\.all\(lots\.map\(\(lot\) => supabase\.rpc\("homonymes_base", \{ p_ids: lot \}\)\)\)/);
+});
