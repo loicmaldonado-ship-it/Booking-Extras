@@ -230,7 +230,16 @@ export default function AidePage() {
                 interne. Choisis le <UI>Fil</UI> en haut — <strong className="text-text">Général</strong> pour toute
                 l&apos;équipe, ou le fil d&apos;un projet (vu par toutes les personnes qui ont accès au projet). Chaque
                 message montre la photo de profil de la personne à côté de son nom (ses initiales si elle n&apos;a pas
-                de photo). <UI>Entrée</UI> envoie, <UI>Maj</UI> + <UI>Entrée</UI> va à la ligne. La fenêtre repliée{" "}
+                de photo). <UI>Entrée</UI> envoie, <UI>Maj</UI> + <UI>Entrée</UI> va à la ligne ; ton message
+                s&apos;affiche tout de suite. Quand un·e collègue est en train d&apos;écrire dans le fil, une bulle le
+                dit en bas (« … écrit »). Sur le bord de chaque bulle, <UI>🙂＋</UI> ouvre six réactions (👍 ❤️ 😂 😮 🙏 ✅) : la
+                pastille, posée sur la bulle, affiche l&apos;emoji et le nombre, les noms apparaissent au survol, et un
+                clic sur ta propre réaction la retire. Sous ton dernier message, une ligne dit qui a ouvert la
+                discussion depuis : « ✓ Vu par … », ou « Envoyé · pas encore vu ». Sous la zone de saisie, <UI>🎤 Vocal</UI> enregistre un message vocal (ton
+                navigateur demande le micro la première fois ; 2 minutes au plus) : <UI>■ Arrêter et envoyer</UI> le
+                fait partir, <UI>✕ Annuler</UI> le jette. <UI>🖼️ Image ou GIF</UI> joint une image de ton ordinateur ou
+                de ton téléphone (10 Mo au plus) ; tu peux aussi coller une image copiée directement dans la zone de
+                saisie. Vocaux et images ne sont lisibles que par les personnes qui voient le fil. La fenêtre repliée{" "}
                 <strong className="text-text">se déplie toute seule</strong> quand quelqu&apos;un t&apos;écrit ou te
                 confie une demande ; le bouton écrit le nombre de messages non lus et de rappels pour toi.{" "}
                 <UI>▾ Replier</UI> la range. Le second onglet, <UI>✅ Rappels</UI>, est décrit juste après.
