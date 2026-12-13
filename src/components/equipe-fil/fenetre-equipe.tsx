@@ -7,7 +7,7 @@ import { SelectMenu } from "@/components/ui/menu-choix";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";
 import { envoyerMessageEquipe, etatEquipe, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
 import { releverEquipe } from "@/lib/releve-client";
-import { jouerSonNotif } from "@/lib/son-notifs";
+import { jouerSonNotif, RELEVE_CACHE_MS, releveUtile } from "@/lib/son-notifs";
 import {
   FIL_GENERAL,
   TEXTE_MAX,
@@ -54,17 +54,24 @@ export function FenetreEquipe() {
     derniers.current = { ...derniers.current, cle, ouverte, onglet };
   });
 
+  const dernierReleveCache = useRef(0);
   const filSuivi = ouverte ? cle : null;
   useEffect(() => {
     let arrete = false;
     async function relever() {
-      if (document.hidden) return;
+      // Onglet caché du navigateur : pas de relève, sauf si le son est activé — alors une par minute au plus, pour
+      // sonner à l'arrivée d'un message ou d'un rappel (13/12/2026), et sans rien marquer comme lu.
+      const cache = document.hidden;
+      if (cache) {
+        if (!releveUtile() || Date.now() - dernierReleveCache.current < RELEVE_CACHE_MS - 5_000) return;
+        dernierReleveCache.current = Date.now();
+      }
       const vu = derniers.current;
       try {
         // Fenêtre dépliée : ce qu'elle montre est relu (et donc marqué comme vu) avant de compter les nouveautés.
         // Une seule demande pour les deux (src/app/api/releve), hors de la file des actions serveur : un clic qui
         // enregistre n'attend plus la fin du relevé (vitesse, 12/12/2026).
-        const releve = await releverEquipe(vu.ouverte ? { lire: vu.onglet, cle: vu.cle } : null);
+        const releve = await releverEquipe(vu.ouverte && !cache ? { lire: vu.onglet, cle: vu.cle } : null);
         if (arrete || !releve) return;
         const res = releve.lu;
         if (res) {

@@ -10,7 +10,7 @@ import {
   markNotificationsTraitees,
 } from "@/lib/notifications/actions";
 import { releverCloche } from "@/lib/releve-client";
-import { aDuNouveau, jouerSonNotif, preparerSon, reglerSon, sonActif, suivreReglageSon, type RelevePrecedent } from "@/lib/son-notifs";
+import { aDuNouveau, jouerSonNotif, preparerSon, reglerSon, sonActif, suivreReglageSon, type RelevePrecedent, releveUtile } from "@/lib/son-notifs";
 import type { AppNotification, NotificationType } from "@/lib/notifications/types";
 import { libelleJour, retirerTraitees, type BlocProjet, type LigneNotif, type PanneauRange } from "@/lib/notifications/rangement";
 
@@ -88,9 +88,10 @@ export function NotificationsBell() {
 
   useEffect(() => {
     const timeout = setTimeout(refresh, 0);
-    // Onglet du navigateur en arrière-plan : aucun relevé (personne ne regarde) ; un relevé dès qu'on y revient.
+    // Onglet du navigateur en arrière-plan : le relevé continue seulement si le son est activé, pour sonner quand
+    // une notification « À faire » arrive (13/12/2026) ; son coupé, aucun relevé. Un relevé dès qu'on y revient.
     const interval = setInterval(() => {
-      if (!document.hidden) refresh();
+      if (releveUtile()) refresh();
     }, POLL_INTERVAL_MS);
     const auRetour = () => {
       if (!document.hidden) refresh();

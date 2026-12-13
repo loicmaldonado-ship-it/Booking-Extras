@@ -110,7 +110,7 @@ test('liens : rien n’est préchargé tant que le lien n’est pas visé, et to
   assert.deepEqual(fautifs, [], 'importer Link depuis "@/components/ui/lien"');
 });
 
-test('relevés automatiques : simples demandes, hors de la file des actions serveur, à l’arrêt en arrière-plan', () => {
+test('relevés automatiques : simples demandes, hors de la file des actions serveur, à l’arrêt en arrière-plan quand le son est coupé', () => {
   const route = lire('src/app/api/releve/route.ts');
   assert.match(route, /if \(quoi === "cloche"\) \{\s+const \{ rangement, unreadCount \} = await getNotificationsPanel\(\);/);
   assert.match(route, /if \(quoi === "presence"\) return NextResponse\.json\(await fetchMyTeamPresence\(\)/);
@@ -126,7 +126,9 @@ test('relevés automatiques : simples demandes, hors de la file des actions serv
   const cloche = lire('src/components/notifications-bell.tsx');
   assert.match(cloche, /const panel = await releverCloche\(\);\s+if \(!panel\) return;/);
   assert.doesNotMatch(cloche, /getNotificationsPanel/);
-  assert.match(cloche, /setInterval\(\(\) => \{\s+if \(!document\.hidden\) refresh\(\);\s+\}, POLL_INTERVAL_MS\)/);
+  // Onglet caché : relevé seulement si le son est activé (13/12/2026, « fais sonner même quand l'onglet est caché »).
+  assert.match(cloche, /setInterval\(\(\) => \{\s+if \(releveUtile\(\)\) refresh\(\);\s+\}, POLL_INTERVAL_MS\)/);
+  assert.match(lire('src/lib/son-notifs.ts'), /return !document\.hidden \|\| sonActif\(\);/);
   assert.match(cloche, /document\.addEventListener\("visibilitychange", auRetour\)/);
 
   const presence = lire('src/components/team-presence-strip.tsx');
@@ -144,7 +146,7 @@ test('relevés automatiques : simples demandes, hors de la file des actions serv
   assert.match(messages, /if \(!aLOuverture \|\| res\.nouvelles > 0\) router\.refresh\(\);/);
 
   const fenetre = lire('src/components/equipe-fil/fenetre-equipe.tsx');
-  assert.match(fenetre, /const releve = await releverEquipe\(vu\.ouverte \? \{ lire: vu\.onglet, cle: vu\.cle \} : null\);/);
+  assert.match(fenetre, /const releve = await releverEquipe\(vu\.ouverte && !cache \? \{ lire: vu\.onglet, cle: vu\.cle \} : null\);/);
   // La relève périodique ne passe plus par les actions ; l'ouverture d'un fil par la personne, si.
   const releve = fenetre.slice(fenetre.indexOf('async function relever()'), fenetre.indexOf('const depart = setTimeout(relever, 0)'));
   assert.doesNotMatch(releve, /await (lireFil|lireRappels|etatEquipe)\(/);

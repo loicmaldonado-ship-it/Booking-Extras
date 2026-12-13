@@ -6,7 +6,9 @@
 //  - seulement pour ce qui demande une action : notifications « À faire », message ou rappel de l'équipe ; pas
 //    pour « Pour info » (candidatures, comptes créés) ;
 //  - un navigateur refuse tout son tant qu'on n'a pas touché la page : rien ne joue avant le premier clic ;
-//  - le site ne relève pas les notifications quand son onglet est caché : le son arrive au retour sur l'onglet ;
+//  - onglet caché : le site continue de relever, une fois par minute, tant que le son est activé (demande de Loïc,
+//    13/12/2026 : « fais sonner même quand l'onglet est caché ») ; son coupé, il ne relève plus rien en arrière-plan ;
+//  - après 1 h sans toucher au site, la session se ferme (ces relevés ne la prolongent pas) : plus de son ;
 //  - plusieurs onglets ouverts : un seul joue (verrou de quelques secondes partagé entre onglets).
 
 const CLE_REGLAGE = "be:son-notifs"; // "0" = coupé ; absent ou "1" = activé
@@ -50,6 +52,17 @@ export function suivreReglageSon(prevenir: () => void): () => void {
     window.removeEventListener("storage", prevenir);
   };
 }
+
+// Faut-il relever maintenant ? Onglet à l'écran : oui. Onglet caché : seulement si le son est activé — c'est pour lui
+// qu'on relève alors, personne ne regarde la page.
+export function releveUtile(): boolean {
+  if (typeof document === "undefined") return false;
+  return !document.hidden || sonActif();
+}
+
+// Rythme des relevés quand l'onglet est caché : une fois par minute au plus, quel que soit le rythme à l'écran (les
+// navigateurs ralentissent de toute façon les minuteries des onglets cachés à ce rythme).
+export const RELEVE_CACHE_MS = 60_000;
 
 let contexte: AudioContext | null = null;
 
@@ -120,8 +133,17 @@ function note(ctx: AudioContext, onde: OscillatorType, frequence: number, debut:
 // Joue le son si le réglage le permet. « essai » : le bouton du panneau, qui joue toujours (pour l'écouter).
 export function jouerSonNotif(options?: { essai?: boolean; sorte?: SorteSon }) {
   if (typeof window === "undefined") return;
+  if (!options?.essai && !sonActif()) return;
+  const ctx = contexteAudio();
+  if (!ctx) return;
+  if (ctx.state !== "running") {
+    // Le navigateur n'a pas encore autorisé le son (page pas encore touchée). Hors essai, on se tait : programmer les
+    // notes maintenant les ferait sonner plus tard, au premier clic, sans raison apparente. Et on ne prend pas le
+    // verrou ci-dessous : un autre onglet, déjà touché, peut jouer à sa place.
+    if (!options?.essai) return;
+    void ctx.resume().catch(() => {});
+  }
   if (!options?.essai) {
-    if (!sonActif()) return;
     try {
       const dernier = Number(window.localStorage.getItem(CLE_DERNIER) ?? 0);
       if (Date.now() - dernier < ECART_MS) return;
@@ -129,14 +151,6 @@ export function jouerSonNotif(options?: { essai?: boolean; sorte?: SorteSon }) {
     } catch {
       // Sans mémoire du navigateur, pas de verrou entre onglets : on joue.
     }
-  }
-  const ctx = contexteAudio();
-  if (!ctx) return;
-  if (ctx.state !== "running") {
-    // Le navigateur n'a pas encore autorisé le son (page pas encore touchée). Hors essai, on se tait : programmer les
-    // notes maintenant les ferait sonner plus tard, au premier clic, sans raison apparente.
-    if (!options?.essai) return;
-    void ctx.resume().catch(() => {});
   }
   const depart = ctx.currentTime + 0.02;
   const motif = MOTIFS[options?.sorte ?? "cloche"];
