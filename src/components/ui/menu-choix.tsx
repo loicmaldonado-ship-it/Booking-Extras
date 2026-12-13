@@ -211,7 +211,7 @@ export function MenuChoix<V extends string>({
               minWidth: position.minWidth,
               maxHeight: position.maxHeight,
             }}
-            className="menu-entree fixed z-[1000] flex w-max max-w-[calc(100vw-16px)] flex-col gap-1 overflow-y-auto rounded-xl border-2 border-text bg-white p-1.5 font-sans shadow-xl"
+            className="menu-entree fixed z-[1000] flex w-max max-w-[calc(100vw-16px)] flex-col gap-1 overflow-y-auto rounded-[10px] border-2 border-border-strong bg-bande p-1.5 font-sans shadow-xl"
             onKeyDown={(e) => {
               // Dans le champ de recherche : ↓ descend dans la liste, Entrée choisit le premier résultat.
               if (e.target instanceof HTMLInputElement) {
@@ -274,7 +274,7 @@ export function MenuChoix<V extends string>({
                       bouton.current?.focus();
                       if (!actif) onChange(o.value);
                     }}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-ink focus-visible:ring-2 focus-visible:ring-text disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none decoration-bande-trait decoration-2 underline-offset-[5px] hover:bg-white/45 focus-visible:ring-2 focus-visible:ring-text disabled:cursor-not-allowed disabled:opacity-50 aria-selected:bg-ink aria-selected:underline"
                   >
                     <span aria-hidden className="w-4 shrink-0 text-center text-sm font-bold text-text">
                       {actif ? "✓" : ""}

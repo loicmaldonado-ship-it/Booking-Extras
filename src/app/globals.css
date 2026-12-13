@@ -32,6 +32,11 @@
      an urgent visual flag rather than a status tone. */
   --color-yellow-fluo: #eaff00;
 
+  /* Bande des sections, bouton « Menus » et menus déroulants (13/12/2026, choix de Loïc : « Lavande », jamais de
+     noir). « bande-trait » souligne la section ouverte ou le choix en cours. */
+  --color-bande: #cdbbf0;
+  --color-bande-trait: #4a2f8f;
+
   --font-display: var(--font-clash-display);
   --font-sans: var(--font-satoshi);
 }
@@ -51,15 +56,46 @@
   --color-danger: var(--color-danger);
   --color-danger-hover: var(--color-danger-hover);
   --color-yellow-fluo: var(--color-yellow-fluo);
+  --color-bande: var(--color-bande);
+  --color-bande-trait: var(--color-bande-trait);
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-logo: var(--font-raleway);
 }
 
+/* Fond « Taches » (13/12/2026, choix de Loïc) : blanc cassé, avec de grandes formes rondes claires dans les coins.
+   Elles ne bougent pas quand la page défile et restent claires : le texte se lit toujours par-dessus. */
 body {
-  background: linear-gradient(160deg, #ffffff 0%, #f3ecfb 45%, #dfc9f2 100%) fixed;
+  background:
+    radial-gradient(ellipse 34vw 30vh at 0% 100%, #e2d2f5 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 22vw 34vh at 9% 96%, #e2d2f5 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 26vw 46vh at 100% 30%, #dbe5d3 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 18vw 28vh at 96% 58%, #dbe5d3 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 30vw 16vh at 62% 0%, #ebe1f7 99.5%, #0000 100%) fixed,
+    #f8f5ef;
   color: var(--color-text);
   font-family: var(--font-sans);
+}
+
+/* Cadres « Collage » (13/12/2026, choix de Loïc : « moins fait par une IA ») : les cadres du site sont des feuilles —
+   deux grands coins et deux petits, en diagonale —, sans contour, les grands posés sur une ombre longue et douce.
+   Hors couche : la forme passe avant la classe d'arrondi posée sur le cadre. À l'écran seulement, et jamais sur une
+   feuille de document (trombi, PDT, fiches…) ni pendant la fabrication d'un PDF : le papier garde ses angles.
+   data-cadre="libre" sort un cadre de la règle. Un cadre qui porte un anneau de sélection garde son anneau, une zone
+   en pointillés (dépôt de fichier) garde ses pointillés. */
+@media screen {
+  html:not(.capture-pdf) :is(div, section, article, details, header, form, ul, li, aside, fieldset)[class*="rounded-2xl"]:not([data-print-sheet], [data-print-sheet] *, [data-cadre="libre"], [data-cadre="libre"] *) {
+    border-radius: 40px 16px 40px 16px;
+  }
+  html:not(.capture-pdf) :is(div, section, article, details, header, form, ul, li, aside, fieldset)[class*="rounded-2xl"]:not([class*="ring-"], [data-print-sheet], [data-print-sheet] *, [data-cadre="libre"], [data-cadre="libre"] *) {
+    box-shadow: 0 16px 30px -22px rgb(24 15 38 / 0.5);
+  }
+  html:not(.capture-pdf) :is(div, section, article, details, header, form, ul, li, aside, fieldset)[class*="rounded-xl"]:not([data-print-sheet], [data-print-sheet] *, [data-cadre="libre"], [data-cadre="libre"] *) {
+    border-radius: 24px 10px 24px 10px;
+  }
+  html:not(.capture-pdf) :is(div, section, article, details, header, form, ul, li, aside, fieldset):is([class*="rounded-2xl"], [class*="rounded-xl"])[class*="border-border"]:not([class*="border-dashed"], [data-print-sheet], [data-print-sheet] *, [data-cadre="libre"], [data-cadre="libre"] *) {
+    border-color: transparent;
+  }
 }
 
 h1, h2, h3, h4 {

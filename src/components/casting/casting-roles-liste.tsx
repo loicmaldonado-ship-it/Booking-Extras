@@ -588,27 +588,27 @@ export function CastingRolesListe({
           <summary className={cn(boutonClair, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
             👁️ Visibilité au réal ▾
           </summary>
-          <div className="absolute right-0 top-11 z-20 flex w-72 flex-col gap-1 rounded-2xl border border-border-strong bg-ink p-2 shadow-lg">
+          <div className="absolute right-0 top-11 z-20 flex w-72 flex-col gap-1 rounded-[10px] border border-border-strong bg-bande p-2 shadow-lg">
             <p className="px-3 py-1 text-xs text-text-muted">
               S&apos;applique aux {visibles.length} rôle{visibles.length > 1 ? "s" : ""} affiché{visibles.length > 1 ? "s" : ""} (onglet, filtres et recherche).
             </p>
-            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-raised-2" onClick={() => tousVisibles(true, false)}>
+            <button type="button" className="rounded-md px-3 py-2 text-left text-sm font-semibold hover:bg-white/45" onClick={() => tousVisibles(true, false)}>
               👁️ Rôles : tout visible
             </button>
-            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-raised-2" onClick={() => tousVisibles(false, false)}>
+            <button type="button" className="rounded-md px-3 py-2 text-left text-sm font-semibold hover:bg-white/45" onClick={() => tousVisibles(false, false)}>
               🙈 Rôles : tout invisible
             </button>
-            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-raised-2" onClick={() => tousVisibles(true, true)}>
+            <button type="button" className="rounded-md px-3 py-2 text-left text-sm font-semibold hover:bg-white/45" onClick={() => tousVisibles(true, true)}>
               👁️ Profils de ces rôles : tous visibles
             </button>
-            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-raised-2" onClick={() => tousVisibles(false, true)}>
+            <button type="button" className="rounded-md px-3 py-2 text-left text-sm font-semibold hover:bg-white/45" onClick={() => tousVisibles(false, true)}>
               🙈 Profils de ces rôles : tous invisibles
             </button>
-            <p className="mt-1 border-t border-border px-3 pt-2 text-xs text-text-muted">Lien des agents</p>
-            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-raised-2" onClick={() => tousAgents(true)}>
+            <p className="mt-1 border-t border-border-strong px-3 pt-2 text-xs text-text-muted">Lien des agents</p>
+            <button type="button" className="rounded-md px-3 py-2 text-left text-sm font-semibold hover:bg-white/45" onClick={() => tousAgents(true)}>
               🤝 Ouvrir ces rôles aux agents
             </button>
-            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-ink-raised-2" onClick={() => tousAgents(false)}>
+            <button type="button" className="rounded-md px-3 py-2 text-left text-sm font-semibold hover:bg-white/45" onClick={() => tousAgents(false)}>
               ✕ Fermer ces rôles aux agents
             </button>
           </div>

@@ -216,7 +216,7 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-      <header data-barre-equipe className="print:hidden relative z-50 flex items-center justify-between border-b border-border bg-ink-raised px-3 py-4 sm:px-6">
+      <header data-barre-equipe className="print:hidden relative z-50 flex items-center justify-between bg-ink-raised px-3 py-4 sm:px-6">
         <div className="flex items-center gap-2 sm:gap-4">
           <Link href="/" aria-label="Accueil Booking Extras" className="shrink-0">
             <Logo iconSize={44} hideTextOnMobile />
@@ -239,11 +239,11 @@ export function AppShell({
             onClick={() => setLanceurOuvert(true)}
             aria-label="Menus : toutes les sections"
             aria-haspopup="dialog"
-            className="flex items-center gap-2 rounded-full border-2 border-text bg-text px-3 py-2 text-sm font-semibold text-ink transition-opacity hover:opacity-90"
+            className="flex items-center gap-2 rounded-full border-2 border-border-strong bg-bande px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-ink"
           >
             <LayoutGrid size={16} strokeWidth={1.75} />
             Menus
-            <kbd className="hidden rounded border border-ink px-1 text-xs sm:inline">M</kbd>
+            <kbd className="hidden rounded border border-text px-1 text-xs sm:inline">M</kbd>
           </button>
         </div>
 

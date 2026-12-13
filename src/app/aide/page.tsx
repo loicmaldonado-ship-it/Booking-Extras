@@ -192,9 +192,9 @@ export default function AidePage() {
             items={[
               <>
                 <strong className="text-text">Barre de sections</strong> (sous le bandeau, sur toutes les pages) — les
-                sections du quotidien en onglets de classeur : Tableau de bord, Base Profils, Projets, Annonces &amp; candidatures,
-                Bookings, Essayages, Casting. Un seul clic pour passer de l&apos;une à l&apos;autre ; l&apos;onglet de la section où tu es
-                est blanc, plus haut que les autres, et se fond dans la page.
+                sections du quotidien dans une bande de couleur : Tableau de bord, Base Profils, Casting, Annonces &amp; candidatures,
+                Bookings, Essayages, Projets. Un seul clic pour passer de l&apos;une à l&apos;autre ; la section où tu es
+                est dans un bloc blanc, et son nom est souligné.
               </>,
               <>
                 <strong className="text-text">Menus</strong> (en haut, à côté du logo, ou la touche <UI>M</UI> du clavier) —
