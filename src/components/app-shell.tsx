@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { Suspense, useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import Link from "@/components/ui/lien";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -37,6 +37,7 @@ import { derniereUrl, sectionDe } from "@/lib/memoire-sections";
 import { ReconnexionSession } from "@/components/auth/reconnexion-session";
 import { FenetreEquipe } from "@/components/equipe-fil/fenetre-equipe";
 import { BarreSections, Lanceur, frappeDansUnChamp } from "@/components/navigation-rapide";
+import { TraitChargement } from "@/components/ui/lien";
 
 const NAV_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Tableau de bord", href: "/", icon: LayoutDashboard },
@@ -99,6 +100,7 @@ export function AppShell({
   const [lanceurOuvert, setLanceurOuvert] = useState(false);
   // Faux au rendu serveur et pendant l'activation de la page dans le navigateur, vrai ensuite.
   const pageActive = useSyncExternalStore(pasAbonnement, () => true, () => false);
+  const [enRoute, allerVers] = useTransition();
   // Touche M (hors saisie) : ouvre ou ferme le lanceur de sections.
   useEffect(() => {
     if (!profile) return;
@@ -249,6 +251,7 @@ export function AppShell({
         )}
       </header>
       <BarreSections entrees={navItems} courante={current?.href} lien={lienSection} />
+      {enRoute && <TraitChargement />}
       {lanceurOuvert && (
         <Lanceur
           entrees={navItems}
@@ -256,7 +259,8 @@ export function AppShell({
           lien={lienSection}
           aller={(href) => {
             setLanceurOuvert(false);
-            router.push(lienSection(href));
+            // En transition : le trait de chargement passe en haut de l'écran jusqu'à l'arrivée de la section.
+            allerVers(() => router.push(lienSection(href)));
           }}
           onClose={() => setLanceurOuvert(false)}
         />

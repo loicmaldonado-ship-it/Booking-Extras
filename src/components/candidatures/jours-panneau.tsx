@@ -2,7 +2,7 @@
 
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { cn } from "@/lib/cn";
 import { formatDayMonth, formatDateLong } from "@/lib/format-date";
 import { envoyerCandidaturesDansJour } from "@/lib/candidatures/jours";

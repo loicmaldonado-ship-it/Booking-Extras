@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import type { ReactNode } from "react";
 import {
   BookOpen as HelpIcon,
@@ -218,7 +218,9 @@ export default function AidePage() {
               <>
                 <strong className="text-text">Passage rapide d&apos;une section à l&apos;autre</strong> — une section que
                 tu viens de voir se réaffiche tout de suite quand tu y reviens dans les 30 secondes, et celle dont tu
-                vises l&apos;onglet commence à se charger avant ton clic. Ce que tu enregistres toi-même apparaît
+                vises l&apos;onglet commence à se charger avant ton clic. Au clic, l&apos;onglet choisi s&apos;allume
+                tout de suite ; si la page met un instant à venir, un trait de chargement passe tout en haut de
+                l&apos;écran pendant que la page en cours reste affichée. Ce que tu enregistres toi-même apparaît
                 toujours aussitôt. Ce qu&apos;une autre personne de l&apos;équipe vient de changer peut mettre jusqu&apos;à
                 30 secondes à apparaître quand tu reviens sur une section : recharge la page pour l&apos;avoir tout de suite.
               </>,
@@ -854,6 +856,10 @@ export default function AidePage() {
           regroupés sous des titres colorés avec leur nombre, du plus urgent au plus avancé : <UI>À traiter</UI> (la personne
           a tout envoyé, à relire), les relances et rappels, <UI>Incomplet</UI> (il manque des éléments),{" "}
           <UI>Complet</UI> (relu par l&apos;équipe), <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, puis les indisponibles et annulé·es.{" "}
+          <strong className="text-text">Selftape envoyée :</strong> dès qu&apos;une personne a terminé son envoi, sa carte
+          porte la pastille <UI>🎥 Selftape envoyée · date</UI> sous son nom, quel que soit le statut que tu lui as donné, et
+          elle remonte en tête de son statut (le titre du statut dit combien ont envoyé).{" "}
+          <UI>🎥 Selftapes envoyées</UI>, à côté de <UI>Voir</UI>, ne garde que ces profils ; un second clic les remet tous.{" "}
           <UI>Ranger par</UI> permet aussi <UI>Selftape / Présentiel</UI> (les selftapes, puis le présentiel jour par jour,
           dans l&apos;ordre des heures de passage, puis ceux dont le jour n&apos;est pas encore choisi) ou l&apos;
           <UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
@@ -1297,11 +1303,23 @@ export default function AidePage() {
         <Steps
           items={[
             <>
-              <strong className="text-text">En haut de la page :</strong> le bandeau du projet (nom, lieu, dates,{" "}
-              <UI>Changer de projet</UI>), puis quatre onglets : <UI>🎬 Journées de tournage</UI>,{" "}
-              <UI>👗 Essayages</UI>, <UI>🗄️ Réserve</UI> et <UI>✅ Liens de validation</UI>. Dans une journée, la ligne
-              sous le bandeau passe d&apos;une journée à l&apos;autre (<UI>← Précédente</UI>, <UI>Suivante →</UI> ou
-              directement sur J1, J2…).
+              <strong className="text-text">Tout sur une seule page :</strong> Bookings s&apos;ouvre directement sur
+              une journée — la prochaine à venir, ou la dernière si le tournage est passé. En haut, le bandeau du projet :{" "}
+              <UI>Changer de projet</UI> à côté du titre « Bookings », le nom, le lieu et les dates, et à droite{" "}
+              <UI>Vue globale</UI>, <UI>🕘 Activité</UI>, <UI>📄 Candidatures</UI>, <UI>🎬 Casting</UI>. Puis quatre onglets : <UI>🎬 Journées de tournage</UI>,{" "}
+              <UI>👗 Essayages</UI>, <UI>🗄️ Réserve</UI> et <UI>✅ Liens de validation</UI>. Juste dessous, la rangée
+              des journées (J1, J2…, <UI>← Précédente</UI>, <UI>Suivante →</UI>) : un clic change de journée, sans
+              repasser par une liste. Sous la rangée, le nom de la journée ouverte, ses compteurs et ses boutons (
+              <UI>+ Ajouter un profil</UI>, <UI>⚡ Ajout rapide</UI>, <UI>🔀 Nouvelle journée PDT</UI>,{" "}
+              <UI>📋 Dupliquer la journée</UI>).
+            </>,
+            <>
+              <strong className="text-text">Tournage sur plusieurs mois :</strong> dès que les journées s&apos;étalent
+              sur plus d&apos;un mois, elles se rangent toutes seules par mois. Une ligne de boutons apparaît au-dessus
+              de la rangée (<UI>Décembre 2026 · J1 à J6</UI>, <UI>Janvier 2027 · J7 à J10</UI>…) : un clic montre les
+              journées de ce mois, sans changer de page. Le mois de la journée ouverte est choisi au départ, et reste
+              repéré par la mention « journée ouverte » quand on regarde un autre mois. Tant que tout tient dans un
+              seul mois, rien ne change.
             </>,
             <>
               <strong className="text-text">🔗 Lien de validation MES</strong> (onglet <UI>✅ Liens de validation</UI> de la page
@@ -1314,16 +1332,19 @@ export default function AidePage() {
               badge <UI>🎬 Validé MES</UI> s&apos;affiche à côté du nom.
             </>,
             <>
-              Choisis le projet puis la <strong className="text-text">journée</strong> — elle se crée
-              automatiquement dès le premier profil ajouté. Une journée vide (aucun booking) peut être
-              supprimée depuis sa carte, via le <UI>×</UI> qui apparaît en haut à droite.
+              Choisis le projet puis la <strong className="text-text">journée</strong> dans la rangée — elle se crée
+              aussi automatiquement dès le premier profil ajouté. Une journée vide (aucun booking) se supprime depuis
+              la journée elle-même : <UI>🗑️ Supprimer la journée</UI>, puis <UI>Oui, supprimer</UI>. Bookings rouvre
+              alors sur la journée la plus proche.
             </>,
             <>
-              <strong className="text-text">Créer plusieurs journées d&apos;un coup :</strong> sur la page Bookings du
-              projet, <UI>Créer des journées au calendrier</UI> ouvre un calendrier de deux mois. Clique les jours de
-              tournage (<UI>Maj + clic</UI> sélectionne toute une période d&apos;un trait), puis{" "}
-              <UI>Créer N journées</UI>. Les jours déjà créés sont en vert (un clic les ouvre) et ne sont jamais
-              modifiés ; la période du projet est légèrement teintée pour repérer les dates.
+              <strong className="text-text">Créer une ou plusieurs journées :</strong> au bout de la rangée des
+              journées, <UI>＋ Journées</UI> ouvre un calendrier de deux mois dans une fenêtre, sans quitter la journée
+              en cours. Clique les jours de tournage (<UI>Maj + clic</UI> sélectionne toute une période d&apos;un
+              trait), puis <UI>Créer N journées</UI> : elles apparaissent aussitôt dans la rangée. Les jours déjà créés
+              sont en vert (un clic ouvre la journée) et ne sont jamais modifiés ; la période du projet est légèrement
+              teintée pour repérer les dates. Sur un projet sans aucune journée, ce calendrier s&apos;affiche
+              directement à l&apos;ouverture de Bookings.
             </>,
             <>
               Quelqu&apos;un qui n&apos;est pas dans la base ? Dans la journée, <UI>⚡ Ajout rapide</UI> : choisis une

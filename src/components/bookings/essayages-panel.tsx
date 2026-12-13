@@ -1,5 +1,5 @@
 import { nomComplet } from "@/lib/noms";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Card, Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { formatDateShort } from "@/lib/format-date";

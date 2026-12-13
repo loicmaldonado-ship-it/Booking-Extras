@@ -51,7 +51,6 @@ export function RangementCarte({
       const res = await setCandidatureOnglet(candidatureId, id);
       if (res?.error) setErreur(res.error);
       else setOuvert(null);
-      router.refresh();
     });
   }
 

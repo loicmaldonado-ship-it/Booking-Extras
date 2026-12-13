@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import type { ComponentProps } from "react";
 
 // « btn » : relief commun à tous les boutons (ombre douce, se soulève au survol, s'enfonce au clic) — style choisi par

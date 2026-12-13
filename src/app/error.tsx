@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { useEffect } from "react";
 import { nettoyerChemin, nettoyerTexte } from "@/lib/observabilite/rapport-erreur";
 

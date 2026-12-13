@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";
 import { envoyerMessageEquipe, etatEquipe, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
+import { releverEquipe } from "@/lib/releve-client";
 import {
   FIL_GENERAL,
   TEXTE_MAX,
@@ -52,6 +53,7 @@ export function FenetreEquipe() {
     derniers.current = { ...derniers.current, cle, ouverte, onglet };
   });
 
+  const filSuivi = ouverte ? cle : null;
   useEffect(() => {
     let arrete = false;
     async function relever() {
@@ -59,9 +61,12 @@ export function FenetreEquipe() {
       const vu = derniers.current;
       try {
         // Fenêtre dépliée : ce qu'elle montre est relu (et donc marqué comme vu) avant de compter les nouveautés.
-        if (vu.ouverte) {
-          const res = vu.onglet === "chat" ? await lireFil(vu.cle) : await lireRappels(vu.cle);
-          if (arrete) return;
+        // Une seule demande pour les deux (src/app/api/releve), hors de la file des actions serveur : un clic qui
+        // enregistre n'attend plus la fin du relevé (vitesse, 12/12/2026).
+        const releve = await releverEquipe(vu.ouverte ? { lire: vu.onglet, cle: vu.cle } : null);
+        if (arrete || !releve) return;
+        const res = releve.lu;
+        if (res) {
           if (res.error) setErreur(res.error);
           else if ("messages" in res) setMessages(res.messages);
           else {
@@ -69,8 +74,8 @@ export function FenetreEquipe() {
             setMembres(res.membres);
           }
         }
-        const e = await etatEquipe();
-        if (arrete || !e) return;
+        const e = releve.etat;
+        if (!e) return;
         setEtat(e);
         // Un message de quelqu'un d'autre vient d'arriver : la fenêtre repliée se déplie sur son fil, une seule fois par
         // message. Déjà dépliée, elle ne change pas de fil sous les doigts : le compteur du fil suffit.
@@ -108,7 +113,9 @@ export function FenetreEquipe() {
       clearInterval(tour);
       document.removeEventListener("visibilitychange", auRetour);
     };
-  }, [ouverte, onglet, cle]);
+    // Fenêtre repliée : le fil affiché ne compte pas (seuls les compteurs sont relevés). Sans cela, la relève partait
+    // deux fois à chaque ouverture de page — une fois au départ, une fois quand le fil du projet en cours était connu.
+  }, [ouverte, onglet, filSuivi]);
 
   // Discussion : toujours calée sur le dernier message.
   useEffect(() => {
@@ -164,12 +171,13 @@ export function FenetreEquipe() {
         onClick={() => setOuverte(true)}
         aria-label={`Ouvrir la fenêtre d'équipe${resume.length > 0 ? ` : ${resume.join(", ")}` : ""}`}
         className={cn(
-          "bouton-equipe print:hidden fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full border-2 border-text px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors",
+          "bouton-equipe print:hidden fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full border-2 border-text px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors max-sm:bottom-3 max-sm:right-3 max-sm:px-3",
           nonLus > 0 ? "bg-coral text-ink" : "bg-text text-ink hover:bg-text/85"
         )}
       >
         <span aria-hidden>💬</span>
-        <span>Équipe</span>
+        {/* Téléphone : l'icône seule, pour ne plus recouvrir les boutons du bas des cartes (le nom reste lu à voix haute). */}
+        <span className="max-sm:sr-only">Équipe</span>
         {nonLus > 0 && (
           <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-text">
             {nonLus} non lu{pluriel(nonLus)}

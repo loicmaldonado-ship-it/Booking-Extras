@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Card, Badge } from "@/components/ui/card";
 import { PartageCard } from "@/components/partage/partage-card";
 import { getPartageToken } from "@/lib/partage/actions";

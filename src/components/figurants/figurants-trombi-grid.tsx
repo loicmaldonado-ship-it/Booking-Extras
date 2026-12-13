@@ -3,7 +3,7 @@
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import Image from "@/components/ui/image";
 import { cn } from "@/lib/cn";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";

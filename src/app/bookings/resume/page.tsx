@@ -1,7 +1,7 @@
 import { nomComplet } from "@/lib/noms";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";

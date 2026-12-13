@@ -57,7 +57,7 @@ import type { PhotoVignette } from "@/lib/casting/vignette";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { BoutonApercuPdf } from "@/components/casting/apercu-pdf";
 import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
-import { grouperParMode, grouperParStatut, type Rangement } from "@/lib/casting/rangement";
+import { grouperParMode, grouperParStatut, selftapeEnvoyee, type Rangement } from "@/lib/casting/rangement";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 import type { Homonymes } from "@/lib/casting/homonymes";
 
@@ -165,6 +165,7 @@ export function CastingRoleSection({
   // Rangement des profils : par statut (défaut, du plus urgent au plus avancé) ou par ordre alphabétique, avec un filtre
   // sur un statut. Le choix de rangement est mémorisé sur cet ordinateur (confort d'affichage, jamais indispensable).
   const [rangement, setRangement] = useState<Rangement>("statut");
+  const [seulementEnvoyees, setSeulementEnvoyees] = useState(false);
   const [statutFiltre, setStatutFiltre] = useState<BookingStatut | null>(null);
   useEffect(() => {
     try {
@@ -220,9 +221,14 @@ export function CastingRoleSection({
   // Profils affichés : filtrés sur un statut si demandé, puis rangés par statut ou par nom. L'aperçu (flèches
   // précédent / suivant) suit exactement l'ordre affiché.
   // Les 14 statuts sont toujours proposés (même sans profil) : on peut ranger ou filtrer sur n'importe lequel.
-  const groupesTous = grouperParStatut(entries, { tousLesStatuts: true });
+  // « 🎥 Selftapes envoyées » : ne garder que celles et ceux qui ont envoyé (13/12/2026). S'il n'y en a plus, le
+  // filtre retombe tout seul.
+  const nbEnvoyees = entries.filter(selftapeEnvoyee).length;
+  const filtreEnvoyees = seulementEnvoyees && nbEnvoyees > 0;
+  const entriesVues = filtreEnvoyees ? entries.filter(selftapeEnvoyee) : entries;
+  const groupesTous = grouperParStatut(entriesVues, { tousLesStatuts: true });
   const filtreActif = statutFiltre && groupesTous.some((g) => g.statut === statutFiltre) ? statutFiltre : null;
-  const visibles = filtreActif ? entries.filter((e) => e.statut === filtreActif) : entries;
+  const visibles = filtreActif ? entriesVues.filter((e) => e.statut === filtreActif) : entriesVues;
   // Un statut sans personne n'est pas affiché (sauf si on l'a choisi dans « Voir », pour dire qu'il est vide).
   const groupes =
     rangement === "statut"
@@ -267,6 +273,8 @@ export function CastingRoleSection({
       return next;
     });
   }
+
+  const nbEnvoyeesDe = (liste: CastingEntry[]) => liste.filter(selftapeEnvoyee).length;
 
   // Ancre « profil-<rôle>-<profil> » : la recherche du Casting et les notifications d'envoi y mènent directement.
   const carte = (entry: CastingEntry) => (
@@ -541,7 +549,6 @@ export function CastingRoleSection({
       else {
         setSelected(new Set());
         setFenetre(null);
-        router.refresh();
       }
     });
   }
@@ -550,7 +557,6 @@ export function CastingRoleSection({
     startTransition(async () => {
       const res = await deleteCastingRole(role.id);
       if (res?.error) alert(res.error);
-      router.refresh();
     });
   }
 
@@ -558,14 +564,12 @@ export function CastingRoleSection({
     if (visible === role.visible_partage) return;
     startTransition(async () => {
       await updateCastingRoleVisiblePartage(role.id, visible);
-      router.refresh();
     });
   }
 
   function changeAllEntriesVisible(visible: boolean) {
     startTransition(async () => {
       await updateAllCastingEntriesVisiblePartage(role.id, visible);
-      router.refresh();
     });
   }
 
@@ -574,7 +578,6 @@ export function CastingRoleSection({
     if (!Number.isFinite(n) || n === position) return;
     startTransition(async () => {
       await setCastingRolePosition(role.id, n);
-      router.refresh();
     });
   }
 
@@ -785,13 +788,27 @@ export function CastingRoleSection({
                   filtreActif ? "border-coral" : "border-border-strong"
                 )}
               >
-                <option value="">Tous les statuts ({entries.length})</option>
+                <option value="">Tous les statuts ({entriesVues.length})</option>
                 {groupesTous.map((g) => (
                   <option key={g.statut} value={g.statut}>
                     {g.label} ({g.entries.length})
                   </option>
                 ))}
               </SelectMenu>
+              {nbEnvoyees > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSeulementEnvoyees((v) => !v)}
+                  aria-pressed={filtreEnvoyees}
+                  title="Ne garder que les profils qui ont envoyé leur selftape"
+                  className={cn(
+                    "rounded-full border-2 px-3 py-0.5 text-xs font-semibold transition-colors",
+                    filtreEnvoyees ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
+                  )}
+                >
+                  🎥 Selftapes envoyées ({nbEnvoyees})
+                </button>
+              )}
               {filtreActif && (
                 <button
                   type="button"
@@ -826,6 +843,11 @@ export function CastingRoleSection({
                 <span aria-hidden className={cn("h-2.5 w-2.5 rounded-full", PASTILLE_TON[g.tone] ?? PASTILLE_TON.default)} />
                 <h4 className="text-sm font-semibold">{g.label}</h4>
                 <span className="text-xs text-text-muted">{g.entries.length}</span>
+                {nbEnvoyeesDe(g.entries) > 0 && (
+                  <span className="text-xs font-medium text-text">
+                    · 🎥 {nbEnvoyeesDe(g.entries)} selftape{nbEnvoyeesDe(g.entries) > 1 ? "s" : ""} envoyée{nbEnvoyeesDe(g.entries) > 1 ? "s" : ""}, en tête
+                  </span>
+                )}
                 {ids.length > 0 && (
                   <button
                     type="button"

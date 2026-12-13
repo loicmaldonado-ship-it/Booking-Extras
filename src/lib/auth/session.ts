@@ -55,6 +55,11 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
   // service d'authentification), staff_session_is_current, puis profiles, à la suite.
   const { data: claimsData } = await supabase.auth.getClaims();
   if (typeof claimsData?.claims?.sub !== "string") return null;
+  // Vitesse (12/12/2026) : les projets de ce compte sont demandés EN MÊME TEMPS que la vérification de session, au
+  // lieu d'attendre sa réponse — un aller-retour de moins avant chaque page. Le jeton vient d'être vérifié (signature
+  // et date) ; si la session est refusée juste après, la liste n'est jamais utilisée.
+  const projetsDemandes = liensProjetsDe(claimsData.claims.sub);
+  projetsDemandes.catch(() => {}); // session refusée ensuite : personne ne lira cette réponse, pas d'erreur orpheline
   const { data: etat, error: sessionError } = await supabase.rpc("session_equipe");
   if (sessionError || !etat) return null;
   const profile = etat as {
@@ -87,7 +92,7 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
     ? supabase.storage.from("profile-avatars").getPublicUrl(profile.avatar_storage_path).data.publicUrl
     : null;
 
-  return {
+  const fiche: CurrentProfile = {
     id: profile.id,
     email: user.email ?? null,
     nom: profile.nom,
@@ -101,7 +106,25 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
     comedienPoolId: profile.comedien_pool_id,
     accesComplet: profile.acces_complet,
   };
+  liensDejaDemandes.set(fiche, projetsDemandes);
+  return fiche;
 });
+
+// Projets possédés et projets où le compte est invité, en deux lectures lancées ensemble.
+type LiensProjets = { possedes: string[]; invites: string[] };
+function liensProjetsDe(profileId: string): Promise<LiensProjets> {
+  const admin = createAdminClient();
+  return Promise.all([
+    admin.from("projets").select("id").eq("owner_id", profileId),
+    admin.from("projet_membres").select("projet_id").eq("profile_id", profileId),
+  ]).then(([{ data: owned }, { data: membre }]) => ({
+    possedes: (owned ?? []).map((p) => p.id as string),
+    invites: (membre ?? []).map((m) => m.projet_id as string),
+  }));
+}
+// Lecture déjà lancée par getCurrentProfile pour cette fiche (valable aussi dans une action serveur, où le cache de
+// React ne mémorise rien) : getAccessibleProjetIds la reprend au lieu de reposer la question.
+const liensDejaDemandes = new WeakMap<CurrentProfile, Promise<LiensProjets>>();
 
 // Liste ce que ce profil voit dans ses propres listes/pickers (Projets,
 // Base Profils, Bookings, Casting...) : pour une chef·fe (y compris le
@@ -118,7 +141,14 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
 export async function getAccessibleProjetIds(profile: CurrentProfile): Promise<string[] | null> {
   const supportChefId = await getSupportChefId(profile);
   if (supportChefId) return accessibleProjetIdsFor(supportChefId, "chef");
+  const dejaDemandes = liensDejaDemandes.get(profile);
+  if (dejaDemandes) return idsAccessibles(await dejaDemandes, profile.role);
   return accessibleProjetIdsFor(profile.id, profile.role);
+}
+
+// Chef·fe : ses projets + ceux partagés avec elle ; assistant·e : seulement ceux où elle a été invitée.
+function idsAccessibles(liens: LiensProjets, role: CurrentProfile["role"]): string[] {
+  return role === "chef" ? Array.from(new Set([...liens.possedes, ...liens.invites])) : liens.invites;
 }
 
 export const SUPPORT_COOKIE = "support_chef_id";
@@ -144,22 +174,9 @@ export async function getSupportChefId(profile: CurrentProfile | null): Promise<
   return id && id !== profile!.id ? id : null;
 }
 
-const accessibleProjetIdsFor = cache(async (profileId: string, role: CurrentProfile["role"]): Promise<string[]> => {
-  const admin = createAdminClient();
-
-  if (role === "chef") {
-    const [{ data: owned }, { data: membre }] = await Promise.all([
-      admin.from("projets").select("id").eq("owner_id", profileId),
-      admin.from("projet_membres").select("projet_id").eq("profile_id", profileId),
-    ]);
-    return Array.from(
-      new Set([...(owned ?? []).map((p) => p.id), ...(membre ?? []).map((m) => m.projet_id)])
-    );
-  }
-
-  const { data } = await admin.from("projet_membres").select("projet_id").eq("profile_id", profileId);
-  return (data ?? []).map((r) => r.projet_id);
-});
+const accessibleProjetIdsFor = cache(async (profileId: string, role: CurrentProfile["role"]): Promise<string[]> =>
+  idsAccessibles(await liensProjetsDe(profileId), role)
+);
 
 // À appeler dans chaque page de détail/édition d'une ressource rattachée à
 // un projet (booking, annonce, candidature, essayage...), une fois son

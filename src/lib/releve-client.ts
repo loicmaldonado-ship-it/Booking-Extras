@@ -1,0 +1,44 @@
+import type { PanneauRange } from "@/lib/notifications/rangement";
+import type { EtatEquipe, MessageEquipe, SectionActivite } from "@/lib/equipe-fil/activite";
+import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
+import type { PresenceMember } from "@/components/equipe/team-presence-list";
+
+// Relevés automatiques de la page, côté navigateur (voir src/app/api/releve/route.ts) : de simples demandes, qui ne
+// passent pas par la file des actions serveur. null = pas de réponse exploitable (réseau coupé, session expirée —
+// la redirection vers /login n'est pas suivie) : on garde l'affichage en place et on réessaie au tour suivant.
+async function lire<T>(init: RequestInit & { adresse: string }): Promise<T | null> {
+  try {
+    const { adresse, ...reste } = init;
+    const reponse = await fetch(adresse, { cache: "no-store", credentials: "same-origin", redirect: "manual", ...reste });
+    if (!reponse.ok) return null;
+    return (await reponse.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export const releverCloche = () => lire<{ rangement: PanneauRange; unreadCount: number }>({ adresse: "/api/releve?quoi=cloche" });
+
+export const releverPresence = () => lire<PresenceMember[]>({ adresse: "/api/releve?quoi=presence" });
+
+export const releverActiviteNouvelle = (projetId: string, section: SectionActivite) =>
+  lire<{ nouveau: boolean }>({ adresse: `/api/releve?quoi=activite&projet=${encodeURIComponent(projetId)}&section=${section}` });
+
+export type FilLu = { error?: string; messages: MessageEquipe[] };
+export type RappelsLus = { error?: string; rappels: RappelEquipe[]; membres: MembreEquipe[] };
+
+export const releverEquipe = (ouverte: { lire: "chat" | "rappels"; cle: string } | null) =>
+  lire<{ lu: FilLu | RappelsLus | null; etat: EtatEquipe | null }>({
+    adresse: "/api/releve",
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(ouverte ?? {}),
+  });
+
+export const releverMails = (projetId: string) =>
+  lire<{ nouvelles: number; releveLe: string | null; erreur?: string }>({
+    adresse: "/api/releve",
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ quoi: "mails", projetId }),
+  });

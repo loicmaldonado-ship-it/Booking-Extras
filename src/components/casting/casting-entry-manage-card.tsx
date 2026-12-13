@@ -7,7 +7,6 @@ import { AssistantAgentBouton } from "@/components/agents/assistant-agent-bouton
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet } from "@/lib/noms";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { BoutonGalerie, ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
@@ -50,12 +49,12 @@ import { MenuStatut } from "@/components/ui/menu-statut";
 import { statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, type CastingEntry, type CastingMode } from "@/lib/casting/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
-import { formatDateLong } from "@/lib/format-date";
+import { formatDateLong, formatDayMonth } from "@/lib/format-date";
+import { selftapeEnvoyee } from "@/lib/casting/rangement";
 import { AlerteHomonyme } from "@/components/casting/alerte-homonyme";
 import type { Homonymes } from "@/lib/casting/homonymes";
 
 function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string }) {
-  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +72,6 @@ function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string })
       fd.set("photo", prepare.file);
       const result = await addCastingPhoto(entryId, label, fd);
       if (result?.error) setError(result.error);
-      else router.refresh();
     });
   }
 
@@ -124,7 +122,6 @@ function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string })
 // Ajout libre : une ou plusieurs photos de l'ordinateur sur ce profil, sans passer par une case du rôle (cases déjà
 // remplies, rôle sans libellé…). Chaque photo est réduite avant l'envoi ; un échec n'arrête pas les suivantes.
 function AjoutPhotoLibre({ entryId }: { entryId: string }) {
-  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [dragOver, setDragOver] = useState(false);
@@ -149,7 +146,6 @@ function AjoutPhotoLibre({ entryId }: { entryId: string }) {
         if (res?.error) erreurs.push(`${fichier.name} : ${res.error}`);
         else ok += 1;
       }
-      if (ok > 0) router.refresh();
       setMessage(
         erreurs.length > 0
           ? { texte: `${ok} photo${ok > 1 ? "s" : ""} ajoutée${ok > 1 ? "s" : ""}. Échec : ${erreurs.join(" ; ")}`, erreur: true }
@@ -205,7 +201,6 @@ function AjoutPhotoLibre({ entryId }: { entryId: string }) {
 // Reprendre une photo existante de la personne — de son profil ou d'une de ses
 // candidatures — comme photo envoyée pour ce rôle, sans qu'elle ait à la renvoyer.
 function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label: string; titreBouton: string }) {
-  const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
   const [groupes, setGroupes] = useState<GroupePhotosReprenables[] | null>(null);
   const [pending, startTransition] = useTransition();
@@ -231,7 +226,6 @@ function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label:
         return;
       }
       setOuvert(false);
-      router.refresh();
     });
   }
 
@@ -285,14 +279,12 @@ function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label:
 }
 
 function ExistingPhoto({ photo, gallery, index }: { photo: CastingEntryPhoto; gallery: GalleryPhoto[]; index: number }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   function remove() {
     startTransition(async () => {
       const res = await deleteCastingPhoto(photo.id);
       if (res?.error) alert(res.error);
-      router.refresh();
     });
   }
 
@@ -329,7 +321,6 @@ function VideoWithRemove({
   label: string;
   position: number;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [renamePending, startRenameTransition] = useTransition();
   const [positionPending, startPositionTransition] = useTransition();
@@ -337,7 +328,6 @@ function VideoWithRemove({
   function remove() {
     startTransition(async () => {
       await removeCastingVideo(entryId, path);
-      router.refresh();
     });
   }
 
@@ -345,7 +335,6 @@ function VideoWithRemove({
     if (value.trim() === label) return;
     startRenameTransition(async () => {
       await updateCastingVideoLabel(entryId, path, value);
-      router.refresh();
     });
   }
 
@@ -354,7 +343,6 @@ function VideoWithRemove({
     if (!Number.isFinite(n) || n === position) return;
     startPositionTransition(async () => {
       await setCastingVideoPosition(entryId, path, n);
-      router.refresh();
     });
   }
 
@@ -413,7 +401,6 @@ type EnvoiVideo = {
 const ENVOIS_SIMULTANES = 1;
 
 function AddVideoButton({ entryId }: { entryId: string }) {
-  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [envois, setEnvois] = useState<EnvoiVideo[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -442,7 +429,6 @@ function AddVideoButton({ entryId }: { entryId: string }) {
       if (res?.error) throw new Error(res.error);
       declencherAllegement(path);
       maj(item.id, { statut: "ok", progression: { pct: 100, restant: 0, essai: 1 } });
-      router.refresh();
       setTimeout(() => setEnvois((l) => l.filter((e) => e.id !== item.id)), 2500);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") {
@@ -595,7 +581,6 @@ function DeplacerProfil({
   nom: string;
   onClose: () => void;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [roles, setRoles] = useState<{ id: string; nom: string }[] | null>(null);
   const [cible, setCible] = useState("");
@@ -622,7 +607,6 @@ function DeplacerProfil({
         setError(res.error);
         return;
       }
-      router.refresh();
       onClose();
     });
   }
@@ -678,7 +662,6 @@ function DeplacerProfil({
 // Ajout rapide d'une photo de profil depuis la carte (10/12/2026) : bouton, glisser-déposer sur la photo, ou dans la
 // fenêtre 🖼️. La photo rejoint la fiche (portrait) et devient celle de la carte.
 function useAjoutPhotoCarte(entryId: string, apres?: () => void) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const ref = useRef<HTMLInputElement>(null);
@@ -697,7 +680,6 @@ function useAjoutPhotoCarte(entryId: string, apres?: () => void) {
         setErreur(res.error);
         return;
       }
-      router.refresh();
       apres?.();
     });
   }
@@ -728,7 +710,6 @@ function ChoixVignette({
   choisieId: string | null;
   onClose: () => void;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const choisie = photos.some((p) => p.id === choisieId) ? choisieId : null;
@@ -742,7 +723,6 @@ function ChoixVignette({
         setError(res.error);
         return;
       }
-      router.refresh();
       onClose();
     });
   }
@@ -828,7 +808,6 @@ function AgentSection({
   agentTelephone: string | null;
   agentAgence: string | null;
 }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const [nom, setNom] = useState(agentNom ?? "");
@@ -851,7 +830,6 @@ function AgentSection({
       if (result?.error) setError(result.error);
       else {
         setEditing(false);
-        router.refresh();
       }
     });
   }
@@ -991,7 +969,6 @@ export function CastingEntryManageCard({
   // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
   presentiel?: { place: PresentielAssignment | null; journees: PresentielJourneeAvecCreneaux[] };
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [vignetteOpen, setVignetteOpen] = useState(false);
@@ -1029,14 +1006,12 @@ export function CastingEntryManageCard({
     startTransition(async () => {
       const res = await deleteCastingEntry(entry.id);
       if (res?.error) alert(res.error);
-      router.refresh();
     });
   }
 
   function changeStatut(statut: BookingStatut) {
     startStatutTransition(async () => {
       await updateCastingEntryStatut(entry.id, statut);
-      router.refresh();
     });
   }
 
@@ -1054,7 +1029,6 @@ export function CastingEntryManageCard({
       // Le serveur sort le profil du planning présentiel quand il passe en selftape.
       const r = await updateCastingEntryMode(entry.id, mode);
       if (r.error) window.alert(r.error);
-      router.refresh();
     });
   }
 
@@ -1062,7 +1036,6 @@ export function CastingEntryManageCard({
     if (visible === entry.visible_partage) return;
     startVisibleTransition(async () => {
       await updateCastingEntryVisiblePartage(entry.id, visible);
-      router.refresh();
     });
   }
 
@@ -1087,7 +1060,8 @@ export function CastingEntryManageCard({
     <div
       className={cn(
         // Photo à gauche, réglages principaux à droite, le reste sur toute la largeur en dessous : pas de vide sous la photo.
-        "carte-survol relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-[480px]:grid-cols-[38%_minmax(0,1fr)]",
+        // Sur téléphone (moins de 480 px) : petite photo à gauche du nom, voir « .carte-casting » dans globals.css.
+        "carte-casting carte-survol relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-[480px]:grid-cols-[38%_minmax(0,1fr)]",
         selected ? "border-coral bg-coral/10" : "border-border bg-ink-raised"
       )}
     >
@@ -1096,7 +1070,7 @@ export function CastingEntryManageCard({
           et celles de son profil, comme sur le lien réal. */}
       <div
         className={cn(
-          "relative aspect-[4/5] w-full self-start overflow-hidden rounded-lg bg-ink-raised-2",
+          "carte-casting-photo relative aspect-[4/5] w-full self-start overflow-hidden rounded-lg bg-ink-raised-2",
           photoSurvolee && "outline outline-2 outline-offset-2 outline-coral"
         )}
         // Glisser une image depuis l'ordinateur sur la photo : elle devient la photo du profil.
@@ -1159,14 +1133,14 @@ export function CastingEntryManageCard({
         {toutesLesPhotos.length > 0 && (
           <BoutonGalerie
             photos={toutesLesPhotos}
-            className="absolute bottom-2 right-2 rounded-full border-2 border-text bg-white px-2.5 py-1 text-xs font-semibold text-text shadow hover:bg-ink"
+            className="carte-casting-nb-photos absolute bottom-2 right-2 rounded-full border-2 border-text bg-white px-2.5 py-1 text-xs font-semibold text-text shadow hover:bg-ink"
             title="Toutes ses photos : envoyées pour le rôle et celles de son profil"
           >
             📷 {toutesLesPhotos.length} photo{toutesLesPhotos.length > 1 ? "s" : ""}
           </BoutonGalerie>
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-2.5">
+      <div className="carte-casting-reglages flex min-w-0 flex-col gap-2.5">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -1187,6 +1161,17 @@ export function CastingEntryManageCard({
           {open ? "▾ Replier" : "▸ Vidéos / photos"}
         </span>
       </button>
+      {/* Pastille « selftape envoyée » (13/12/2026, demande de Loïc) : visible d'un coup d'œil en tête de carte, quel que
+          soit le statut posé par l'équipe. Texte + pictogramme, jamais la couleur seule. Sous le nom plutôt que sur la
+          photo : la photo est trop étroite sur ordinateur, la pastille y était coupée. */}
+      {selftapeEnvoyee(entry) && (
+        <span
+          className="carte-casting-pastille self-start rounded-full border-2 border-text bg-turquoise px-2.5 py-1 text-xs font-bold text-white"
+          title={`Selftape envoyée le ${formatDateLong(entry.submitted_at!)}`}
+        >
+          🎥 Selftape envoyée · {formatDayMonth(entry.submitted_at!)}
+        </span>
+      )}
       {homonymes && <AlerteHomonyme homonymes={homonymes} />}
       {entry.partenaire && photosPartenaire.length > 0 && (
         <BoutonGalerie
@@ -1235,7 +1220,7 @@ export function CastingEntryManageCard({
           {formatDateLong(dateLimiteEnvoi)}
         </p>
       )}
-      <div className="flex gap-1.5">
+      <div className="carte-casting-sous-photo flex gap-1.5">
         {(Object.keys(CASTING_MODE_LABELS) as CastingMode[]).map((m) => (
           <button
             key={m}
@@ -1348,7 +1333,7 @@ export function CastingEntryManageCard({
       </div>
       </div>
       {/* Sur toute la largeur de la carte, sous la photo (demande de Loïc, 07/12/2026). */}
-      <div className="flex min-w-0 flex-col gap-2.5 min-[480px]:col-span-2">
+      <div className="carte-casting-suite flex min-w-0 flex-col gap-2.5 min-[480px]:col-span-2">
       {liensFiche.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {liensFiche.map((l) => (

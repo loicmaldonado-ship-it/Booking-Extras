@@ -2,7 +2,7 @@
 
 import { nomComplet } from "@/lib/noms";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Card } from "@/components/ui/card";
 import { DeleteFigurantConfirm } from "@/components/figurants/delete-figurant-confirm";
 

@@ -1,5 +1,5 @@
 import { nomComplet } from "@/lib/noms";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getConfirmedBookings, getCovoiturageByFigurant } from "@/lib/documents/data";

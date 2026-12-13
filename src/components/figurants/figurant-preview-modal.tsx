@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Badge } from "@/components/ui/card";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { getFigurantPreview, type FigurantPreview } from "@/lib/figurants/preview";

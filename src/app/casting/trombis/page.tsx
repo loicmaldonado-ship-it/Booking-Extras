@@ -1,6 +1,6 @@
 import { nomComplet, comparerNoms } from "@/lib/noms";
 import { Fragment } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Select } from "@/components/ui/field";

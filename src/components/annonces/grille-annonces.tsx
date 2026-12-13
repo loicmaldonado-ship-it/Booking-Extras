@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Input } from "@/components/ui/field";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";

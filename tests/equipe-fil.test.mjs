@@ -270,7 +270,9 @@ test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui o
   // bouton pour voir l'autre ; le tri est fait par le serveur, et le repère « nouveau » est tenu par section.
   assert.doesNotMatch(b, /aria-pressed|"tout"/);
   assert.match(b, /await lireActivite\(projetId, section\)/);
-  assert.match(b, /await activiteNouvelle\(projetId, section\)/);
+  // Repère lu par une simple demande, hors de la file des actions serveur (vitesse, 12/12/2026).
+  assert.match(b, /await releverActiviteNouvelle\(projetId, section\)/);
+  assert.match(lire('src/app/api/releve/route.ts'), /await activiteNouvelle\(params\.get\("projet"\) \?\? "", \(params\.get\("section"\) \?\? ""\) as SectionActivite\)/);
   const a = lire('src/lib/equipe-fil/actions.ts');
   assert.match(a, /\]\.filter\(\(l\) => l\.section === section\)\.sort/);
   assert.match(a, /await marquerVu\(ctx, `activite:\$\{section\}:\$\{cle\}`\);/);
@@ -279,7 +281,8 @@ test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui o
   assert.match(b, /<Link\s+href=\{l\.lien\}\s+onClick=\{\(\) => setOuverte\(false\)\}/);
   assert.match(lire('src/app/casting/page.tsx'), /<BoutonActivite projetId=\{currentProjetId\} section="casting" \/>/);
   assert.match(lire('src/components/bookings/entete-projet.tsx'), /\{voitBookings && <BoutonActivite projetId=\{projetId\} section="booking" \/>\}/);
-  assert.match(lire('src/app/bookings/documents/page.tsx'), /<BoutonActivite projetId=\{projet_id\} section="booking" \/>/);
+  // La journée de tournage reprend le bandeau commun de Bookings (une seule page, 12/12/2026) : même bouton.
+  assert.match(lire('src/app/bookings/documents/page.tsx'), /<EnteteProjet[\s\S]*?actif="journees"/);
   assert.match(lire('src/app/aide/page.tsx'), /Activité du projet/);
 });
 

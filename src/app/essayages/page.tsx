@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
-import { EnteteProjet } from "@/components/bookings/entete-projet";
+import { EnteteProjet, prechargerEnteteProjet } from "@/components/bookings/entete-projet";
 import { EssayagesProjet } from "@/components/essayages/essayages-projet";
 import { getCurrentProjetId } from "@/lib/projet-context";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
@@ -33,6 +33,7 @@ export default async function EssayagesPage({
     return <ProjetPicker projets={await accessibleProjets()} redirectTo="/essayages" sectionLabel="Essayages" />;
   }
 
+  prechargerEnteteProjet(currentProjetId, profile);
   const { data: projet } = await supabase
     .from("projets")
     .select("nom, confidentiel, lieu, date_debut, date_fin")

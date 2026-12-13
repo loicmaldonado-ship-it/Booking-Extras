@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Bell, Check, CheckCheck, ChevronDown, Clapperboard, Share2, FileText, MessageCircle, UserPlus, Video, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
-  getNotificationsPanel,
   markAllNotificationsLues,
   markNotificationsLues,
   markNotificationsTraitees,
 } from "@/lib/notifications/actions";
+import { releverCloche } from "@/lib/releve-client";
 import type { AppNotification, NotificationType } from "@/lib/notifications/types";
 import { libelleJour, retirerTraitees, type BlocProjet, type LigneNotif, type PanneauRange } from "@/lib/notifications/rangement";
 
@@ -64,23 +64,29 @@ export function NotificationsBell() {
   const [erreur, setErreur] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Relevé par une simple demande (src/app/api/releve), plus par une action serveur : celles-ci passent une à la fois,
+  // et un clic qui enregistre attendait la fin du relevé en cours (vitesse, 12/12/2026).
   async function refresh() {
-    let panel;
-    try {
-      panel = await getNotificationsPanel();
-    } catch {
-      return; // appel interrompu (page quittée, réseau coupé) : nouvel essai au tour suivant
-    }
+    const panel = await releverCloche();
+    if (!panel) return; // pas de réponse (page quittée, réseau coupé, session expirée) : nouvel essai au tour suivant
     setRangement(panel.rangement);
     setUnreadCount(panel.unreadCount);
   }
 
   useEffect(() => {
     const timeout = setTimeout(refresh, 0);
-    const interval = setInterval(refresh, POLL_INTERVAL_MS);
+    // Onglet du navigateur en arrière-plan : aucun relevé (personne ne regarde) ; un relevé dès qu'on y revient.
+    const interval = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, POLL_INTERVAL_MS);
+    const auRetour = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener("visibilitychange", auRetour);
     return () => {
       clearTimeout(timeout);
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", auRetour);
     };
   }, []);
 

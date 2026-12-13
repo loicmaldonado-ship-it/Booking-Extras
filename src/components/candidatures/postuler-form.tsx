@@ -4,7 +4,7 @@ import { AptitudesChamps } from "@/components/figurants/aptitudes-champs";
 import { CalendrierIndispos } from "@/components/candidatures/calendrier-indispos";
 import { createContext, startTransition, useActionState, useContext, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Image from "@/components/ui/image";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { Card } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";

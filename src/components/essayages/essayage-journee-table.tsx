@@ -4,7 +4,7 @@ import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import { MenuStatut } from "@/components/ui/menu-statut";
 import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";

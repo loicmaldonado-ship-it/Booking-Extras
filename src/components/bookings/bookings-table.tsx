@@ -6,7 +6,7 @@ import { paquets } from "@/lib/paquets";
 import { PhotosTrombiPicker } from "@/components/bookings/photos-trombi-picker";
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/lien";
 import Image from "@/components/ui/image";
 import { ZoomableImage, ZoomButton } from "@/components/ui/zoomable-image";
 import { MenuStatut } from "@/components/ui/menu-statut";
@@ -617,7 +617,6 @@ export function BookingsTable({
       try {
         const result = await toggleMessageRepondu(messageId, value);
         if (result.error) { setMessageToggleError(result.error); return; }
-        router.refresh();
       } catch { setMessageToggleError("Impossible de confirmer le suivi de réponse. Réessaie."); }
     });
   }
@@ -804,7 +803,6 @@ export function BookingsTable({
       for (const lot of paquets(ids)) await applyIndemniteToBookings(lot, projetIndemniteId);
       setSelected(new Set());
       setModifierOpen(false);
-      router.refresh();
     });
   }
 
@@ -815,7 +813,6 @@ export function BookingsTable({
       for (const lot of paquets(ids)) await applyMajorationToBookings(lot, baremeMajorationId);
       setSelected(new Set());
       setModifierOpen(false);
-      router.refresh();
     });
   }
 
@@ -1061,7 +1058,6 @@ export function BookingsTable({
         const result = await resetConvocationEnvoyee(lot);
         if (result.error) { setResetConvocationError(result.error); router.refresh(); return; }
       }
-      router.refresh();
     });
   }
 
@@ -1119,12 +1115,10 @@ export function BookingsTable({
   function updateRow(id: string, changes: RowChanges) {
     setRowError(null);
     startTransition(async () => {
+      // Pas de rechargement ensuite : l'enregistrement fait déjà relire la page (revalidatePath) — la relire une
+      // seconde fois doublait le travail du serveur à chaque clic (vitesse, 12/12/2026).
       const result = await bulkUpdateBookings([id], changes);
-      if (result.error) {
-        setRowError({ id, message: result.error });
-      } else {
-        router.refresh();
-      }
+      if (result.error) setRowError({ id, message: result.error });
     });
   }
 

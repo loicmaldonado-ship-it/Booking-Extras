@@ -17,7 +17,7 @@ const castingTypes = charger('../src/lib/casting/types.ts', {
   '@/lib/bookings/types': bookingsTypes,
   '@/lib/format-date': { formatDateShort: (d) => d, formatDateLong: (d) => d },
 });
-const { grouperParStatut, ORDRE_AVANCEMENT } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes });
+const { grouperParStatut, grouperParMode, selftapeEnvoyee, envoyesDabord, ORDRE_AVANCEMENT } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes });
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const e = (id, statut) => ({ id, statut });
 
@@ -93,4 +93,35 @@ test('statut « Créneau proposé » (jaune vif) partout, et accepté par la bas
   for (const t of ['bookings', 'casting_entries', 'casting_presentiel_entries']) {
     assert.match(migration, new RegExp(`alter table public\\.${t} add constraint ${t}_statut_check[^;]*'creneau_propose'[^;]*'a_rebooker'`));
   }
+});
+
+// 13/12/2026, Loïc : « une pastille sur les cartes des profils quand ils ont envoyé leur selftape et que ça les
+// remonte […] le tri actif selon leur statut et le fait qu'ils ont envoyé pour les différencier ».
+test('selftape envoyée : dans chaque statut, celles et ceux qui ont envoyé remontent en tête, ordre alphabétique gardé', () => {
+  const s = (id, statut, submitted_at = null) => ({ id, statut, submitted_at });
+  assert.equal(selftapeEnvoyee(s('a', 'valide', '2026-12-12T10:00:00Z')), true);
+  assert.equal(selftapeEnvoyee(s('a', 'valide')), false);
+  assert.equal(selftapeEnvoyee({ id: 'sans champ' }), false);
+  const entrees = [s('a', 'valide'), s('b', 'valide', '2026-12-12T10:00:00Z'), s('c', 'proposé'), s('d', 'valide'), s('e', 'valide', '2026-12-10T08:00:00Z'), s('f', 'proposé')];
+  const groupes = plain(grouperParStatut(entrees));
+  // Le statut reste le premier critère ; l'envoi ne fait que ranger à l'intérieur.
+  assert.deepEqual(groupes.map((g) => g.statut), ['proposé', 'valide']);
+  assert.deepEqual(groupes.find((g) => g.statut === 'valide').entries.map((x) => x.id), ['b', 'e', 'a', 'd']);
+  assert.deepEqual(groupes.find((g) => g.statut === 'proposé').entries.map((x) => x.id), ['c', 'f']);
+  assert.deepEqual(plain(envoyesDabord(entrees)).map((x) => x.id), ['b', 'e', 'a', 'c', 'd', 'f']);
+  // Rangement Selftape / Présentiel : même règle dans le groupe des selftapes.
+  const parMode = plain(grouperParMode([{ id: 'a', mode: 'selftape' }, { id: 'b', mode: 'selftape', submitted_at: '2026-12-12T10:00:00Z' }], () => null));
+  assert.deepEqual(parMode[0].entries.map((x) => x.id), ['b', 'a']);
+});
+
+test('carte et rôle : pastille « Selftape envoyée » sous le nom, compte par statut, bouton pour ne voir qu’elles', () => {
+  const carte = readFileSync(new URL('../src/components/casting/casting-entry-manage-card.tsx', import.meta.url), 'utf8');
+  assert.match(carte, /\{selftapeEnvoyee\(entry\) && \(/);
+  // Texte et pictogramme (jamais la couleur seule), avec la date d'envoi.
+  assert.match(carte, /🎥 Selftape envoyée · \{formatDayMonth\(entry\.submitted_at!\)\}/);
+  const role = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
+  assert.match(role, /const entriesVues = filtreEnvoyees \? entries\.filter\(selftapeEnvoyee\) : entries;/);
+  assert.match(role, /🎥 Selftapes envoyées \(\{nbEnvoyees\}\)/);
+  assert.match(role, /aria-pressed=\{filtreEnvoyees\}/);
+  assert.match(role, /selftape\{nbEnvoyeesDe\(g\.entries\) > 1 \? "s" : ""\} envoyée/);
 });

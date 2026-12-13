@@ -25,7 +25,8 @@ test('un onglet de section non autorisée ne s\'affiche pas', () => {
 test('Bookings et Essayages partagent le même bandeau', () => {
   assert.match(lire('src/app/bookings/page.tsx'), /<EnteteProjet projetId=\{currentProjetId\} projet=\{projet\} actif=\{onglet\} \/>/);
   assert.match(lire('src/app/essayages/page.tsx'), /<EnteteProjet projetId=\{currentProjetId\} projet=\{projet\} actif="essayages" \/>/);
-  assert.match(lire('src/app/bookings/documents/page.tsx'), /<BandeauProjet/);
+  // La journée de tournage aussi, depuis que Bookings tient en une seule page (12/12/2026).
+  assert.match(lire('src/app/bookings/documents/page.tsx'), /<EnteteProjet[\s\S]*?actif="journees"/);
 });
 
 test('Annonces et Candidatures : rangées par projet (A→Z), « Sans projet » à la fin, ordre gardé dans un projet', async () => {
