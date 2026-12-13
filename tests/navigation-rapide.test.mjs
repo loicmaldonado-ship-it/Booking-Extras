@@ -41,6 +41,13 @@ test('barre de sections : même lien au premier rendu que sur le serveur, la der
   assert.equal((shell.match(/derniereUrl\(/g) ?? []).length, 1);
 });
 
+// Casting : la carte d'un rôle est préparée par le serveur et affichée par la liste. Sans clé, React signale
+// « Each child in a list should have a unique "key" prop » (CastingRolesListe, enfant venu de CastingPage).
+test('casting : la carte de chaque rôle porte sa clé', () => {
+  const page = lire('src/app/casting/page.tsx');
+  assert.match(page, /carte: \(\s*<CastingRoleSection\s+key=\{role\.id\}/);
+});
+
 test('lanceur et barre : section courante écrite, une touche par tuile, jamais la couleur seule', () => {
   const nav = lire('src/components/navigation-rapide.tsx');
   assert.match(nav, /aria-current=\{ici \? "page" : undefined\}/);
