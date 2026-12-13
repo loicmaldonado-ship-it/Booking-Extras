@@ -137,7 +137,7 @@ test('trombis et fiches : des onglets en haut de la page, jamais une autre fenê
   assert.match(onglets, /<NeViennentPlus liste=\{sorties\.nomsParDate\.get\(date\)\}/);
   for (const [f, actif] of [['trombis', 'trombis'], ['fiches', 'fiches']]) {
     const src = lire(`src/app/partage/documents/[token]/${f}/page.tsx`);
-    assert.match(src, new RegExp(`<OngletsDocuments token=\\{token\\} share=\\{share\\} date=\\{date\\} actif="${actif}" lang=\\{lang\\} apercu=\\{apercu\\} />`), f);
+    assert.match(src, new RegExp(`<OngletsDocuments token=\\{token\\} share=\\{share\\} date=\\{date\\} actif="${actif}" lang=\\{lang\\} apercu=\\{apercu\\} famille=\\{famille\\} />`), f);
     assert.doesNotMatch(src, /target="_blank"/, f);
     assert.match(src, /getConfirmedBookings\(projet\.id, date\)/, f);
   }
