@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useTransition } from "react";
+import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 import Link from "@/components/ui/lien";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -94,6 +94,20 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  // Changement de section (13/12/2026) : la page arrive en fondu. Deux classes jumelles qu'on alterne : changer de
+  // nom d'animation la relance, sans remonter la page ni toucher à son état. Rien au premier affichage.
+  const zonePage = useRef<HTMLElement>(null);
+  const sectionOuverte = `/${pathname.split("/")[1] ?? ""}`;
+  const sectionVue = useRef(sectionOuverte);
+  useEffect(() => {
+    if (sectionVue.current === sectionOuverte) return;
+    sectionVue.current = sectionOuverte;
+    const zone = zonePage.current;
+    if (!zone) return;
+    const suivante = zone.classList.contains("page-entree-a") ? "page-entree-b" : "page-entree-a";
+    zone.classList.remove("page-entree-a", "page-entree-b");
+    zone.classList.add(suivante);
+  }, [sectionOuverte]);
   const [lanceurOuvert, setLanceurOuvert] = useState(false);
   const [enRoute, allerVers] = useTransition();
   // Faux sur le serveur et au tout premier rendu du navigateur, vrai ensuite (voir lienSection plus bas).
@@ -289,7 +303,9 @@ export function AppShell({
       )}
       {profile && <ReconnexionSession email={profile.email} />}
       {profile && <FenetreEquipe />}
-      <main className="flex-1 px-6 py-8 md:px-10 md:py-10 print:p-0">{children}</main>
+      <main ref={zonePage} className="flex-1 px-6 py-8 md:px-10 md:py-10 print:p-0">
+        {children}
+      </main>
     </div>
   );
 }
