@@ -402,3 +402,10 @@ fieldset {
     font-size: 16px;
   }
 }
+
+/* Téléphone, deuxième passage (13/12/2026) : les boutons « normaux » gardent leur hauteur (bonne cible pour le doigt)
+   mais prennent moins de place sur les côtés, pour tenir à deux par rangée au lieu de s'empiler un par ligne
+   (en-têtes de section, boutons d'une journée de Bookings). */
+@media (max-width: 639px) {
+  .btn.px-5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+}
