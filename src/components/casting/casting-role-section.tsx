@@ -291,6 +291,7 @@ export function CastingRoleSection({
       onToggleSelect={() => toggleSelect(entry.id)}
       previewItems={previewItems}
       previewIndex={ordreAffiche.indexOf(entry)}
+      roleNom={role.nom}
       showAgent={role.categorie_cachet === "role"}
       ficheMensu={role.categorie_cachet !== "role"}
       dateLimiteEnvoi={role.date_limite_envoi}

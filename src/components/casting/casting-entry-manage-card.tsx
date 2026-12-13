@@ -942,6 +942,7 @@ export function CastingEntryManageCard({
   origine = null,
   homonymes = null,
   presentiel,
+  roleNom = null,
 }: {
   entry: CastingEntry;
   portraitUrl: string | null;
@@ -968,6 +969,9 @@ export function CastingEntryManageCard({
   homonymes?: Homonymes | null;
   // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
   presentiel?: { place: PresentielAssignment | null; journees: PresentielJourneeAvecCreneaux[] };
+  // Nom du rôle, écrit sur la carte (13/12/2026, demande de Loïc) : dans un rôle très rempli, l'en-tête du rôle est
+  // loin au-dessus et on ne savait plus pour quel rôle on regardait un profil.
+  roleNom?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -1150,6 +1154,11 @@ export function CastingEntryManageCard({
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="break-words text-base font-semibold leading-tight">{nomComplet(entry.figurants)}</span>
+          {roleNom && (
+            <span className="break-words text-sm font-semibold text-text" title="Le rôle pour lequel ce profil est proposé">
+              🎭 {roleNom}
+            </span>
+          )}
           {entry.partenaire && (
             <span className="text-sm font-medium text-text-muted" title="A postulé en couple sur ce projet">
               👫 avec {entry.partenaire}
