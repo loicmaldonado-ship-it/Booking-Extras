@@ -17,8 +17,11 @@ export function castingPhotoPathValid(path: unknown, figurantId: string, entryId
   return new RegExp(`^${UUID}\\.jpg$`, "i").test(path.slice(prefix.length));
 }
 
-export function isCastingSubmissionLocked(entry: { submitted_at: string | null; statut: string }): boolean {
-  return !!entry.submitted_at || ["attente_validation", "valide", "confirmé", "indisponible", "annulé"].includes(entry.statut);
+// Dépôt fermé : seulement quand la personne a déjà transmis son envoi (l'équipe peut le rouvrir). Le statut ne ferme
+// plus rien (13/12/2026, Loïc : « il faut que la personne puisse envoyer tant que le délai n'est pas fermé, pas lié
+// au statut » — deux comédiens en CONFIRMÉ étaient bloqués). La date limite du rôle est vérifiée à part.
+export function isCastingSubmissionLocked(entry: { submitted_at: string | null }): boolean {
+  return !!entry.submitted_at;
 }
 
 /** Staff slots have no public slot number, and remain bound to one entry. */

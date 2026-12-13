@@ -304,10 +304,8 @@ export function CastingRoleSection({
     </div>
   );
 
-  // Profils sélectionnés dont le lien d'envoi répondrait « Déjà envoyé » (selftape déjà transmise, ou dépôt fermé).
-  const dejaEnvoyes = entries.filter((e) => selected.has(e.id) && decisionReouverture(e).action !== "rien");
-  const aRouvrir = dejaEnvoyes.filter((e) => decisionReouverture(e).action === "rouvrir");
-  const nonRouvrables = dejaEnvoyes.filter((e) => decisionReouverture(e).action === "refuser");
+  // Profils sélectionnés dont le lien d'envoi répondrait « Déjà envoyé » (selftape déjà transmise).
+  const aRouvrir = entries.filter((e) => selected.has(e.id) && decisionReouverture(e).action === "rouvrir");
   // Le message contient le lien de dépôt : les profils à rouvrir doivent l'être avant l'envoi (sinon « Déjà envoyé »).
   const lienDansMessage = modeMessage === "selftape" || bulkMessage.includes("{lien}");
   const envoiBloque = lienDansMessage && aRouvrir.length > 0;
@@ -378,11 +376,8 @@ export function CastingRoleSection({
         setReouvertureMessage(res.error);
         return;
       }
-      const nomDe = (id: string) => nomComplet(entries.find((e) => e.id === id)?.figurants);
-      const refus = (res.refuses ?? []).map((r) => `${nomDe(r.id)} (${r.raison})`);
       setReouvertureMessage(
-        `${res.rouverts ?? 0} envoi${(res.rouverts ?? 0) > 1 ? "s" : ""} rouvert${(res.rouverts ?? 0) > 1 ? "s" : ""} : le lien déjà envoyé refonctionne.` +
-          (refus.length > 0 ? ` Non rouvert${refus.length > 1 ? "s" : ""} : ${refus.join(" ; ")}.` : "")
+        `${res.rouverts ?? 0} envoi${(res.rouverts ?? 0) > 1 ? "s" : ""} rouvert${(res.rouverts ?? 0) > 1 ? "s" : ""} : le lien déjà envoyé refonctionne.`
       );
       router.refresh();
     });
@@ -1092,32 +1087,22 @@ export function CastingRoleSection({
               large
             >
             <div className="flex flex-col gap-3">
-              {lienDansMessage && dejaEnvoyes.length > 0 && (
+              {lienDansMessage && aRouvrir.length > 0 && (
                 <div className="flex flex-col gap-2 rounded-lg border-2 border-yellow bg-ink px-3 py-2">
-                  {aRouvrir.length > 0 && (
-                    <>
-                      <p className="text-sm font-semibold">
-                        {aRouvrir.length} profil{aRouvrir.length > 1 ? "s ont" : " a"} déjà envoyé leur selftape : à rouvrir avant d&apos;envoyer le lien
-                      </p>
-                      <p className="text-xs text-text-muted">
-                        Sinon leur lien affichera « Déjà envoyé ». Rouvrir fait refonctionner le même lien ; leurs fichiers déjà reçus restent visibles
-                        jusqu&apos;à ce qu&apos;ils en renvoient, et « À traiter » / « Complet » repassent en « Incomplet ». Les envois sont bloqués tant
-                        que ce n&apos;est pas fait.
-                      </p>
-                      <p className="text-xs text-text-muted">{aRouvrir.map((e) => nomComplet(e.figurants)).join(", ")}</p>
-                      <div>
-                        <Button type="button" variant="secondary" disabled={pending} onClick={rouvrirEnvois}>
-                          Rouvrir l&apos;envoi pour {aRouvrir.length} profil{aRouvrir.length > 1 ? "s" : ""}
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                  {nonRouvrables.length > 0 && (
-                    <p className="text-xs text-text-muted">
-                      Lien fermé pour {nonRouvrables.map((e) => nomComplet(e.figurants)).join(", ")} (validé, confirmé, indisponible ou annulé) : change d&apos;abord
-                      leur statut si tu veux qu&apos;ils renvoient quelque chose.
-                    </p>
-                  )}
+                  <p className="text-sm font-semibold">
+                    {aRouvrir.length} profil{aRouvrir.length > 1 ? "s ont" : " a"} déjà envoyé leur selftape : à rouvrir avant d&apos;envoyer le lien
+                  </p>
+                  <p className="text-xs text-text-muted">
+                    Sinon leur lien affichera « Déjà envoyé ». Rouvrir fait refonctionner le même lien ; leurs fichiers déjà reçus restent visibles
+                    jusqu&apos;à ce qu&apos;ils en renvoient, et « À traiter » / « Complet » repassent en « Incomplet ». Les envois sont bloqués tant
+                    que ce n&apos;est pas fait.
+                  </p>
+                  <p className="text-xs text-text-muted">{aRouvrir.map((e) => nomComplet(e.figurants)).join(", ")}</p>
+                  <div>
+                    <Button type="button" variant="secondary" disabled={pending} onClick={rouvrirEnvois}>
+                      Rouvrir l&apos;envoi pour {aRouvrir.length} profil{aRouvrir.length > 1 ? "s" : ""}
+                    </Button>
+                  </div>
                 </div>
               )}
               {envoiBloque && <p className="text-sm font-medium text-danger">Rouvre d&apos;abord l&apos;envoi des profils ci-dessus avant d&apos;envoyer le lien.</p>}

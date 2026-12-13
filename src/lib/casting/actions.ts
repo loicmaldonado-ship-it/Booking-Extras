@@ -914,12 +914,9 @@ export async function updateCastingEntryStatut(entryId: string, statut: BookingS
   return { success: true };
 }
 
-// Rouvre l'envoi de profils qui ont déjà transmis leur selftape (ou dont le dépôt est fermé) : leur lien, déjà envoyé,
-// refonctionne. Les fichiers déjà reçus restent en place jusqu'à ce que la personne les remplace. Les profils validés,
-// confirmés, indisponibles ou annulés ne sont pas rouverts d'office : ils sont rendus dans `refuses` avec la raison.
-export async function rouvrirEnvoiCasting(
-  entryIds: string[]
-): Promise<{ error?: string; rouverts?: number; refuses?: { id: string; raison: string }[] }> {
+// Rouvre l'envoi de profils qui ont déjà transmis leur selftape : leur lien, déjà envoyé, refonctionne. Les fichiers
+// déjà reçus restent en place jusqu'à ce que la personne les remplace. Quel que soit le statut (il ne ferme plus rien).
+export async function rouvrirEnvoiCasting(entryIds: string[]): Promise<{ error?: string; rouverts?: number }> {
   const ids = Array.isArray(entryIds) ? Array.from(new Set(entryIds.filter((id) => typeof id === "string"))) : [];
   if (ids.length === 0 || ids.length > 500) return { error: "Sélection invalide." };
 
@@ -937,13 +934,11 @@ export async function rouvrirEnvoiCasting(
     if (accessError) return { error: accessError };
   }
 
-  const refuses: { id: string; raison: string }[] = [];
   const memeStatut: string[] = [];
   const repasseIncomplet: string[] = [];
   for (const e of entries) {
     const d = decisionReouverture(e);
-    if (d.action === "refuser") refuses.push({ id: e.id, raison: d.raison });
-    else if (d.action === "rouvrir") (d.statut ? repasseIncomplet : memeStatut).push(e.id);
+    if (d.action === "rouvrir") (d.statut ? repasseIncomplet : memeStatut).push(e.id);
   }
   if (memeStatut.length > 0) {
     const { error } = await supabase.from("casting_entries").update({ submitted_at: null }).in("id", memeStatut);
@@ -955,7 +950,7 @@ export async function rouvrirEnvoiCasting(
   }
 
   revalidatePath("/casting");
-  return { rouverts: memeStatut.length + repasseIncomplet.length, refuses };
+  return { rouverts: memeStatut.length + repasseIncomplet.length };
 }
 
 // Déplace un profil d'un rôle à un autre du MÊME projet (ex. Louis, ajouté à « Chauffeur » alors qu'il joue le

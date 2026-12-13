@@ -13,8 +13,9 @@ begin begin
  begin insert into storage.objects(bucket_id,name) values('casting-videos',person::text||'/'||entry_id::text||'-video-1-'||gen_random_uuid()::text||'.mp4'); raise exception using errcode='ZX002',message='Vidéo tardive acceptée'; exception when insufficient_privilege then null; end;
  begin update storage.objects set metadata='{}' where bucket_id='figurant-photos' and name=photo; raise exception using errcode='ZX002',message='Remplacement public tardif accepté'; exception when insufficient_privilege then null; end;
  insert into storage.objects(bucket_id,name) values('figurant-photos',person::text||'/casting-Portrait-'||gen_random_uuid()::text||'.jpg'),('casting-videos',person::text||'/'||entry_id::text||'-video-'||gen_random_uuid()::text||'.mp4');
- update public.casting_entries set submitted_at=null,statut='valide' where id=entry_id;
- begin insert into storage.objects(bucket_id,name) values('figurant-photos',person::text||'/casting-'||entry_id::text||'-Portrait-'||gen_random_uuid()::text||'.jpg'); raise exception using errcode='ZX002',message='Statut validé ignoré'; exception when insufficient_privilege then null; end;
+ -- 13/12/2026 : le statut ne ferme plus le dépôt (seuls un envoi déjà transmis et la date limite le ferment).
+ update public.casting_entries set submitted_at=null,statut='confirmé' where id=entry_id;
+ insert into storage.objects(bucket_id,name) values('figurant-photos',person::text||'/casting-'||entry_id::text||'-Portrait-'||gen_random_uuid()::text||'.jpg'),('casting-videos',person::text||'/'||entry_id::text||'-video-0-'||gen_random_uuid()::text||'.mp4');
  update public.casting_entries set statut='proposé' where id=entry_id;
  update public.casting_roles set date_limite_envoi=current_date-1 where id=role_id;
  begin insert into storage.objects(bucket_id,name) values('casting-videos',person::text||'/'||entry_id::text||'-video-0-'||gen_random_uuid()::text||'.mp4'); raise exception using errcode='ZX002',message='Deadline ignorée'; exception when insufficient_privilege then null; end;

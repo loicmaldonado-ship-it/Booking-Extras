@@ -133,7 +133,7 @@ export async function createCastingUploadSlot(
   const entry = await loadEntry(requestToken);
   if (!entry) return { error: "Ce lien n'est plus valide." };
   if (deadlinePassed(entry.casting_roles)) return { error: "La date limite d'envoi est passée." };
-  if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis ou clôturé." };
+  if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis." };
 
   const role = entry.casting_roles;
   let normalizedSlot = slot;
@@ -177,7 +177,7 @@ export async function finalizeCastingUpload(
   const entry = await loadEntry(requestToken);
   if (!entry) return { error: "Ce lien n'est plus valide." };
   if (deadlinePassed(entry.casting_roles)) return { error: "La date limite d'envoi est passée." };
-  if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis ou clôturé." };
+  if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis." };
 
   const role = entry.casting_roles;
   const nbVideos = role?.nb_videos ?? 1;
