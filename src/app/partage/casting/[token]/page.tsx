@@ -27,30 +27,37 @@ import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
 import { clePhotoReel, cleVideoReel, mensurationsDe, photosDuProfil, vignetteReel } from "@/lib/casting/reel-affichage";
 
-// Salle de visionnage : thème sombre propre à cette page (les couleurs du site
-// sont des variables, redéfinies ici seulement ; la fenêtre de profil, rendue
-// dans le body, en profite aussi). On regarde des vidéos : le fond sombre
-// laisse les images ressortir sans tomber dans le noir : un violet profond.
-const THEME_SOMBRE = `
+// Salle de visionnage : thème « Tamisé » propre à cette page (14/12/2026, choix de Loïc sur le prototype : le
+// nouveau design du site, « un poil moins clair »). Les couleurs du site sont des variables, redéfinies ici seulement
+// (la fenêtre de profil, rendue dans le body, en profite aussi) : les mêmes teintes, un cran plus soutenues, et le
+// fond à taches du site en lavande. Le texte reste foncé sur des cadres clairs ; les vidéos et les photos s'ouvrent
+// toujours sur fond noir dans la fenêtre de profil.
+const THEME_VISIONNAGE = `
 :root {
-  --color-ink: #2b2147;
-  --color-ink-raised: #382c5c;
-  --color-ink-raised-2: #45386d;
-  --color-border: #5a4b85;
-  --color-border-strong: #a393cf;
-  --color-text: #f6f2ff;
-  --color-text-muted: #cdc3e6;
-  --color-coral: #b9d4ad;
-  --color-coral-hover: #cde2c3;
-  --color-turquoise: #6fdc9a;
-  --color-yellow: #f5c05c;
-  --color-danger: #ff9a9a;
-  --color-danger-hover: #ffb4b4;
-  color-scheme: dark;
+  --color-ink: #f4effb;
+  --color-ink-raised: #e2d7f4;
+  --color-ink-raised-2: #d0c0eb;
+  --color-border: #b6a0db;
+  --color-border-strong: #7b63b0;
+  --color-text: #180f26;
+  --color-text-muted: #463a61;
+  --color-coral: #435840;
+  --color-coral-hover: #35462f;
+  --color-turquoise: #14592e;
+  --color-yellow: #8a3b0c;
+  --color-danger: #c81e1e;
+  --color-danger-hover: #a51616;
 }
-html body { background: linear-gradient(160deg, #3a2c63 0%, #2f2352 55%, #271c47 100%) fixed; }
-/* Le logo (violet foncé sur fond transparent) disparaîtrait sur ce fond sombre : on l'éclaircit (même violet très pâle que le texte du site). */
-.logo-sombre img { filter: brightness(0) invert(0.93) sepia(0.12) hue-rotate(215deg); }
+html body {
+  background:
+    radial-gradient(ellipse 34vw 30vh at 0% 100%, #c6b3e8 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 22vw 34vh at 9% 96%, #c6b3e8 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 26vw 46vh at 100% 30%, #bccbb3 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 18vw 28vh at 96% 58%, #bccbb3 99.5%, #0000 100%) fixed,
+    radial-gradient(ellipse 30vw 16vh at 62% 0%, #cfbfec 99.5%, #0000 100%) fixed,
+    #d9cdef;
+}
+@media print { html body { background: white; } }
 `;
 
 
@@ -283,14 +290,12 @@ export default async function PartageCastingPage({
 
   return (
     <ReelProvider token={token} lang={lang} avisActifs={options.avis} commentairesActifs={options.commentairesProfil}>
-    <style>{THEME_SOMBRE}</style>
+    <style>{THEME_VISIONNAGE}</style>
     <div className="flex flex-col gap-8">
       <PresencePartage token={token} demander="commentaire" lang={lang} />
       <div>
         <div className="flex items-center justify-between gap-3">
-          <span className="logo-sombre">
-            <Logo iconSize={44} />
-          </span>
+          <Logo iconSize={44} />
           <LangToggle lang={lang} basePath={`/partage/casting/${token}`} />
         </div>
         {(documentTemplate.logoUrl || projet.societe_production) && (
