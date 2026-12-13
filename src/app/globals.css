@@ -390,3 +390,12 @@ fieldset {
   .carte-casting-photo .carte-casting-nb-photos { display: none; }
   .carte-casting-photo button { white-space: normal; line-height: 1.15; padding-left: 0.4rem; padding-right: 0.4rem; border-radius: 0.75rem; }
 }
+
+/* Safari sur iPhone zoome tout seul sur la page dès qu'on touche un champ dont le texte fait moins de 16 px, et la
+   page reste zoomée, coupée à droite (vu dans le simulateur iPhone le 13/12/2026 : champ de recherche du Casting).
+   Sur téléphone seulement, les champs de saisie passent à 16 px : plus de zoom. Rien ne change sur ordinateur. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select, [contenteditable="true"] {
+    font-size: 16px;
+  }
+}

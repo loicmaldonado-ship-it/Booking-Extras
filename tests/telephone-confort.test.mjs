@@ -33,3 +33,10 @@ test('bouton Équipe : icône seule sur téléphone, libellé gardé pour la lec
 test('en-tête du Casting : boutons alignés à gauche sur téléphone, à droite comme avant sur ordinateur', () => {
   assert.match(lire('src/app/casting/page.tsx'), /"relative flex flex-wrap items-start justify-start gap-2 sm:justify-end"/);
 });
+
+test('iPhone : les champs de saisie font 16 px sur téléphone, pour que Safari ne zoome pas sur la page', () => {
+  const css = lire('src/app/globals.css');
+  const debut = css.indexOf('@media (max-width: 639px) {\n  input:not([type="checkbox"])');
+  assert.notEqual(debut, -1, 'la règle doit rester enfermée dans une largeur de téléphone');
+  assert.match(css.slice(debut, debut + 400), /textarea, select, \[contenteditable="true"\] \{\n    font-size: 16px;/);
+});
