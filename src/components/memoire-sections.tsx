@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { memoriserSection, sectionDe, urlAMemoriser } from "@/lib/memoire-sections";
 
@@ -16,4 +16,12 @@ export function MemoireSections({ utilisateur, sections }: { utilisateur: string
     if (url) memoriserSection(utilisateur, section, url);
   }, [pathname, search, utilisateur, cle]);
   return null;
+}
+
+// La mémoire des sections n'existe que dans le navigateur : le serveur écrit toujours l'adresse habituelle de chaque
+// section. Le premier rendu du navigateur doit écrire exactement la même chose (sinon React signale un écart entre les
+// deux pages) ; la mémoire n'est donc lue qu'une fois la page prise en main par le navigateur, au rendu suivant.
+const pasAbonnement = () => () => {};
+export function useMemoireSectionsLisible(): boolean {
+  return useSyncExternalStore(pasAbonnement, () => true, () => false);
 }

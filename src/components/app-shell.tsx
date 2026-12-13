@@ -32,7 +32,7 @@ import { isOwner } from "@/lib/auth/owner";
 import { hasSectionAccess, type SectionKey } from "@/lib/auth/sections";
 import type { CurrentProfile } from "@/lib/auth/session";
 import { Logo } from "@/components/ui/logo";
-import { MemoireSections } from "@/components/memoire-sections";
+import { MemoireSections, useMemoireSectionsLisible } from "@/components/memoire-sections";
 import { derniereUrl, sectionDe } from "@/lib/memoire-sections";
 import { ReconnexionSession } from "@/components/auth/reconnexion-session";
 import { FenetreEquipe } from "@/components/equipe-fil/fenetre-equipe";
@@ -96,6 +96,8 @@ export function AppShell({
   const router = useRouter();
   const [lanceurOuvert, setLanceurOuvert] = useState(false);
   const [enRoute, allerVers] = useTransition();
+  // Faux sur le serveur et au tout premier rendu du navigateur, vrai ensuite (voir lienSection plus bas).
+  const memoireLisible = useMemoireSectionsLisible();
   // Touche M (hors saisie) : ouvre ou ferme le lanceur de sections.
   useEffect(() => {
     if (!profile) return;
@@ -186,9 +188,11 @@ export function AppShell({
 
   // La barre et le lanceur ramènent à la dernière page vue de la section (ex. Casting › silhouettes › boulangers).
   // Depuis la section elle-même, ils ramènent à son accueil : c'est le moyen de repartir de zéro.
+  // La mémoire vit dans le navigateur : tant qu'elle n'est pas lisible (serveur, premier rendu), le lien reste l'adresse
+  // habituelle de la section — les deux rendus écrivent le même href, la dernière page vue arrive juste après.
   const hrefsMenu = navItems.map((i) => i.href);
   const lienSection = (href: string) => {
-    if (!profile || href === "/" || sectionDe(pathname ?? "", hrefsMenu) === href) return href;
+    if (!memoireLisible || !profile || href === "/" || sectionDe(pathname ?? "", hrefsMenu) === href) return href;
     return derniereUrl(profile.id, href) ?? href;
   };
 
