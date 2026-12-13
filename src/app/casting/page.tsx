@@ -248,7 +248,7 @@ export default async function CastingPage({
           <>
         {/* Le panneau « Partager au réal » s'ancre sur toute la rangée de boutons (relative ici) et non sur son bouton :
             ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
-        <div className="relative flex flex-wrap items-start justify-end gap-2">
+        <div className="relative flex flex-wrap items-start justify-start gap-2 sm:justify-end">
           <BoutonActivite projetId={currentProjetId} section="casting" />
           <ButtonLink href={adresseCasting({ presentiel: true })} scroll={false} variant="secondary">
             📅 Présentiel{presentielJournees.length > 0 ? ` · ${presentielJournees.length} jour${presentielJournees.length > 1 ? "s" : ""}` : ""}

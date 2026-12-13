@@ -368,3 +368,37 @@ fieldset {
 @media (prefers-reduced-motion: reduce) {
   button, .btn, :is(button, a)[class*="border-border-strong"] { transition: none !important; transform: none !important; }
 }
+
+/* ───────── Téléphone seulement (13/12/2026, demande de Loïc : « plus facile à utiliser sur l'iPhone, sans toucher à
+   comment c'est sur Mac »). Tout ce qui suit est enfermé dans des largeurs d'écran de téléphone : rien ne s'applique
+   sur ordinateur. Hors couche, pour passer devant les classes utilitaires. */
+@media (max-width: 479px) {
+  /* Carte d'un profil du Casting : la photo occupait tout l'écran (une carte = un écran entier). Petite photo à gauche
+     du nom ; un toucher l'ouvre toujours en grand. Les réglages reprennent toute la largeur sous la photo. */
+  .carte-casting { display: block; }
+  .carte-casting::after { content: ""; display: block; clear: both; }
+  .carte-casting > .carte-casting-photo { float: left; width: 6.75rem; margin: 0 0.75rem 0.5rem 0; }
+  .carte-casting > .carte-casting-reglages { display: block; }
+  .carte-casting > .carte-casting-reglages > * + * { margin-top: 0.625rem; }
+  /* Le nom (un bouton, qui sinon prend sa largeur maximale et tombe sous la photo) tient à droite de la photo, avec
+     « Vidéos / photos » dessous. */
+  .carte-casting > .carte-casting-reglages > button:first-child { width: calc(100% - 7.5rem); flex-direction: column; gap: 0.4rem; }
+  /* Pastille « Selftape envoyée » : un seul bloc à droite de la photo, sur deux lignes s'il le faut (en ligne, elle
+     se coupait en deux morceaux — vu dans le simulateur iPhone). */
+  .carte-casting > .carte-casting-reglages > .carte-casting-pastille { display: flow-root; width: fit-content; border-radius: 0.75rem; line-height: 1.25; }
+  .carte-casting > .carte-casting-reglages > .carte-casting-sous-photo { clear: left; }
+  .carte-casting > .carte-casting-suite { clear: both; padding-top: 0.625rem; }
+  /* Sur une photo aussi étroite, les deux pastilles du bas se chevauchaient : le nombre de photos s'efface (la photo
+     ouvre déjà la galerie). Le bouton « Ajouter une photo » passe sur deux lignes. */
+  .carte-casting-photo .carte-casting-nb-photos { display: none; }
+  .carte-casting-photo button { white-space: normal; line-height: 1.15; padding-left: 0.4rem; padding-right: 0.4rem; border-radius: 0.75rem; }
+}
+
+/* Safari sur iPhone zoome tout seul sur la page dès qu'on touche un champ dont le texte fait moins de 16 px, et la
+   page reste zoomée, coupée à droite (vu dans le simulateur iPhone le 13/12/2026 : champ de recherche du Casting).
+   Sur téléphone seulement, les champs de saisie passent à 16 px : plus de zoom. Rien ne change sur ordinateur. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select, [contenteditable="true"] {
+    font-size: 16px;
+  }
+}

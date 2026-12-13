@@ -133,7 +133,8 @@ export function DatesManager({
         ref={formRef}
         action={formAction}
         onReset={() => setHasDate(false)}
-        className="flex gap-3"
+        // Téléphone : le bouton passe à la ligne plutôt que de sortir de l'écran (champ date à 16 px, écran de 320 px).
+        className="flex gap-3 max-sm:flex-wrap"
       >
         <input
           type="date"

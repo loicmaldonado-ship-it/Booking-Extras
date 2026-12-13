@@ -171,12 +171,13 @@ export function FenetreEquipe() {
         onClick={() => setOuverte(true)}
         aria-label={`Ouvrir la fenêtre d'équipe${resume.length > 0 ? ` : ${resume.join(", ")}` : ""}`}
         className={cn(
-          "bouton-equipe print:hidden fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full border-2 border-text px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors",
+          "bouton-equipe print:hidden fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-full border-2 border-text px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors max-sm:bottom-3 max-sm:right-3 max-sm:px-3",
           nonLus > 0 ? "bg-coral text-ink" : "bg-text text-ink hover:bg-text/85"
         )}
       >
         <span aria-hidden>💬</span>
-        <span>Équipe</span>
+        {/* Téléphone : l'icône seule, pour ne plus recouvrir les boutons du bas des cartes (le nom reste lu à voix haute). */}
+        <span className="max-sm:sr-only">Équipe</span>
         {nonLus > 0 && (
           <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-text">
             {nonLus} non lu{pluriel(nonLus)}
