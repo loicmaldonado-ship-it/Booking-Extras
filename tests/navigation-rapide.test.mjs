@@ -57,11 +57,11 @@ test('lanceur et barre : section courante écrite, une touche par tuile, jamais 
   assert.match(nav, /if \(e\.key === "Escape"\)/);
   // Une section hors du quotidien où l'on se trouve apparaît quand même dans la barre.
   assert.match(nav, /const ailleurs = courante && !quotidien\.some/);
-  // 11/12/2026, Loïc : « garde les onglets classeur ». L'onglet ouvert est plus haut et se fond dans la page (pas
-  // seulement une couleur) ; la barre défile sur une ligne et amène l'onglet ouvert à l'écran.
-  assert.match(nav, /rounded-t-xl border-2 border-b-0/);
-  assert.match(nav, /ici \? "-mb-0\.5 border-text bg-ink py-2\.5 text-text" : "border-border-strong bg-ink-raised-2 py-1\.5 text-text hover:bg-ink"/);
-  assert.match(nav, /className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2"/);
+  // 13/12/2026, Loïc : les onglets en bande de couleur sur toute la largeur (« pas du noir »). La section ouverte est
+  // un bloc clair ET soulignée d'un trait (pas seulement une couleur) ; la barre défile sur une ligne et amène la
+  // section ouverte à l'écran.
+  assert.match(nav, /className="print:hidden flex items-stretch overflow-x-auto bg-bande pl-2 sm:pl-5"/);
+  assert.match(nav, /ici \? "bg-ink underline decoration-bande-trait decoration-\[3px\] underline-offset-\[7px\]" : "hover:bg-white\/45"/);
   assert.match(nav, /scrollIntoView\(\{ block: "nearest", inline: "center" \}\)/);
   // 11/12/2026, Loïc : « remets quand même en haut le bouton Tout », puis « écris Menus, pas Tout » — dans le
   // bandeau, à toutes les largeurs.

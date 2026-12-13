@@ -168,7 +168,7 @@ export function Lanceur({
   );
 }
 
-// Barre de sections : les sections du quotidien toujours sous la main, un seul clic. Le bouton « Menus » du bandeau
+// Barre de sections : les sections du quotidien toujours sous la main, un seul clic, dans une bande de couleur. Le bouton « Menus » du bandeau
 // (ou la touche M) ouvre le lanceur. Écran étroit : la barre tient sur une ligne qui défile du doigt.
 export function BarreSections({
   entrees,
@@ -192,36 +192,34 @@ export function BarreSections({
     barre.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [courante]);
   return (
-    <nav ref={barre} aria-label="Sections" className="print:hidden flex items-end overflow-x-auto bg-ink-raised pt-2">
-      {/* Onglets de classeur : posés sur un trait, celui de la section ouverte est plus haut et se fond dans la page. */}
-      <span aria-hidden className="w-2 shrink-0 self-stretch border-b-2 border-border-strong sm:w-5" />
+    <nav ref={barre} aria-label="Sections" className="print:hidden flex items-stretch overflow-x-auto bg-bande pl-2 sm:pl-5">
+      {/* Bande de couleur sur toute la largeur (13/12/2026, choix de Loïc). La section ouverte se reconnaît à son bloc
+          clair ET à son trait dessous : jamais à la seule couleur. */}
       {[...quotidien, ...(ailleurs ? [ailleurs] : [])].map((e) => {
         const ouverte = e.href === courante;
         const ici = e.href === affichee;
         return (
-          <span key={e.href} className="shrink-0 border-b-2 border-border-strong pl-1">
-            <LienSection
-              ici={ouverte}
-              href={lien(e.href)}
-              aria-current={ouverte ? "page" : undefined}
-              onClick={(clic) => {
-                // Clic simple seulement : avec une touche (nouvel onglet du navigateur), la page ne change pas ici.
-                if (!ouverte && clic.button === 0 && !clic.metaKey && !clic.ctrlKey && !clic.shiftKey && !clic.altKey) {
-                  setChoix({ href: e.href, depuis: courante });
-                }
-              }}
-              className={cn(
-                "flex items-center gap-2 whitespace-nowrap rounded-t-xl border-2 border-b-0 px-4 text-sm font-semibold transition-colors",
-                ici ? "-mb-0.5 border-text bg-ink py-2.5 text-text" : "border-border-strong bg-ink-raised-2 py-1.5 text-text hover:bg-ink"
-              )}
-            >
-              <e.icon size={16} strokeWidth={ici ? 2.25 : 1.75} />
-              {e.label}
-            </LienSection>
-          </span>
+          <LienSection
+            key={e.href}
+            ici={ouverte}
+            href={lien(e.href)}
+            aria-current={ouverte ? "page" : undefined}
+            onClick={(clic) => {
+              // Clic simple seulement : avec une touche (nouvel onglet du navigateur), la page ne change pas ici.
+              if (!ouverte && clic.button === 0 && !clic.metaKey && !clic.ctrlKey && !clic.shiftKey && !clic.altKey) {
+                setChoix({ href: e.href, depuis: courante });
+              }
+            }}
+            className={cn(
+              "flex shrink-0 items-center gap-2 whitespace-nowrap px-[22px] py-3.5 text-[15px] font-bold text-text transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text max-sm:px-3.5 max-sm:py-3 max-sm:text-sm",
+              ici ? "bg-ink underline decoration-bande-trait decoration-[3px] underline-offset-[7px]" : "hover:bg-white/45"
+            )}
+          >
+            <e.icon size={16} strokeWidth={ici ? 2.25 : 1.75} />
+            {e.label}
+          </LienSection>
         );
       })}
-      <span aria-hidden className="min-w-2 flex-1 self-stretch border-b-2 border-border-strong" />
     </nav>
   );
 }

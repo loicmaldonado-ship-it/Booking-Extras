@@ -45,7 +45,7 @@ test('champs, pastilles, onglets : transitions douces, et tout s’arrête si on
   const css = lire('src/app/globals.css');
   assert.match(css, /box-shadow: 0 0 0 3px color-mix\(in srgb, var\(--color-coral\) 22%, transparent\);/);
   assert.match(css, /span\[class\*="rounded-full"\] \{ transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out; \}/);
-  assert.match(css, /nav\[aria-label="Sections"\] a \{ transition: padding 160ms ease-out/);
+  assert.match(css, /nav\[aria-label="Sections"\] a \{ transition: background-color 160ms ease-out; \}/);
   const calme = css.slice(css.indexOf('.menu-entree, details[open] > summary ~ *, .page-entree-a'));
   assert.match(calme.slice(0, 500), /animation: none;/);
   assert.match(calme.slice(0, 500), /button\[aria-pressed\] \{ scale: none; \}/);
