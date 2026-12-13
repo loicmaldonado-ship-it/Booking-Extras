@@ -322,8 +322,12 @@ export function CastingRolesListe({
     });
   }
 
+  // Après un repli, la carte du rôle revient à l'écran : on a pu replier depuis le bas d'une liste de 50 profils, et
+  // sans ça on se retrouvait au milieu des rôles suivants.
+  const aRetrouver = useRef<string | null>(null);
   function basculer(id: string) {
     if (!ouverts.has(id)) aDefiler.current = id;
+    else aRetrouver.current = id;
     setOuverts((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -331,12 +335,24 @@ export function CastingRolesListe({
       return next;
     });
   }
+  // « Tout replier » : tous les rôles ouverts d'un coup, et on revient au premier d'entre eux.
+  function toutReplier() {
+    aRetrouver.current = visibles.find((it) => ouverts.has(it.id))?.id ?? null;
+    setOuverts(new Set());
+  }
 
   useEffect(() => {
     const id = aDefiler.current;
-    if (!id) return;
-    aDefiler.current = null;
-    document.getElementById(`role-ouvert-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (id) {
+      aDefiler.current = null;
+      document.getElementById(`role-ouvert-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const replie = aRetrouver.current;
+    if (!replie) return;
+    aRetrouver.current = null;
+    // Sans animation : la page vient de perdre toute la hauteur du rôle, un défilement animé traverserait le vide.
+    document.getElementById(`role-carte-${replie}`)?.scrollIntoView({ block: "center" });
   }, [ouverts]);
 
   // « Aller à la fiche » : ouvre le rôle, descend jusqu'à la carte de la personne et l'entoure un instant.
@@ -398,10 +414,24 @@ export function CastingRolesListe({
       id={`role-ouvert-${it.id}`}
       className="col-span-full flex scroll-mt-4 flex-col gap-3 rounded-2xl border-2 border-coral/60 bg-ink p-3"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Barre du rôle déplié : elle reste collée en haut de l'écran tant qu'on est dans ce rôle (13/12/2026, demande
+          de Loïc : « fixer le haut quand c'est déplié pour qu'on puisse rapidement replier »). Elle dit quel rôle on
+          regarde et porte le repli, sans remonter. */}
+      <div className="barre-role-ouvert sticky top-0 z-20 -mx-3 -mt-3 flex flex-wrap items-center gap-2 rounded-t-2xl border-b-2 border-border-strong bg-ink px-3 py-2">
         <button type="button" className={boutonClair} onClick={() => basculer(it.id)}>
           ▲ Replier
         </button>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text" title={nomAffiche(it)}>
+          🎭 {nomAffiche(it)}
+          <span className="font-medium text-text-muted"> · {it.nbProfils > 0 ? `${it.nbProfils} profil${it.nbProfils > 1 ? "s" : ""}` : "aucun profil"}</span>
+        </span>
+        {ouverts.size > 1 && (
+          <button type="button" className={boutonClair} onClick={toutReplier}>
+            ▲ Tout replier ({ouverts.size})
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <span className="flex-1" />
         <label className="flex items-center gap-2 text-sm">
           Ranger dans
@@ -643,6 +673,7 @@ export function CastingRolesListe({
             return (
               <div
                 key={it.id}
+                id={`role-carte-${it.id}`}
                 role="button"
                 tabIndex={0}
                 draggable
