@@ -367,16 +367,20 @@ export function CastingRolesListe({
     chercher();
   }, [ouverts]);
   // Arrivée par une notification : une seule fois, après la mémoire de l'écran.
-  const cibleFaite = useRef(false);
+  // On retient QUI a été ciblé, pas seulement « c'est fait » : une deuxième notification cliquée alors qu'on est déjà
+  // dans le Casting mène bien à l'autre personne (avant, rien ne bougeait). Un enregistrement qui fait relire la
+  // page ne redéclenche rien, la cible étant la même.
+  const cibleFaite = useRef<string | null>(null);
+  const cleCible = profilCible ? `${profilCible.roleId}:${profilCible.figurantId}` : null;
   useEffect(() => {
-    if (!profilCible || cibleFaite.current) return;
-    cibleFaite.current = true;
+    if (!profilCible || !cleCible || cibleFaite.current === cleCible) return;
+    cibleFaite.current = cleCible;
     const { roleId, figurantId } = profilCible;
     setTimeout(() => {
       setRecherche("");
       allerAuProfil(roleId, figurantId);
     }, 0);
-  }, [profilCible]);
+  }, [profilCible, cleCible]);
 
   // Recherche d'un nom : la liste des personnes trouvées, chacune mène droit à sa carte.
   const personnesTrouvees = useMemo(() => {
