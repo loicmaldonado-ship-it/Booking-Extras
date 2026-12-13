@@ -166,6 +166,7 @@ export function RangementCarte({
                     disabled={pending}
                     onClick={() => basculer(e)}
                     aria-pressed={on}
+                    data-forme="libre"
                     className={cn(pastille, on ? "border-turquoise bg-turquoise/15 text-turquoise" : "border-border-strong text-text hover:border-text")}
                   >
                     {on ? "✓ " : ""}

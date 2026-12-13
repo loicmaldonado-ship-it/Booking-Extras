@@ -32,6 +32,7 @@ export function CaseSelection({
         onToggle();
       }}
       aria-pressed={coche}
+      data-forme="libre"
       aria-label={`${coche ? "Décocher" : "Sélectionner"} ${nom}`}
       title={coche ? "Décocher" : "Sélectionner"}
       className={cn(

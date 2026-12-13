@@ -147,6 +147,7 @@ export function CreneauPresentiel({
                             type="button"
                             disabled={pending}
                             aria-pressed={choisi}
+                            data-forme="libre"
                             title={c.occupants.length > 0 ? `Déjà là : ${c.occupants.join(", ")}` : "Personne pour l'instant"}
                             onClick={() => choisir(j.id, c.id)}
                             className={cn(
@@ -170,6 +171,7 @@ export function CreneauPresentiel({
                         type="button"
                         disabled={pending}
                         aria-pressed={ici && !place?.creneauId}
+                        data-forme="libre"
                         onClick={() => choisir(j.id, null)}
                         className={cn(
                           "rounded-xl border-2 border-dashed px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60",

@@ -315,6 +315,7 @@ function ChoixPolice<K extends string>({
           type="button"
           onClick={() => onChange(p.key)}
           aria-pressed={valeur === p.key}
+          data-forme="libre"
           className={cn(
             "flex flex-col items-start rounded-xl border px-3 py-2 text-left transition-colors",
             valeur === p.key ? "border-coral bg-coral/10" : "border-border hover:border-coral/60"
@@ -363,6 +364,7 @@ function ChoixCouleur({
           type="button"
           onClick={() => onChange(c.hex)}
           aria-pressed={valeur === c.hex}
+          data-forme="libre"
           aria-label={c.label}
           title={c.label}
           className={cn(

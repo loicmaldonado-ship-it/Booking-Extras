@@ -32,8 +32,8 @@
      an urgent visual flag rather than a status tone. */
   --color-yellow-fluo: #eaff00;
 
-  --font-display: var(--font-space-grotesk);
-  --font-sans: var(--font-inter);
+  --font-display: var(--font-clash-display);
+  --font-sans: var(--font-satoshi);
 }
 
 @theme inline {
@@ -66,6 +66,13 @@ h1, h2, h3, h4 {
   font-family: var(--font-display);
   letter-spacing: -0.01em;
 }
+/* Titres (13/12/2026) : graisse de Clash Display et tailles franches, pour que le titre se voie du premier coup d'œil.
+   Hors couche : ces tailles passent avant une classe de taille posée sur le titre. Les titres de projet, eux,
+   gardent la police choisie pour le projet (classe « __className » de next/font) et leur propre taille. */
+h1, h2, h3 { font-weight: 600; }
+h1:not([class*="__className"]) { font-size: clamp(1.9rem, 1.2rem + 2vw, 2.6rem); line-height: 1.05; }
+h2 { font-size: 1.5rem; line-height: 1.15; }
+h3 { font-size: 1.15rem; line-height: 1.2; }
 
 ::selection {
   background: var(--color-coral);
@@ -428,6 +435,18 @@ button[aria-pressed] {
   transition-duration: 240ms, 140ms, 140ms, 140ms, 140ms, 140ms, 140ms, 140ms;
   transition-timing-function: ease-out;
 }
+/* ---- Trois familles, trois formes (13/12/2026, « Formes A » choisie par Loïc sur le prototype) ----
+   On reconnaît à la forme, jamais à la seule couleur :
+   - une ACTION (elle fait quelque chose) reste une pastille ronde en relief ;
+   - un CHOIX (filtre, tri, bascule : bouton avec aria-pressed) est un rectangle plat, coché « ✓ » quand il est actif ;
+   - une ÉTIQUETTE (état, compteur : elle ne se clique pas) a des coins droits.
+   Les onglets de classeur gardent leur forme. data-forme="libre" sort un bouton de la règle (cases à cocher, jours de
+   calendrier, vignettes, pastilles de couleur, réactions du chat). */
+button[aria-pressed]:not([class*="rounded-t-"], [data-forme="libre"]) { border-radius: 7px; box-shadow: none; transform: none; }
+button[aria-pressed="true"]:not([class*="rounded-t-"], [class*="flex-col"], [data-forme="libre"])::before { content: "✓ "; font-weight: 700; }
+:is(.btn-plein, button[class*="bg-text"]:not([aria-pressed])) { font-weight: 700; letter-spacing: 0.01em; }
+span[class*="rounded-full"][class*="px-"]:not(button span, a span) { border-radius: 4px; }
+
 @media (prefers-reduced-motion: reduce) {
   button, .btn, :is(button, a)[class*="border-border-strong"] { transition: none !important; transform: none !important; }
 }

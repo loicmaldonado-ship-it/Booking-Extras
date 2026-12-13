@@ -89,6 +89,7 @@ function AvisProfil({ entryId, lang }: { entryId: string; lang: Lang }) {
               type="button"
               onClick={() => choisir(a.valeur)}
               aria-pressed={actif}
+              data-forme="libre"
               title={actif ? t(lang, "retirer_avis") : undefined}
               className={cn(
                 "flex flex-col items-center gap-0.5 rounded-xl border-2 px-2 py-3 text-sm font-semibold transition-[color,background-color,border-color,opacity]",
