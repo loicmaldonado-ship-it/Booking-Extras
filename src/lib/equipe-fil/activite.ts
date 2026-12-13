@@ -9,8 +9,88 @@ export const TEXTE_MAX = 2000;
 
 export type FilEquipe = { cle: string; nom: string; nonLus: number };
 
+// Réactions proposées sous un message (13/12/2026, Loïc : « liker et mettre des emojis au message »). Le pouce d'abord.
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏", "✅"] as const;
+export const estReaction = (x: unknown): x is (typeof REACTIONS)[number] => typeof x === "string" && (REACTIONS as readonly string[]).includes(x);
+
+// Une réaction posée sur un message : combien, par qui (noms écrits, jamais la couleur seule), et si j'en fais partie.
+export type ReactionMessage = { emoji: string; nb: number; moi: boolean; qui: string[] };
+
 // `photo` : adresse de la photo de profil de l'auteur·e (celle de sa fiche membre), ou null — on montre alors ses initiales.
-export type MessageEquipe = { id: string; auteurId: string | null; auteur: string; photo: string | null; texte: string; le: string; deMoi: boolean };
+// `enAttente` : message affiché tout de suite à l'envoi, pas encore confirmé par le serveur.
+export type MessageEquipe = {
+  id: string;
+  auteurId: string | null;
+  auteur: string;
+  photo: string | null;
+  texte: string;
+  le: string;
+  deMoi: boolean;
+  reactions: ReactionMessage[];
+  enAttente?: boolean;
+};
+
+// Un fil tel que le serveur le rend : ses messages et les personnes en train d'y écrire (noms complets).
+export type FilLuEquipe = { error?: string; messages: MessageEquipe[]; ecrivent: string[] };
+
+// Réactions rangées par message, dans l'ordre de la liste proposée. « Toi » en tête quand j'en fais partie.
+export function regrouperReactions(
+  lignes: { message_id: string; profile_id: string; emoji: string }[],
+  moi: string,
+  noms: ReadonlyMap<string, string>
+): Map<string, ReactionMessage[]> {
+  const parMessage = new Map<string, Map<string, ReactionMessage>>();
+  for (const l of lignes) {
+    const parEmoji = parMessage.get(l.message_id) ?? new Map<string, ReactionMessage>();
+    parMessage.set(l.message_id, parEmoji);
+    const r = parEmoji.get(l.emoji) ?? { emoji: l.emoji, nb: 0, moi: false, qui: [] };
+    parEmoji.set(l.emoji, r);
+    r.nb += 1;
+    if (l.profile_id === moi) {
+      r.moi = true;
+      r.qui.unshift("Toi");
+    } else r.qui.push(noms.get(l.profile_id) ?? "Membre de l'équipe");
+  }
+  const rang = (e: string) => {
+    const i = (REACTIONS as readonly string[]).indexOf(e);
+    return i < 0 ? REACTIONS.length : i;
+  };
+  return new Map([...parMessage].map(([id, parEmoji]) => [id, [...parEmoji.values()].sort((a, b) => rang(a.emoji) - rang(b.emoji))]));
+}
+
+// Ma réaction ajoutée ou retirée tout de suite à l'écran, sans attendre la réponse du serveur.
+export function basculerReactionLocale(messages: MessageEquipe[], id: string, emoji: string): MessageEquipe[] {
+  return messages.map((m) => {
+    if (m.id !== id) return m;
+    const actuelle = m.reactions.find((r) => r.emoji === emoji);
+    if (actuelle?.moi) {
+      const reste = { ...actuelle, nb: actuelle.nb - 1, moi: false, qui: actuelle.qui.filter((q) => q !== "Toi") };
+      return { ...m, reactions: m.reactions.flatMap((r) => (r.emoji !== emoji ? [r] : reste.nb > 0 ? [reste] : [])) };
+    }
+    if (actuelle) {
+      return { ...m, reactions: m.reactions.map((r) => (r.emoji === emoji ? { ...r, nb: r.nb + 1, moi: true, qui: ["Toi", ...r.qui] } : r)) };
+    }
+    return { ...m, reactions: [...m.reactions, { emoji, nb: 1, moi: true, qui: ["Toi"] }] };
+  });
+}
+
+// Empreinte de ce que la discussion montre : sert à ne rien redessiner quand un relevé rapporte la même chose.
+export function signatureFil(messages: MessageEquipe[]): string {
+  return messages.map((m) => `${m.id}:${m.reactions.map((r) => `${r.emoji}${r.nb}${r.moi ? "m" : ""}`).join("")}`).join("|");
+}
+
+// « Marie KERJEAN écrit », « Marie KERJEAN et Jodie RICCOBONO écrivent », « 3 personnes écrivent ».
+export function phraseSaisie(noms: string[]): string | null {
+  if (noms.length === 0) return null;
+  if (noms.length === 1) return `${noms[0]} écrit`;
+  if (noms.length === 2) return `${noms[0]} et ${noms[1]} écrivent`;
+  return `${noms.length} personnes écrivent`;
+}
+
+// Quelqu'un « écrit » tant que sa dernière frappe signalée a moins de 7 secondes ; le navigateur la signale au plus
+// toutes les 2,5 secondes pendant qu'on tape.
+export const SAISIE_VISIBLE_MS = 7_000;
+export const SAISIE_SIGNAL_MS = 2_500;
 
 export type LigneActivite = {
   id: string;

@@ -230,7 +230,11 @@ export default function AidePage() {
                 interne. Choisis le <UI>Fil</UI> en haut — <strong className="text-text">Général</strong> pour toute
                 l&apos;équipe, ou le fil d&apos;un projet (vu par toutes les personnes qui ont accès au projet). Chaque
                 message montre la photo de profil de la personne à côté de son nom (ses initiales si elle n&apos;a pas
-                de photo). <UI>Entrée</UI> envoie, <UI>Maj</UI> + <UI>Entrée</UI> va à la ligne. La fenêtre repliée{" "}
+                de photo). <UI>Entrée</UI> envoie, <UI>Maj</UI> + <UI>Entrée</UI> va à la ligne ; ton message
+                s&apos;affiche tout de suite. Quand un·e collègue est en train d&apos;écrire dans le fil, une bulle le
+                dit en bas (« … écrit »). Sous chaque message, <UI>🙂＋</UI> ouvre six réactions (👍 ❤️ 😂 😮 🙏 ✅) : la
+                pastille affiche l&apos;emoji et le nombre, les noms apparaissent au survol, et un clic sur ta propre
+                réaction la retire. La fenêtre repliée{" "}
                 <strong className="text-text">se déplie toute seule</strong> quand quelqu&apos;un t&apos;écrit ou te
                 confie une demande ; le bouton écrit le nombre de messages non lus et de rappels pour toi.{" "}
                 <UI>▾ Replier</UI> la range. Le second onglet, <UI>✅ Rappels</UI>, est décrit juste après.

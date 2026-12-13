@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getNotificationsPanel } from "@/lib/notifications/actions";
 import { fetchMyTeamPresence } from "@/lib/auth/team-presence-actions";
-import { activiteNouvelle, etatEquipe, lireFil, lireRappels } from "@/lib/equipe-fil/actions";
+import { activiteNouvelle, etatEquipe, lireFil, lireRappels, reagirMessage, signalerSaisie } from "@/lib/equipe-fil/actions";
 import { releverReponsesAuto } from "@/lib/bookings/inbox-actions";
 import type { SectionActivite } from "@/lib/equipe-fil/activite";
 
@@ -43,6 +43,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Projet manquant." }, { status: 400, headers: SANS_CACHE });
     }
     return NextResponse.json(await releverReponsesAuto(corps.projetId), { headers: SANS_CACHE });
+  }
+  // Chat d'équipe : « en train d'écrire » et réactions. Par cette adresse, et non par une action serveur, pour ne
+  // jamais faire attendre un enregistrement (une frappe signale la saisie toutes les 2,5 secondes).
+  if (corps?.quoi === "saisie") {
+    return NextResponse.json(await signalerSaisie(typeof corps.cle === "string" ? corps.cle : ""), { headers: SANS_CACHE });
+  }
+  if (corps?.quoi === "reaction") {
+    const { id, emoji } = corps as { id?: unknown; emoji?: unknown };
+    return NextResponse.json(await reagirMessage(typeof id === "string" ? id : "", typeof emoji === "string" ? emoji : ""), { headers: SANS_CACHE });
   }
   const cle = typeof corps?.cle === "string" ? corps.cle : null;
   const lu = cle && corps?.lire === "chat" ? await lireFil(cle) : cle && corps?.lire === "rappels" ? await lireRappels(cle) : null;

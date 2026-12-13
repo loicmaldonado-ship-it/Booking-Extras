@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   FIL_GENERAL,
+  REACTIONS,
+  basculerReactionLocale,
+  estReaction,
   grouperEnvois,
+  phraseSaisie,
+  regrouperReactions,
+  signatureFil,
   lienNotification,
   quandCourt,
   sectionEnvoi,
@@ -139,12 +145,125 @@ test('fenêtre d’équipe : en bas à droite, Discussion + Rappels, se déplie 
   assert.match(f, /if \(!releveUtile\(\) \|\| Date\.now\(\) - dernierReleveCache\.current < RELEVE_CACHE_MS - 5_000\) return;/);
   assert.match(f, /releverEquipe\(vu\.ouverte && !cache \? \{ lire: vu\.onglet, cle: vu\.cle \} : null\)/);
   // 11/12/2026, Loïc : « les petites têtes de l'équipe à côté du prénom dans le chat ».
-  assert.match(f, /<AvatarPresence avatarUrl=\{m\.photo\} nom=\{m\.auteur\} email=\{null\} online=\{false\} size=\{24\} \/>/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /<AvatarPresence avatarUrl=\{m\.photo\} nom=\{m\.auteur\} email=\{null\} online=\{false\} size=\{24\} \/>/);
   assert.match(lire('src/lib/equipe-fil/actions.ts'), /photo: \(m\.auteur_id && photos\.get\(m\.auteur_id\)\) \|\| null/);
   // Entrée envoie, Maj + Entrée va à la ligne.
-  assert.match(f, /e\.key === "Enter" && !e\.shiftKey/);
+  assert.match(d, /e\.key === "Enter" && !e\.shiftKey/);
   assert.match(lire('src/components/app-shell.tsx'), /\{profile && <FenetreEquipe \/>\}/);
   assert.match(lire('src/app/aide/page.tsx'), /Fenêtre d&apos;équipe/);
+});
+
+// 13/12/2026, Loïc : « Améliore le chat équipe : voir les bulles quand quelqu'un écrit. La vitesse, là c'est saccadé
+// quand on écrit. Liker et mettre des emojis au message. »
+
+const msg = (id, extra = {}) => ({ id, auteurId: 'a', auteur: 'Alex DURAND', photo: null, texte: 'x', le: '2026-12-13T10:00:00Z', deMoi: false, reactions: [], ...extra });
+
+test('réactions : rangées par message dans l’ordre proposé, noms écrits, « Toi » en tête', () => {
+  assert.deepEqual([...REACTIONS], ['👍', '❤️', '😂', '😮', '🙏', '✅']);
+  assert.equal(estReaction('👍'), true);
+  assert.equal(estReaction('💩'), false);
+  assert.equal(estReaction(42), false);
+  const noms = new Map([['alex', 'Alex DURAND'], ['cam', 'Camille MARTIN']]);
+  const r = regrouperReactions(
+    [
+      { message_id: 'm1', profile_id: 'alex', emoji: '❤️' },
+      { message_id: 'm1', profile_id: 'alex', emoji: '👍' },
+      { message_id: 'm1', profile_id: 'moi', emoji: '👍' },
+      { message_id: 'm2', profile_id: 'inconnu', emoji: '✅' },
+    ],
+    'moi',
+    noms
+  );
+  assert.deepEqual(r.get('m1'), [
+    { emoji: '👍', nb: 2, moi: true, qui: ['Toi', 'Alex DURAND'] },
+    { emoji: '❤️', nb: 1, moi: false, qui: ['Alex DURAND'] },
+  ]);
+  assert.deepEqual(r.get('m2'), [{ emoji: '✅', nb: 1, moi: false, qui: ["Membre de l'équipe"] }]);
+  assert.equal(r.get('m3'), undefined);
+});
+
+test('réactions : ma réaction se pose et se retire tout de suite à l’écran', () => {
+  const depart = [msg('m1', { reactions: [{ emoji: '👍', nb: 1, moi: false, qui: ['Alex DURAND'] }] }), msg('m2')];
+  const aussi = basculerReactionLocale(depart, 'm1', '👍');
+  assert.deepEqual(aussi[0].reactions, [{ emoji: '👍', nb: 2, moi: true, qui: ['Toi', 'Alex DURAND'] }]);
+  assert.equal(aussi[1], depart[1], 'les autres messages ne sont pas recréés');
+  // La retirer rend l'état de départ ; retirer la seule réaction fait disparaître la pastille.
+  assert.deepEqual(basculerReactionLocale(aussi, 'm1', '👍')[0].reactions, depart[0].reactions);
+  const seule = basculerReactionLocale(depart, 'm2', '❤️');
+  assert.deepEqual(seule[1].reactions, [{ emoji: '❤️', nb: 1, moi: true, qui: ['Toi'] }]);
+  assert.deepEqual(basculerReactionLocale(seule, 'm2', '❤️')[1].reactions, []);
+  assert.equal(depart[0].reactions[0].nb, 1, 'la liste de départ n’est pas modifiée');
+});
+
+test('fluidité : un relevé qui rapporte la même chose ne redessine rien', () => {
+  const a = [msg('m1'), msg('m2', { reactions: [{ emoji: '👍', nb: 1, moi: true, qui: ['Toi'] }] })];
+  const pareil = JSON.parse(JSON.stringify(a));
+  assert.equal(signatureFil(a), signatureFil(pareil));
+  assert.notEqual(signatureFil(a), signatureFil([...a, msg('m3')]));
+  assert.notEqual(signatureFil(a), signatureFil(basculerReactionLocale(a, 'm2', '👍')));
+  const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
+  assert.match(f, /setMessages\(\(avant\) => \(signatureFil\(avant\) === signatureFil\(fil\.messages\) \? avant : fil\.messages\)\);/);
+  // La zone de saisie a son propre état : taper ne redessine plus la fenêtre ni la liste (gardée par memo).
+  assert.doesNotMatch(f, /setTexte|<textarea/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /export const ListeMessages = memo\(function ListeMessages\(/);
+  assert.match(d, /export function SaisieMessage\(/);
+  // La liste ne redescend que pour un nouveau message ou une saisie en cours, pas pour une réaction posée plus haut.
+  assert.match(d, /\}, \[dernierId, saisie\]\);/);
+});
+
+test('envoi : le message s’affiche tout de suite, le fil revient dans la même réponse, jamais en double', () => {
+  const f = lire('src/components/equipe-fil/fenetre-equipe.tsx');
+  assert.match(f, /setEnAttente\(\(liste\) => \[\.\.\.liste, provisoire\]\);\s+try \{\s+const res = await envoyerMessageEquipe\(filEnvoi, texte\);/);
+  assert.match(f, /enAttente\.filter\(\(p\) => !messages\.some\(\(m\) => m\.deMoi && m\.texte === p\.texte && !p\.avant\.has\(m\.id\)\)\)/);
+  assert.doesNotMatch(f, /lireFil\(/, 'plus de second aller-retour après l’envoi');
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /export async function envoyerMessageEquipe\(cle: string, texte: string\): Promise<\{ error\?: string; fil\?: FilLuEquipe \}>/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  // Échec : le texte revient dans la zone de saisie (sauf si la personne a déjà écrit autre chose).
+  assert.match(d, /if \(!parti\) setTexte\(\(actuel\) => \(actuel \? actuel : propre\)\);/);
+  assert.match(d, /m\.enAttente \? "envoi…" : quandCourt\(m\.le\)/);
+});
+
+test('en train d’écrire : phrase en toutes lettres, signal espacé, hors de la file des actions serveur', () => {
+  assert.equal(phraseSaisie([]), null);
+  assert.equal(phraseSaisie(['Marie KERJEAN']), 'Marie KERJEAN écrit');
+  assert.equal(phraseSaisie(['Marie KERJEAN', 'Jodie RICCOBONO']), 'Marie KERJEAN et Jodie RICCOBONO écrivent');
+  assert.equal(phraseSaisie(['a', 'b', 'c']), '3 personnes écrivent');
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  assert.match(d, /if \(valeur\.trim\(\) && Date\.now\(\) - dernierSignal\.current > SAISIE_SIGNAL_MS\) \{/);
+  assert.match(d, /import \{ signalerSaisie \} from "@\/lib\/releve-client";/);
+  const route = lire('src/app/api/releve/route.ts');
+  assert.match(route, /if \(corps\?\.quoi === "saisie"\)/);
+  assert.match(route, /if \(corps\?\.quoi === "reaction"\)/);
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  // On ne se voit pas soi-même écrire, et le signal s'efface à l'envoi.
+  assert.match(a, /\.neq\("profile_id", ctx\.profile\.id\)\s+\.gte\("ecrit_at", new Date\(Date\.now\(\) - SAISIE_VISIBLE_MS\)\.toISOString\(\)\)/);
+  assert.match(a, /await ctx\.supabase\.from\("equipe_saisie"\)\.delete\(\)\.eq\("profile_id", ctx\.profile\.id\);/);
+  assert.match(a, /if \(!ctx \|\| typeof cle !== "string" \|\| !filPermis\(ctx, cle\)\) return \{ ok: false \};/);
+});
+
+test('réactions et saisie : accès au fil vérifié, tables réservées au serveur, jamais la couleur seule', () => {
+  const a = lire('src/lib/equipe-fil/actions.ts');
+  assert.match(a, /!UUID\.test\(messageId\) \|\| !estReaction\(emoji\)\) return \{ error: "Réaction invalide\." \};/);
+  assert.match(a, /const permis = !!message && \(message\.projet_id \? filPermis\(ctx, message\.projet_id\) : message\.equipe_id === ctx\.equipeId\);/);
+  const sql = lire('supabase/migrations/20261213000003_equipe_chat_vivant.sql');
+  for (const table of ['equipe_reactions', 'equipe_saisie']) {
+    assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security;`));
+    assert.match(sql, new RegExp(`revoke all on public\\.${table} from anon, authenticated;`));
+    assert.match(sql, new RegExp(`grant all on public\\.${table} to service_role;`));
+  }
+  assert.match(sql, /primary key \(message_id, profile_id, emoji\)/);
+  assert.match(sql, /references public\.equipe_messages \(id\) on delete cascade/);
+  assert.doesNotMatch(sql, /create policy/);
+  const d = lire('src/components/equipe-fil/discussion-equipe.tsx');
+  // Ma réaction : état dit aux lecteurs d'écran, contour épais, et les noms au survol.
+  assert.match(d, /aria-pressed=\{r\.moi\}\s+title=\{r\.qui\.join\(", "\)\}/);
+  assert.match(d, /r\.moi \? "border-2 border-text bg-coral text-ink"/);
+  assert.match(d, /\{r\.emoji\} \{r\.nb\}/);
+  // La bulle dit qui écrit ; les points animés sont décoratifs.
+  assert.match(d, /\{saisie\}\s+<span className="points-envoi" aria-hidden="true">/);
 });
 
 // 11/12/2026, Loïc : « là-dedans il faudrait un système de rappel comme Rappels d'Apple. On ajoute des requêtes selon

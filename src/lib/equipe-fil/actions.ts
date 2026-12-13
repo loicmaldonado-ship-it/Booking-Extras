@@ -8,17 +8,20 @@ import { getCurrentProjetId } from "@/lib/projet-context";
 import { nomComplet } from "@/lib/noms";
 import {
   FIL_GENERAL,
+  SAISIE_VISIBLE_MS,
   TEXTE_MAX,
+  estReaction,
   grouperEnvois,
+  regrouperReactions,
   lienNotification,
   sectionEnvoi,
   sectionNotification,
   texteEnvoi,
   type EtatEquipe,
+  type FilLuEquipe,
   type SectionActivite,
   type LigneActivite,
   type MailEquipe,
-  type MessageEquipe,
 } from "./activite";
 import { RAPPEL_MAX, echeancePropre, pageLienPropre, type MembreEquipe, type RappelEquipe } from "./rappels";
 
@@ -138,17 +141,41 @@ export async function etatEquipe(): Promise<EtatEquipe | null> {
   };
 }
 
-// Les 80 derniers messages d'un fil, du plus ancien au plus récent. Les lire les marque comme vus.
-export async function lireFil(cle: string): Promise<{ error?: string; messages: MessageEquipe[] }> {
-  const ctx = await contexte();
-  if (!ctx) return { error: "Non autorisé.", messages: [] };
-  if (!filPermis(ctx, cle)) return { error: "Fil introuvable.", messages: [] };
+// Nom du fil dans `equipe_saisie` : le fil Général dépend de l'équipe, celui d'un projet du projet.
+const filSaisie = (ctx: Contexte, cle: string) => (cle === FIL_GENERAL ? `equipe:${ctx.equipeId}` : `projet:${cle}`);
+
+// Les 80 derniers messages d'un fil, du plus ancien au plus récent, avec leurs réactions et les personnes en train
+// d'y écrire. Les lire les marque comme vus. L'accès au fil est vérifié par l'appelant.
+async function lireFilPermis(ctx: Contexte, cle: string): Promise<FilLuEquipe> {
   let q = ctx.supabase.from("equipe_messages").select("id, auteur_id, texte, created_at").order("created_at", { ascending: false }).limit(80);
   q = cle === FIL_GENERAL ? q.eq("equipe_id", ctx.equipeId) : q.eq("projet_id", cle);
   const { data, error } = await q.returns<{ id: string; auteur_id: string | null; texte: string; created_at: string }[]>();
-  if (error) return { error: "Messages impossibles à lire, réessaie.", messages: [] };
+  if (error) return { error: "Messages impossibles à lire, réessaie.", messages: [], ecrivent: [] };
+  const ids = (data ?? []).map((m) => m.id);
+  const [{ data: reactions }, { data: saisies }] = await Promise.all([
+    ids.length > 0
+      ? ctx.supabase
+          .from("equipe_reactions")
+          .select("message_id, profile_id, emoji")
+          .in("message_id", ids)
+          .order("created_at")
+          .returns<{ message_id: string; profile_id: string; emoji: string }[]>()
+      : Promise.resolve({ data: [] as { message_id: string; profile_id: string; emoji: string }[] }),
+    ctx.supabase
+      .from("equipe_saisie")
+      .select("profile_id")
+      .eq("fil", filSaisie(ctx, cle))
+      .neq("profile_id", ctx.profile.id)
+      .gte("ecrit_at", new Date(Date.now() - SAISIE_VISIBLE_MS).toISOString())
+      .order("ecrit_at")
+      .returns<{ profile_id: string }[]>(),
+  ]);
   const auteurs = (data ?? []).map((m) => m.auteur_id);
-  const [noms, photos] = await Promise.all([nomsDesProfils(ctx.supabase, auteurs), photosDesProfils(ctx.supabase, auteurs)]);
+  const [noms, photos] = await Promise.all([
+    nomsDesProfils(ctx.supabase, [...auteurs, ...(reactions ?? []).map((r) => r.profile_id), ...(saisies ?? []).map((x) => x.profile_id)]),
+    photosDesProfils(ctx.supabase, auteurs),
+  ]);
+  const parMessage = regrouperReactions(reactions ?? [], ctx.profile.id, noms);
   await marquerVu(ctx, `chat:${cle}`);
   return {
     messages: (data ?? []).reverse().map((m) => ({
@@ -159,11 +186,21 @@ export async function lireFil(cle: string): Promise<{ error?: string; messages: 
       texte: m.texte,
       le: m.created_at,
       deMoi: m.auteur_id === ctx.profile.id,
+      reactions: parMessage.get(m.id) ?? [],
     })),
+    ecrivent: (saisies ?? []).map((x) => noms.get(x.profile_id) ?? "Quelqu'un de l'équipe"),
   };
 }
 
-export async function envoyerMessageEquipe(cle: string, texte: string): Promise<{ error?: string }> {
+export async function lireFil(cle: string): Promise<FilLuEquipe> {
+  const ctx = await contexte();
+  if (!ctx) return { error: "Non autorisé.", messages: [], ecrivent: [] };
+  if (!filPermis(ctx, cle)) return { error: "Fil introuvable.", messages: [], ecrivent: [] };
+  return lireFilPermis(ctx, cle);
+}
+
+// Envoie un message et rend le fil à jour dans la même réponse (un seul aller-retour, 13/12/2026).
+export async function envoyerMessageEquipe(cle: string, texte: string): Promise<{ error?: string; fil?: FilLuEquipe }> {
   const ctx = await contexte();
   if (!ctx) return { error: "Non autorisé." };
   if (!filPermis(ctx, cle)) return { error: "Fil introuvable." };
@@ -177,8 +214,41 @@ export async function envoyerMessageEquipe(cle: string, texte: string): Promise<
     texte: propre,
   });
   if (error) return { error: "Message non enregistré, réessaie." };
-  await marquerVu(ctx, `chat:${cle}`);
-  return {};
+  // Le message est parti : la personne n'est plus « en train d'écrire ».
+  await ctx.supabase.from("equipe_saisie").delete().eq("profile_id", ctx.profile.id);
+  const fil = await lireFilPermis(ctx, cle);
+  return fil.error ? {} : { fil };
+}
+
+// « En train d'écrire » : signalé par le navigateur pendant la frappe (au plus toutes les 2,5 secondes).
+export async function signalerSaisie(cle: string): Promise<{ ok: boolean }> {
+  const ctx = await contexte();
+  if (!ctx || typeof cle !== "string" || !filPermis(ctx, cle)) return { ok: false };
+  const { error } = await ctx.supabase
+    .from("equipe_saisie")
+    .upsert({ profile_id: ctx.profile.id, fil: filSaisie(ctx, cle), ecrit_at: new Date().toISOString() });
+  return { ok: !error };
+}
+
+// Pose ou retire ma réaction sur un message d'un fil que je vois.
+export async function reagirMessage(messageId: string, emoji: string): Promise<{ error?: string }> {
+  const ctx = await contexte();
+  if (!ctx) return { error: "Non autorisé." };
+  if (typeof messageId !== "string" || !UUID.test(messageId) || !estReaction(emoji)) return { error: "Réaction invalide." };
+  const { data: message } = await ctx.supabase
+    .from("equipe_messages")
+    .select("id, equipe_id, projet_id")
+    .eq("id", messageId)
+    .maybeSingle<{ id: string; equipe_id: string | null; projet_id: string | null }>();
+  const permis = !!message && (message.projet_id ? filPermis(ctx, message.projet_id) : message.equipe_id === ctx.equipeId);
+  if (!message || !permis) return { error: "Message introuvable." };
+  const moi = { message_id: message.id, profile_id: ctx.profile.id, emoji };
+  const { data: retirees, error: retraitError } = await ctx.supabase.from("equipe_reactions").delete().match(moi).select("message_id");
+  if (retraitError) return { error: "Réaction non enregistrée, réessaie." };
+  if ((retirees ?? []).length > 0) return {};
+  const { error } = await ctx.supabase.from("equipe_reactions").insert(moi);
+  // 23505 : la même réaction vient d'être posée depuis un autre onglet — elle y est, c'est ce qu'on voulait.
+  return error && error.code !== "23505" ? { error: "Réaction non enregistrée, réessaie." } : {};
 }
 
 const estSection = (x: unknown): x is SectionActivite => x === "casting" || x === "booking";
