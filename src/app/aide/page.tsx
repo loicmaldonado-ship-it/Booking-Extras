@@ -856,6 +856,10 @@ export default function AidePage() {
           regroupés sous des titres colorés avec leur nombre, du plus urgent au plus avancé : <UI>À traiter</UI> (la personne
           a tout envoyé, à relire), les relances et rappels, <UI>Incomplet</UI> (il manque des éléments),{" "}
           <UI>Complet</UI> (relu par l&apos;équipe), <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, puis les indisponibles et annulé·es.{" "}
+          <strong className="text-text">Selftape envoyée :</strong> dès qu&apos;une personne a terminé son envoi, sa carte
+          porte la pastille <UI>🎥 Selftape envoyée · date</UI> sous son nom, quel que soit le statut que tu lui as donné, et
+          elle remonte en tête de son statut (le titre du statut dit combien ont envoyé).{" "}
+          <UI>🎥 Selftapes envoyées</UI>, à côté de <UI>Voir</UI>, ne garde que ces profils ; un second clic les remet tous.{" "}
           <UI>Ranger par</UI> permet aussi <UI>Selftape / Présentiel</UI> (les selftapes, puis le présentiel jour par jour,
           dans l&apos;ordre des heures de passage, puis ceux dont le jour n&apos;est pas encore choisi) ou l&apos;
           <UI>Ordre alphabétique</UI> (ton choix est retenu sur cet ordinateur) ;{" "}
