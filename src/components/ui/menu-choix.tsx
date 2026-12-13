@@ -286,15 +286,19 @@ export function MenuChoix<V extends string>({
                         {o.label || "—"}
                       </span>
                     ) : (
-                      <span
-                        className={cn(
-                          "flex-1 whitespace-nowrap rounded-full border-2 px-3 py-1 text-sm font-medium",
-                          actif ? "border-text" : "border-transparent",
-                          casse,
-                          couleurTon(o.tone)
-                        )}
-                      >
-                        {o.label}
+                      // Fond blanc sous la pastille : les tons clairs (couleur à 15 %) gardent sur la bande de couleur
+                      // le même contraste que sur une page blanche.
+                      <span className="flex flex-1 rounded-full bg-white">
+                        <span
+                          className={cn(
+                            "flex-1 whitespace-nowrap rounded-full border-2 px-3 py-1 text-sm font-medium",
+                            actif ? "border-text" : "border-transparent",
+                            casse,
+                            couleurTon(o.tone)
+                          )}
+                        >
+                          {o.label}
+                        </span>
                       </span>
                     )}
                   </button>

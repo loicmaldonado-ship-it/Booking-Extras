@@ -32,6 +32,8 @@ test('menus déroulants : même bande ; le choix en cours garde sa coche, son bl
   assert.match(menu, /\{actif \? "✓" : ""\}/);
   // Les pastilles de statut gardent leur couleur ET leur texte : la bande ne les repeint pas.
   assert.match(menu, /couleurTon\(o\.tone\)/);
+  // Une pastille à ton clair (couleur à 15 %) reste lisible sur la bande : fond blanc dessous.
+  assert.match(menu, /<span className="flex flex-1 rounded-full bg-white">\s+<span\s+className=\{cn\(\s+"flex-1 whitespace-nowrap rounded-full border-2 /);
   // Menus d'actions (« Documents ▾ », « Visibilité au réal ▾ », « Partager au réal »).
   const page = lire('src/app/casting/page.tsx');
   const roles = lire('src/components/casting/casting-roles-liste.tsx');
