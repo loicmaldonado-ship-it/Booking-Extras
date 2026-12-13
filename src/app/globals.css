@@ -335,6 +335,63 @@ fieldset {
   .barre-progression > span { transition: none; }
 }
 
+/* ---- Animations, quatrième série (13/12/2026, Loïc : « j'aimerais aussi plus d'animations encore »). ----
+   Mêmes règles : courtes, une par geste, jamais seules porteuses d'une information. */
+
+/* Menus de choix : la liste s'ouvre en fondu, légèrement agrandie depuis son bouton. */
+@keyframes menu-entree { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.menu-entree { animation: menu-entree 130ms ease-out; }
+
+/* Sections repliables et menus en <details> : le contenu descend de son titre au lieu d'apparaître d'un bloc. */
+@keyframes details-ouverture { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+details[open] > summary ~ * { animation: details-ouverture 170ms ease-out; }
+
+/* Filtres, tris, bascules (boutons avec aria-pressed) : un petit rebond quand on active ou désactive un choix.
+   « --rebond » passe de 0 à 1 avec l'état ; le sinus vaut 0 aux deux bouts et 1 au milieu : le bouton grossit de 6 %
+   puis revient. C'est une transition, pas une animation : rien ne bouge au chargement d'une page, seulement au clic. */
+@property --rebond { syntax: "<number>"; inherits: false; initial-value: 0; }
+button[aria-pressed] { scale: calc(1 + 0.06 * sin(var(--rebond) * 180deg)); }
+button[aria-pressed="true"] { --rebond: 1; }
+/* (La transition de « --rebond » est déclarée plus bas, après celle des boutons en relief, pour ne pas l'écraser.) */
+
+/* Changement de section : la page arrive en fondu, en remontant de quelques pixels (voir app-shell). */
+@keyframes page-entree { from { opacity: 0.35; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-entree-a { animation: page-entree 170ms ease-out; }
+.page-entree-b { animation: page-entree 170ms ease-out; }
+
+/* Logo : le clap claque quand on passe dessus. */
+@keyframes clap { 0% { transform: rotate(0); } 30% { transform: rotate(-10deg); } 55% { transform: rotate(3deg); } 100% { transform: rotate(0); } }
+@media (hover: hover) {
+  :is(a, button):hover .logo-clap > img:first-child { animation: clap 420ms ease-out; transform-origin: 15% 85%; }
+}
+
+/* Lanceur « Menus » : les tuiles arrivent en cascade serrée (le lanceur reste utilisable tout de suite au clavier). */
+.tuile-cascade { animation: carte-cascade 200ms ease-out backwards; animation-delay: calc(var(--rang, 0) * 16ms); }
+
+/* Barre de sections : l'onglet ouvert grandit en douceur au lieu de sauter. */
+nav[aria-label="Sections"] a { transition: padding 160ms ease-out, margin 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out; }
+
+@layer base {
+  /* Champs de saisie : un halo doux arrive quand on entre dans le champ. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), textarea) {
+    transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+  }
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), textarea):focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-coral) 22%, transparent);
+  }
+  /* Pastilles (statuts, compteurs) : la couleur glisse au lieu de changer d'un coup. Le texte de la pastille dit
+     toujours l'état. */
+  span[class*="rounded-full"] { transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-entree, details[open] > summary ~ *, .page-entree-a, .page-entree-b, .tuile-cascade,
+  :is(a, button):hover .logo-clap > img:first-child { animation: none; }
+  button[aria-pressed] { scale: none; }
+  nav[aria-label="Sections"] a, span[class*="rounded-full"],
+  :is(input, textarea) { transition: none; }
+}
+
 /* ---- Boutons en relief (10/12/2026) : style choisi par Loïc parmi quatre propositions. ----
    Tout ce qui se clique et porte le contour du site (border-border-strong) ou passe par <Button> a une ombre douce,
    se soulève au survol et s'enfonce au clic. Dans la couche « components » : une classe utilitaire posée sur un
@@ -363,6 +420,12 @@ fieldset {
 :is(.btn, :is(button, a)[class*="border-border-strong"]) {
   transition-property: transform, box-shadow, background-color, border-color, color, opacity, filter;
   transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+/* Boutons de choix : même liste, plus le rebond (voir « quatrième série »). */
+button[aria-pressed] {
+  transition-property: --rebond, transform, box-shadow, background-color, border-color, color, opacity, filter;
+  transition-duration: 240ms, 140ms, 140ms, 140ms, 140ms, 140ms, 140ms, 140ms;
   transition-timing-function: ease-out;
 }
 @media (prefers-reduced-motion: reduce) {

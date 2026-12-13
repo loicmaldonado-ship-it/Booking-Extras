@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/ui/lien";
 import type { LucideIcon } from "lucide-react";
@@ -147,7 +147,8 @@ export function Lanceur({
                     href={lien(e.href)}
                     aria-current={ici ? "page" : undefined}
                     onClick={onClose}
-                    className={cn(TUILE, "relative flex flex-col items-center gap-2 px-3 py-5 text-center focus:outline-none focus-visible:ring-4 focus-visible:ring-text/40", ici ? ACTIVE : REPOS)}
+                    style={{ "--rang": ordre.indexOf(e) } as CSSProperties}
+                    className={cn(TUILE, "tuile-cascade relative flex flex-col items-center gap-2 px-3 py-5 text-center focus:outline-none focus-visible:ring-4 focus-visible:ring-text/40", ici ? ACTIVE : REPOS)}
                   >
                     <kbd className={cn("absolute right-2 top-2 rounded border px-1.5 text-xs font-bold", ici ? "border-ink text-ink" : "border-border-strong text-text-muted")}>
                       {TOUCHES[ordre.indexOf(e)]}
