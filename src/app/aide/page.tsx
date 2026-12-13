@@ -284,8 +284,9 @@ export default function AidePage() {
                 ou un rappel de l&apos;équipe ; rien pour ce qui est <strong className="text-text">Pour info</strong>.
                 En haut du panneau, <UI>🔔 Son activé</UI> coupe les deux (<UI>🔕 Son coupé</UI> les remet),{" "}
                 <UI>▶ Notification</UI> et <UI>▶ Équipe</UI> les font entendre. Le réglage vaut pour l&apos;appareil
-                sur lequel tu le fais. Les sons jouent quand le site est à l&apos;écran, ou à ton retour sur son onglet ;
-                jamais à l&apos;ouverture d&apos;une page pour ce qui était déjà là.
+                sur lequel tu le fais. Les sons jouent aussi quand tu es sur un autre onglet ou dans une autre application,
+                tant que le site reste ouvert sur l&apos;ordinateur (dans la minute qui suit) ; sur téléphone, seulement
+                quand le site est à l&apos;écran. Jamais à l&apos;ouverture d&apos;une page pour ce qui était déjà là.
               </>,
               <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et

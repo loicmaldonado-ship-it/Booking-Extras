@@ -34,8 +34,9 @@ function charger() {
     addEventListener() {}, removeEventListener() {}, dispatchEvent() {},
   };
   const ex = {};
-  new Function('exports', 'window', 'Event', js)(ex, window, class {});
-  return { ...ex, memoire, notes, contexte: () => contextes.at(-1) };
+  const document = { hidden: false };
+  new Function('exports', 'window', 'document', 'Event', js)(ex, window, document, class {});
+  return { ...ex, memoire, notes, document, contexte: () => contextes.at(-1) };
 }
 
 test('du nouveau : jamais au premier relevé, oui pour une notification pas encore vue ou un compteur qui monte', () => {
@@ -107,4 +108,29 @@ test('deux sons distincts : la cloche (deux notes) et l’équipe (trois notes p
   // Sans précision : le son de la cloche.
   m.jouerSonNotif({ essai: true });
   assert.deepEqual(m.notes.slice(5).map((n) => n.frequence), [880, 1318.51]);
+});
+
+test('onglet caché : on relève encore si le son est activé, plus du tout s’il est coupé', () => {
+  const m = charger();
+  assert.equal(m.releveUtile(), true, 'onglet à l’écran');
+  m.document.hidden = true;
+  assert.equal(m.releveUtile(), true, 'caché, son activé : on relève pour pouvoir sonner');
+  m.reglerSon(false);
+  assert.equal(m.releveUtile(), false, 'caché, son coupé : aucun relevé en arrière-plan');
+  m.document.hidden = false;
+  assert.equal(m.releveUtile(), true, 'à l’écran, on relève toujours');
+  assert.equal(m.RELEVE_CACHE_MS, 60_000);
+});
+
+test('un onglet jamais touché ne prend pas la place d’un onglet qui peut jouer', () => {
+  const m = charger();
+  m.jouerSonNotif({ essai: true }); // crée le contexte audio
+  m.notes.length = 0;
+  m.contexte().state = 'suspended';
+  m.jouerSonNotif();
+  assert.equal(m.notes.length, 0);
+  assert.equal(m.memoire.has('be:son-notifs-dernier'), false, 'pas de verrou pris en restant muet');
+  m.contexte().state = 'running';
+  m.jouerSonNotif();
+  assert.equal(m.notes.length, 2);
 });

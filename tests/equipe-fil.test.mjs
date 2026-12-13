@@ -135,8 +135,9 @@ test('fenêtre d’équipe : en bas à droite, Discussion + Rappels, se déplie 
   assert.match(f, /\{nonLus\} non lu\{pluriel\(nonLus\)\}/);
   // L'activité n'est plus un onglet de la fenêtre volante : elle s'ouvre depuis le bandeau de titre des pages.
   assert.doesNotMatch(f, /lireActivite|Activité/);
-  // Onglet caché du navigateur : pas de relève.
-  assert.match(f, /if \(document\.hidden\) return;/);
+  // Onglet caché du navigateur : pas de relève, sauf son activé — alors une par minute au plus, sans rien marquer lu.
+  assert.match(f, /if \(!releveUtile\(\) \|\| Date\.now\(\) - dernierReleveCache\.current < RELEVE_CACHE_MS - 5_000\) return;/);
+  assert.match(f, /releverEquipe\(vu\.ouverte && !cache \? \{ lire: vu\.onglet, cle: vu\.cle \} : null\)/);
   // 11/12/2026, Loïc : « les petites têtes de l'équipe à côté du prénom dans le chat ».
   assert.match(f, /<AvatarPresence avatarUrl=\{m\.photo\} nom=\{m\.auteur\} email=\{null\} online=\{false\} size=\{24\} \/>/);
   assert.match(lire('src/lib/equipe-fil/actions.ts'), /photo: \(m\.auteur_id && photos\.get\(m\.auteur_id\)\) \|\| null/);
