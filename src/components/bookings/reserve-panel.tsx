@@ -180,6 +180,7 @@ export function ReservePanel({
                     type="button"
                     onClick={() => basculer(p.id)}
                     aria-pressed={coche}
+                    data-forme="libre"
                     aria-label={`Sélectionner ${p.nom}`}
                     className={cn(
                       "absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-md border-2 text-sm font-bold shadow",

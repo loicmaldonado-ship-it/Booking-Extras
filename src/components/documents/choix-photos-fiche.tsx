@@ -77,6 +77,7 @@ export function ChoixPhotosFiche({
                   <button
                     type="button"
                     aria-pressed={choisie}
+                    data-forme="libre"
                     disabled={enCours}
                     onClick={() => basculer(p.id)}
                     className={cn(

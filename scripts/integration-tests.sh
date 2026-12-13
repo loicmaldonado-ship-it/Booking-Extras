@@ -39,7 +39,7 @@ done
 fi
 # Passe complète (toutes les pages × 4 rôles × 4 largeurs) : une largeur par groupe en CI, les quatre sans GROUPE.
 passe() {
-  if WIDTHS="$1" node tests/passe-complete.mjs > "/tmp/integration-passe-complete-$2.log" 2>&1; then echo "OK  passe-complete ($1 px)"; else echo "KO  passe-complete ($1 px)"; tail -5 "/tmp/integration-passe-complete-$2.log"; fail=1; fi
+  if WIDTHS="$1" node tests/passe-complete.mjs > "/tmp/integration-passe-complete-$2.log" 2>&1; then echo "OK  passe-complete ($1 px)"; else echo "KO  passe-complete ($1 px)"; grep '^KO ' "/tmp/integration-passe-complete-$2.log" | head -40 || true; tail -5 "/tmp/integration-passe-complete-$2.log"; fail=1; fi
   docker exec -i "$DB" psql -U postgres -d postgres -qc "delete from candidate_auth_attempts; delete from limites_publiques" >/dev/null
 }
 if [[ -z "$GROUPE" ]]; then passe "320,375,768,1280" toutes; fi

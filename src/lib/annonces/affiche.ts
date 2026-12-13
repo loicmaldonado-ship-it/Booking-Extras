@@ -16,7 +16,7 @@ export const AFFICHE_POLICES: {
   titreCaracteresParLigne: number;
   majuscules?: boolean;
 }[] = [
-  { key: "space-grotesk", label: "Space Grotesk", description: "Moderne, la police du site", fichier: "SpaceGrotesk-700.ttf", titreTaille: 56, titreInterligne: 1.15, titreCaracteresParLigne: 24 },
+  { key: "space-grotesk", label: "Space Grotesk", description: "Moderne, géométrique", fichier: "SpaceGrotesk-700.ttf", titreTaille: 56, titreInterligne: 1.15, titreCaracteresParLigne: 24 },
   { key: "bebas-neue", label: "Bebas Neue", description: "Affiche de cinéma", fichier: "BebasNeue-400.ttf", titreTaille: 76, titreInterligne: 1.0, titreCaracteresParLigne: 26, majuscules: true },
   { key: "playfair", label: "Playfair Display", description: "Élégante", fichier: "PlayfairDisplay-700.ttf", titreTaille: 56, titreInterligne: 1.15, titreCaracteresParLigne: 24 },
   { key: "archivo-black", label: "Archivo Black", description: "Publicitaire, très grasse", fichier: "ArchivoBlack-400.ttf", titreTaille: 52, titreInterligne: 1.15, titreCaracteresParLigne: 20 },
@@ -37,7 +37,7 @@ export const AFFICHE_POLICES_CORPS: {
   facteur: number;
   caracteresParLigne: number;
 }[] = [
-  { key: "space-grotesk", label: "Space Grotesk", description: "Moderne, la police du site", fichier: "SpaceGrotesk-500.ttf", facteur: 1, caracteresParLigne: 62 },
+  { key: "space-grotesk", label: "Space Grotesk", description: "Moderne, géométrique", fichier: "SpaceGrotesk-500.ttf", facteur: 1, caracteresParLigne: 62 },
   { key: "playfair", label: "Playfair Display", description: "Élégante", fichier: "PlayfairDisplay-400.ttf", facteur: 1, caracteresParLigne: 64 },
   { key: "archivo", label: "Archivo", description: "Sobre et nette", fichier: "Archivo-400.ttf", facteur: 1, caracteresParLigne: 58 },
   { key: "caveat", label: "Caveat", description: "Manuscrite", fichier: "Caveat-700.ttf", facteur: 1.3, caracteresParLigne: 84 },

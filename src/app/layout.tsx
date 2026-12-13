@@ -10,13 +10,11 @@ import { getCurrentProfile, getSupportChef } from "@/lib/auth/session";
 // Self-hosted (not fetched from Google Fonts at build time): avoids a build
 // depending on an external CDN being reachable, which matters both for
 // build reliability and for the app's offline-first goals.
-const spaceGrotesk = localFont({
-  src: [
-    { path: "./fonts/SpaceGrotesk-500.ttf", weight: "500", style: "normal" },
-    { path: "./fonts/SpaceGrotesk-600.ttf", weight: "600", style: "normal" },
-    { path: "./fonts/SpaceGrotesk-700.ttf", weight: "700", style: "normal" },
-  ],
-  variable: "--font-space-grotesk",
+// Polices du site (13/12/2026, choix de Loïc : « Studio ») : Clash Display pour les titres, Satoshi pour le texte.
+// Fichiers variables de Fontshare (Indian Type Foundry, licence gratuite avec usage commercial), hébergés ici.
+const clashDisplay = localFont({
+  src: [{ path: "./fonts/ClashDisplay-variable.woff2", weight: "200 700", style: "normal" }],
+  variable: "--font-clash-display",
   display: "swap",
 });
 
@@ -27,9 +25,9 @@ const raleway = localFont({
   display: "swap",
 });
 
-const inter = localFont({
-  src: [{ path: "./fonts/Inter-400.woff2", weight: "400", style: "normal" }],
-  variable: "--font-inter",
+const satoshi = localFont({
+  src: [{ path: "./fonts/Satoshi-variable.woff2", weight: "300 900", style: "normal" }],
+  variable: "--font-satoshi",
   display: "swap",
 });
 
@@ -62,7 +60,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang="fr"
-      className={`${spaceGrotesk.variable} ${inter.variable} ${raleway.variable} h-full antialiased`}
+      className={`${clashDisplay.variable} ${satoshi.variable} ${raleway.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col text-text">
         <RegisterServiceWorker />

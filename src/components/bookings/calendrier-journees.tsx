@@ -94,6 +94,7 @@ function Mois({
               type="button"
               onClick={(e) => onClic(d, e.shiftKey)}
               aria-pressed={choisi}
+              data-forme="libre"
               aria-label={d}
               className={classes}
             >

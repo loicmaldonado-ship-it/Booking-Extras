@@ -115,6 +115,7 @@ export const ListeMessages = memo(function ListeMessages({
                   <button
                     key={r.emoji}
                     type="button"
+                    data-forme="libre"
                     aria-pressed={r.moi}
                     title={r.qui.join(", ")}
                     aria-label={`${r.emoji} ${r.nb} : ${r.qui.join(", ")}. ${r.moi ? "Retirer ta réaction" : "Réagir aussi"}`}
