@@ -23,13 +23,25 @@ export const ORDRE_AVANCEMENT: BookingStatut[] = [
   "a_rebooker",
 ];
 
+// « A envoyé sa selftape » (13/12/2026, demande de Loïc) : la personne a terminé son envoi (date d'envoi posée).
+// Rouvrir son envoi efface cette date : elle n'est alors plus comptée comme envoyée.
+export function selftapeEnvoyee(e: { submitted_at?: string | null }): boolean {
+  return !!e.submitted_at;
+}
+
+// Dans un groupe, celles et ceux qui ont envoyé leur selftape remontent en tête ; l'ordre reçu (alphabétique) est
+// gardé dans chaque moitié.
+export function envoyesDabord<T extends { submitted_at?: string | null }>(entries: T[]): T[] {
+  return [...entries.filter(selftapeEnvoyee), ...entries.filter((e) => !selftapeEnvoyee(e))];
+}
+
 export type GroupeStatut<T> = { statut: BookingStatut; label: string; tone: string; entries: T[] };
 
-// Un groupe par statut présent, dans l'ordre d'avancement ; à l'intérieur d'un groupe, l'ordre reçu est conservé
-// (alphabétique côté serveur). Un statut inconnu irait en fin de liste plutôt que d'être perdu. Avec
+// Un groupe par statut présent, dans l'ordre d'avancement ; à l'intérieur d'un groupe, les selftapes envoyées
+// d'abord, puis l'ordre reçu (alphabétique côté serveur). Un statut inconnu irait en fin de liste plutôt que d'être perdu. Avec
 // `tousLesStatuts`, les statuts sans profil ont aussi leur groupe (vide) : tous les statuts restent visibles et
 // choisissables, même quand personne n'y est encore.
-export function grouperParStatut<T extends { statut: BookingStatut }>(
+export function grouperParStatut<T extends { statut: BookingStatut; submitted_at?: string | null }>(
   entries: T[],
   options: { tousLesStatuts?: boolean } = {}
 ): GroupeStatut<T>[] {
@@ -41,7 +53,7 @@ export function grouperParStatut<T extends { statut: BookingStatut }>(
     statut,
     label: castingStatutLabel(statut),
     tone: CASTING_STATUTS.find((s) => s.value === statut)?.tone ?? "default",
-    entries: parStatut.get(statut) ?? [],
+    entries: envoyesDabord(parStatut.get(statut) ?? []),
   }));
 }
 
@@ -53,7 +65,7 @@ export type Rangement = "statut" | "nom" | "mode";
 export type GroupeMode<T> = { cle: string; label: string; tone: string; entries: T[] };
 export type PlaceMode = { date: string; dateLabel: string; heureDebut: string | null };
 
-export function grouperParMode<T extends { mode: string }>(entries: T[], placeDe: (e: T) => PlaceMode | null): GroupeMode<T>[] {
+export function grouperParMode<T extends { mode: string; submitted_at?: string | null }>(entries: T[], placeDe: (e: T) => PlaceMode | null): GroupeMode<T>[] {
   const selftape: T[] = [];
   const nonPlaces: T[] = [];
   const parJour = new Map<string, { label: string; entries: { e: T; heure: string | null; i: number }[] }>();
@@ -72,7 +84,7 @@ export function grouperParMode<T extends { mode: string }>(entries: T[], placeDe
     parJour.set(place.date, jour);
   });
   const groupes: GroupeMode<T>[] = [];
-  if (selftape.length > 0) groupes.push({ cle: "selftape", label: "🎥 Selftape", tone: "default", entries: selftape });
+  if (selftape.length > 0) groupes.push({ cle: "selftape", label: "🎥 Selftape", tone: "default", entries: envoyesDabord(selftape) });
   for (const date of Array.from(parJour.keys()).sort()) {
     const jour = parJour.get(date)!;
     const tries = [...jour.entries].sort((a, b) => {
