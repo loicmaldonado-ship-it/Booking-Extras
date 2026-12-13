@@ -383,6 +383,9 @@ fieldset {
   /* Le nom (un bouton, qui sinon prend sa largeur maximale et tombe sous la photo) tient à droite de la photo, avec
      « Vidéos / photos » dessous. */
   .carte-casting > .carte-casting-reglages > button:first-child { width: calc(100% - 7.5rem); flex-direction: column; gap: 0.4rem; }
+  /* Pastille « Selftape envoyée » : un seul bloc à droite de la photo, sur deux lignes s'il le faut (en ligne, elle
+     se coupait en deux morceaux — vu dans le simulateur iPhone). */
+  .carte-casting > .carte-casting-reglages > .carte-casting-pastille { display: flow-root; width: fit-content; border-radius: 0.75rem; line-height: 1.25; }
   .carte-casting > .carte-casting-reglages > .carte-casting-sous-photo { clear: left; }
   .carte-casting > .carte-casting-suite { clear: both; padding-top: 0.625rem; }
   /* Sur une photo aussi étroite, les deux pastilles du bas se chevauchaient : le nombre de photos s'efface (la photo

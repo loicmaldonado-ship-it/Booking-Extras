@@ -1166,7 +1166,7 @@ export function CastingEntryManageCard({
           photo : la photo est trop étroite sur ordinateur, la pastille y était coupée. */}
       {selftapeEnvoyee(entry) && (
         <span
-          className="self-start rounded-full border-2 border-text bg-turquoise px-2.5 py-1 text-xs font-bold text-white"
+          className="carte-casting-pastille self-start rounded-full border-2 border-text bg-turquoise px-2.5 py-1 text-xs font-bold text-white"
           title={`Selftape envoyée le ${formatDateLong(entry.submitted_at!)}`}
         >
           🎥 Selftape envoyée · {formatDayMonth(entry.submitted_at!)}

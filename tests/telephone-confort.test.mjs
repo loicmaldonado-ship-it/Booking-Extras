@@ -19,7 +19,8 @@ test('carte du Casting : la mise en page compacte ne s’applique que sous 480 p
   const carte = lire('src/components/casting/casting-entry-manage-card.tsx');
   // Sur ordinateur, la grille d'origine est intacte.
   assert.match(carte, /"carte-casting carte-survol relative grid w-full grid-cols-1 gap-3 rounded-xl border-2 p-3 transition-colors min-\[480px\]:grid-cols-\[38%_minmax\(0,1fr\)\]"/);
-  for (const classe of ['carte-casting-photo', 'carte-casting-reglages', 'carte-casting-sous-photo', 'carte-casting-suite', 'carte-casting-nb-photos']) {
+  assert.match(bloc, /\.carte-casting-pastille \{ display: flow-root; width: fit-content;/);
+  for (const classe of ['carte-casting-pastille', 'carte-casting-photo', 'carte-casting-reglages', 'carte-casting-sous-photo', 'carte-casting-suite', 'carte-casting-nb-photos']) {
     assert.ok(carte.includes(classe), `${classe} absente de la carte`);
   }
 });
