@@ -15,23 +15,28 @@ test('catégories : silhouettes, doublures, figurant·es, puis le reste', async 
   assert.equal(familleCachet('Doublure polyvalente'), 'doublures');
   assert.equal(familleCachet('Figurant'), 'figurants');
   assert.equal(familleCachet(' figurant '), 'figurants');
-  // Sans cachet ou hors barème : jamais rangé d'office avec les figurant·es.
-  assert.equal(familleCachet(null), 'autres');
+  // 14/12/2026, Loïc : « Mets les sans cachet avec les figurants. »
+  assert.equal(familleCachet(null), 'figurants');
+  assert.equal(familleCachet(undefined), 'figurants');
+  assert.equal(familleCachet('  '), 'figurants');
+  // Hors de ces trois catégories (un « Rôle » resté dans un booking) : à part, jamais avec les figurant·es.
   assert.equal(familleCachet('Rôle'), 'autres');
   assert.equal(LIBELLE_FAMILLE.figurants.fr, 'Figurant·es');
 
   // Une liste déjà rangée garde son ordre dans chaque catégorie ; les catégories vides sont omises.
-  const liste = ['Figurant', 'Silhouette parlante', null, 'Doublure simple', 'Silhouette', 'Figurant'].map((cachet, i) => ({ cachet, i }));
+  const liste = ['Figurant', 'Silhouette parlante', null, 'Doublure simple', 'Silhouette', 'Figurant', 'Rôle'].map((cachet, i) => ({ cachet, i }));
   const groupes = parFamille(liste, (x) => x.cachet);
   assert.deepEqual(groupes.map((g) => [g.famille, g.membres.map((m) => m.i)]), [
     ['silhouettes', [1, 4]],
     ['doublures', [3]],
-    ['figurants', [0, 5]],
-    ['autres', [2]],
+    ['figurants', [0, 2, 5]],
+    ['autres', [6]],
   ]);
   assert.equal(familleATitrer(groupes), true);
-  // Tout le monde sans cachet : pas d'intertitre « Autres » tout seul.
-  assert.equal(familleATitrer(parFamille([{ cachet: null }], (x) => x.cachet)), false);
+  // Tout le monde sans cachet : un seul bloc « Figurant·es ».
+  assert.deepEqual(parFamille([{ cachet: null }], (x) => x.cachet).map((g) => g.famille), ['figurants']);
+  // Rien que du hors catégorie : pas d'intertitre « Autres » tout seul.
+  assert.equal(familleATitrer(parFamille([{ cachet: 'Rôle' }], (x) => x.cachet)), false);
 
   // Dans l'adresse : seulement les valeurs connues.
   assert.equal(parseFamille('doublures'), 'doublures');

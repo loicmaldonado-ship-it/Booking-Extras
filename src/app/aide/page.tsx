@@ -1679,8 +1679,8 @@ export default function AidePage() {
               <UI>⬇️ Trombi (PDF)</UI> et <UI>⬇️ Fiches mensuration (PDF)</UI> pour ne télécharger qu&apos;elle. Sur le
               trombi et les fiches, la rangée <UI>Catégorie</UI> fait le même tri ; dans le trombi complet, chaque
               catégorie commence sur sa propre page, son nom rappelé en haut. La catégorie vient du{" "}
-              <strong className="text-text">cachet</strong> du booking : sans cachet, la personne est rangée dans{" "}
-              <UI>Autres</UI>.
+              <strong className="text-text">cachet</strong> du booking : sans cachet, la personne est rangée avec les{" "}
+              <UI>Figurant·es</UI>.
             </>,
             <>
               <strong className="text-text">La fiche d&apos;une seule personne</strong> : <UI>⬇️ Sa fiche mensuration</UI>{" "}

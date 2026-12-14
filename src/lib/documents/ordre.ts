@@ -37,7 +37,9 @@ export function cleGroupe(r: Pick<Rangeable, "cachet" | "fonction">): string {
 
 // 14/12/2026, Loïc : « dans les liens partagés costumes et MES il faudra bien séparer Figurants Silhouettes doublures,
 // pour la présentation et le téléchargement ». Trois catégories, toujours dans le même ordre (celui des trombis :
-// silhouettes, doublures, puis figurant·es) ; « autres » recueille un cachet non précisé ou hors barème.
+// silhouettes, doublures, puis figurant·es).
+// 14/12/2026, Loïc : « Mets les sans cachet avec les figurants. » Un booking sans cachet est donc un·e figurant·e ;
+// « autres » ne recueille plus qu'un cachet hors de ces trois catégories (un « Rôle » resté dans un booking).
 export const FAMILLES = ["silhouettes", "doublures", "figurants", "autres"] as const;
 export type FamilleCachet = (typeof FAMILLES)[number];
 
@@ -45,7 +47,7 @@ export function familleCachet(cachet: string | null | undefined): FamilleCachet 
   const c = (cachet ?? "").trim().toLocaleLowerCase("fr");
   if (c.startsWith("silhouette")) return "silhouettes";
   if (c.startsWith("doublure")) return "doublures";
-  if (c === "figurant") return "figurants";
+  if (c === "" || c === "figurant") return "figurants";
   return "autres";
 }
 
