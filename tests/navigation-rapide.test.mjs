@@ -66,8 +66,8 @@ test('lanceur et barre : section courante écrite, une touche par tuile, jamais 
   // 11/12/2026, Loïc : « remets quand même en haut le bouton Tout », puis « écris Menus, pas Tout » — dans le
   // bandeau, à toutes les largeurs.
   const shell = lire('src/components/app-shell.tsx');
-  assert.match(shell, /aria-label="Menus : toutes les sections"[\s\S]{0,400}Menus\s*<kbd/);
-  assert.doesNotMatch(shell, /aria-label="Menus : toutes les sections"[\s\S]{0,300}sm:hidden/);
+  assert.match(shell, /aria-label="Menus : les autres sections"[\s\S]{0,400}Menus\s*<kbd/);
+  assert.doesNotMatch(shell, /aria-label="Menus : les autres sections"[\s\S]{0,300}sm:hidden/);
   assert.doesNotMatch(nav, /ouvrirTout/);
 });
 
@@ -112,4 +112,25 @@ test('vitesse : Base Profils, Annonces et tableau de bord lisent en parallèle',
   assert.match(annonces, /await Promise\.all\(\[lireCandidatures\(\), lireCartesProjets\(\)\]\)/);
   const accueil = lire('src/app/page.tsx');
   assert.match(accueil, /const \[\{ data: candidaturesRaw \}, cartes, bookingsRaw, panneau\] = await Promise\.all\(\[/);
+});
+
+// 14/12/2026, Loïc : « du menu en haut enlève les onglets déjà présents sur la page principale » et « Partage peut se
+// retrouver sur les onglets juste après Projets ».
+test('« Menus » : seulement les sections absentes de la barre ; Partage dans la barre, après Projets', () => {
+  const nav = lire('src/components/navigation-rapide.tsx');
+  assert.match(nav, /titre: "Au quotidien", hrefs: \[[^\]]*"\/projets", "\/partage"\] \}/);
+  assert.match(nav, /titre: "Outils", hrefs: \["\/modeles", "\/bareme"\] \}/);
+  // Le lanceur saute le premier groupe (la barre) : aucune section en double.
+  assert.match(nav, /const rangees = GROUPES\.slice\(1\)\.map\(/);
+  assert.match(nav, /export const horsBarre = \(entrees: EntreeNav\[\]\) => entrees\.filter\(\(e\) => !estQuotidien\(e\.href\)\);/);
+  // Compte sans autre section que celles de la barre : pas de bouton « Menus », et la touche M ne fait rien.
+  const shell = lire('src/components/app-shell.tsx');
+  assert.match(shell, /\{horsBarre\(navItems\)\.length > 0 && \(\s*<button\s+type="button"\s+data-bouton-menus/);
+  assert.match(shell, /if \(!document\.querySelector\("\[data-bouton-menus\]"\)\) return;/);
+  // Ordre de la barre : celui du menu, Partage juste après Projets.
+  assert.match(shell, /href: "\/projets", icon: Clapperboard \},\s*\{ label: "Partage", href: "\/partage"/);
+  const aide = lire('src/app/aide/page.tsx');
+  assert.match(aide, /les sections qui ne sont pas dans la barre/);
+  assert.match(aide, /Essayages, Projets, Partage\./);
+  assert.match(aide, /Base Profils<\/strong> rouvre toujours sur son accueil/);
 });
