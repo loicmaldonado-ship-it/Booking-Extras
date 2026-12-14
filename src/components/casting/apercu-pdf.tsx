@@ -12,7 +12,17 @@ import { PagesPdf } from "@/components/casting/pages-pdf";
 // certains navigateurs. Il ne sert plus qu'en secours, si pdf.js n'arrive pas à lire le fichier.
 export type SourcePdf = { url: string } | { fichier: File };
 
-export function ApercuPdf({ source, titre, onClose }: { source: SourcePdf; titre: string; onClose: () => void }) {
+export function ApercuPdf({
+  source,
+  titre,
+  sousTitre = "Aperçu du fichier tel qu'il sera envoyé.",
+  onClose,
+}: {
+  source: SourcePdf;
+  titre: string;
+  sousTitre?: string;
+  onClose: () => void;
+}) {
   const [pdf, setPdf] = useState<{ blob: Blob; url: string } | null>(null);
   const [secours, setSecours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -52,7 +62,7 @@ export function ApercuPdf({ source, titre, onClose }: { source: SourcePdf; titre
   }, [cle]);
 
   return (
-    <Modale titre={titre} sousTitre="Aperçu du fichier tel qu'il sera envoyé." onClose={onClose} large>
+    <Modale titre={titre} sousTitre={sousTitre} onClose={onClose} large>
       {erreur ? (
         <p role="alert" className="text-sm text-danger">
           {erreur}
