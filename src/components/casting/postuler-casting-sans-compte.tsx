@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
+import { SaisieNomFamille } from "@/components/ui/champ-nom-famille";
 import { GENRES } from "@/lib/figurants/types";
 import { postulerCastingSansCompte } from "@/lib/casting/rejoindre-actions";
 
@@ -19,8 +20,8 @@ export function PostulerCastingSansCompte({ token }: { token: string }) {
           <Input name="prenom" required autoComplete="given-name" disabled={pending} />
         </label>
         <label className={champ}>
-          Nom *
-          <Input name="nom" required autoComplete="family-name" disabled={pending} />
+          Nom de famille *
+          <SaisieNomFamille required autoComplete="family-name" disabled={pending} />
         </label>
         <label className={champ}>
           Email *

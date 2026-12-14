@@ -6,6 +6,7 @@ import { useActionState, useId, useState, useTransition } from "react";
 import { Card } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { ChampNomFamille } from "@/components/ui/champ-nom-famille";
 import { DateNaissanceField } from "@/components/ui/date-naissance-field";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
 import { CIVILITES, GENRES, PRONOMS, type Figurant, type FigurantLien } from "@/lib/figurants/types";
@@ -111,9 +112,7 @@ export function FigurantForm({
           <Field label="Prénom" required>
             <Input name="prenom" defaultValue={figurant?.prenom} required />
           </Field>
-          <Field label="Nom" required>
-            <Input name="nom" defaultValue={figurant?.nom} required />
-          </Field>
+          <ChampNomFamille defaultValue={figurant?.nom} />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field label="Civilité">
