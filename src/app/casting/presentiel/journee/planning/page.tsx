@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { nomComplet, trierParNom } from "@/lib/noms";
 import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,22 +12,31 @@ import { portraitPresentiel } from "@/lib/casting-presentiel/portrait";
 import { formatDateLong } from "@/lib/format-date";
 import { idsOrNone, requireProjetAccess } from "@/lib/auth/session";
 import type { Creneau } from "@/components/essayages/creneaux-panel";
+import { heureCourte, paginerPlanning, type BlocPlanning } from "@/lib/casting-presentiel/planning-pages";
+import { EnTeteGroupeTrombi, CLASSE_NOM_TROMBI, CLASSE_PHOTO_TROMBI } from "@/components/documents/trombi-style";
 
 export const dynamic = "force-dynamic";
 
 type EntryRow = {
   id: string;
   creneau_id: string | null;
-  statut: string;
   figurant_id: string;
   role_id: string | null;
+  notes: string | null;
   figurants: { prenom: string; nom: string; telephone: string | null } | null;
   casting_roles: { nom: string } | null;
 };
 
-function heureLabel(h: string) {
-  return h.slice(0, 5);
-}
+// Mesures de la feuille « Liste » (A4 portrait : 1123 px de haut, 1059 px une fois les marges retirées).
+// Une carte de profil fait 84 px, plus 8 px d'air avant la suivante ; 14 px séparent deux créneaux (6 de plus que
+// l'air déjà compté). Première feuille : grand en-tête (jusqu'à 187 px avec un titre et un lieu sur deux lignes)
+// → 9 personnes ; feuilles suivantes : en-tête d'une ligne → 10 personnes. Vérifié à l'écran : rien ne dépasse.
+const HAUTEUR_CARTE = 84;
+const ESPACE_CRENEAUX = 14;
+const MESURES = { premiere: 846, suivantes: 990, ligne: HAUTEUR_CARTE + 8, vide: 52, entre: ESPACE_CRENEAUX - 8 };
+const SANS_CRENEAU = "sans-creneau";
+// Lignes pointillées de la zone Notes : une tous les 18 px, le texte déjà noté sur le site s'écrit dessus.
+const LIGNES_NOTES = [0, 1, 2];
 
 export default async function CastingPresentielPlanningPage({
   searchParams,
@@ -53,7 +63,7 @@ export default async function CastingPresentielPlanningPage({
   const [{ data: entries }, { data: creneaux }] = await Promise.all([
     supabase
       .from("casting_presentiel_entries")
-      .select("id, creneau_id, statut, figurant_id, role_id, figurants(prenom, nom, telephone), casting_roles!casting_presentiel_entries_role_id_fkey(nom)")
+      .select("id, creneau_id, figurant_id, role_id, notes, figurants(prenom, nom, telephone), casting_roles!casting_presentiel_entries_role_id_fkey(nom)")
       .eq("journee_id", journee.id)
       .returns<EntryRow[]>(),
     supabase
@@ -83,25 +93,83 @@ export default async function CastingPresentielPlanningPage({
       r.role_id ? (carteParPersonneRole.get(`${r.figurant_id}:${r.role_id}`) ?? null) : null
     );
 
-  const baseUrl = `/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${date}`;
+  const jour = date;
+  const baseUrl = `/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${jour}`;
 
-  function TrombiCard({ r }: { r: EntryRow }) {
-    return (
-      <div className="flex w-24 flex-col items-center gap-0.5 text-center">
-        <div className="relative h-32 w-24 overflow-hidden rounded bg-gray-100">
-          {portraitUrl(r) && (
-            <Image src={portraitUrl(r)!} alt="" fill className="object-cover" />
+  const creneauParId = new Map((creneaux ?? []).map((c) => [c.id, c]));
+  // Feuilles de la vue Liste : les créneaux dans l'ordre de la journée, puis les profils sans créneau.
+  const blocs: BlocPlanning<EntryRow>[] = [
+    ...(creneaux ?? []).map((c) => ({ cle: c.id, lignes: rows.filter((r) => r.creneau_id === c.id) })),
+    ...(sansCreneau.length > 0 ? [{ cle: SANS_CRENEAU, lignes: sansCreneau }] : []),
+  ];
+  const pages = paginerPlanning(blocs, MESURES);
+  const heures = (creneaux ?? []).filter((c) => rows.some((r) => r.creneau_id === c.id));
+  const lieu = journee.lieu;
+
+  // En-tête de la feuille : grand sur la première, une ligne sur les suivantes.
+  const enTete = (compact = false) =>
+    compact ? (
+      <div className="flex items-baseline justify-between gap-4 pb-1">
+        <span className="font-display text-xl font-bold leading-none text-black">Planning du casting</span>
+        <span className="text-xs text-gray-700">
+          <strong className="text-black">{projet?.nom}</strong> · <span className="inline-block first-letter:uppercase">{formatDateLong(jour)}</span>
+        </span>
+      </div>
+    ) : (
+      <div className="flex items-start justify-between gap-6">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-gray-600">Casting présentiel</span>
+          <span className="font-display text-[40px] font-bold leading-[0.95] text-black">Planning du casting</span>
+          <span className="mt-1 line-clamp-2 break-words text-lg font-bold leading-tight text-black">{projet?.nom}</span>
+          <span className="text-sm text-gray-800 first-letter:uppercase">{formatDateLong(jour)}</span>
+          {lieu && <span className="line-clamp-2 break-words text-sm text-gray-800">{lieu}</span>}
+        </div>
+        <div className="flex shrink-0 flex-col items-center gap-0.5 rounded-[22px] bg-gray-100 px-5 py-3 text-center">
+          <span className="font-display text-3xl font-bold leading-none text-black">{rows.length}</span>
+          <span className="text-[11px] font-semibold text-black">profil{rows.length > 1 ? "s" : ""}</span>
+          {heures.length > 0 && (
+            <span className="mt-1 text-[11px] text-gray-700">
+              {heureCourte(heures[0].heure_debut)} → {heureCourte(heures[heures.length - 1].heure_fin)}
+            </span>
           )}
         </div>
-        <span className="block w-24 break-words text-[10px] font-medium leading-tight">
-          {r.figurants ? nomComplet(r.figurants) : "—"}
-        </span>
-        {r.casting_roles?.nom && (
-          <span className="block w-24 break-words text-[8px] leading-tight text-gray-500">{r.casting_roles.nom}</span>
-        )}
       </div>
     );
-  }
+
+  const carteTrombi = (r: EntryRow) => (
+    <div key={r.id} className="flex w-24 flex-col items-center gap-0.5 text-center">
+      <div className={`relative h-32 w-24 ${CLASSE_PHOTO_TROMBI}`}>
+        {portraitUrl(r) && <Image src={portraitUrl(r)!} alt="" fill sizes="96px" className="object-cover" />}
+      </div>
+      <span className={`block w-24 break-words ${CLASSE_NOM_TROMBI}`}>{r.figurants ? nomComplet(r.figurants) : "—"}</span>
+      {r.casting_roles?.nom && <span className="block w-24 break-words text-[8px] leading-tight text-gray-600">{r.casting_roles.nom}</span>}
+    </div>
+  );
+
+  // Une personne sur le fil de la journée : photo, nom, rôle, téléphone, et des lignes pour noter à la main.
+  const carteProfil = (r: EntryRow) => (
+    <div key={r.id} className="flex items-center gap-3 rounded-[18px] bg-gray-100 px-2.5" style={{ height: HAUTEUR_CARTE }}>
+      <div className="relative h-[68px] w-[54px] shrink-0 overflow-hidden rounded-[12px] bg-white">
+        {portraitUrl(r) && <Image src={portraitUrl(r)!} alt="" fill sizes="54px" className="object-cover" />}
+      </div>
+      <div className="flex w-[210px] shrink-0 flex-col gap-0.5">
+        <span className="line-clamp-2 break-words text-[15px] font-bold leading-tight text-black">{r.figurants ? nomComplet(r.figurants) : "—"}</span>
+        {r.casting_roles?.nom && <span className="line-clamp-1 break-words text-[12px] font-semibold leading-tight text-black">{r.casting_roles.nom}</span>}
+        {r.figurants?.telephone && <span className="truncate text-[11px] leading-tight text-gray-700">{r.figurants.telephone}</span>}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col self-stretch py-2">
+        <span className="text-[9px] font-bold uppercase leading-[12px] tracking-[0.16em] text-gray-600">Notes</span>
+        <div className="relative flex-1">
+          {LIGNES_NOTES.map((i) => (
+            <span key={i} className="absolute inset-x-0 border-b border-dotted border-gray-500" style={{ top: 17 + i * 18 }} />
+          ))}
+          {r.notes?.trim() && (
+            <span className="relative line-clamp-2 break-words text-[11px] italic leading-[18px] text-gray-800">{r.notes.trim()}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -109,14 +177,14 @@ export default async function CastingPresentielPlanningPage({
         className="print-hide"
         surtitre={
           <>
-            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href={`/casting?journee=${date}`}>
+            <ButtonLink variant="ghost" taille="petit" className="normal-case tracking-normal" href={`/casting?journee=${jour}`}>
               ← Retour à la journée
             </ButtonLink>
             📄 Planning du casting présentiel
           </>
         }
         nom={projet?.nom ?? ""}
-        infos={<span className="text-xl font-semibold text-text first-letter:uppercase">📅 {formatDateLong(date)}</span>}
+        infos={<span className="text-xl font-semibold text-text first-letter:uppercase">📅 {formatDateLong(jour)}</span>}
         actions={
           <>
             <ButtonLink href={baseUrl} variant={isTrombi ? "secondary" : "primary"}>
@@ -125,104 +193,91 @@ export default async function CastingPresentielPlanningPage({
             <ButtonLink href={`${baseUrl}&vue=trombi`} variant={isTrombi ? "primary" : "secondary"}>
               Trombi
             </ButtonLink>
-            <DownloadPdfButton filename={`casting-presentiel-${date}${isTrombi ? "-trombi" : ""}.pdf`} />
+            <DownloadPdfButton filename={`casting-presentiel-${jour}${isTrombi ? "-trombi" : ""}.pdf`} />
             <PrintButton />
           </>
         }
       />
 
-      <PrintSheet>
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1 border-b border-gray-200 pb-4">
-            <h2 className="text-xl font-semibold">{projet?.nom}</h2>
-            <p className="text-sm text-gray-600">Casting présentiel — {formatDateLong(date)}</p>
-            {journee.lieu && <p className="text-sm text-gray-600">Lieu : {journee.lieu}</p>}
-          </div>
-
-          {creneaux && creneaux.length > 0 ? (
-            <div className="flex flex-col gap-4">
-              {creneaux.map((c) => {
+      {isTrombi ? (
+        <PrintSheet>
+          <div className="flex flex-col gap-5">
+            {enTete()}
+            {(creneaux ?? []).length === 0 && sansCreneau.length === 0 && (
+              <p className="text-sm text-gray-500">Aucun créneau calibré pour cette journée.</p>
+            )}
+            <div className="flex flex-wrap gap-x-3 gap-y-2">
+              {(creneaux ?? []).map((c) => {
                 const assigned = rows.filter((r) => r.creneau_id === c.id);
                 return (
-                  <div key={c.id} className="flex flex-col gap-1.5">
-                    <h3 className="text-sm font-semibold text-gray-900">
-                      {heureLabel(c.heure_debut)}–{heureLabel(c.heure_fin)} ({assigned.length}/{c.capacite})
-                    </h3>
-                    {assigned.length === 0 ? (
-                      <p className="pl-3 text-xs text-gray-400">—</p>
-                    ) : isTrombi ? (
-                      <div className="flex flex-wrap gap-x-3 gap-y-2 pl-1">
-                        {assigned.map((r) => (
-                          <TrombiCard key={r.id} r={r} />
-                        ))}
-                      </div>
-                    ) : (
-                      <table className="w-full text-sm">
-                        <tbody>
-                          {assigned.map((r) => (
-                            <tr key={r.id} className="border-b border-gray-100">
-                              <td className="w-10 py-1">
-                                <div className="relative h-8 w-8 overflow-hidden rounded-full bg-gray-100">
-                                  {portraitUrl(r) && (
-                                    <Image src={portraitUrl(r)!} alt="" fill className="object-cover" />
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-1 pr-3 font-medium text-gray-900">
-                                {r.figurants ? nomComplet(r.figurants) : "—"}
-                              </td>
-                              <td className="py-1 pr-3 text-gray-600">{r.casting_roles?.nom ?? ""}</td>
-                              <td className="py-1 pr-3 text-gray-600">{r.figurants?.telephone ?? ""}</td>
-                              <td className="py-1 text-gray-600">{r.statut}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
+                  <Fragment key={c.id}>
+                    <EnTeteGroupeTrombi>
+                      {heureCourte(c.heure_debut)} – {heureCourte(c.heure_fin)} · {assigned.length}/{c.capacite}
+                    </EnTeteGroupeTrombi>
+                    {assigned.length === 0 && <p className="w-full text-xs text-gray-500">Personne sur ce créneau.</p>}
+                    {assigned.map((r) => carteTrombi(r))}
+                  </Fragment>
                 );
               })}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-500">Aucun créneau calibré pour cette journée.</p>
-          )}
-
-          {sansCreneau.length > 0 && (
-            <div className="flex flex-col gap-1.5 border-t border-gray-200 pt-4">
-              <h3 className="text-sm font-semibold text-gray-900">Sans créneau ({sansCreneau.length})</h3>
-              {isTrombi ? (
-                <div className="flex flex-wrap gap-x-3 gap-y-2 pl-1">
-                  {sansCreneau.map((r) => (
-                    <TrombiCard key={r.id} r={r} />
-                  ))}
-                </div>
-              ) : (
-                <table className="w-full text-sm">
-                  <tbody>
-                    {sansCreneau.map((r) => (
-                      <tr key={r.id} className="border-b border-gray-100">
-                        <td className="w-10 py-1">
-                          <div className="relative h-8 w-8 overflow-hidden rounded-full bg-gray-100">
-                            {portraitUrl(r) && (
-                              <Image src={portraitUrl(r)!} alt="" fill className="object-cover" />
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-1 pr-3 font-medium text-gray-900">
-                          {r.figurants ? nomComplet(r.figurants) : "—"}
-                        </td>
-                        <td className="py-1 pr-3 text-gray-600">{r.casting_roles?.nom ?? ""}</td>
-                        <td className="py-1 pr-3 text-gray-600">{r.figurants?.telephone ?? ""}</td>
-                        <td className="py-1 text-gray-600">{r.statut}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              {sansCreneau.length > 0 && (
+                <>
+                  <EnTeteGroupeTrombi>Sans créneau · {sansCreneau.length}</EnTeteGroupeTrombi>
+                  {sansCreneau.map((r) => carteTrombi(r))}
+                </>
               )}
             </div>
-          )}
-        </div>
-      </PrintSheet>
+          </div>
+        </PrintSheet>
+      ) : pages.length === 0 ? (
+        <PrintSheet>
+          <div className="flex flex-col gap-5">
+            {enTete()}
+            <p className="text-sm text-gray-500">Personne n&apos;est prévu sur cette journée pour le moment.</p>
+          </div>
+        </PrintSheet>
+      ) : (
+        pages.map((page, pageIndex) => (
+          <PrintSheet
+            key={pageIndex}
+            fixedHeight
+            className="break-after-page print:break-after-page"
+            pageLabel={pages.length > 1 ? `${pageIndex + 1} / ${pages.length}` : undefined}
+          >
+            <div className="flex flex-col gap-6">
+              {enTete(pageIndex > 0)}
+              <div className="flex flex-col" style={{ gap: ESPACE_CRENEAUX }}>
+                {page.map((bloc, i) => {
+                  const c = creneauParId.get(bloc.cle);
+                  return (
+                    <div key={`${bloc.cle}-${i}`} className="grid grid-cols-[96px_minmax(0,1fr)]">
+                      <div className="flex flex-col gap-0.5 pt-2">
+                        {c ? (
+                          <>
+                            <span className="font-display text-[28px] font-bold leading-none text-black">{heureCourte(c.heure_debut)}</span>
+                            <span className="text-[11px] leading-tight text-gray-600">jusqu&apos;à {heureCourte(c.heure_fin)}</span>
+                          </>
+                        ) : (
+                          <span className="font-display text-[15px] font-bold leading-tight text-black">Sans créneau</span>
+                        )}
+                        {bloc.suite && <span className="text-[10px] font-semibold text-gray-600">(suite)</span>}
+                      </div>
+                      <div className="flex flex-col gap-2 border-l-2 border-gray-300 pl-4">
+                        {bloc.lignes.length === 0 ? (
+                          <div className="flex items-center text-xs text-gray-500" style={{ height: 44 }}>
+                            Personne sur ce créneau.
+                          </div>
+                        ) : (
+                          bloc.lignes.map((r) => carteProfil(r))
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </PrintSheet>
+        ))
+      )}
     </div>
   );
 }
