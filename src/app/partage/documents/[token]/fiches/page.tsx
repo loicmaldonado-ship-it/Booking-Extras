@@ -16,9 +16,12 @@ import { getDocumentTemplate } from "@/lib/documents/templates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { computeAge, parseFields, formatHeureConvocation, type DocumentField } from "@/lib/documents/fields";
 import { formatDateShort, formatDateLong } from "@/lib/format-date";
-import { resolveDocumentsShareToken } from "@/lib/partage/data";
+import { adresseDocument, resolveDocumentsShareToken } from "@/lib/partage/data";
 import { OngletsDocuments } from "@/components/partage/onglets-documents";
-import { rangerParCachetEtFonction } from "@/lib/documents/ordre";
+import { familleATitrer, familleCachet, LIBELLE_FAMILLE, parFamille, parseFamille, rangerParCachetEtFonction } from "@/lib/documents/ordre";
+import { FiltreFamille } from "@/components/partage/filtre-famille";
+import Link from "@/components/ui/lien";
+import { nomComplet } from "@/lib/noms";
 import { commentairesProfilsDuLien, type CommentaireProfilDoc } from "@/lib/partage/suivi";
 import { CommentairesProfilPartage } from "@/components/partage/commentaires-profil-partage";
 import { projetNomPublic } from "@/lib/projets/types";
@@ -27,15 +30,38 @@ import { t, tCachet, parseLang, localeFor } from "@/lib/i18n/partage";
 
 const DEFAULT_FIELDS: DocumentField[] = ["fonction", "telephone", "email", "ville"];
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Nom de fichier : sans accent ni espace.
+const pourFichier = (texte: string) =>
+  texte
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+const BOUTON = "rounded-full border-2 border-border-strong bg-ink px-4 py-2 text-sm font-semibold text-text transition-colors hover:border-text";
+
 export default async function PartageFichesPage({
   params,
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string; apercu?: string; telecharger?: string }>;
+  searchParams: Promise<{
+    date?: string;
+    fields?: string | string[];
+    lang?: string;
+    apercu?: string;
+    telecharger?: string;
+    famille?: string | string[];
+    profil?: string | string[];
+  }>;
 }) {
   const { token } = await params;
-  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw, telecharger } = await searchParams;
+  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw, telecharger, famille: familleRaw, profil: profilRaw } = await searchParams;
+  // 14/12/2026, Loïc : une seule catégorie (silhouettes, doublures, figurant·es), ou « télécharger qu'une fiche mensu
+  // pour une personne ». Toujours un tri de la même liste : les personnes confirmées de cette journée, rien d'autre.
+  const famille = parseFamille(familleRaw);
+  const profil = typeof profilRaw === "string" && UUID.test(profilRaw) ? profilRaw : null;
   const apercu = apercuRaw === "1";
   const lang = parseLang(langRaw);
   const share = await resolveDocumentsShareToken(token);
@@ -58,12 +84,18 @@ export default async function PartageFichesPage({
   for (const champ of retires) selectedFields.delete(champ);
 
   // Même ordre que le trombi : silhouettes et doublures d'abord, puis les figurant·es par fonction.
-  const bookings = rangerParCachetEtFonction(await getConfirmedBookings(projet.id, date), (b) => ({
+  const tous = rangerParCachetEtFonction(await getConfirmedBookings(projet.id, date), (b) => ({
     cachet: b.cachet,
     fonction: b.fonction,
     nom: b.figurant.nom,
     prenom: b.figurant.prenom,
   }));
+  const bookings = profil ? tous.filter((b) => b.figurant.id === profil) : famille ? tous.filter((b) => familleCachet(b.cachet) === famille) : tous;
+  const seule = profil ? bookings[0] ?? null : null;
+  // À l'écran, un intertitre quand on change de catégorie (jamais imprimé : chaque fiche porte déjà son cachet).
+  const categories = parFamille(bookings, (b) => b.cachet);
+  const titrer = !profil && familleATitrer(categories);
+  const premierDe = new Map(categories.map((c) => [c.membres[0].id, c]));
   const figurantIds = bookings.map((b) => b.figurant.id);
   const today = new Date().toISOString().slice(0, 10);
   const [photosByFigurant, futureBookingsByFigurant, commentairesParProfil] = await Promise.all([
@@ -77,13 +109,18 @@ export default async function PartageFichesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <OngletsDocuments token={token} share={share} date={date} actif="fiches" lang={lang} apercu={apercu} />
+      <OngletsDocuments token={token} share={share} date={date} actif="fiches" lang={lang} apercu={apercu} famille={famille} />
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t(lang, "fiches_mensuration")}</h1>
+        <h1 className="text-2xl font-semibold">{seule ? t(lang, "fiche_de", { nom: nomComplet(seule.figurant) }) : t(lang, "fiches_mensuration")}</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <LangToggle lang={lang} basePath={`/partage/documents/${token}/fiches`} otherParams={{ date, apercu: apercu ? "1" : undefined }} />
-          <DownloadPdfButton filename={`fiches-mensuration-${date}.pdf`} orientation="landscape" lang={lang} auto={telecharger === "1"} />
+          <LangToggle lang={lang} basePath={`/partage/documents/${token}/fiches`} otherParams={{ date, apercu: apercu ? "1" : undefined, famille: famille ?? undefined, profil: profil ?? undefined }} />
+          <DownloadPdfButton
+            filename={
+              seule
+                ? `fiche-mensuration-${pourFichier(nomComplet(seule.figurant))}-${date}.pdf`
+                : `fiches-mensuration-${date}${famille ? `-${famille}` : ""}.pdf`
+            } orientation="landscape" lang={lang} auto={telecharger === "1"} />
           <PrintButton lang={lang} />
         </div>
       </div>
@@ -93,13 +130,23 @@ export default async function PartageFichesPage({
         date={date}
         selected={selectedFields}
         excludeFields={retires}
-        extraHidden={{ apercu: apercu ? "1" : undefined }}
+        extraHidden={{ apercu: apercu ? "1" : undefined, famille: famille ?? undefined, profil: profil ?? undefined }}
         lang={lang}
       />
 
+      {profil ? (
+        <div className="print-hide">
+          <Link href={adresseDocument(token, "fiches", date, lang, apercu)} className={BOUTON}>
+            {t(lang, "toutes_les_fiches")}
+          </Link>
+        </div>
+      ) : (
+        <FiltreFamille token={token} doc="fiches" date={date} cachets={tous.map((b) => b.cachet)} actif={famille} lang={lang} apercu={apercu} />
+      )}
+
       {bookings.length === 0 && (
         <PrintSheet orientation="landscape">
-          <p className="py-6 text-center text-gray-500">{t(lang, "aucun_booking_confirme")}</p>
+          <p className="py-6 text-center text-gray-500">{t(lang, famille && !profil && tous.length > 0 ? "personne_categorie" : "aucun_booking_confirme")}</p>
         </PrintSheet>
       )}
 
@@ -116,6 +163,20 @@ export default async function PartageFichesPage({
 
         return (
           <Fragment key={b.id}>
+          {titrer && premierDe.has(b.id) && (
+            <h2 className="print-hide mt-2 rounded-xl border-2 border-text bg-ink px-3 py-2 text-lg font-bold text-text" data-cadre="libre">
+              {LIBELLE_FAMILLE[premierDe.get(b.id)!.famille][lang]} ({premierDe.get(b.id)!.membres.length})
+            </h2>
+          )}
+          {/* Au-dessus de chaque fiche, jamais imprimé : son nom, et sa fiche seule en PDF. */}
+          {!profil && (
+            <div className="print-hide flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-text">{nomComplet(f)}</p>
+              <Link href={adresseDocument(token, "fiches", date, lang, apercu, true, { profil: f.id })} className={BOUTON}>
+                {t(lang, "telecharger_cette_fiche")}
+              </Link>
+            </div>
+          )}
           <PrintSheet orientation="landscape">
             <div className="break-after-page">
               <DocumentLetterhead

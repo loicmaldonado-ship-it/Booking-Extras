@@ -27,8 +27,20 @@ export function accueilLien(token: string, volet: VoletCostume, costume: boolean
 
 // Trombi ou fiches mensuration d'une journée, sur un lien Documents ou costume.
 // `telecharger` : la page s'ouvre et son PDF part tout seul (bouton « Télécharger » de l'aperçu du booking).
-export function adresseDocument(token: string, doc: "trombis" | "fiches", date: string, lang?: string, apercu = false, telecharger = false) {
-  return `/partage/documents/${token}/${doc}?date=${date}${lang ? `&lang=${lang}` : ""}${apercu ? "&apercu=1" : ""}${telecharger ? "&telecharger=1" : ""}`;
+// `filtre` (14/12/2026) : une seule catégorie (silhouettes, doublures, figurant·es) ou, pour les fiches, une seule
+// personne.
+export function adresseDocument(
+  token: string,
+  doc: "trombis" | "fiches",
+  date: string,
+  lang?: string,
+  apercu = false,
+  telecharger = false,
+  filtre: { famille?: string | null; profil?: string | null } = {}
+) {
+  return `/partage/documents/${token}/${doc}?date=${date}${lang ? `&lang=${lang}` : ""}${apercu ? "&apercu=1" : ""}${
+    filtre.famille ? `&famille=${filtre.famille}` : ""
+  }${filtre.profil ? `&profil=${filtre.profil}` : ""}${telecharger ? "&telecharger=1" : ""}`;
 }
 
 // Journée d'un lien Documents ou costume, dans l'aperçu du booking.

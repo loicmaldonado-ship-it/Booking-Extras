@@ -14,7 +14,8 @@ import { computeAge, parseFields, formatHeureConvocation, type DocumentField } f
 import { formatDateLong } from "@/lib/format-date";
 import { resolveDocumentsShareToken } from "@/lib/partage/data";
 import { OngletsDocuments } from "@/components/partage/onglets-documents";
-import { cleGroupe, rangerParCachetEtFonction } from "@/lib/documents/ordre";
+import { cleGroupe, familleATitrer, familleCachet, LIBELLE_FAMILLE, parFamille, parseFamille, rangerParCachetEtFonction, type FamilleCachet } from "@/lib/documents/ordre";
+import { FiltreFamille } from "@/components/partage/filtre-famille";
 import { projetNomPublic } from "@/lib/projets/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang, localeFor, type Lang } from "@/lib/i18n/partage";
@@ -22,6 +23,7 @@ import { paginateGroupedItems } from "@/lib/documents/trombi";
 
 type FlatItem = {
   booking: ConfirmedBooking;
+  famille: FamilleCachet;
   groupe: string;
   cachetLabel: string;
   fonctionLabel: string;
@@ -41,6 +43,7 @@ function rangerPourTrombi(bookings: ConfirmedBooking[], lang: Lang): FlatItem[] 
     const cle = cleGroupe(b);
     return {
       booking: b,
+      famille: familleCachet(b.cachet),
       groupe: cle,
       cachetLabel: b.cachet ? tCachet(lang, b.cachet) ?? b.cachet : t(lang, "cachet_non_assigne"),
       fonctionLabel: b.fonction?.trim() || t(lang, "sans_fonction_assignee"),
@@ -54,10 +57,12 @@ export default async function PartageTrombisPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string; apercu?: string; telecharger?: string }>;
+  searchParams: Promise<{ date?: string; fields?: string | string[]; lang?: string; apercu?: string; telecharger?: string; famille?: string | string[] }>;
 }) {
   const { token } = await params;
-  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw, telecharger } = await searchParams;
+  const { date: queryDate, fields, lang: langRaw, apercu: apercuRaw, telecharger, famille: familleRaw } = await searchParams;
+  // Une seule catégorie demandée (silhouettes, doublures, figurant·es) : à l'écran et dans le PDF.
+  const famille = parseFamille(familleRaw);
   const apercu = apercuRaw === "1";
   const lang = parseLang(langRaw);
   const share = await resolveDocumentsShareToken(token);
@@ -87,20 +92,31 @@ export default async function PartageTrombisPage({
   for (const champ of retires) selectedFields.delete(champ);
   const showFonction = selectedFields.has("fonction");
 
-  const bookings = await getConfirmedBookings(projet.id, date);
+  const tous = await getConfirmedBookings(projet.id, date);
+  const bookings = famille ? tous.filter((b) => familleCachet(b.cachet) === famille) : tous;
   const photosByFigurant = await getPhotosDocumentsProjet(projet.id, bookings.map((b) => b.figurant.id));
-  const pages = paginateGroupedItems(rangerPourTrombi(bookings, lang), (i) => i.groupe);
+  // Chaque catégorie commence sur sa propre page, et son nom est rappelé dans l'en-tête de chacune de ses pages :
+  // silhouettes, doublures et figurant·es ne se mélangent jamais sur une feuille.
+  const items = rangerPourTrombi(bookings, lang);
+  const parCategorie = parFamille(items, (i) => i.booking.cachet);
+  const titrer = familleATitrer(parCategorie);
+  const pages = parCategorie.flatMap((g) =>
+    paginateGroupedItems(g.membres, (i) => i.groupe).map((page) => ({
+      page,
+      rappel: titrer ? `${LIBELLE_FAMILLE[g.famille][lang]} (${g.membres.length})` : "",
+    }))
+  );
   const documentTemplate = await getDocumentTemplate(createAdminClient(), projet.id);
 
   return (
     <div className="flex flex-col gap-4">
-      <OngletsDocuments token={token} share={share} date={date} actif="trombis" lang={lang} apercu={apercu} />
+      <OngletsDocuments token={token} share={share} date={date} actif="trombis" lang={lang} apercu={apercu} famille={famille} />
 
       <div className="print-hide flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t(lang, "trombis")}</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <LangToggle lang={lang} basePath={`/partage/documents/${token}/trombis`} otherParams={{ date, apercu: apercu ? "1" : undefined }} />
-          <DownloadPdfButton filename={`trombis-${date}.pdf`} orientation="landscape" lang={lang} auto={telecharger === "1"} />
+          <LangToggle lang={lang} basePath={`/partage/documents/${token}/trombis`} otherParams={{ date, apercu: apercu ? "1" : undefined, famille: famille ?? undefined }} />
+          <DownloadPdfButton filename={`trombis-${date}${famille ? `-${famille}` : ""}.pdf`} orientation="landscape" lang={lang} auto={telecharger === "1"} />
           <PrintButton lang={lang} />
         </div>
       </div>
@@ -110,9 +126,11 @@ export default async function PartageTrombisPage({
         date={date}
         selected={selectedFields}
         excludeFields={retires}
-        extraHidden={{ apercu: apercu ? "1" : undefined }}
+        extraHidden={{ apercu: apercu ? "1" : undefined, famille: famille ?? undefined }}
         lang={lang}
       />
+
+      <FiltreFamille token={token} doc="trombis" date={date} cachets={tous.map((b) => b.cachet)} actif={famille} lang={lang} apercu={apercu} />
 
       {pages.length === 0 && (
         <PrintSheet orientation="landscape">
@@ -125,11 +143,11 @@ export default async function PartageTrombisPage({
             accentColor={documentTemplate.accentColor}
             lang={lang}
           />
-          <p className="py-6 text-center text-gray-500">{t(lang, "aucun_booking_confirme")}</p>
+          <p className="py-6 text-center text-gray-500">{t(lang, famille && tous.length > 0 ? "personne_categorie" : "aucun_booking_confirme")}</p>
         </PrintSheet>
       )}
 
-      {pages.map((page, pageIndex) => {
+      {pages.map(({ page, rappel }, pageIndex) => {
         let dernierGroupe: string | null = null;
 
         return (
@@ -143,7 +161,17 @@ export default async function PartageTrombisPage({
             <DocumentLetterhead
               societe={projet.societe_production}
               filmNom={projetNomPublic(projet)}
-              dateLabel={formatDateLong(date, localeFor(lang))}
+              dateLabel={
+                <>
+                  {formatDateLong(date, localeFor(lang))}
+                  {rappel && (
+                    <>
+                      {" · "}
+                      <strong className="font-bold uppercase text-black">{rappel}</strong>
+                    </>
+                  )}
+                </>
+              }
               realisateur={projet.realisateur}
             logoUrl={documentTemplate.logoUrl}
             accentColor={documentTemplate.accentColor}

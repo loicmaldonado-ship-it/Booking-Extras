@@ -5,7 +5,7 @@ import { adresseDocument, adresseJournee, type DocumentsShareContext } from "@/l
 import { getJournees } from "@/lib/bookings/journees";
 import { getConfirmedBookings, pickPortrait } from "@/lib/documents/data";
 import { getPhotosDocumentsProjet } from "@/lib/documents/photos-projet";
-import { cleGroupe, rangerParCachetEtFonction } from "@/lib/documents/ordre";
+import { cleGroupe, familleATitrer, LIBELLE_FAMILLE, parFamille, rangerParCachetEtFonction } from "@/lib/documents/ordre";
 import { computeAge, formatHeureConvocation } from "@/lib/documents/fields";
 import { aujourdhuiIsoParis, formatDateLong, formatDateShort } from "@/lib/format-date";
 import { sortiesDuProjet, type SortiesProjet } from "@/lib/bookings/sorties";
@@ -20,7 +20,8 @@ const REPOS = "border-border-strong bg-ink text-text hover:border-text";
 
 // Aperçu du booking d'un lien Documents ou costume (11/12/2026) : les journées en onglets, et pour la journée choisie
 // les personnes confirmées — rangées par cachet puis par fonction, comme le trombi — avec le trombi et les fiches
-// mensuration à télécharger. Lecture seule, toujours à jour : seules les personnes confirmées y figurent.
+// mensuration à télécharger. Depuis le 14/12/2026 : un bloc par catégorie (silhouettes, doublures, figurant·es), avec
+// ses propres PDF, et la fiche mensuration d'une seule personne sous chaque vignette. Lecture seule, toujours à jour : seules les personnes confirmées y figurent.
 export async function ContenuDocuments({
   token,
   share,
@@ -48,17 +49,22 @@ export async function ContenuDocuments({
   }));
   const photos = await getPhotosDocumentsProjet(projet.id, bookings.map((b) => b.figurant.id));
 
-  // Un intertitre par cachet · fonction, avec le nombre de personnes.
-  const groupes: { cle: string; titre: string; membres: typeof bookings }[] = [];
-  for (const b of bookings) {
-    const cle = cleGroupe(b);
-    const dernier = groupes[groupes.length - 1];
-    if (dernier?.cle === cle) dernier.membres.push(b);
-    else {
-      const cachet = b.cachet ? tCachet(lang, b.cachet) ?? b.cachet : t(lang, "cachet_non_assigne");
-      groupes.push({ cle, titre: `${cachet} · ${b.fonction?.trim() || t(lang, "sans_fonction_assignee")}`, membres: [b] });
+  // D'abord la catégorie — silhouettes, doublures, figurant·es : chacune a son bloc, son compte et ses PDF — puis,
+  // dedans, un intertitre par cachet · fonction, avec le nombre de personnes.
+  const familles = parFamille(bookings, (b) => b.cachet).map(({ famille, membres }) => {
+    const groupes: { cle: string; titre: string; membres: typeof bookings }[] = [];
+    for (const b of membres) {
+      const cle = cleGroupe(b);
+      const dernier = groupes[groupes.length - 1];
+      if (dernier?.cle === cle) dernier.membres.push(b);
+      else {
+        const cachet = b.cachet ? tCachet(lang, b.cachet) ?? b.cachet : t(lang, "cachet_non_assigne");
+        groupes.push({ cle, titre: `${cachet} · ${b.fonction?.trim() || t(lang, "sans_fonction_assignee")}`, membres: [b] });
+      }
     }
-  }
+    return { famille, membres, groupes };
+  });
+  const titrer = familleATitrer(familles);
 
   return (
     <div className="flex flex-col gap-4">
@@ -109,7 +115,33 @@ export async function ContenuDocuments({
 
         {bookings.length === 0 && <p className="text-sm text-text-muted">{t(lang, "aucun_booking_confirme")}</p>}
 
-        {groupes.map((g) => (
+        {familles.map((fam) => (
+          <section key={fam.famille} data-famille={fam.famille} className="flex flex-col gap-3">
+            {titrer && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-text bg-ink px-3 py-2" data-cadre="libre">
+                <h3 className="text-lg font-bold text-text">
+                  {LIBELLE_FAMILLE[fam.famille][lang]} ({fam.membres.length})
+                </h3>
+                {/* Les PDF de cette catégorie seule (inutile s'il n'y en a qu'une : ce sont les boutons du haut). */}
+                {familles.length > 1 && (
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href={adresseDocument(token, "trombis", date, lang, apercu, true, { famille: fam.famille })}
+                      className={cn(PASTILLE, REPOS, "px-3 py-1.5")}
+                    >
+                      {t(lang, "telecharger_trombi_court")}
+                    </Link>
+                    <Link
+                      href={adresseDocument(token, "fiches", date, lang, apercu, true, { famille: fam.famille })}
+                      className={cn(PASTILLE, REPOS, "px-3 py-1.5")}
+                    >
+                      {t(lang, "telecharger_fiches_court")}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+        {fam.groupes.map((g) => (
           <section key={g.cle} className="flex flex-col gap-2">
             <h3 className="border-b-2 border-border-strong pb-1 text-sm font-bold uppercase tracking-wide text-text">
               {g.titre} ({g.membres.length})
@@ -148,10 +180,20 @@ export async function ContenuDocuments({
                         ✉️ {f.email}
                       </a>
                     )}
+                    {/* La fiche mensuration de cette personne seule, en PDF. */}
+                    <Link
+                      href={adresseDocument(token, "fiches", date, lang, apercu, true, { profil: f.id })}
+                      aria-label={`${t(lang, "telecharger_sa_fiche")} — ${nomComplet(f)}`}
+                      className="mt-auto rounded-full border-2 border-border-strong bg-ink px-2 py-1 text-xs font-semibold text-text hover:border-text"
+                    >
+                      {t(lang, "telecharger_sa_fiche")}
+                    </Link>
                   </li>
                 );
               })}
             </ul>
+          </section>
+        ))}
           </section>
         ))}
       </Card>
