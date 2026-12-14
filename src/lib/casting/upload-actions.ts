@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess } from "@/lib/auth/session";
 import { castingPhotoPathValid, castingVideoPathValid, isCastingSubmissionLocked } from "./upload-paths";
+import { creneauxVideoRecus, messageEnvoiIncomplet, photosManquantes, videosManquantes } from "./envoi-complet";
 
 type EntryWithRole = {
   id: string;
@@ -185,12 +186,16 @@ export async function finalizeCastingUpload(
   if (!payload || !Array.isArray(payload.videoPaths) || !Array.isArray(payload.photos)) {
     return { error: "Fichiers de casting invalides." };
   }
-  if (nbVideos > 0 && payload.videoPaths.length === 0) {
-    return { error: "Au moins une vidéo est obligatoire." };
-  }
-  if (payload.videoPaths.length > nbVideos || payload.photos.length !== labels.length) {
+  if (payload.videoPaths.length > nbVideos || payload.photos.length > labels.length) {
     return { error: "Nombre de fichiers de casting invalide." };
   }
+  // Tout ce que le rôle demande est obligatoire : on nomme ce qui manque (voir envoi-complet.ts).
+  const recus = creneauxVideoRecus(payload.videoPaths);
+  const incomplet = messageEnvoiIncomplet(
+    videosManquantes(nbVideos, Array.from({ length: nbVideos }, (_, i) => recus.includes(i))),
+    photosManquantes(labels, payload.photos.map((photo) => photo?.label))
+  );
+  if (incomplet) return { error: incomplet };
   if (new Set(payload.videoPaths).size !== payload.videoPaths.length ||
       payload.videoPaths.some((path) => !castingVideoPathValid(path, entry.figurant_id, entry.id, nbVideos))) {
     return { error: "Chemin vidéo non autorisé." };

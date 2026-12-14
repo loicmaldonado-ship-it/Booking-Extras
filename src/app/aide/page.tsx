@@ -1072,7 +1072,10 @@ export default function AidePage() {
           choisit sa vidéo (ou glisse-la) et elle <strong className="text-text">part tout de suite</strong>, telle
           quelle, pendant qu&apos;il·elle remplit sa fiche : barre de progression avec le temps restant, reprise
           automatique si le réseau coupe, <UI>Annuler</UI> / <UI>Réessayer</UI> à tout moment. Le bouton{" "}
-          <UI>Envoyer</UI> s&apos;active dès que la vidéo est arrivée. Côté équipe, sur la carte d&apos;un profil,{" "}
+          <UI>Envoyer</UI> s&apos;active dès que la vidéo est arrivée.{" "}
+          <strong className="text-text">Tout ce que le rôle demande est obligatoire</strong> : toutes les vidéos
+          et toutes les photos (marquées d&apos;une *). S&apos;il manque quelque chose, la page dit quoi (« Il manque
+          la vidéo 2 et la photo Profil ») et rien ne part ; seul le lien de bande démo est facultatif. Côté équipe, sur la carte d&apos;un profil,{" "}
           <UI>＋ Ajouter des vidéos</UI> (ou glisse plusieurs fichiers) : elles partent l&apos;une après
           l&apos;autre dans l&apos;ordre choisi et s&apos;ajoutent toutes seules au profil, avec le nom du
           fichier (à changer ensuite sur la vidéo). Taille maximale : 2 Go par vidéo. Une fois la vidéo ajoutée au profil, le
