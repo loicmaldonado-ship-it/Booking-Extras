@@ -1300,7 +1300,11 @@ export default function AidePage() {
           convoquée n&apos;est pas reconvoquée par <UI>Envoyer à tous</UI> : <UI>Renvoyer</UI> sur sa ligne si
           besoin. Exporte le{" "}
           <UI>Planning (PDF)</UI> en mode <UI>Liste</UI> (photo, nom, rôle, téléphone, statut) ou{" "}
-          <UI>Trombi</UI> (photos plus grandes, groupées par créneau). Le rôle de chaque profil se modifie
+          <UI>Trombi</UI> (photos plus grandes, groupées par créneau). <UI>📄 Textes du jour</UI> réunit les textes des
+          rôles vus ce jour-là (le PDF chargé dans <UI>⚙️ Calibrer</UI>) dans un seul document à imprimer : une couverture
+          avec le sommaire, puis pour chaque rôle une page de titre à son nom, avec qui passe et à quelle heure, suivie de
+          son texte. <UI>👁️ Aperçu</UI> pour le voir avant, <UI>⬇ Ce rôle seul</UI> pour un seul texte ; un rôle sans
+          texte est signalé « Pas de texte chargé ». Le rôle de chaque profil se modifie
           directement depuis la journée, et depuis la page Casting, sélectionne des profils dans un rôle puis{" "}
           <UI>→ Planning présentiel</UI> pour les envoyer d&apos;un coup vers une journée (et un créneau si tu en
           choisis un) sans repasser par la recherche nom par nom. Si une personne prévue en présentiel ne peut

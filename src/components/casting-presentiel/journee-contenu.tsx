@@ -27,6 +27,8 @@ import { getModelesEquipe } from "@/lib/templates/equipe";
 import { getOriginesEntrees } from "@/lib/casting/origine-data";
 import { libelleMisAuPresentiel } from "@/lib/casting/origine";
 import { getSiteOrigin } from "@/lib/partage/data";
+import { TextesDuJour } from "@/components/casting-presentiel/textes-du-jour";
+import { nomDocumentTextes, textesDuJour } from "@/lib/casting-presentiel/textes-du-jour";
 
 // Tout le travail d'une journée de casting présentiel (09/12/2026) : utilisé par la page de la journée et par la
 // fenêtre « 📅 Journée » ouverte depuis le Casting (Loïc : « qu'on ne parte plus du Casting »).
@@ -171,6 +173,16 @@ export async function JourneePresentielContenu({
     ];
   });
 
+  // Textes des rôles vus ce jour-là (rows est déjà dans l'ordre alphabétique), avec l'heure de passage de chacun·e.
+  const textes = textesDuJour(
+    roles ?? [],
+    rows.map((r) => ({
+      role_id: r.role_id,
+      nom: nomComplet(r.figurants),
+      heure: r.creneau_id ? (creneauParId.get(r.creneau_id)?.heure_debut.slice(0, 5) ?? null) : null,
+    }))
+  );
+
   const planningRows: PlanningRow[] = rows.map((r) => ({
     id: r.id,
     figurant_id: r.figurant_id,
@@ -198,6 +210,13 @@ export async function JourneePresentielContenu({
           <AnchorButton href={`/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${date}`} target="_blank" rel="noopener" variant="secondary">
             📄 Planning (PDF, nouvel onglet)
           </AnchorButton>
+          <TextesDuJour
+            textes={textes}
+            projetNom={projet?.nom ?? ""}
+            dateLabel={formatDateLong(date)}
+            lieu={journee.lieu}
+            nomDocument={nomDocumentTextes(date)}
+          />
           <QuickAddFigurantPresentiel
             journeeId={journee.id}
             projetId={projet_id}
