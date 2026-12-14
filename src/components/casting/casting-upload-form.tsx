@@ -15,6 +15,7 @@ import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { envoyerVideo, declencherAllegement, formatTaille, formatRestant, type Progression } from "@/lib/media/upload-video";
 import { translateUploadErrorMessage } from "@/lib/media/upload-error";
 import { cn } from "@/lib/cn";
+import { messageEnvoiIncomplet, photosManquantes, videosManquantes } from "@/lib/casting/envoi-complet";
 
 function FileSlot({
   label,
@@ -403,16 +404,17 @@ export function CastingUploadForm({
       setError("Indique ta date de naissance.");
       return;
     }
-    if (nbVideos > 0 && videos[0].statut !== "ok") {
-      setError(
-        videos[0].statut === "erreur"
-          ? "La vidéo n'a pas pu être envoyée : touche « Réessayer »."
-          : "Au moins une vidéo est obligatoire."
-      );
+    if (videos.some((v) => v.statut === "erreur")) {
+      setError("Une vidéo n'a pas pu être envoyée : touche « Réessayer ».");
       return;
     }
-    if (videos.some((v) => v.statut === "erreur")) {
-      setError("Une vidéo n'a pas pu être envoyée : touche « Réessayer » ou retire-la.");
+    // Tout ce que le rôle demande est obligatoire : on dit ce qui manque avant d'envoyer quoi que ce soit.
+    const incomplet = messageEnvoiIncomplet(
+      videosManquantes(nbVideos, videos.map((v) => v.statut === "ok")),
+      photosManquantes(photoLabels, photoLabels.filter((label) => !!photos[label]))
+    );
+    if (incomplet) {
+      setError(incomplet);
       return;
     }
     setPending(true);
@@ -561,7 +563,7 @@ export function CastingUploadForm({
             <VideoSlot
               key={i}
               label={`Vidéo ${i + 1}`}
-              required={i === 0}
+              required
               video={v}
               onChoisir={(file) => lancerVideo(i, file)}
               onRetirer={() => retirerVideo(i)}
@@ -579,6 +581,7 @@ export function CastingUploadForm({
                 key={label}
                 label={label}
                 accept={ACCEPT_IMAGES}
+                required
                 onSelect={(file) => setPhotos((prev) => ({ ...prev, [label]: file }))}
               />
             ))}
@@ -593,6 +596,15 @@ export function CastingUploadForm({
         </Card>
       )}
 
+      {/* Le message est répété ici : en bas de page, celui du haut n'est plus à l'écran quand on touche « Envoyer ». */}
+      {error && (
+        <div role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+          ⚠ {error}
+        </div>
+      )}
+      {(nbVideos > 0 || photoLabels.length > 0) && (
+        <p className="text-xs text-text-muted">* obligatoire : tout ce qui est demandé doit être envoyé en une fois.</p>
+      )}
       <div className="flex gap-2">
         <Button type="button" disabled={pending || videoEnCours} onClick={submit} className="flex-1">
           {pending
