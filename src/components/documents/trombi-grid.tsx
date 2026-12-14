@@ -4,22 +4,28 @@ import Image from "@/components/ui/image";
 import { pickPortrait, type FigurantPhotoWithUrl } from "@/lib/documents/data";
 import { computeAge, type DocumentField } from "@/lib/documents/fields";
 import type { TrombiItem } from "@/lib/documents/trombi";
+import { LARGEUR_COLONNE_TROMBI, type FormatTrombi } from "@/components/documents/trombi-feuille";
+import { EnTeteGroupeTrombi, CLASSE_GRILLE_TROMBI, CLASSE_PHOTO_TROMBI } from "@/components/documents/trombi-style";
 
 export function TrombiGrid({
   items,
   selectedFields,
   photosByFigurant,
   projetId,
+  format,
+  suite = false,
   showHmc = false,
 }: {
   items: TrombiItem[];
   selectedFields: Set<DocumentField>;
   photosByFigurant: Map<string, FigurantPhotoWithUrl[]>;
   projetId: string;
+  format: FormatTrombi;
+  suite?: boolean; // le premier groupe de la feuille a commencé sur la feuille d'avant
   showHmc?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-2">
+    <div className={CLASSE_GRILLE_TROMBI}>
       {items.map((item, index) => {
         const showHeader = item.headerLabel !== null && (index === 0 || item.headerLabel !== items[index - 1].headerLabel);
         const portrait = pickPortrait(photosByFigurant.get(item.booking.figurant.id), projetId);
@@ -34,13 +40,14 @@ export function TrombiGrid({
         return (
           <Fragment key={item.booking.id}>
             {showHeader && (
-              <div className="mt-1 w-full border-b border-gray-300 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 first:mt-0">
+              <EnTeteGroupeTrombi>
                 {item.headerLabel}
-              </div>
+                {suite && index === 0 ? " (suite)" : ""}
+              </EnTeteGroupeTrombi>
             )}
-            <div className="flex w-24 flex-col items-center gap-0.5 text-center">
+            <div className="flex flex-col items-center gap-0.5 text-center" style={{ width: LARGEUR_COLONNE_TROMBI, marginBottom: format.ecart }}>
               {aboveLines.length > 0 && (
-                <div className="flex w-24 flex-col leading-tight text-[8px] text-gray-600">
+                <div className="flex w-full flex-col leading-tight text-[8px] text-gray-600">
                   {aboveLines.map((line, i) => (
                     <span key={i} className="block w-full truncate">
                       {line}
@@ -48,27 +55,27 @@ export function TrombiGrid({
                   ))}
                 </div>
               )}
-              <div className="relative h-32 w-24 overflow-hidden rounded bg-gray-100">
+              <div className={`relative ${CLASSE_PHOTO_TROMBI}`} style={{ width: format.largeurPhoto, height: format.hauteurPhoto }}>
                 {portrait?.url && (
-                  <Image src={portrait.url} alt="" fill sizes="96px" className="object-cover" />
+                  <Image src={portrait.url} alt="" fill sizes="112px" className="object-cover" />
                 )}
               </div>
-              <span className="block w-24 truncate text-[10px] font-medium leading-tight">
+              <span className="block w-full truncate text-[10px] font-medium leading-tight">
                 {item.badge ? `${item.badge} ` : ""}
                 {nomComplet(item.booking.figurant)}
               </span>
               {selectedFields.has("ville") && item.booking.figurant.ville && (
-                <span className="block w-24 truncate text-[8px] leading-tight text-gray-500">
+                <span className="block w-full truncate text-[8px] leading-tight text-gray-500">
                   {item.booking.figurant.ville}
                 </span>
               )}
               {selectedFields.has("telephone") && item.booking.figurant.telephone && (
-                <span className="block w-24 truncate text-[8px] leading-tight text-gray-500">
+                <span className="block w-full truncate text-[8px] leading-tight text-gray-500">
                   {item.booking.figurant.telephone}
                 </span>
               )}
               {selectedFields.has("email") && item.booking.figurant.email && (
-                <span className="block w-24 truncate text-[8px] leading-tight text-gray-500">
+                <span className="block w-full truncate text-[8px] leading-tight text-gray-500">
                   {item.booking.figurant.email}
                 </span>
               )}

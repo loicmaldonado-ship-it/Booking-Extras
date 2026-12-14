@@ -224,7 +224,7 @@ test('ordre des trombis et fiches : silhouettes, doublures, puis figurant·es pa
   // (14/12/2026 : la mise en pages se fait catégorie par catégorie, chacune sur ses propres feuilles.)
   const trombi = lire('src/app/partage/documents/[token]/trombis/page.tsx');
   assert.match(trombi, /const items = rangerPourTrombi\(bookings, lang\);/);
-  assert.match(trombi, /paginateGroupedItems\(g\.membres, \(i\) => i\.groupe\)/);
+  assert.match(trombi, /remplirFeuilles\(g\.membres, \(i\) => i\.groupe, lignes\)/);
 });
 
 // 11/12/2026, Loïc : « faudra que ça garde la trace des gens annulés, supprimés, désistés, pour qu'elles ne continuent

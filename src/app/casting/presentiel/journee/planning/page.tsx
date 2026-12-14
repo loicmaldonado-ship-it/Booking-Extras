@@ -206,7 +206,7 @@ export default async function CastingPresentielPlanningPage({
             {(creneaux ?? []).length === 0 && sansCreneau.length === 0 && (
               <p className="text-sm text-gray-500">Aucun créneau calibré pour cette journée.</p>
             )}
-            <div className="flex flex-wrap gap-x-3 gap-y-2">
+            <div className="flex flex-wrap gap-x-5 gap-y-3">
               {(creneaux ?? []).map((c) => {
                 const assigned = rows.filter((r) => r.creneau_id === c.id);
                 return (

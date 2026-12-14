@@ -7,12 +7,13 @@ import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { FieldsToggle } from "@/components/documents/fields-toggle";
 import { SortChips } from "@/components/documents/sort-chips";
 import { TrombiGrid } from "@/components/documents/trombi-grid";
+import { feuillesTrombi, remplirFeuilles } from "@/components/documents/trombi-feuille";
 import { DocumentLetterhead } from "@/components/documents/letterhead";
 import { getDocumentTemplate } from "@/lib/documents/templates";
 import { BackToJournee } from "@/components/documents/back-to-journee";
 import { parseFields, parseIds } from "@/lib/documents/fields";
 import { parseDocSort } from "@/lib/documents/sort";
-import { buildTrombiItems, paginateGroupedItems, type TrombiItem } from "@/lib/documents/trombi";
+import { buildTrombiItems, type TrombiItem } from "@/lib/documents/trombi";
 import { formatDateLong } from "@/lib/format-date";
 import { requireProjetAccess } from "@/lib/auth/session";
 import { parseDocStatut } from "@/lib/documents/statuts";
@@ -53,7 +54,11 @@ export default async function TrombisPage({
 
   const photosByFigurant = await getPhotosDocumentsProjet(projet_id, bookings.map((b) => b.figurant.id));
   const items: TrombiItem[] = buildTrombiItems(bookings, docSort);
-  const pages = paginateGroupedItems(items, (i) => i.headerLabel);
+  const { pages, format, suites } = feuillesTrombi(
+    (lignes) => remplirFeuilles(items, (i) => i.headerLabel, lignes),
+    (i) => i.headerLabel,
+    { champs: selectedFields.size }
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -112,7 +117,7 @@ export default async function TrombisPage({
             accentColor={documentTemplate.accentColor}
           />
 
-          <TrombiGrid items={page} selectedFields={selectedFields} photosByFigurant={photosByFigurant} projetId={projet_id} />
+          <TrombiGrid items={page} selectedFields={selectedFields} photosByFigurant={photosByFigurant} projetId={projet_id} format={format} suite={suites[pageIndex]} />
         </PrintSheet>
       ))}
     </div>

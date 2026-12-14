@@ -8,6 +8,7 @@ import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { FieldsToggle } from "@/components/documents/fields-toggle";
 import { TrombiGrid } from "@/components/documents/trombi-grid";
+import { feuillesTrombi, remplirFeuilles } from "@/components/documents/trombi-feuille";
 import { DocumentLetterhead } from "@/components/documents/letterhead";
 import { getDocumentTemplate } from "@/lib/documents/templates";
 import { BackToJournee } from "@/components/documents/back-to-journee";
@@ -15,7 +16,6 @@ import { parseFields, parseIds, type DocumentField } from "@/lib/documents/field
 import {
   buildCovoiturageTrombiItems,
   groupItemsByHeader,
-  paginateGroupedItems,
   type TrombiItem,
 } from "@/lib/documents/trombi";
 import { formatDateLong } from "@/lib/format-date";
@@ -195,7 +195,11 @@ async function TrombiCovoiturage({
   bookingIds: string | undefined;
 }) {
   const photosByFigurant = await getPhotosDocumentsProjet(projetId, bookings.map((b) => b.figurant.id));
-  const pages = paginateGroupedItems(items, (i) => i.headerLabel);
+  const { pages, format, suites } = feuillesTrombi(
+    (lignes) => remplirFeuilles(items, (i) => i.headerLabel, lignes),
+    (i) => i.headerLabel,
+    { champs: selectedFields.size }
+  );
 
   return (
     <>
@@ -237,7 +241,7 @@ async function TrombiCovoiturage({
             accentColor={accentColor}
           />
 
-          <TrombiGrid items={page} selectedFields={selectedFields} photosByFigurant={photosByFigurant} projetId={projetId} />
+          <TrombiGrid items={page} selectedFields={selectedFields} photosByFigurant={photosByFigurant} projetId={projetId} format={format} suite={suites[pageIndex]} />
         </PrintSheet>
       ))}
     </>

@@ -68,7 +68,7 @@ test('trombi : tri par catégorie, une catégorie par page, son nom rappelé en 
   const page = lire('src/app/partage/documents/[token]/trombis/page.tsx');
   assert.match(page, /const famille = parseFamille\(familleRaw\);/);
   assert.match(page, /famille \? tous\.filter\(\(b\) => familleCachet\(b\.cachet\) === famille\) : tous/);
-  assert.match(page, /parCategorie\.flatMap\(\(g\) =>\s+paginateGroupedItems\(g\.membres, \(i\) => i\.groupe\)/);
+  assert.match(page, /parCategorie\.flatMap\(\(g\) =>\s+remplirFeuilles\(g\.membres, \(i\) => i\.groupe, lignes\)/);
   assert.match(page, /<strong className="font-bold uppercase text-black">\{rappel\}<\/strong>/);
   assert.match(page, /filename=\{`trombis-\$\{date\}\$\{famille \? `-\$\{famille\}` : ""\}\.pdf`\}/);
   assert.match(page, /<FiltreFamille token=\{token\} doc="trombis"/);

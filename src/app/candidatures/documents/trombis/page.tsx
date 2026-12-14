@@ -6,11 +6,12 @@ import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { FieldsToggle } from "@/components/documents/fields-toggle";
 import { SortChips } from "@/components/documents/sort-chips";
 import { TrombiGrid } from "@/components/documents/trombi-grid";
+import { feuillesTrombi, remplirFeuilles } from "@/components/documents/trombi-feuille";
 import { DocumentLetterhead } from "@/components/documents/letterhead";
 import { getDocumentTemplate } from "@/lib/documents/templates";
 import { parseFields, parseIds } from "@/lib/documents/fields";
 import { parseDocSort } from "@/lib/documents/sort";
-import { buildTrombiItems, paginateGroupedItems } from "@/lib/documents/trombi";
+import { buildTrombiItems } from "@/lib/documents/trombi";
 import { requireProjetAccess } from "@/lib/auth/session";
 
 import { ButtonLink } from "@/components/ui/button";
@@ -37,7 +38,12 @@ export default async function CandidaturesTrombisPage({
     getDocumentTemplate(supabase, projetId),
     getPhotosDesCandidatures(data.items),
   ]);
-  const pages = paginateGroupedItems(buildTrombiItems(data.items, docSort), (i) => i.headerLabel);
+  const elements = buildTrombiItems(data.items, docSort);
+  const { pages, format, suites } = feuillesTrombi(
+    (lignes) => remplirFeuilles(elements, (i) => i.headerLabel, lignes),
+    (i) => i.headerLabel,
+    { champs: selectedFields.size }
+  );
   const letterhead = (
     <DocumentLetterhead
       societe={projet?.societe_production ?? null}
@@ -86,7 +92,7 @@ export default async function CandidaturesTrombisPage({
           pageLabel={pages.length > 1 ? `${pageIndex + 1} / ${pages.length}` : undefined}
         >
           {letterhead}
-          <TrombiGrid items={page} selectedFields={selectedFields} photosByFigurant={photosByFigurant} projetId={projetId} />
+          <TrombiGrid items={page} selectedFields={selectedFields} photosByFigurant={photosByFigurant} projetId={projetId} format={format} suite={suites[pageIndex]} />
         </PrintSheet>
       ))}
     </div>
