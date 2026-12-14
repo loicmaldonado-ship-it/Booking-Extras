@@ -6,11 +6,12 @@ import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { FieldsToggle } from "@/components/documents/fields-toggle";
 import { TrombiGrid } from "@/components/documents/trombi-grid";
+import { feuillesTrombi, remplirFeuilles } from "@/components/documents/trombi-feuille";
 import { DocumentLetterhead } from "@/components/documents/letterhead";
 import { getDocumentTemplate } from "@/lib/documents/templates";
 import { BackToJournee } from "@/components/documents/back-to-journee";
 import { parseFields, parseIds, type DocumentField } from "@/lib/documents/fields";
-import { buildFixedOrderTrombiItems, paginateGroupedItems, type TrombiItem } from "@/lib/documents/trombi";
+import { buildFixedOrderTrombiItems, type TrombiItem } from "@/lib/documents/trombi";
 import { formatDateLong } from "@/lib/format-date";
 import { requireProjetAccess } from "@/lib/auth/session";
 
@@ -53,7 +54,12 @@ export default async function TrombisHmcPage({
   const items: TrombiItem[] = buildFixedOrderTrombiItems(bookings);
   // Chaque profil a en plus la ligne de cases H/M/C à cocher — un peu plus
   // haut que le trombi standard, marge de sécurité réduite en conséquence.
-  const pages = paginateGroupedItems(items, (i) => i.headerLabel, { maxRowsPerPage: 2 });
+  // 2 rangées par feuille, comme avant : les cases H / M / C se cochent à la main, on garde de la place.
+  const { pages, format, suites } = feuillesTrombi(
+    (lignes) => remplirFeuilles(items, (i) => i.headerLabel, lignes),
+    (i) => i.headerLabel,
+    { champs: selectedFields.size, supplement: 16, lignesMax: 2 }
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -110,6 +116,8 @@ export default async function TrombisHmcPage({
             selectedFields={selectedFields}
             photosByFigurant={photosByFigurant}
             projetId={projet_id}
+            format={format}
+            suite={suites[pageIndex]}
             showHmc
           />
         </PrintSheet>

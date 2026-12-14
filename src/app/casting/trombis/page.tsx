@@ -7,13 +7,14 @@ import { Select } from "@/components/ui/field";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { ButtonLink } from "@/components/ui/button";
 import { PrintSheet } from "@/components/documents/print-sheet";
+import { EnTeteGroupeTrombi, CLASSE_GRILLE_TROMBI, CLASSE_PHOTO_TROMBI } from "@/components/documents/trombi-style";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { getCastingRoles, getCastingEntries } from "@/lib/casting/data";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
 import { vignetteCasting } from "@/lib/casting/vignette";
 import { computeAge } from "@/lib/documents/fields";
-import { paginateGroupedItems } from "@/lib/documents/trombi";
+import { feuillesTrombi, remplirFeuilles, LARGEUR_COLONNE_TROMBI } from "@/components/documents/trombi-feuille";
 import { GENRES } from "@/lib/figurants/types";
 import { CASTING_STATUTS } from "@/lib/casting/types";
 import { Badge } from "@/components/ui/card";
@@ -103,10 +104,12 @@ export default async function CastingTrombisPage({
   const items: TrombiItem[] = roles.flatMap((role) =>
     (entriesByRole.get(role.id) ?? []).map((entry) => ({ entry, headerLabel: role.nom }))
   );
-  // Cartes un peu plus grandes que le trombi standard (w-28/h-36 au lieu de
-  // w-24/h-32) — colonnes/lignes recalibrées en conséquence pour une page
-  // paysage (1123×794).
-  const pages = paginateGroupedItems(items, (i) => i.headerLabel, { columns: 7, maxRowsPerPage: 3 });
+  // La feuille du Casting n'a qu'un titre en haut (pas d'en-tête de document) : 30 px de hauteur en plus.
+  const { pages, format, suites } = feuillesTrombi(
+    (lignes) => remplirFeuilles(items, (i) => i.headerLabel, lignes),
+    (i) => i.headerLabel,
+    { champs: 1, supplement: 2, utile: 670 }
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -181,7 +184,10 @@ export default async function CastingTrombisPage({
 
       {pages.length === 0 && (
         <PrintSheet orientation="landscape">
-          <h2 className="text-xl font-semibold text-gray-900">Trombis — {projet?.nom}</h2>
+          <div className="flex h-7 items-baseline justify-between gap-4">
+              <h2 className="font-display text-xl font-bold leading-7 text-black">Trombis</h2>
+              <span className="truncate text-sm font-bold leading-7 text-black">{projet?.nom}</span>
+            </div>
           <p className="py-6 text-center text-gray-500">Aucun profil pour ce filtre.</p>
         </PrintSheet>
       )}
@@ -195,20 +201,24 @@ export default async function CastingTrombisPage({
           pageLabel={pages.length > 1 ? `${pageIndex + 1} / ${pages.length}` : undefined}
         >
           <div className="flex flex-col gap-3">
-            <h2 className="text-xl font-semibold text-gray-900">Trombis — {projet?.nom}</h2>
-            <div className="flex flex-wrap gap-x-3 gap-y-2">
+            <div className="flex h-7 items-baseline justify-between gap-4">
+              <h2 className="font-display text-xl font-bold leading-7 text-black">Trombis</h2>
+              <span className="truncate text-sm font-bold leading-7 text-black">{projet?.nom}</span>
+            </div>
+            <div className={CLASSE_GRILLE_TROMBI}>
               {page.map((item, index) => {
                 const showHeader = index === 0 || item.headerLabel !== page[index - 1].headerLabel;
                 const portraitUrl = vignetteCasting(item.entry, portraitByFigurant.get(item.entry.figurant_id), projetId);
                 return (
                   <Fragment key={item.entry.id}>
                     {showHeader && (
-                      <div className="mt-1 w-full border-b border-gray-300 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 first:mt-0">
+                      <EnTeteGroupeTrombi>
                         {item.headerLabel}
-                      </div>
+                        {suites[pageIndex] && index === 0 ? " (suite)" : ""}
+                      </EnTeteGroupeTrombi>
                     )}
-                    <div className="flex w-28 flex-col items-center gap-0.5 text-center">
-                      <div className="relative h-36 w-28 overflow-hidden rounded bg-gray-100">
+                    <div className="flex flex-col items-center gap-0.5 text-center" style={{ width: LARGEUR_COLONNE_TROMBI, marginBottom: format.ecart }}>
+                      <div className={`relative ${CLASSE_PHOTO_TROMBI}`} style={{ width: format.largeurPhoto, height: format.hauteurPhoto }}>
                         {portraitUrl && <Image src={portraitUrl} alt="" fill className="object-cover" />}
                         {item.entry.statut === "valide" && (
                           <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-xs text-white">
@@ -216,10 +226,10 @@ export default async function CastingTrombisPage({
                           </span>
                         )}
                       </div>
-                      <span className="block w-28 truncate text-[10px] font-medium leading-tight text-gray-900">
+                      <span className="block w-full truncate text-[10px] font-medium leading-tight text-gray-900">
                         {nomComplet(item.entry.figurants)}
                       </span>
-                      <span className="block w-28 truncate text-[8px] leading-tight text-gray-500">
+                      <span className="block w-full truncate text-[8px] leading-tight text-gray-500">
                         {agentLine(item.entry)}
                       </span>
                     </div>

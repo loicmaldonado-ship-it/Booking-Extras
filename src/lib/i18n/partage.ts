@@ -79,6 +79,7 @@ const DICT = {
   champ_genre: { fr: "Genre", en: "Gender" },
   champ_pronom: { fr: "Pronom", en: "Pronoun" },
   ans: { fr: "ans", en: "y/o" },
+  suite: { fr: "suite", en: "cont." },
   aucun_booking_confirme: { fr: "Aucun booking confirmé pour cette journée.", en: "No confirmed booking for this day." },
   heure_non_renseignee: { fr: "Heure non renseignée", en: "Time not set" },
   cachet_non_assigne: { fr: "Cachet non assigné", en: "Rate not assigned" },

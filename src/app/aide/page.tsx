@@ -1604,6 +1604,13 @@ export default function AidePage() {
           email, âge, ville...), puis <UI>Télécharger le PDF</UI> ou <UI>Imprimer</UI>.
         </p>
         <p className="text-sm text-text-muted">
+          Mise en page des trombis (Bookings, Casting, covoiturage, liens de partage) : <strong className="text-text">24 profils par feuille</strong>,
+          8 par ligne. Un groupe (rôle, fonction, cachet…) commence sur une nouvelle rangée ; s&apos;il ne tient pas
+          en entier, il continue sur la feuille suivante et son titre est répété avec « (suite) ». Plus tu coches de
+          champs à afficher, plus la photo rétrécit pour garder 24 profils ; avec tous les champs et un tri, la feuille
+          passe à 16. Les trombis HMC restent à 16 par feuille.
+        </p>
+        <p className="text-sm text-text-muted">
           Photos des trombis et fiches : dans la journée, <UI>📷 Photos</UI> à côté d&apos;un nom permet de choisir
           jusqu&apos;à 3 photos dans l&apos;ordre (la 1 est la photo principale du trombi). Sans choix : photos de
           l&apos;essayage sur le projet, sinon les 3 premières de la candidature (portrait d&apos;abord), sinon celles

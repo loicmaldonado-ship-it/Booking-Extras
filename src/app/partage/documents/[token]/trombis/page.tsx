@@ -6,6 +6,7 @@ import { getConfirmedBookings, pickPortrait, type ConfirmedBooking } from "@/lib
 import { getDocumentTemplate } from "@/lib/documents/templates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PrintSheet } from "@/components/documents/print-sheet";
+import { EnTeteGroupeTrombi, CLASSE_GRILLE_TROMBI, CLASSE_PHOTO_TROMBI } from "@/components/documents/trombi-style";
 import { PrintButton } from "@/components/documents/print-button";
 import { DownloadPdfButton } from "@/components/documents/download-pdf-button";
 import { FieldsToggle } from "@/components/documents/fields-toggle";
@@ -19,7 +20,7 @@ import { FiltreFamille } from "@/components/partage/filtre-famille";
 import { projetNomPublic } from "@/lib/projets/types";
 import { LangToggle } from "@/components/partage/lang-toggle";
 import { t, tCachet, parseLang, localeFor, type Lang } from "@/lib/i18n/partage";
-import { paginateGroupedItems } from "@/lib/documents/trombi";
+import { feuillesTrombi, remplirFeuilles, suitesDeGroupe, LARGEUR_COLONNE_TROMBI } from "@/components/documents/trombi-feuille";
 
 type FlatItem = {
   booking: ConfirmedBooking;
@@ -100,12 +101,21 @@ export default async function PartageTrombisPage({
   const items = rangerPourTrombi(bookings, lang);
   const parCategorie = parFamille(items, (i) => i.booking.cachet);
   const titrer = familleATitrer(parCategorie);
-  const pages = parCategorie.flatMap((g) =>
-    paginateGroupedItems(g.membres, (i) => i.groupe).map((page) => ({
-      page,
-      rappel: titrer ? `${LIBELLE_FAMILLE[g.famille][lang]} (${g.membres.length})` : "",
-    }))
-  );
+  const decouper = (lignes: number) =>
+    parCategorie.flatMap((g) =>
+      remplirFeuilles(g.membres, (i) => i.groupe, lignes).map((page) => ({
+        page,
+        rappel: titrer ? `${LIBELLE_FAMILLE[g.famille][lang]} (${g.membres.length})` : "",
+      }))
+    );
+  // Même format pour toutes les feuilles du lien ; 12 px de réserve par carte : ici un nom long passe sur deux lignes.
+  const { format } = feuillesTrombi((lignes) => decouper(lignes).map((p) => p.page), (i) => i.groupe, {
+    champs: selectedFields.size,
+    supplement: 12,
+  });
+  const pages = decouper(format.lignes);
+  // Une catégorie commence toujours sur sa propre feuille ; à l'intérieur, un groupe peut continuer sur la suivante.
+  const suites = suitesDeGroupe(pages.map((p) => p.page), (i) => i.groupe);
   const documentTemplate = await getDocumentTemplate(createAdminClient(), projet.id);
 
   return (
@@ -178,7 +188,7 @@ export default async function PartageTrombisPage({
             lang={lang}
             />
 
-            <div className="flex flex-wrap gap-x-3 gap-y-2">
+            <div className={CLASSE_GRILLE_TROMBI}>
               {page.map((item) => {
                 const showHeader = item.groupe !== dernierGroupe;
                 dernierGroupe = item.groupe;
@@ -188,13 +198,14 @@ export default async function PartageTrombisPage({
                 return (
                   <Fragment key={item.booking.id}>
                     {showHeader && (
-                      <div className="mt-1 w-full border-b border-gray-300 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 first:mt-0">
+                      <EnTeteGroupeTrombi>
                         {item.cachetLabel} · {item.fonctionLabel}
                         {item.heuresLabel ? ` — ${item.heuresLabel}` : ""}
-                      </div>
+                        {suites[pageIndex] && item === page[0] ? ` (${t(lang, "suite")})` : ""}
+                      </EnTeteGroupeTrombi>
                     )}
-                    <div className="flex w-24 flex-col items-center gap-0.5 text-center">
-                      <div className="relative h-32 w-24 overflow-hidden rounded bg-gray-100">
+                    <div className="flex flex-col items-center gap-0.5 text-center" style={{ width: LARGEUR_COLONNE_TROMBI, marginBottom: format.ecart }}>
+                      <div className={`relative ${CLASSE_PHOTO_TROMBI}`} style={{ width: format.largeurPhoto, height: format.hauteurPhoto }}>
                         {portrait?.url && (
                           <Image src={portrait.url} alt="" fill className="object-cover" />
                         )}
@@ -220,7 +231,7 @@ export default async function PartageTrombisPage({
                           <span>{item.booking.figurant.telephone}</span>
                         )}
                         {selectedFields.has("email") && item.booking.figurant.email && (
-                          <span className="max-w-24 truncate">{item.booking.figurant.email}</span>
+                          <span className="max-w-[128px] truncate">{item.booking.figurant.email}</span>
                         )}
                       </div>
                     </div>
