@@ -32,6 +32,7 @@ import { envoyerPresentielEnBooking } from "@/lib/casting/booking-actions";
 import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
 import { lireDernierMessage, enregistrerDernierMessage } from "@/lib/messages/derniers-actions";
 import { joignableParMail, mentionMail } from "@/lib/casting-presentiel/destinataires-agent";
+import { AIDE_NOM_AGENT, agentRecoitLeMail, prenomPourMail, sujetPourMail } from "@/lib/casting/nom-dans-mail";
 import { avecLienBienRecu, defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
 import { CASTING_STATUTS, castingStatutLabel, type CategorieCachet } from "@/lib/casting/types";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
@@ -191,7 +192,8 @@ export function PresentielJourneeTable({
 
   function tokensFor(r: PresentielEntry) {
     return {
-      prenom: formatPrenom(r.figurants?.prenom),
+      // Un agent reçoit le mail : « Prénom NOM », pour ne pas confondre deux talents au même prénom.
+      prenom: prenomPourMail(r.figurants),
       projet: projetNom ?? "",
       role: r.casting_roles?.nom ?? "",
       lieu: lieu ?? "Lieu à confirmer",
@@ -235,7 +237,7 @@ export function PresentielJourneeTable({
     const tk = tokensFor(r);
     const texte = texteFor(r);
     const body = substituteTokens(texte, tk);
-    const subj = substituteTokens(subject, tk);
+    const subj = sujetPourMail(substituteTokens(subject, tk), r.figurants);
     const html = substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] });
     // Un message qui donne l'horaire est une convocation, quel que soit le modèle choisi.
     const convocation = modeMessage === "convocation" || message.includes("{horaire}");
@@ -599,6 +601,7 @@ export function PresentielJourneeTable({
                   assigné).
                 </p>
                 <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Sujet" />
+                {selection.some((r) => agentRecoitLeMail(r.figurants)) && <p className="text-xs text-text-muted">{AIDE_NOM_AGENT}</p>}
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}

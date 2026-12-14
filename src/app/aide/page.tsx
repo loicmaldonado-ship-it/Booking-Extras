@@ -1222,7 +1222,10 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">Mails aux profils d&apos;un rôle.</strong> Quand un profil a un agent
           renseigné, son adresse est automatiquement mise en <strong className="text-text">copie</strong> à
-          l&apos;envoi. En calibrant le rôle, joins un{" "}
+          l&apos;envoi. Dans ce cas, le mail écrit <strong className="text-text">« Prénom NOM »</strong> à la place
+          du prénom ({"{prenom}"}) et l&apos;ajoute au <strong className="text-text">sujet</strong> : un agent qui a deux
+          talents au même prénom sait tout de suite duquel on parle (pareil pour une convocation en présentiel ; un
+          texto, lui, garde le prénom seul). En calibrant le rôle, joins un{" "}
           <strong className="text-text">PDF</strong> (ex. extrait de script) : il part en pièce jointe à chaque
           mail envoyé depuis ce rôle, et avec le mail aux agents si le rôle leur est ouvert. Un bouton{" "}
           <UI>👁️ Aperçu</UI> (dans <UI>Calibrer</UI>, au moment d&apos;écrire au rôle et dans l&apos;envoi aux agents) ouvre le
