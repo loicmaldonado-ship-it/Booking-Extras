@@ -36,7 +36,7 @@ import { MemoireSections, useMemoireSectionsLisible } from "@/components/memoire
 import { derniereUrl, sectionDe } from "@/lib/memoire-sections";
 import { ReconnexionSession } from "@/components/auth/reconnexion-session";
 import { FenetreEquipe } from "@/components/equipe-fil/fenetre-equipe";
-import { BarreSections, Lanceur, frappeDansUnChamp } from "@/components/navigation-rapide";
+import { BarreSections, Lanceur, frappeDansUnChamp, horsBarre } from "@/components/navigation-rapide";
 import { TraitChargement } from "@/components/ui/lien";
 
 const NAV_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [
@@ -119,6 +119,8 @@ export function AppShell({
       if (e.key.toLowerCase() !== "m" || e.metaKey || e.ctrlKey || e.altKey || frappeDansUnChamp(e)) return;
       // Hors des pages de l'équipe (liens publics, connexion) : pas de navigation interne.
       if (!document.querySelector("[data-barre-equipe]")) return;
+      // Aucune section hors de la barre pour ce compte : pas de bouton « Menus », donc pas de lanceur.
+      if (!document.querySelector("[data-bouton-menus]")) return;
       // Une fenêtre déjà ouverte (envoi, fiche…) garde la main.
       if (!lanceurOuvert && document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
@@ -233,18 +235,22 @@ export function AppShell({
             </button>
           )}
 
-          {/* Toujours en haut, à côté du logo : ouvre le lanceur (toutes les sections). Même effet que la touche M. */}
-          <button
-            type="button"
-            onClick={() => setLanceurOuvert(true)}
-            aria-label="Menus : toutes les sections"
-            aria-haspopup="dialog"
-            className="flex items-center gap-2 rounded-full border-2 border-border-strong bg-bande px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-ink"
-          >
-            <LayoutGrid size={16} strokeWidth={1.75} />
-            Menus
-            <kbd className="hidden rounded border border-text px-1 text-xs sm:inline">M</kbd>
-          </button>
+          {/* En haut, à côté du logo : ouvre le lanceur (les sections qui ne sont pas dans la barre). Même effet que
+              la touche M. Absent quand le compte n'a aucune autre section que celles de la barre. */}
+          {horsBarre(navItems).length > 0 && (
+            <button
+              type="button"
+              data-bouton-menus
+              onClick={() => setLanceurOuvert(true)}
+              aria-label="Menus : les autres sections"
+              aria-haspopup="dialog"
+              className="flex items-center gap-2 rounded-full border-2 border-border-strong bg-bande px-3 py-2 text-sm font-semibold text-text transition-colors hover:bg-ink"
+            >
+              <LayoutGrid size={16} strokeWidth={1.75} />
+              Menus
+              <kbd className="hidden rounded border border-text px-1 text-xs sm:inline">M</kbd>
+            </button>
+          )}
         </div>
 
         {profile && (

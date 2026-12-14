@@ -10,9 +10,11 @@ import { cn } from "@/lib/cn";
 // pour les sections du quotidien — et un lanceur en fenêtre pour tout le reste (bouton « Menus » du bandeau ou touche M).
 export type EntreeNav = { label: string; href: string; icon: LucideIcon };
 
+// 14/12/2026, Loïc : « du menu en haut enlève les onglets déjà présents sur la page principale » et « Partage peut se
+// retrouver sur les onglets juste après Projets ». Le premier groupe est la barre ; le lanceur ne montre que les suivants.
 const GROUPES: { titre: string; hrefs: string[] }[] = [
-  { titre: "Au quotidien", hrefs: ["/", "/figurants", "/casting", "/annonces", "/candidatures", "/bookings", "/essayages", "/projets"] },
-  { titre: "Outils", hrefs: ["/partage", "/modeles", "/bareme"] },
+  { titre: "Au quotidien", hrefs: ["/", "/figurants", "/casting", "/annonces", "/candidatures", "/bookings", "/essayages", "/projets", "/partage"] },
+  { titre: "Outils", hrefs: ["/modeles", "/bareme"] },
   { titre: "Cadre et équipe", hrefs: ["/mineurs", "/rgpd", "/equipe", "/admin"] },
 ];
 
@@ -47,6 +49,8 @@ function LienSection({ ici, ...props }: ComponentProps<typeof Link> & { ici: boo
 
 // Sections du quotidien : celles de la barre (les autres restent à un clic, dans « Menus »).
 export const estQuotidien = (href: string) => GROUPES[0].hrefs.includes(href);
+// Sections du lanceur « Menus » : toutes celles qui ne sont pas déjà dans la barre.
+export const horsBarre = (entrees: EntreeNav[]) => entrees.filter((e) => !estQuotidien(e.href));
 
 // Une touche par section : 1 à 9, puis 0, puis A, B, C…
 const TOUCHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "A", "B", "C", "D", "E", "F"];
@@ -61,7 +65,7 @@ export function frappeDansUnChamp(e: KeyboardEvent) {
   return c instanceof HTMLElement && (c.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(c.tagName));
 }
 
-// Lanceur : une fenêtre au milieu de l'écran, toutes les sections en grandes tuiles. Un clic, ou la touche écrite
+// Lanceur : une fenêtre au milieu de l'écran, les sections qui ne sont pas dans la barre en grandes tuiles. Un clic, ou la touche écrite
 // sur la tuile, et on y est. Échap ou clic à côté pour fermer.
 export function Lanceur({
   entrees,
@@ -77,7 +81,7 @@ export function Lanceur({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const rangees = GROUPES.map((g) => ({ titre: g.titre, entrees: g.hrefs.map((h) => entrees.find((e) => e.href === h)).filter((e): e is EntreeNav => !!e) })).filter((g) => g.entrees.length > 0);
+  const rangees = GROUPES.slice(1).map((g) => ({ titre: g.titre, entrees: g.hrefs.map((h) => entrees.find((e) => e.href === h)).filter((e): e is EntreeNav => !!e) })).filter((g) => g.entrees.length > 0);
   const ordre = rangees.flatMap((g) => g.entrees);
 
   // Dernières valeurs lues par l'écoute du clavier, posée une seule fois à l'ouverture.
