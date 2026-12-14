@@ -8,6 +8,7 @@ import Link from "@/components/ui/lien";
 import { Card } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { ChampNomFamille } from "@/components/ui/champ-nom-famille";
 import { DateNaissanceField } from "@/components/ui/date-naissance-field";
 import { postulerAnnonce } from "@/lib/candidatures/actions";
 import { GuardianFields } from "@/components/minors/guardian-fields";
@@ -608,11 +609,9 @@ export function PostulerForm({
       <Card className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Prénom" required>
-            <Input name="prenom" required defaultValue={prefill?.prenom} />
+            <Input name="prenom" required autoComplete="given-name" defaultValue={prefill?.prenom} />
           </Field>
-          <Field label="Nom" required>
-            <Input name="nom" required defaultValue={prefill?.nom} />
-          </Field>
+          <ChampNomFamille autoComplete="family-name" defaultValue={prefill?.nom} />
           <Field label="Email" required>
             <Input
               type="email"

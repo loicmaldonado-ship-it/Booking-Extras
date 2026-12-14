@@ -404,6 +404,13 @@ export default function AidePage() {
               affichées et le site ne lui envoie rien depuis ton compte : passe par la direction de casting.
             </>,
             <>
+              <strong className="text-text">Prénom écrit deux fois</strong> (« Affoue AFFOUE KOUASSI ») : la
+              personne a mis son nom complet dans le champ du nom. Ouvre <UI>✎ Modifier</UI> : sous{" "}
+              <UI>Nom de famille</UI>, un encadré ⚠ le signale et le bouton <UI>Garder « Kouassi »</UI> corrige le
+              champ ; puis <UI>Enregistrer</UI>. Le même encadré prévient la personne à l&apos;inscription, sans la
+              bloquer.
+            </>,
+            <>
               <strong className="text-text">Chercher par critères</strong> : sous le champ du nom, clique le{" "}
               <UI>Genre</UI> (Femme, Homme…) : la recherche part tout de suite. Donne des fourchettes{" "}
               <UI>Âge de … à … ans</UI>, <UI>Taille de … à … cm</UI>, <UI>Poids de … à … kg</UI> (ex. Homme, 90 à
