@@ -1299,7 +1299,9 @@ export default function AidePage() {
           seul quand elle clique sur le lien « 👍 Bien reçu » ajouté à la convocation. Une personne déjà
           convoquée n&apos;est pas reconvoquée par <UI>Envoyer à tous</UI> : <UI>Renvoyer</UI> sur sa ligne si
           besoin. Exporte le{" "}
-          <UI>Planning (PDF)</UI> en mode <UI>Liste</UI> (photo, nom, rôle, téléphone, statut) ou{" "}
+          <UI>Planning (PDF)</UI> en mode <UI>Liste</UI> — le fil de la journée : l&apos;heure en grand, puis une carte par
+          personne (photo, nom, rôle, téléphone) avec une zone <UI>Notes</UI> à remplir à la main ; la note déjà saisie sur
+          le site y est reprise — ou{" "}
           <UI>Trombi</UI> (photos plus grandes, groupées par créneau). <UI>📄 Textes du jour</UI> réunit les textes des
           rôles vus ce jour-là (le PDF chargé dans <UI>⚙️ Calibrer</UI>) dans un seul document à imprimer : une couverture
           avec le sommaire, puis pour chaque rôle une page de titre à son nom, avec qui passe et à quelle heure, suivie de
