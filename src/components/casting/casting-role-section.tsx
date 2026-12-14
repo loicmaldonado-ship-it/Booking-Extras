@@ -3,6 +3,7 @@
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom } from "@/lib/noms";
+import { AIDE_NOM_AGENT, agentRecoitLeMail, prenomPourMail, sujetPourMail } from "@/lib/casting/nom-dans-mail";
 import type { GalleryPhoto } from "@/components/ui/zoomable-image";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -325,10 +326,12 @@ export function CastingRoleSection({
     setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.id)));
   }
 
-  function tokens(entry: CastingEntry) {
+  function tokens(entry: CastingEntry, canal: "mail" | "texto" = "mail") {
     const assignment = presentielAssignments.get(entry.figurant_id);
     return {
-      prenom: formatPrenom(entry.figurants?.prenom),
+      // Un agent reçoit le mail : « Prénom NOM », pour ne pas confondre deux talents au même prénom. Un texto part
+      // au téléphone de la personne elle-même : le prénom suffit.
+      prenom: canal === "mail" ? prenomPourMail(entry.figurants) : formatPrenom(entry.figurants?.prenom),
       projet: projetNom,
       role: role.nom,
       date: formatTournageClause(role.date_tournage, role.date_tournage_fin),
@@ -410,7 +413,7 @@ export function CastingRoleSection({
     const tk = tokens(entry);
     const texte = bulkMessage;
     const body = substituteTokens(texte, tk);
-    const subj = substituteTokens(bulkSubject, tk);
+    const subj = sujetPourMail(substituteTokens(bulkSubject, tk), entry.figurants);
     const html = substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] });
     setSendError(null);
     setEnvoiIds((prev) => new Set(prev).add(entry.id));
@@ -469,7 +472,7 @@ export function CastingRoleSection({
         figurantId: entry.figurant_id,
         email: entry.figurants?.email ?? null,
         agentEmail: entry.figurants?.agent_email,
-        subject: substituteTokens(bulkSubject, tk),
+        subject: sujetPourMail(substituteTokens(bulkSubject, tk), entry.figurants),
         corps: substituteTokens(texte, tk),
         html: substituteTokensHtml(texte, tk, { bold: ["role", "projet"], italic: ["signature"] }),
       };
@@ -1188,6 +1191,9 @@ export function CastingRoleSection({
                 )}
               </div>
               <Input value={bulkSubject} onChange={(e) => setBulkSubject(e.target.value)} placeholder="Sujet" />
+              {entries.some((e) => selected.has(e.id) && !e.hors_equipe && agentRecoitLeMail(e.figurants)) && (
+                <p className="text-xs text-text-muted">{AIDE_NOM_AGENT}</p>
+              )}
               <textarea
                 value={bulkMessage}
                 onChange={(e) => setBulkMessage(e.target.value)}
@@ -1263,7 +1269,7 @@ export function CastingRoleSection({
                     .map((e) => ({
                       nom: nomComplet(e.figurants),
                       telephone: e.figurants!.telephone,
-                      texte: substituteTokens(bulkMessage, tokens(e)),
+                      texte: substituteTokens(bulkMessage, tokens(e, "texto")),
                       cle: e.id,
                       figurantId: e.figurant_id,
                       projetId,
