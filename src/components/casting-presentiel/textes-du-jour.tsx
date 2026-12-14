@@ -106,7 +106,7 @@ export function TextesDuJour({
       {ouvert && (
         <Modale
           titre="📄 Textes du jour"
-          sousTitre={`Les textes des rôles vus le ${dateLabel}, avec le nom du rôle en page de titre devant chaque extrait.`}
+          sousTitre={`Les textes des rôles vus le ${dateLabel.charAt(0).toLowerCase()}${dateLabel.slice(1)}, avec le nom du rôle en page de titre devant chaque extrait.`}
           onClose={() => setOuvert(false)}
           bloquee={enCours !== null}
         >
