@@ -493,6 +493,11 @@ span[class*="rounded-full"][class*="px-"]:not(button span, a span) { border-radi
    comment c'est sur Mac »). Tout ce qui suit est enfermé dans des largeurs d'écran de téléphone : rien ne s'applique
    sur ordinateur. Hors couche, pour passer devant les classes utilitaires. */
 @media (max-width: 479px) {
+  /* Un nom de famille très long et large dans un titre (14/12/2026 : « Lou PASSEMXMHMNWE » en Clash Display, à
+     320 px) : le titre dépassait de son cadre et la page défilait de côté. « anywhere » laisse le mot se couper en
+     dernier recours ET le compte dans la largeur minimale du titre — ce que « break-word » ne fait pas. */
+  h1, h2, h3 { overflow-wrap: anywhere; }
+
   /* Carte d'un profil du Casting : la photo occupait tout l'écran (une carte = un écran entier). Petite photo à gauche
      du nom ; un toucher l'ouvre toujours en grand. Les réglages reprennent toute la largeur sous la photo. */
   .carte-casting { display: block; }
