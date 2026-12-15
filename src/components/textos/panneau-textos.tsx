@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { cn } from "@/lib/cn";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -48,7 +49,10 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
     });
   }
 
-  function vider() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function vider() {
+    if (!(await confirmer({ titre: "Vider la file de textos ?", detail: "Les textos encore en attente ne partiront pas.", bouton: "Oui, vider la file" }))) return;
     demarrer(async () => {
       const res = await annulerFileTextos();
       setInfo(res.error ? { ok: false, texte: res.error } : { ok: true, texte: `${res.annules} texto(s) retiré(s) de la file.` });
@@ -58,6 +62,7 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
 
   return (
     <Card className="flex flex-col gap-5" id="textos">
+      {fenetre}
       <div>
         <h2 className="text-lg font-semibold">📱 Textos en masse</h2>
         <p className="mt-1 text-sm text-text-muted">

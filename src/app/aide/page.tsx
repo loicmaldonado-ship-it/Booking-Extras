@@ -787,6 +787,18 @@ export default function AidePage() {
                 demandées s&apos;ajoutent avec <UI>+ Ajouter</UI> ou la touche Entrée, et se retirent avec ×.
               </>,
               <>
+                <UI>Supprimer le rôle</UI> ne supprime jamais d&apos;un seul clic : une fenêtre demande confirmation. Si le
+                rôle contient déjà des profils, elle dit ce qui sera perdu (liste des profils, statuts, notes, avis du réal,
+                vidéos des selftapes) et il faut <strong className="text-text">écrire le nom du rôle</strong> pour confirmer.
+                Une suppression ne peut pas être annulée : les fiches restent dans la base, mais pas ce qui était dans le rôle.
+              </>,
+              <>
+                <strong className="text-text">Partout sur le site, c&apos;est la même sécurité :</strong> un bouton qui
+                supprime (photo, vidéo, créneau, tarif, pièce jointe, booking, annonce, essayage…) ouvre d&apos;abord une
+                fenêtre <UI>Es-tu sûr·e ?</UI>. Rien ne part tant que tu n&apos;as pas cliqué <UI>Oui, supprimer</UI> ;{" "}
+                <UI>Annuler</UI>, la touche Échap ou un clic à côté gardent tout.
+              </>,
+              <>
                 <UI>+ Créer un rôle</UI>, donne-lui un nom, une{" "}
                 <strong className="text-text">catégorie de cachet</strong> (Rôle / Silhouette / Doublure) et un{" "}
                 <strong className="text-text">mode de casting</strong> (Présentiel / Selftape) — indicatif
@@ -1185,7 +1197,10 @@ export default function AidePage() {
           <UI>🖼️</UI> choisit la photo affichée en vignette, parmi les photos de sa fiche et celles envoyées pour
           ce rôle. Elle s&apos;applique dans Casting, sur le lien réal, les trombis et les documents du casting
           (liste artistique, fiches rôles, distribution), et c&apos;est aussi la photo du profil dans le présentiel.{" "}
-          <UI>Revenir à l&apos;automatique</UI> reprend la photo d&apos;essayage du projet, sinon le portrait. Pour{" "}
+          <UI>Revenir à l&apos;automatique</UI> reprend la photo d&apos;essayage du projet, sinon le portrait.{" "}
+          <strong className="text-text">Profil proposé par un agent :</strong> sans choix de ta part, c&apos;est la
+          première photo envoyée par l&apos;agent pour ce rôle qui sert de photo principale, à la place du portrait de
+          la fiche (souvent plus ancien). Pour{" "}
           <strong className="text-text">ajouter une photo</strong> sans ouvrir la fiche : le bouton <UI>📷</UI> de la
           carte (ou <UI>📷 Ajouter une photo</UI> quand il n&apos;y en a pas, ou dans la fenêtre <UI>🖼️</UI>), ou glisse
           une image depuis l&apos;ordinateur sur la photo de la carte. Elle s&apos;ajoute aux photos de sa fiche (portrait)

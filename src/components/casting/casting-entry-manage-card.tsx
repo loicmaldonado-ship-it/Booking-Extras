@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { CreneauPresentiel } from "@/components/casting/creneau-presentiel";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
 import type { PresentielAssignment, PresentielJourneeAvecCreneaux } from "@/lib/casting-presentiel/journees";
@@ -281,7 +282,10 @@ function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label:
 function ExistingPhoto({ photo, gallery, index }: { photo: CastingEntryPhoto; gallery: GalleryPhoto[]; index: number }) {
   const [pending, startTransition] = useTransition();
 
-  function remove() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove() {
+    if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;
     startTransition(async () => {
       const res = await deleteCastingPhoto(photo.id);
       if (res?.error) alert(res.error);
@@ -302,6 +306,7 @@ function ExistingPhoto({ photo, gallery, index }: { photo: CastingEntryPhoto; ga
         >
           ×
         </button>
+        {fenetre}
       </div>
       <span className="text-center text-[11px] text-text-muted">{photo.label}</span>
     </div>
@@ -325,7 +330,10 @@ function VideoWithRemove({
   const [renamePending, startRenameTransition] = useTransition();
   const [positionPending, startPositionTransition] = useTransition();
 
-  function remove() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove() {
+    if (!(await confirmer({ titre: "Supprimer cette vidéo ?", detail: "Elle est effacée de la selftape de ce profil." }))) return;
     startTransition(async () => {
       await removeCastingVideo(entryId, path);
     });
@@ -380,6 +388,7 @@ function VideoWithRemove({
       <Button type="button" variant="ghost" disabled={pending} onClick={remove}>
         Retirer cette vidéo
       </Button>
+      {fenetre}
     </div>
   );
 }
@@ -774,7 +783,7 @@ function ChoixVignette({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-text-muted">
-          {choisie ? "Photo choisie à la main." : "Automatique : essayage du projet, sinon portrait."}
+          {choisie ? "Photo choisie à la main." : "Automatique : essayage du projet, sinon première photo de l'agent, sinon portrait."}
         </span>
         {choisie && (
           <Button type="button" variant="ghost" disabled={pending} onClick={() => choisir(null)}>

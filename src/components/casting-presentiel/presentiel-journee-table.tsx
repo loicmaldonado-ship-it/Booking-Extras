@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useState, useTransition } from "react";
@@ -121,7 +122,10 @@ export function PresentielJourneeTable({
   const valides = rows.filter((r) => r.statut === "valide");
   const memoire = `presentiel-${modeMessage}:${journeeId ?? ""}`;
 
-  function remove(id: string) {
+  const { confirmer, fenetre: fenetreSuppression } = useConfirmation();
+
+  async function remove(id: string) {
+    if (!(await confirmer({ titre: "Retirer ce profil de la journée de présentiel ?", bouton: "Oui, retirer" }))) return;
     startTransition(async () => {
       const result = await removePresentielEntry(id);
       setRoleError(result.error ?? null);
@@ -320,6 +324,7 @@ export function PresentielJourneeTable({
 
   return (
     <div className="flex flex-col gap-4">
+      {fenetreSuppression}
       {roleError && <p role="alert" className="text-sm text-danger">{roleError}</p>}
       {rows.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">

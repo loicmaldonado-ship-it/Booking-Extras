@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,10 @@ export function IndemnitesManager({ projetId, indemnites }: { projetId: string; 
     });
   }
 
-  function remove(id: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove(id: string) {
+    if (!(await confirmer({ titre: "Supprimer cette indemnité ?" }))) return;
     startTransition(async () => {
       const result = await deleteProjetIndemnite(id);
       setError(result?.error ?? null);
@@ -42,6 +46,7 @@ export function IndemnitesManager({ projetId, indemnites }: { projetId: string; 
 
   return (
     <div className="flex flex-col gap-3">
+      {fenetre}
       {indemnites.length > 0 && (
         <div className="flex flex-col gap-2">
           {indemnites.map((ind) => (

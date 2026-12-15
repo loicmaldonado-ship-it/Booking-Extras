@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
@@ -82,7 +83,10 @@ export function PhotoDropzones({
     });
   }
 
-  function remove(photoId: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove(photoId: string) {
+    if (!(await confirmer({ titre: "Supprimer cette photo de la fiche ?" }))) return;
     startTransition(async () => {
       await deletePhoto(photoId, figurantId);
       router.refresh();
@@ -91,6 +95,7 @@ export function PhotoDropzones({
 
   return (
     <div className="flex flex-col gap-3">
+      {fenetre}
       <div className={cn("grid gap-4", partie === "vehicule" ? "max-w-[11rem] grid-cols-1" : "grid-cols-2 sm:grid-cols-3 md:grid-cols-5")}>
         {SLOTS.map((slot) => {
           const photo = photoForSlot(slot.key, slot.type);

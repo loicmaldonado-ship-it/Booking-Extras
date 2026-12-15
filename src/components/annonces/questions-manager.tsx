@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -50,12 +51,16 @@ export function QuestionsManager({
     });
   }
 
-  function removeQuestion(id: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function removeQuestion(id: string) {
+    if (!(await confirmer({ titre: "Supprimer cette question de l'annonce ?" }))) return;
     removeAnnonceQuestion(id, annonceId).then(() => router.refresh());
   }
 
   return (
     <div className="flex flex-col gap-3">
+      {fenetre}
       {questions.length > 0 && (
         <div className="flex flex-col gap-2">
           {questions.map((q) => (

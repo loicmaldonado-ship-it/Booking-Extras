@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
@@ -37,7 +38,10 @@ export function AnnoncePhotoPanel({ projetId, photoUrl }: { projetId: string; ph
     });
   }
 
-  function remove() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove() {
+    if (!(await confirmer({ titre: "Supprimer la photo des annonces du projet ?" }))) return;
     startTransition(async () => {
       await removeProjetAnnoncePhoto(projetId);
       router.refresh();
@@ -46,6 +50,7 @@ export function AnnoncePhotoPanel({ projetId, photoUrl }: { projetId: string; ph
 
   return (
     <Card className="flex flex-col gap-3">
+      {fenetre}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Photo pour les annonces</h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,7 @@ function MajorationRow({ majoration, isChef }: { majoration: BaremeMajoration; i
   const [notes, setNotes] = useState(majoration.notes ?? "");
   const [pending, startTransition] = useTransition();
   const valeurDisabled = majoration.valeur_type === "cachet_double";
+  const { confirmer, fenetre } = useConfirmation();
 
   function save() {
     const n = valeur.trim() === "" ? null : Number(valeur);
@@ -90,7 +92,8 @@ function MajorationRow({ majoration, isChef }: { majoration: BaremeMajoration; i
           />
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
+              if (!(await confirmer({ titre: "Supprimer cette majoration ?" }))) return;
               startTransition(async () => {
                 const res = await deleteBaremeMajoration(majoration.id);
                 if (res?.error) alert(res.error);
@@ -103,6 +106,7 @@ function MajorationRow({ majoration, isChef }: { majoration: BaremeMajoration; i
           >
             ×
           </button>
+          {fenetre}
         </div>
       </td>
     </tr>

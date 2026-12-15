@@ -1,8 +1,9 @@
+import { BoutonEnvoiConfirme } from "@/components/ui/confirmation";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { deleteBooking } from "@/lib/bookings/actions";
 import { getCandidatureParFigurant } from "@/lib/candidatures/documents";
 import { ExportMyroleButtons } from "@/components/bookings/export-myrole-buttons";
@@ -73,9 +74,9 @@ export default async function BookingDetailPage({
             Modifier
           </ButtonLink>
           <form action={boundDelete}>
-            <Button type="submit" variant="ghost">
+            <BoutonEnvoiConfirme variant="ghost" demande={{ titre: "Supprimer ce booking ?" }}>
               Supprimer
-            </Button>
+            </BoutonEnvoiConfirme>
           </form>
         </div>
       </div>

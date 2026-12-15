@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteLien } from "@/lib/figurants/actions";
@@ -11,7 +12,10 @@ export function DeleteLienButton({ lienId, figurantId }: { lienId: string; figur
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function supprimer() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function supprimer() {
+    if (!(await confirmer({ titre: "Supprimer ce lien ?" }))) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -29,6 +33,7 @@ export function DeleteLienButton({ lienId, figurantId }: { lienId: string; figur
 
   return (
     <div className="flex flex-col items-end gap-1">
+      {fenetre}
       <Button variant="ghostDanger" taille="petit"
         type="button"
         onClick={supprimer}

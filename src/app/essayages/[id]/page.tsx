@@ -1,8 +1,9 @@
+import { BoutonEnvoiConfirme } from "@/components/ui/confirmation";
 import { nomComplet } from "@/lib/noms";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { BackLink } from "@/components/ui/back-link";
 import { deleteEssayage } from "@/lib/essayages/actions";
 import { formatDateShort } from "@/lib/format-date";
@@ -51,9 +52,9 @@ export default async function EssayageDetailPage({
             Modifier
           </ButtonLink>
           <form action={boundDelete}>
-            <Button type="submit" variant="ghost">
+            <BoutonEnvoiConfirme variant="ghost" demande={{ titre: "Supprimer cet essayage ?" }}>
               Supprimer
-            </Button>
+            </BoutonEnvoiConfirme>
           </form>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -180,6 +181,7 @@ export function BandeauBrouillon({
   onReprendre: () => void;
   onEffacer: () => void;
 }) {
+  const { confirmer, fenetre } = useConfirmation();
   if (propose === null) return null;
   const quand = new Date(propose).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   return (
@@ -191,9 +193,16 @@ export function BandeauBrouillon({
         <Button type="button" onClick={onReprendre}>
           Reprendre mon brouillon
         </Button>
-        <Button type="button" variant="ghost" onClick={onEffacer}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={async () => {
+            if (await confirmer({ titre: "Supprimer ce brouillon ?", detail: "Ce que tu avais écrit sans l'enregistrer sera perdu." })) onEffacer();
+          }}
+        >
           Supprimer le brouillon
         </Button>
+        {fenetre}
       </div>
     </div>
   );

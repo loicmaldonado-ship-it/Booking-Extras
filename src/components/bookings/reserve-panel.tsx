@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -51,7 +52,10 @@ export function ReservePanel({
     });
   }
 
-  function retirer(ids: string[]) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  // Sortie de la réserve sans question : après un envoi en booking, c'est la suite attendue, pas une suppression.
+  function sortir(ids: string[]) {
     setErreur(null);
     demarrer(async () => {
       const res = await retirerDeLaReserve(ids);
@@ -64,8 +68,14 @@ export function ReservePanel({
     });
   }
 
+  async function retirer(ids: string[]) {
+    if (!(await confirmer({ titre: ids.length > 1 ? `Retirer ces ${ids.length} profils de la réserve ?` : "Retirer ce profil de la réserve ?", detail: "Les fiches restent dans la base.", bouton: "Oui, retirer", reversible: true }))) return;
+    sortir(ids);
+  }
+
   return (
     <div className="flex flex-col gap-4" id="reserve">
+      {fenetre}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-text-muted">
           Mets des profils de côté depuis Candidatures (<b>🗄️ Mettre en réserve</b>) ou depuis une journée (<b>🗄️ Mettre
@@ -137,7 +147,7 @@ export function ReservePanel({
                 // Envoyés en booking : ils quittent la réserve.
                 const ids = choisis.map((p) => p.id);
                 setEnvoi(false);
-                retirer(ids);
+                sortir(ids);
               }}
             />
           )}
