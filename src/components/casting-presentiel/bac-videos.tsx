@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -87,8 +87,10 @@ export function BacVideos({
       for (const v of manquants) {
         if (arret) break;
         tentes.current.add(v.id);
+        // Une image commencée va jusqu'au bout, même si la page se rafraîchit entre-temps (sinon la vidéo, déjà notée
+        // « tentée », resterait sans aperçu).
         const image = await imageDeVideo(v.url!);
-        if (!image || arret) continue;
+        if (!image) continue;
         setApercusLocaux((prev) => ({ ...prev, [v.id]: URL.createObjectURL(image) }));
         const slot = await creerEnvoiApercuBac(journeeId, v.path);
         if (slot.bucket && slot.path && slot.token) await envoyerImage({ bucket: slot.bucket, path: slot.path, token: slot.token }, image);
