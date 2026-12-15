@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dateDeTournage } from '../src/lib/media/date-tournage.ts';
 import { suggererProfils, heureDeParis } from '../src/lib/casting-presentiel/suggestion-video.ts';
-import { cheminBacValide, prefixeBac } from '../src/lib/casting-presentiel/videos-bac-chemins.ts';
+import { cheminBacValide, prefixeBac, cheminApercuBac } from '../src/lib/casting-presentiel/videos-bac-chemins.ts';
 
 const lire = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const SECONDES_1904_1970 = 2082844800;
@@ -85,4 +85,51 @@ test('bac : chemins limités au dossier de la journée, rangement au format des 
   assert.match(actions, /destinationBucket: BUCKET_CASTING/);
   const contenu = lire('../src/components/casting-presentiel/journee-contenu.tsx');
   assert.match(contenu, /<BacVideos journeeId=\{journee\.id\}/);
+});
+
+test('bac (16/12) : image d’aperçu à côté de la vidéo, effacée au rangement et à la suppression', () => {
+  const j = '11111111-1111-1111-1111-111111111111';
+  const video = `${prefixeBac(j)}22222222-2222-2222-2222-222222222222.mp4`;
+  assert.equal(cheminApercuBac(video), `${prefixeBac(j)}22222222-2222-2222-2222-222222222222.jpg`);
+  const actions = lire('../src/lib/casting-presentiel/videos-bac.ts');
+  // L'envoi de l'image n'accepte qu'une vidéo du dossier de la journée, après contrôle d'accès au projet.
+  const envoi = actions.slice(actions.indexOf('export async function creerEnvoiApercuBac'), actions.indexOf('export async function ajouterAuBac'));
+  assert.match(envoi, /checkProjetAccess/);
+  assert.match(envoi, /cheminBacValide\(videoPath, journeeId\)/);
+  assert.match(envoi, /createSignedUploadUrl\(cheminApercuBac\(videoPath\)/);
+  assert.match(actions, /remove\(\[cheminApercuBac\(video\.storage_path\)\]\)/, 'rangement : image retirée');
+  assert.match(actions, /remove\(\[video\.storage_path, cheminApercuBac\(video\.storage_path\)\]\)/, 'suppression : vidéo + image');
+});
+
+test('bac (16/12) : « ↩ Annuler » ne reprend qu’une vidéo de la carte, dans le même projet', () => {
+  const actions = lire('../src/lib/casting-presentiel/videos-bac.ts');
+  const annuler = actions.slice(actions.indexOf('export async function remettreDansLeBac'));
+  assert.match(annuler, /checkProjetAccess/);
+  assert.match(annuler, /entry\.projet_id !== j\.projet_id/);
+  // Jamais une selftape du profil : seulement les vidéos rangées dans CETTE carte (chemin « figurant/entrée-video-… »).
+  assert.match(annuler, /startsWith\(`\$\{entry\.figurant_id\}\/\$\{entry\.id\}-video-`\)/);
+  assert.match(annuler, /destinationBucket: BUCKET_BAC/);
+  // Si la carte n'a pas pu être mise à jour, le fichier revient à sa place.
+  assert.match(annuler, /move\(retour, params\.path, \{ destinationBucket: BUCKET_CASTING \}\)/);
+});
+
+test('bac (16/12) : glisser sur les gens de la journée, toucher sur téléphone, aperçu au lieu d’une vidéo noire', () => {
+  const bac = lire('../src/components/casting-presentiel/bac-videos.tsx');
+  assert.match(bac, /Les gens de la journée/);
+  assert.match(bac, /onDragStart=/);
+  assert.match(bac, /onDrop=/);
+  // Sur téléphone (pas de glisser) : toucher la vidéo puis la personne ; l'état choisi est écrit, pas seulement coloré.
+  assert.match(bac, /aria-pressed=\{estChoisie\}/);
+  assert.match(bac, /✓ Choisie/);
+  assert.match(bac, /⭐ Créneau de la vidéo/);
+  assert.match(bac, /Lâche ici pour ranger/);
+  // Plus de <video preload="metadata"> en vignette (noire sur iPhone) : une image tirée de la vidéo.
+  assert.doesNotMatch(bac, /preload="metadata"/);
+  assert.match(bac, /imageDeVideo\(/);
+  assert.match(bac, /↩ Annuler/);
+  assert.match(bac, /useConfirmation/);
+  assert.doesNotMatch(bac, /window\.confirm|[^.\w]confirm\(/);
+  const contenu = lire('../src/components/casting-presentiel/journee-contenu.tsx');
+  assert.match(contenu, /cheminApercuBac/);
+  assert.match(contenu, /videosRangees:/);
 });

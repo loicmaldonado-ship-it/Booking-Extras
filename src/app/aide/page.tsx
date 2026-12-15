@@ -1237,12 +1237,16 @@ export default function AidePage() {
           <strong className="text-text">Vidéos du casting présentiel.</strong> Dans la journée, la carte{" "}
           <strong className="text-text">📹 Vidéos du jour</strong> sert de bac : depuis l&apos;iPhone, ouvre la journée et
           appuie sur <UI>📹 Déposer des vidéos</UI>, choisis toutes les vidéos d&apos;un coup ; elles partent l&apos;une après
-          l&apos;autre (garde la page ouverte jusqu&apos;à <UI>Envoi terminé</UI>). Ensuite, n&apos;importe qui de l&apos;équipe les
-          range : chaque vidéo affiche son heure de tournage et propose les profils du créneau correspondant{" "}
-          (<UI>→ Prénom NOM — rôle</UI>) ; un clic la range dans la fiche du profil, avec ses selftapes (et donc sur le lien
-          réal). Si l&apos;heure est inconnue ou hors créneau, choisis le profil dans <UI>Autre profil…</UI> puis{" "}
-          <UI>Ranger</UI>. Les ratés : <UI>🗑 Supprimer</UI>. Dans la liste des journées, <UI>📹 N vidéos à ranger</UI>{" "}
-          montre où il reste du travail.
+          l&apos;autre (garde la page ouverte jusqu&apos;à <UI>Envoi terminé</UI>). Chaque vidéo montre une image tirée
+          d&apos;elle-même et son heure de tournage : tu vois qui est dessus sans la lancer. En dessous,{" "}
+          <strong className="text-text">Les gens de la journée</strong> : photo, heure du créneau, nom, rôle et nombre de
+          vidéos déjà rangées. Pour ranger, <strong className="text-text">glisse la vidéo sur la bonne personne</strong>{" "}
+          (sur téléphone : touche la vidéo, puis la personne) ; les personnes du créneau de la vidéo sont marquées{" "}
+          <UI>⭐ Créneau de la vidéo</UI>, et le bouton <UI>→ Prénom NOM</UI> sous la vidéo la range directement chez la
+          personne la plus probable. <UI>▶ Voir</UI> la lance dans une fenêtre, avec les noms pour la ranger. La vidéo part
+          dans la fiche du profil, avec ses selftapes (et donc sur le lien réal). Mauvaise personne ? <UI>↩ Annuler</UI>{" "}
+          la remet aussitôt dans le bac. Les ratés : <UI>🗑</UI> (avec confirmation). Dans la liste des journées,{" "}
+          <UI>📹 N vidéos à ranger</UI> montre où il reste du travail.
         </Callout>
         <Callout>
           <strong className="text-text">Mails aux profils d&apos;un rôle.</strong> Quand un profil a un agent

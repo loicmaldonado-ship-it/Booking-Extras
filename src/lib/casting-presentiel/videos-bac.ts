@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
-import { BUCKET_BAC, prefixeBac, cheminBacValide } from "@/lib/casting-presentiel/videos-bac-chemins";
+import { BUCKET_BAC, prefixeBac, cheminBacValide, cheminApercuBac } from "@/lib/casting-presentiel/videos-bac-chemins";
 
 // Bac des vidéos d'une journée de casting présentiel (10/12/2026) : dépôt en vrac depuis l'iPhone, rangement ensuite
 // dans la carte du bon profil (même place que les selftapes : casting_entries.video_storage_paths).
@@ -34,6 +34,24 @@ export async function creerEnvoiBac(journeeId: string): Promise<{ bucket?: strin
   const path = `${prefixeBac(journeeId)}${crypto.randomUUID()}.mp4`;
   const { data, error } = await createAdminClient().storage.from(BUCKET_BAC).createSignedUploadUrl(path);
   if (error || !data) return { error: "Impossible de préparer l'envoi. Réessaie." };
+  return { bucket: BUCKET_BAC, path: data.path, token: data.token };
+}
+
+// Prépare l'envoi de l'image d'aperçu d'une vidéo du bac (16/12/2026) : une image tirée de la vidéo dans le navigateur,
+// pour reconnaître la personne sans lancer la vidéo.
+export async function creerEnvoiApercuBac(
+  journeeId: string,
+  videoPath: string
+): Promise<{ bucket?: string; path?: string; token?: string; error?: string }> {
+  const j = await journee(journeeId);
+  if (!j) return { error: "Journée introuvable." };
+  const accessError = await checkProjetAccess(j.projet_id);
+  if (accessError) return { error: accessError };
+  if (!cheminBacValide(videoPath, journeeId)) return { error: "Chemin vidéo non autorisé." };
+  const { data, error } = await createAdminClient()
+    .storage.from(BUCKET_BAC)
+    .createSignedUploadUrl(cheminApercuBac(videoPath), { upsert: true });
+  if (error || !data) return { error: "Impossible de préparer l'aperçu." };
   return { bucket: BUCKET_BAC, path: data.path, token: data.token };
 }
 
@@ -112,6 +130,8 @@ export async function rangerVideoBac(videoId: string, castingEntryId: string): P
     return { error: "La vidéo n'a pas pu être ajoutée à la carte. Réessaie." };
   }
   await supabase.from("casting_presentiel_videos_bac").delete().eq("id", video.id);
+  // L'image d'aperçu ne sert qu'au bac.
+  await supabase.storage.from(BUCKET_BAC).remove([cheminApercuBac(video.storage_path)]);
   revalider();
   return { path: destination };
 }
@@ -123,9 +143,63 @@ export async function supprimerVideoBac(videoId: string): Promise<{ error?: stri
   if (!video) return {};
   const accessError = await checkProjetAccess(video.projet_id);
   if (accessError) return { error: accessError };
-  const { error: storageError } = await supabase.storage.from(BUCKET_BAC).remove([video.storage_path]);
+  const { error: storageError } = await supabase.storage.from(BUCKET_BAC).remove([video.storage_path, cheminApercuBac(video.storage_path)]);
   if (storageError) return { error: "La vidéo n'a pas pu être supprimée du stockage." };
   await supabase.from("casting_presentiel_videos_bac").delete().eq("id", video.id);
+  revalider();
+  return {};
+}
+
+// Annule un rangement (16/12/2026) : la vidéo quitte la carte du profil et revient dans le bac de la journée, avec son
+// heure de tournage. Sert au « ↩ Annuler » juste après un glisser sur la mauvaise personne.
+export async function remettreDansLeBac(params: {
+  journeeId: string;
+  castingEntryId: string;
+  path: string;
+  nomFichier: string | null;
+  filmeeLe: string | null;
+  octets: number | null;
+}): Promise<{ error?: string }> {
+  const j = await journee(params.journeeId);
+  if (!j) return { error: "Journée introuvable." };
+  const accessError = await checkProjetAccess(j.projet_id);
+  if (accessError) return { error: accessError };
+  const supabase = createAdminClient();
+  const { data: entry } = await supabase
+    .from("casting_entries")
+    .select("id, projet_id, figurant_id, video_storage_paths, video_labels")
+    .eq("id", params.castingEntryId)
+    .maybeSingle();
+  if (!entry || entry.projet_id !== j.projet_id) return { error: "Profil introuvable dans ce projet." };
+  const chemins: string[] = entry.video_storage_paths ?? [];
+  const rang = chemins.indexOf(params.path);
+  // Seulement une vidéo rangée depuis le bac ou ajoutée par l'équipe dans CETTE carte (jamais une selftape du profil).
+  if (rang < 0 || !params.path.startsWith(`${entry.figurant_id}/${entry.id}-video-`)) return { error: "Cette vidéo n'est plus dans la carte." };
+
+  const retour = `${prefixeBac(j.id)}${crypto.randomUUID()}.mp4`;
+  const { error: moveError } = await supabase.storage.from(BUCKET_CASTING).move(params.path, retour, { destinationBucket: BUCKET_BAC });
+  if (moveError) return { error: "Impossible de remettre la vidéo dans le bac. Réessaie." };
+  const labels = chemins.map((_, i) => entry.video_labels?.[i] || `Vidéo ${i + 1}`);
+  const { error: updateError } = await supabase
+    .from("casting_entries")
+    .update({ video_storage_paths: chemins.filter((_, i) => i !== rang), video_labels: labels.filter((_, i) => i !== rang) })
+    .eq("id", entry.id);
+  if (updateError) {
+    await supabase.storage.from(BUCKET_BAC).move(retour, params.path, { destinationBucket: BUCKET_CASTING });
+    return { error: "La vidéo n'a pas pu être retirée de la carte. Réessaie." };
+  }
+  const filmee = params.filmeeLe && !Number.isNaN(Date.parse(params.filmeeLe)) ? new Date(params.filmeeLe).toISOString() : null;
+  const { error } = await supabase.from("casting_presentiel_videos_bac").insert({
+    projet_id: j.projet_id,
+    journee_id: j.id,
+    storage_path: retour,
+    nom_fichier: params.nomFichier ? params.nomFichier.slice(0, 200) : null,
+    filmee_le: filmee,
+    octets: params.octets && Number.isFinite(params.octets) ? Math.round(params.octets) : null,
+    ajoute_par: (await getCurrentProfile())?.id ?? null,
+  });
+  if (error) return { error: "Vidéo retirée de la carte, mais pas remise dans le bac. Préviens l'équipe." };
+  await supabase.from("casting_videos_allegees").delete().eq("path", params.path);
   revalider();
   return {};
 }

@@ -19,7 +19,7 @@ import type { PresentielEntry } from "@/lib/casting-presentiel/types";
 import { formatDateLong } from "@/lib/format-date";
 import { BacVideos } from "@/components/casting-presentiel/bac-videos";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
-import { BUCKET_BAC } from "@/lib/casting-presentiel/videos-bac-chemins";
+import { BUCKET_BAC, cheminApercuBac } from "@/lib/casting-presentiel/videos-bac-chemins";
 import { nomComplet } from "@/lib/noms";
 import { getProjetSignatureOrOwnerName } from "@/lib/projets/signature";
 import { getAdjacentPresentielDates } from "@/lib/casting-presentiel/journees";
@@ -69,10 +69,17 @@ export async function JourneePresentielContenu({
     // n'importe qui de toute la base.
     supabase
       .from("casting_entries")
-      .select("id, role_id, statut, photo_vignette_id, figurants(id, prenom, nom)")
+      .select("id, role_id, statut, photo_vignette_id, video_labels, figurants(id, prenom, nom)")
       .eq("projet_id", projet_id)
       .returns<
-        { id: string; role_id: string; statut: string; photo_vignette_id: string | null; figurants: { id: string; prenom: string; nom: string } | null }[]
+        {
+          id: string;
+          role_id: string;
+          statut: string;
+          photo_vignette_id: string | null;
+          video_labels: string[] | null;
+          figurants: { id: string; prenom: string; nom: string } | null;
+        }[]
       >(),
     supabase
       .from("casting_roles")
@@ -146,16 +153,33 @@ export async function JourneePresentielContenu({
     .order("filmee_le", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: true })
     .returns<{ id: string; storage_path: string; nom_fichier: string | null; filmee_le: string | null; octets: number | null }[]>();
+  // Images d'aperçu déjà faites (16/12/2026) : une seule lecture du dossier de la journée, pour ne signer que celles qui existent.
+  const apercusFaits = new Set(
+    (bacRaw ?? []).length
+      ? ((await supabase.storage.from(BUCKET_BAC).list(journee.id, { limit: 1000 })).data ?? []).map((o) => `${journee.id}/${o.name}`)
+      : []
+  );
+  const apercuDe = (path: string) => (apercusFaits.has(cheminApercuBac(path)) ? cheminApercuBac(path) : null);
   const urlsBac = new Map(
-    (await getCachedSignedUrls(BUCKET_BAC, (bacRaw ?? []).map((v) => v.storage_path))).map((u) => [u.path, u.signedUrl])
+    (
+      await getCachedSignedUrls(
+        BUCKET_BAC,
+        (bacRaw ?? []).flatMap((v) => [v.storage_path, ...(apercuDe(v.storage_path) ? [apercuDe(v.storage_path)!] : [])])
+      )
+    ).map((u) => [u.path, u.signedUrl])
   );
   const videosBac = (bacRaw ?? []).map((v) => ({
     id: v.id,
+    path: v.storage_path,
     url: urlsBac.get(v.storage_path) ?? null,
+    apercuUrl: apercuDe(v.storage_path) ? (urlsBac.get(apercuDe(v.storage_path)!) ?? null) : null,
     nomFichier: v.nom_fichier,
     filmeeLe: v.filmee_le,
     octets: v.octets,
   }));
+  const videosRangeesParEntree = new Map(
+    (castingEntriesFigurants ?? []).map((e) => [e.id, (e.video_labels ?? []).filter((l) => l.startsWith("Casting présentiel")).length])
+  );
   // Profils de la journée qu'on peut ranger : ceux qui ont une carte dans un rôle de ce projet.
   const creneauParId = new Map((creneaux ?? []).map((c) => [c.id, c]));
   const profilsBac = rows.flatMap((r) => {
@@ -169,6 +193,10 @@ export async function JourneePresentielContenu({
         nom: `${nomComplet(r.figurants)}${role ? ` — ${role}` : ""}`,
         heureDebut: c ? c.heure_debut.slice(0, 5) : null,
         heureFin: c ? c.heure_fin.slice(0, 5) : null,
+        prenomNom: nomComplet(r.figurants),
+        role: role ?? null,
+        portraitUrl: r.portraitUrl,
+        videosRangees: videosRangeesParEntree.get(entree) ?? 0,
       },
     ];
   });
