@@ -787,6 +787,12 @@ export default function AidePage() {
                 demandées s&apos;ajoutent avec <UI>+ Ajouter</UI> ou la touche Entrée, et se retirent avec ×.
               </>,
               <>
+                <UI>Supprimer le rôle</UI> ne supprime jamais d&apos;un seul clic : une fenêtre demande confirmation. Si le
+                rôle contient déjà des profils, elle dit ce qui sera perdu (liste des profils, statuts, notes, avis du réal,
+                vidéos des selftapes) et il faut <strong className="text-text">écrire le nom du rôle</strong> pour confirmer.
+                Une suppression ne peut pas être annulée : les fiches restent dans la base, mais pas ce qui était dans le rôle.
+              </>,
+              <>
                 <UI>+ Créer un rôle</UI>, donne-lui un nom, une{" "}
                 <strong className="text-text">catégorie de cachet</strong> (Rôle / Silhouette / Doublure) et un{" "}
                 <strong className="text-text">mode de casting</strong> (Présentiel / Selftape) — indicatif

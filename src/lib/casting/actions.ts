@@ -1,5 +1,6 @@
 "use server";
 
+import { contenuDuRole, nomDeRoleConfirme, suppressionDemandeLeNom } from "@/lib/casting/suppression-role";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkVisibleFigurants } from "@/lib/figurants/access";
@@ -243,11 +244,16 @@ export async function updateCastingRoleCalibration(
   return { success: true };
 }
 
-export async function deleteCastingRole(roleId: string): Promise<{ error?: string }> {
+// `nomSaisi` : le nom du rôle, écrit à la main dans la fenêtre de confirmation. Exigé dès que le rôle contient des
+// profils ou des passages en présentiel (sécurité du 15/12/2026, voir suppression-role.ts) : sans lui, rien n'est supprimé.
+export async function deleteCastingRole(
+  roleId: string,
+  nomSaisi?: string
+): Promise<{ error?: string; confirmation?: { profils: number; presentiel: number } }> {
   const supabase = createAdminClient();
   const { data: role } = await supabase
     .from("casting_roles")
-    .select("projet_id, pdf_storage_path")
+    .select("projet_id, nom, pdf_storage_path")
     .eq("id", roleId)
     .maybeSingle();
   if (!role) {
@@ -259,6 +265,20 @@ export async function deleteCastingRole(roleId: string): Promise<{ error?: strin
 
   const { data: entries, error: entriesError } = await supabase.from("casting_entries").select("video_storage_paths").eq("role_id", roleId);
   if (entriesError) return { error: "Impossible de lire les profils du rôle. Rien n'a été supprimé." };
+  const { count: presentiel, error: presentielError } = await supabase
+    .from("casting_presentiel_entries")
+    .select("id", { count: "exact", head: true })
+    .eq("role_id", roleId);
+  if (presentielError) return { error: "Impossible de lire les passages en présentiel du rôle. Rien n'a été supprimé." };
+
+  const profils = (entries ?? []).length;
+  if (suppressionDemandeLeNom(profils, presentiel ?? 0) && !nomDeRoleConfirme(nomSaisi, role.nom)) {
+    revalidatePath("/casting"); // l'écran d'où vient la demande montrait peut-être un rôle vide : il est relu
+    return {
+      error: `Ce rôle contient ${contenuDuRole(profils, presentiel ?? 0)}. Rien n'a été supprimé : pour le supprimer, écris son nom dans la fenêtre de confirmation.`,
+      confirmation: { profils, presentiel: presentiel ?? 0 },
+    };
+  }
   const allPaths = (entries ?? []).flatMap((e) => e.video_storage_paths ?? []);
 
   // BUG-13 : la ligne d'abord (vérifiée), les fichiers ensuite — un échec ne laisse plus un rôle pointant vers des
