@@ -490,7 +490,7 @@ export function BacVideos({
               <h3 className="text-sm font-semibold">À ranger</h3>
               {choisies.length > 0 && (
                 <span className="text-sm font-semibold">
-                  ✓ {choisies.length} choisie{choisies.length > 1 ? "s" : ""}
+                  ✓ {choisies.length} cochée{choisies.length > 1 ? "s" : ""}
                 </span>
               )}
               {aRanger.length > 1 && choisies.length < aRanger.length && (
@@ -514,14 +514,17 @@ export function BacVideos({
                   Tout décocher
                 </Button>
               )}
-              {choisies.length > 0 &&
-                deroulant(
-                  parIds(choisies),
-                  choisies.length > 1
-                    ? `Ranger les ${choisies.length} chez…`
-                    : "Ranger chez…",
-                  "Ranger les vidéos cochées chez…",
-                )}
+              {choisies.length > 0 && (
+                <span className="w-60 max-sm:w-full">
+                  {deroulant(
+                    parIds(choisies),
+                    choisies.length > 1
+                      ? `Ranger les ${choisies.length} chez…`
+                      : "Ranger chez…",
+                    "Ranger les vidéos cochées chez…",
+                  )}
+                </span>
+              )}
             </div>
             {/* Sur téléphone : une seule rangée qui défile sur le côté, pour garder les gens de la journée juste en dessous. */}
             <div className="flex flex-wrap gap-3 max-sm:-mx-1 max-sm:snap-x max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-2">
@@ -612,7 +615,7 @@ export function BacVideos({
                     )}
                     {deroulant(
                       [v],
-                      probable ? "Autre personne…" : "Ranger chez…",
+                      probable ? "Autre…" : "Chez qui ?",
                       "Ranger cette vidéo chez…",
                     )}
                     <div className="flex items-center gap-1">

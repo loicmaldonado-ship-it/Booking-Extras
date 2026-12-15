@@ -151,7 +151,7 @@ test('bac (16/12) : plusieurs vidéos cochées partent chez la même personne, e
 test('bac (16/12) : le déroulant « Ranger chez… » reste, sur chaque vidéo et pour les vidéos cochées', () => {
   const bac = lire('../src/components/casting-presentiel/bac-videos.tsx');
   assert.match(bac, /import \{ Select \} from "@\/components\/ui\/field"/);
-  assert.match(bac, /Autre personne…/);
+  assert.match(bac, /"Autre…"/);
   assert.match(bac, /Ranger les \$\{choisies\.length\} chez…/);
   assert.match(bac, /if \(p\) ranger\(lot, p\)/);
 });

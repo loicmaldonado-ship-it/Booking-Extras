@@ -1245,7 +1245,7 @@ export default function AidePage() {
           cocher (<UI>✓ Cochée</UI>, ou <UI>Tout cocher</UI>), puis touche la personne — ou glisse l&apos;une d&apos;elles :
           elles partent toutes. Les personnes du créneau de la vidéo sont marquées{" "}
           <UI>⭐ Créneau de la vidéo</UI>, et le bouton <UI>→ Prénom NOM</UI> sous la vidéo la range directement chez la
-          personne la plus probable ; le déroulant <UI>Autre personne…</UI> (ou <UI>Ranger chez…</UI>) la range chez qui tu
+          personne la plus probable ; le déroulant <UI>Autre…</UI> (ou <UI>Chez qui ?</UI>) la range chez qui tu
           veux en un choix, et <UI>Ranger les N chez…</UI> fait pareil pour les vidéos cochées. <UI>▶ Voir</UI> la lance dans une fenêtre, avec les noms pour la ranger. La vidéo part
           dans la fiche du profil, avec ses selftapes (et donc sur le lien réal). Mauvaise personne ? <UI>↩ Annuler</UI>{" "}
           la remet aussitôt dans le bac (toutes les vidéos du lot si tu en avais coché plusieurs). Les ratés : <UI>🗑</UI> (avec confirmation). Dans la liste des journées,{" "}
