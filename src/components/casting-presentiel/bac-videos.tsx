@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { cn } from "@/lib/cn";
-import { envoyerVideo, declencherAllegement, formatTaille } from "@/lib/media/upload-video";
+import {
+  envoyerVideo,
+  declencherAllegement,
+  formatTaille,
+} from "@/lib/media/upload-video";
 import { dateDeTournage } from "@/lib/media/date-tournage";
 import { imageDeVideo, envoyerImage } from "@/lib/media/apercu-video";
 import {
@@ -19,7 +23,10 @@ import {
   remettreDansLeBac,
   supprimerVideoBac,
 } from "@/lib/casting-presentiel/videos-bac";
-import { suggererProfils, type ProfilJournee } from "@/lib/casting-presentiel/suggestion-video";
+import {
+  suggererProfils,
+  type ProfilJournee,
+} from "@/lib/casting-presentiel/suggestion-video";
 
 export type VideoBac = {
   id: string;
@@ -31,7 +38,12 @@ export type VideoBac = {
   octets: number | null;
 };
 
-type Envoi = { nom: string; pct: number; etat: "attente" | "envoi" | "ok" | "erreur"; erreur?: string };
+type Envoi = {
+  nom: string;
+  pct: number;
+  etat: "attente" | "envoi" | "ok" | "erreur";
+  erreur?: string;
+};
 type Rangement = { video: VideoBac; entree: string; nom: string; path: string };
 
 const heureCreneau = (h: string | null) => (h ? h.replace(":", "h") : null);
@@ -64,7 +76,9 @@ export function BacVideos({
   const [glissee, setGlissee] = useState<string | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
   const [voir, setVoir] = useState<VideoBac | null>(null);
-  const [apercusLocaux, setApercusLocaux] = useState<Record<string, string>>({});
+  const [apercusLocaux, setApercusLocaux] = useState<Record<string, string>>(
+    {},
+  );
   const [rangees, setRangees] = useState<Set<string>>(new Set());
   const [dernier, setDernier] = useState<Rangement | null>(null);
   const { confirmer, fenetre } = useConfirmation();
@@ -80,7 +94,9 @@ export function BacVideos({
   // Vidéos sans image d'aperçu (déposées avant le 16/12, ou image ratée sur le téléphone) : on la fabrique ici, une
   // vidéo après l'autre, et on l'enregistre pour tout le monde. Une seule tentative par vidéo et par visite.
   useEffect(() => {
-    const manquants = videos.filter((v) => v.url && !v.apercuUrl && !tentes.current.has(v.id));
+    const manquants = videos.filter(
+      (v) => v.url && !v.apercuUrl && !tentes.current.has(v.id),
+    );
     if (manquants.length === 0) return;
     let arret = false;
     (async () => {
@@ -91,9 +107,16 @@ export function BacVideos({
         // « tentée », resterait sans aperçu).
         const image = await imageDeVideo(v.url!);
         if (!image) continue;
-        setApercusLocaux((prev) => ({ ...prev, [v.id]: URL.createObjectURL(image) }));
+        setApercusLocaux((prev) => ({
+          ...prev,
+          [v.id]: URL.createObjectURL(image),
+        }));
         const slot = await creerEnvoiApercuBac(journeeId, v.path);
-        if (slot.bucket && slot.path && slot.token) await envoyerImage({ bucket: slot.bucket, path: slot.path, token: slot.token }, image);
+        if (slot.bucket && slot.path && slot.token)
+          await envoyerImage(
+            { bucket: slot.bucket, path: slot.path, token: slot.token },
+            image,
+          );
       }
     })();
     return () => {
@@ -107,7 +130,8 @@ export function BacVideos({
     annulation.current = ctrl;
     setEnCours(true);
     setEnvois(fichiers.map((f) => ({ nom: f.name, pct: 0, etat: "attente" })));
-    const maj = (i: number, e: Partial<Envoi>) => setEnvois((prev) => prev.map((x, j) => (j === i ? { ...x, ...e } : x)));
+    const maj = (i: number, e: Partial<Envoi>) =>
+      setEnvois((prev) => prev.map((x, j) => (j === i ? { ...x, ...e } : x)));
     // Une vidéo après l'autre : sur la 4G ou le wifi d'un lieu de casting, mieux vaut ne pas tout lancer à la fois.
     for (let i = 0; i < fichiers.length; i++) {
       if (ctrl.signal.aborted) break;
@@ -124,18 +148,31 @@ export function BacVideos({
           createSlot: () => creerEnvoiBac(journeeId),
           logContext: { source: "equipe" },
         });
-        const r = await ajouterAuBac({ journeeId, path, nomFichier: f.name, filmeeLe: filmee?.toISOString() ?? null, octets: f.size });
+        const r = await ajouterAuBac({
+          journeeId,
+          path,
+          nomFichier: f.name,
+          filmeeLe: filmee?.toISOString() ?? null,
+          octets: f.size,
+        });
         if (r.error) throw new Error(r.error);
         const apercu = await image;
         if (apercu) {
           const slot = await creerEnvoiApercuBac(journeeId, path);
-          if (slot.bucket && slot.path && slot.token) await envoyerImage({ bucket: slot.bucket, path: slot.path, token: slot.token }, apercu);
+          if (slot.bucket && slot.path && slot.token)
+            await envoyerImage(
+              { bucket: slot.bucket, path: slot.path, token: slot.token },
+              apercu,
+            );
         }
         maj(i, { etat: "ok", pct: 100 });
         router.refresh();
       } catch (e) {
         if (ctrl.signal.aborted) break;
-        maj(i, { etat: "erreur", erreur: e instanceof Error ? e.message : "Envoi impossible." });
+        maj(i, {
+          etat: "erreur",
+          erreur: e instanceof Error ? e.message : "Envoi impossible.",
+        });
       }
     }
     setEnCours(false);
@@ -161,7 +198,12 @@ export function BacVideos({
         setErreur(r.error ?? "Rangement impossible.");
         return;
       }
-      setDernier({ video, entree: profil.castingEntryId, nom: profil.prenomNom ?? profil.nom, path: r.path });
+      setDernier({
+        video,
+        entree: profil.castingEntryId,
+        nom: profil.prenomNom ?? profil.nom,
+        path: r.path,
+      });
       // Version allégée pour le lien réal, comme une vidéo ajoutée depuis la carte.
       declencherAllegement(r.path);
       router.refresh();
@@ -191,7 +233,14 @@ export function BacVideos({
   }
 
   async function supprimer(video: VideoBac) {
-    if (!(await confirmer({ titre: "Supprimer cette vidéo du bac ?", detail: "Elle est effacée définitivement, sans être rangée chez personne." }))) return;
+    if (
+      !(await confirmer({
+        titre: "Supprimer cette vidéo du bac ?",
+        detail:
+          "Elle est effacée définitivement, sans être rangée chez personne.",
+      }))
+    )
+      return;
     setErreur(null);
     setRangees((prev) => new Set(prev).add(video.id));
     startTransition(async () => {
@@ -210,25 +259,67 @@ export function BacVideos({
   const faits = envois.filter((e) => e.etat === "ok").length;
   const aRanger = videos.filter((v) => !rangees.has(v.id));
   const gens = [...profils].sort(
-    (a, b) => (a.heureDebut ?? "99").localeCompare(b.heureDebut ?? "99") || (a.prenomNom ?? a.nom).localeCompare(b.prenomNom ?? b.nom, "fr")
+    (a, b) =>
+      (a.heureDebut ?? "99").localeCompare(b.heureDebut ?? "99") ||
+      (a.prenomNom ?? a.nom).localeCompare(b.prenomNom ?? b.nom, "fr"),
   );
   const active = aRanger.find((v) => v.id === (glissee ?? choisie)) ?? null;
-  const suggestionsActive = active ? suggererProfils(active.filmeeLe, dateJournee, profils) : null;
+  const suggestionsActive = active
+    ? suggererProfils(active.filmeeLe, dateJournee, profils)
+    : null;
   const suggeres = new Set(
-    suggestionsActive && (suggestionsActive.raison === "creneau" || suggestionsActive.raison === "proche")
+    suggestionsActive &&
+      (suggestionsActive.raison === "creneau" ||
+        suggestionsActive.raison === "proche")
       ? suggestionsActive.profils.map((p) => p.castingEntryId)
-      : []
+      : [],
   );
   const apercu = (v: VideoBac) => v.apercuUrl ?? apercusLocaux[v.id] ?? null;
   const parId = (id: string | null) => aRanger.find((v) => v.id === id) ?? null;
-  const suggeresVoir = voir ? suggererProfilsIds(voir, dateJournee, profils) : new Set<string>();
+  const suggeresVoir = voir
+    ? suggererProfilsIds(voir, dateJournee, profils)
+    : new Set<string>();
+  // Ligne « rangée chez … · ↩ Annuler » : entre les vidéos et les gens, pour rester sous les yeux sur téléphone.
+  const ligneRangement = dernier && (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-border-strong p-2 text-sm"
+    >
+      <span>
+        ✓ Vidéo
+        {dernier.video.filmeeLe
+          ? ` de ${suggererProfils(dernier.video.filmeeLe, dateJournee, []).heure}`
+          : ""}{" "}
+        rangée chez <b>{dernier.nom}</b>.
+      </span>
+      <Button
+        type="button"
+        variant="secondary"
+        taille="petit"
+        disabled={pending}
+        onClick={annulerDernier}
+      >
+        ↩ Annuler
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        taille="petit"
+        onClick={() => setDernier(null)}
+      >
+        OK
+      </Button>
+    </div>
+  );
 
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold">📹 Vidéos du jour</h2>
         <span className="text-sm">
-          {aRanger.length === 0 ? "Bac vide" : `${aRanger.length} vidéo${aRanger.length > 1 ? "s" : ""} à ranger`}
+          {aRanger.length === 0
+            ? "Bac vide"
+            : `${aRanger.length} vidéo${aRanger.length > 1 ? "s" : ""} à ranger`}
         </span>
         <span className="ml-auto flex gap-2">
           <input
@@ -243,38 +334,68 @@ export function BacVideos({
               deposer(fichiers);
             }}
           />
-          <Button type="button" disabled={enCours} onClick={() => entree.current?.click()}>
+          <Button
+            type="button"
+            disabled={enCours}
+            onClick={() => entree.current?.click()}
+          >
             📹 Déposer des vidéos
           </Button>
         </span>
       </div>
       <p className="text-xs text-text-muted">
-        Depuis l&apos;iPhone : choisis d&apos;un coup toutes les vidéos de la journée dans Photos. Ensuite,{" "}
-        <strong className="text-text">glisse chaque vidéo sur la bonne personne</strong> (sur téléphone : touche la vidéo, puis la
-        personne). L&apos;heure de tournage désigne le créneau probable.
+        Depuis l&apos;iPhone : choisis d&apos;un coup toutes les vidéos de la
+        journée dans Photos. Ensuite,{" "}
+        <strong className="text-text">
+          glisse chaque vidéo sur la bonne personne
+        </strong>{" "}
+        (sur téléphone : touche la vidéo, puis la personne). L&apos;heure de
+        tournage désigne le créneau probable.
       </p>
 
       {envois.length > 0 && (
         <div className="flex flex-col gap-1 rounded-lg border border-border-strong p-2 text-sm">
           <div className="flex items-center gap-2">
             <b>
-              {enCours ? "Envoi en cours" : "Envoi terminé"} : {faits}/{envois.length}
+              {enCours ? "Envoi en cours" : "Envoi terminé"} : {faits}/
+              {envois.length}
             </b>
             {enCours && (
-              <Button type="button" variant="secondary" taille="petit" onClick={() => annulation.current?.abort()}>
+              <Button
+                type="button"
+                variant="secondary"
+                taille="petit"
+                onClick={() => annulation.current?.abort()}
+              >
                 Arrêter
               </Button>
             )}
             {!enCours && (
-              <Button type="button" variant="ghost" taille="petit" onClick={() => setEnvois([])}>
+              <Button
+                type="button"
+                variant="ghost"
+                taille="petit"
+                onClick={() => setEnvois([])}
+              >
                 Masquer
               </Button>
             )}
           </div>
-          {enCours && <p className="text-xs">Garde cette page ouverte jusqu&apos;à la fin de l&apos;envoi.</p>}
+          {enCours && (
+            <p className="text-xs">
+              Garde cette page ouverte jusqu&apos;à la fin de l&apos;envoi.
+            </p>
+          )}
           {envois.map((e, i) => (
             <p key={i} className="text-xs">
-              {e.etat === "ok" ? "✓" : e.etat === "erreur" ? "✗" : e.etat === "envoi" ? "⏳" : "·"} {e.nom}
+              {e.etat === "ok"
+                ? "✓"
+                : e.etat === "erreur"
+                  ? "✗"
+                  : e.etat === "envoi"
+                    ? "⏳"
+                    : "·"}{" "}
+              {e.nom}
               {e.etat === "envoi" ? ` — ${e.pct} %` : ""}
               {e.etat === "erreur" ? ` — ${e.erreur}` : ""}
             </p>
@@ -282,20 +403,7 @@ export function BacVideos({
         </div>
       )}
 
-      {dernier && (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-border-strong p-2 text-sm">
-          <span>
-            ✓ Vidéo{dernier.video.filmeeLe ? ` de ${suggererProfils(dernier.video.filmeeLe, dateJournee, []).heure}` : ""} rangée chez{" "}
-            <b>{dernier.nom}</b>.
-          </span>
-          <Button type="button" variant="secondary" taille="petit" disabled={pending} onClick={annulerDernier}>
-            ↩ Annuler
-          </Button>
-          <Button type="button" variant="ghost" taille="petit" onClick={() => setDernier(null)}>
-            OK
-          </Button>
-        </div>
-      )}
+      {aRanger.length === 0 && ligneRangement}
 
       {erreur && (
         <p role="alert" className="text-sm text-danger">
@@ -307,10 +415,14 @@ export function BacVideos({
         <>
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">À ranger</h3>
-            <div className="flex flex-wrap gap-3">
+            {/* Sur téléphone : une seule rangée qui défile sur le côté, pour garder les gens de la journée juste en dessous. */}
+            <div className="flex flex-wrap gap-3 max-sm:-mx-1 max-sm:snap-x max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-2">
               {aRanger.map((v) => {
                 const s = suggererProfils(v.filmeeLe, dateJournee, profils);
-                const probable = s.raison === "creneau" || s.raison === "proche" ? s.profils[0] : null;
+                const probable =
+                  s.raison === "creneau" || s.raison === "proche"
+                    ? s.profils[0]
+                    : null;
                 const estChoisie = choisie === v.id;
                 const image = apercu(v);
                 return (
@@ -327,24 +439,37 @@ export function BacVideos({
                       setSurvol(null);
                     }}
                     className={cn(
-                      "flex w-36 cursor-grab flex-col gap-1.5 rounded-xl border-2 bg-ink p-1.5 active:cursor-grabbing sm:w-40",
-                      estChoisie ? "border-text ring-2 ring-text" : "border-border-strong",
-                      glissee === v.id && "opacity-50"
+                      "flex w-36 cursor-grab flex-col gap-1.5 rounded-xl border-2 bg-ink p-1.5 active:cursor-grabbing max-sm:w-32 max-sm:shrink-0 max-sm:snap-start sm:w-40",
+                      estChoisie
+                        ? "border-text ring-2 ring-text"
+                        : "border-border-strong",
+                      glissee === v.id && "opacity-50",
                     )}
                   >
                     <button
                       type="button"
                       aria-pressed={estChoisie}
-                      aria-label={estChoisie ? "Vidéo choisie : touche la personne pour la ranger" : "Choisir cette vidéo pour la ranger"}
+                      aria-label={
+                        estChoisie
+                          ? "Vidéo choisie : touche la personne pour la ranger"
+                          : "Choisir cette vidéo pour la ranger"
+                      }
                       onClick={() => setChoisie(estChoisie ? null : v.id)}
                       className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-ink-raised"
                     >
                       {image ? (
                         // eslint-disable-next-line @next/next/no-img-element -- image d'aperçu signée ou fabriquée dans le navigateur
-                        <img src={image} alt="" draggable={false} className="h-full w-full object-cover" />
+                        <img
+                          src={image}
+                          alt=""
+                          draggable={false}
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
                         <span className="flex h-full items-center justify-center p-2 text-center text-xs text-text-muted">
-                          {v.url ? "Image en préparation…" : "Aperçu indisponible"}
+                          {v.url
+                            ? "Image en préparation…"
+                            : "Aperçu indisponible"}
                         </span>
                       )}
                       {estChoisie && (
@@ -353,17 +478,36 @@ export function BacVideos({
                         </span>
                       )}
                     </button>
-                    <p className="text-sm font-semibold tabular-nums">{s.heure ? `🕐 ${s.heure}` : "Heure inconnue"}</p>
+                    <p className="text-sm font-semibold tabular-nums">
+                      {s.heure ? `🕐 ${s.heure}` : "Heure inconnue"}
+                    </p>
                     {s.raison === "autre-jour" && s.jour && (
-                      <p className="text-xs font-medium">⚠️ Filmée le {s.jour.split("-").reverse().slice(0, 2).join("/")}</p>
+                      <p className="text-xs font-medium">
+                        ⚠️ Filmée le{" "}
+                        {s.jour.split("-").reverse().slice(0, 2).join("/")}
+                      </p>
                     )}
                     {probable && (
-                      <Button type="button" taille="petit" disabled={pending} onClick={() => ranger(v, probable)} className="justify-start">
-                        <span className="truncate">→ {probable.prenomNom ?? probable.nom}</span>
+                      <Button
+                        type="button"
+                        taille="petit"
+                        disabled={pending}
+                        onClick={() => ranger(v, probable)}
+                        className="justify-start"
+                      >
+                        <span className="truncate">
+                          → {probable.prenomNom ?? probable.nom}
+                        </span>
                       </Button>
                     )}
                     <div className="flex items-center gap-1">
-                      <Button type="button" variant="ghost" taille="petit" disabled={!v.url} onClick={() => setVoir(v)}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        taille="petit"
+                        disabled={!v.url}
+                        onClick={() => setVoir(v)}
+                      >
                         ▶ Voir
                       </Button>
                       <Button
@@ -385,16 +529,24 @@ export function BacVideos({
             </div>
           </div>
 
+          {ligneRangement}
+
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">
               Les gens de la journée
               {active ? (
-                <span className="ml-2 font-normal">— {glissee ? "lâche la vidéo sur la bonne personne" : "touche la personne qui est sur la vidéo"}</span>
+                <span className="ml-2 font-normal">
+                  —{" "}
+                  {glissee
+                    ? "lâche la vidéo sur la bonne personne"
+                    : "touche la personne qui est sur la vidéo"}
+                </span>
               ) : null}
             </h3>
             {gens.length === 0 ? (
               <p className="text-sm text-text-muted">
-                Personne de la journée n&apos;a encore de carte dans un rôle : ajoute d&apos;abord les profils à la journée.
+                Personne de la journée n&apos;a encore de carte dans un rôle :
+                ajoute d&apos;abord les profils à la journée.
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -413,7 +565,12 @@ export function BacVideos({
                         if (survol !== id) setSurvol(id);
                       }}
                       onDragLeave={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSurvol((s) => (s === id ? null : s));
+                        if (
+                          !e.currentTarget.contains(
+                            e.relatedTarget as Node | null,
+                          )
+                        )
+                          setSurvol((s) => (s === id ? null : s));
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
@@ -422,7 +579,11 @@ export function BacVideos({
                       }}
                       className={cn(
                         "rounded-xl border-2 transition-colors",
-                        dessus ? "border-dashed border-text bg-ink-raised" : suggere ? "border-text" : "border-border-strong"
+                        dessus
+                          ? "border-dashed border-text bg-ink-raised"
+                          : suggere
+                            ? "border-text"
+                            : "border-border-strong",
                       )}
                     >
                       <button
@@ -436,20 +597,49 @@ export function BacVideos({
                       >
                         <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-ink-raised">
                           {p.portraitUrl ? (
-                            <Image src={p.portraitUrl} alt="" fill sizes="48px" className="object-cover" />
+                            <Image
+                              src={p.portraitUrl}
+                              alt=""
+                              fill
+                              sizes="48px"
+                              className="object-cover"
+                            />
                           ) : (
-                            <span className="flex h-full items-center justify-center text-lg" aria-hidden="true">
+                            <span
+                              className="flex h-full items-center justify-center text-lg"
+                              aria-hidden="true"
+                            >
                               👤
                             </span>
                           )}
                         </span>
                         <span className="flex min-w-0 flex-col">
-                          <span className="text-base font-bold tabular-nums">{heureCreneau(p.heureDebut) ?? "Sans créneau"}</span>
-                          <span className="truncate text-sm font-semibold">{p.prenomNom ?? p.nom}</span>
-                          {p.role && <span className="truncate text-xs text-text-muted">{p.role}</span>}
-                          <span className="text-xs">{n > 0 ? `🎬 ${n} vidéo${n > 1 ? "s" : ""} rangée${n > 1 ? "s" : ""}` : "Pas encore de vidéo"}</span>
-                          {suggere && <span className="text-xs font-semibold">⭐ Créneau de la vidéo</span>}
-                          {dessus && <span className="text-xs font-semibold">Lâche ici pour ranger</span>}
+                          <span className="text-base font-bold tabular-nums">
+                            {heureCreneau(p.heureDebut) ?? "Sans créneau"}
+                          </span>
+                          <span className="truncate text-sm font-semibold">
+                            {p.prenomNom ?? p.nom}
+                          </span>
+                          {p.role && (
+                            <span className="truncate text-xs text-text-muted">
+                              {p.role}
+                            </span>
+                          )}
+                          <span className="text-xs">
+                            {n > 0
+                              ? `🎬 ${n} vidéo${n > 1 ? "s" : ""} rangée${n > 1 ? "s" : ""}`
+                              : "Pas encore de vidéo"}
+                          </span>
+                          {suggere && (
+                            <span className="text-xs font-semibold">
+                              ⭐ Créneau de la vidéo
+                            </span>
+                          )}
+                          {dessus && (
+                            <span className="text-xs font-semibold">
+                              Lâche ici pour ranger
+                            </span>
+                          )}
                         </span>
                       </button>
                     </div>
@@ -467,7 +657,11 @@ export function BacVideos({
             const h = suggererProfils(voir.filmeeLe, dateJournee, []).heure;
             return h ? `Vidéo filmée à ${h}` : "Vidéo du bac";
           })()}
-          sousTitre={[voir.nomFichier, voir.octets ? formatTaille(voir.octets) : null].filter(Boolean).join(" · ") || undefined}
+          sousTitre={
+            [voir.nomFichier, voir.octets ? formatTaille(voir.octets) : null]
+              .filter(Boolean)
+              .join(" · ") || undefined
+          }
           onClose={() => setVoir(null)}
           large
         >
@@ -483,11 +677,24 @@ export function BacVideos({
             <p className="text-sm font-semibold">Ranger chez :</p>
             <div className="flex flex-wrap gap-2">
               {[...gens]
-                .sort((a, b) => Number(suggeresVoir.has(b.castingEntryId)) - Number(suggeresVoir.has(a.castingEntryId)))
+                .sort(
+                  (a, b) =>
+                    Number(suggeresVoir.has(b.castingEntryId)) -
+                    Number(suggeresVoir.has(a.castingEntryId)),
+                )
                 .map((p) => (
-                  <Button key={p.castingEntryId} type="button" variant="secondary" taille="petit" disabled={pending} onClick={() => ranger(voir, p)}>
+                  <Button
+                    key={p.castingEntryId}
+                    type="button"
+                    variant="secondary"
+                    taille="petit"
+                    disabled={pending}
+                    onClick={() => ranger(voir, p)}
+                  >
                     {suggeresVoir.has(p.castingEntryId) ? "⭐ " : ""}
-                    {heureCreneau(p.heureDebut) ? `${heureCreneau(p.heureDebut)} · ` : ""}
+                    {heureCreneau(p.heureDebut)
+                      ? `${heureCreneau(p.heureDebut)} · `
+                      : ""}
                     {p.prenomNom ?? p.nom}
                   </Button>
                 ))}
@@ -500,7 +707,15 @@ export function BacVideos({
   );
 }
 
-function suggererProfilsIds(video: VideoBac, dateJournee: string, profils: ProfilJournee[]): Set<string> {
+function suggererProfilsIds(
+  video: VideoBac,
+  dateJournee: string,
+  profils: ProfilJournee[],
+): Set<string> {
   const s = suggererProfils(video.filmeeLe, dateJournee, profils);
-  return new Set(s.raison === "creneau" || s.raison === "proche" ? s.profils.map((p) => p.castingEntryId) : []);
+  return new Set(
+    s.raison === "creneau" || s.raison === "proche"
+      ? s.profils.map((p) => p.castingEntryId)
+      : [],
+  );
 }
