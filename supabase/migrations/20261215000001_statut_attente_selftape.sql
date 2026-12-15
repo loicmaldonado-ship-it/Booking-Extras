@@ -1,4 +1,4 @@
--- Statut « En attente de selftape » (violet, casting uniquement, 15/12/2026) : dans le déroulant de statut des cartes du
+-- Statut « Attente de selftape » (violet, casting uniquement, 15/12/2026) : dans le déroulant de statut des cartes du
 -- Casting et des journées de présentiel. Absent des Bookings : seuls les profils « Validé » partent en booking.
 alter table public.casting_entries drop constraint casting_entries_statut_check;
 alter table public.casting_entries add constraint casting_entries_statut_check check (statut = any (array[

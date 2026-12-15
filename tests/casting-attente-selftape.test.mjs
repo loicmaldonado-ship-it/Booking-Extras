@@ -1,4 +1,4 @@
-// « En attente de selftape » : statut du casting seulement (15/12/2026).
+// « Attente de selftape » : statut du casting seulement (15/12/2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,10 +17,10 @@ const castingTypes = charger('../src/lib/casting/types.ts', {
   '@/lib/format-date': { formatDateShort: (d) => d, formatDateLong: (d) => d },
 });
 
-test('le casting propose « En attente de selftape », juste après « Incomplet », en violet', () => {
+test('le casting propose « Attente de selftape », juste après « Incomplet », en violet', () => {
   const valeurs = castingTypes.CASTING_STATUTS.map((s) => s.value);
   assert.equal(valeurs[valeurs.indexOf('proposé') + 1], 'attente_selftape');
-  assert.equal(castingTypes.castingStatutLabel('attente_selftape'), 'En attente de selftape');
+  assert.equal(castingTypes.castingStatutLabel('attente_selftape'), 'Attente de selftape');
   assert.equal(castingTypes.castingStatutTone('attente_selftape'), 'violet');
   assert.equal(castingTypes.castingStatutTone('envoyé'), bookingsTypes.statutTone('envoyé'), 'les autres cartes gardent leur couleur');
   assert.equal(new Set(valeurs).size, valeurs.length);

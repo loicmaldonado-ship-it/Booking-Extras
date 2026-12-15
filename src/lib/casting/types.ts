@@ -15,10 +15,10 @@ const CASTING_STATUT_OVERRIDES: Partial<Record<BookingStatut, { label: string; t
   attente_validation: { label: "Complet" },
 };
 
-// « En attente de selftape » (15/12/2026) : statut du casting seulement, placé juste après « Incomplet ». Il n'existe
+// « Attente de selftape » (15/12/2026) : statut du casting seulement, placé juste après « Incomplet ». Il n'existe
 // pas dans les Bookings (seuls les profils « Validé » partent en booking).
 export const CASTING_SEUL_STATUTS: (typeof STATUTS)[number][] = [
-  { value: "attente_selftape", label: "En attente de selftape", tone: "violet" },
+  { value: "attente_selftape", label: "Attente de selftape", tone: "violet" },
 ];
 
 export const CASTING_STATUTS = STATUTS.flatMap((s) => {
@@ -32,7 +32,7 @@ export function castingStatutLabel(v: BookingStatut): string {
 }
 
 // Couleur du déroulant de statut d'une carte : celle des Bookings, sauf pour les statuts propres au casting
-// (« En attente de selftape » violet).
+// (« Attente de selftape » violet).
 export function castingStatutTone(v: BookingStatut): string {
   return CASTING_SEUL_STATUTS.find((s) => s.value === v)?.tone ?? statutTone(v);
 }
