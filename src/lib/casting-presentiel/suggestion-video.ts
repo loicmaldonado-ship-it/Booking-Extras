@@ -6,6 +6,11 @@ export type ProfilJournee = {
   nom: string;
   heureDebut: string | null; // « 10:00 »
   heureFin: string | null;
+  // Pour la carte de la personne dans le bac (16/12/2026).
+  prenomNom?: string;
+  role?: string | null;
+  portraitUrl?: string | null;
+  videosRangees?: number;
 };
 
 export type Suggestion = {
