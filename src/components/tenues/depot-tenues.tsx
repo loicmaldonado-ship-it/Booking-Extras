@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Card } from "@/components/ui/card";
@@ -58,7 +59,10 @@ export function DepotTenues({ token, demande: d, moodboard }: { token: string; d
     });
   }
 
-  function retirer(id: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function retirer(id: string) {
+    if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await retirerPhotoTenue(token, id);
@@ -79,6 +83,7 @@ export function DepotTenues({ token, demande: d, moodboard }: { token: string; d
 
   return (
     <div className="flex flex-col gap-6">
+      {fenetre}
       {moodboard.length > 0 && (
         <section className="flex flex-col gap-2" aria-label="Moodboard">
           <h2 className="text-sm font-semibold">Moodboard</h2>

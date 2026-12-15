@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,10 @@ export function PartageJourneeButton({
     });
   }
 
-  function revoke() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function revoke() {
+    if (!(await confirmer({ titre: "Désactiver ce lien de partage ?", detail: "Les personnes qui l'ont reçu ne pourront plus l'ouvrir.", bouton: "Oui, désactiver le lien", reversible: true }))) return;
     startTransition(async () => {
       await revokeJourneePartageLien(projetId, date);
       setToken(null);
@@ -53,6 +57,7 @@ export function PartageJourneeButton({
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-border bg-ink-raised px-4 py-3">
+      {fenetre}
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Partager cette journée</h3>
         <Button variant="ghost" taille="petit" type="button" onClick={() => setOpen(false)}>

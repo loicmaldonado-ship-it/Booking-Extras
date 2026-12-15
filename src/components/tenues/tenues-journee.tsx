@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -154,7 +155,10 @@ function Moodboard({ projetId, date, images, apres }: { projetId: string; date: 
     });
   }
 
-  function retirer(id: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function retirer(id: string) {
+    if (!(await confirmer({ titre: "Supprimer cette image du moodboard ?" }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await retirerImageMoodboard(id);
@@ -165,6 +169,7 @@ function Moodboard({ projetId, date, images, apres }: { projetId: string; date: 
 
   return (
     <div className="flex flex-col gap-3">
+      {fenetre}
       {images.length > 0 ? (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
           {images.map((img, i) => (

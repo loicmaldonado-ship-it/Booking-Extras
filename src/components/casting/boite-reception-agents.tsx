@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -187,7 +188,10 @@ export function BoiteReceptionAgents({
     });
   }
 
-  function retirerPhoto(p: PropositionRecue, chemin: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function retirerPhoto(p: PropositionRecue, chemin: string) {
+    if (!(await confirmer({ titre: "Supprimer cette photo de la proposition ?" }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await retirerPhotoProposition(p.id, chemin);
@@ -219,6 +223,7 @@ export function BoiteReceptionAgents({
 
   return (
     <section className="flex flex-col gap-3">
+      {fenetre}
       <h2 className="text-lg font-semibold">
         Propositions à traiter <span className="text-text-muted">({aTraiter.length})</span>
       </h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -14,6 +15,7 @@ function CachetRow({ cachet, isChef }: { cachet: BaremeCachet; isChef: boolean }
   const [montant, setMontant] = useState(String(cachet.montant_brut));
   const [notes, setNotes] = useState(cachet.notes ?? "");
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
 
   function save() {
     const n = Number(montant);
@@ -64,7 +66,8 @@ function CachetRow({ cachet, isChef }: { cachet: BaremeCachet; isChef: boolean }
           />
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
+              if (!(await confirmer({ titre: "Supprimer ce tarif ?" }))) return;
               startTransition(async () => {
                 const res = await deleteBaremeCachet(cachet.id);
                 if (res?.error) alert(res.error);
@@ -77,6 +80,7 @@ function CachetRow({ cachet, isChef }: { cachet: BaremeCachet; isChef: boolean }
           >
             ×
           </button>
+          {fenetre}
         </div>
       </td>
     </tr>

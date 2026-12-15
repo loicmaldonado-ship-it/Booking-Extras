@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -32,7 +33,10 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
     });
   }
 
-  function remove(date: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove(date: string) {
+    if (!(await confirmer({ titre: "Retirer cette indisponibilité ?", bouton: "Oui, retirer", reversible: true }))) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -45,6 +49,7 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
 
   return (
     <Card className="flex flex-col gap-3">
+      {fenetre}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Mes indisponibilités</h2>
         {!adding && (

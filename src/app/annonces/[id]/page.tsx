@@ -1,9 +1,10 @@
+import { BoutonEnvoiConfirme } from "@/components/ui/confirmation";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import Link from "@/components/ui/lien";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { CopyLink } from "@/components/annonces/copy-link";
 import { CopyAnnonceText } from "@/components/annonces/copy-annonce-text";
 import { AffichePublier } from "@/components/annonces/affiche-publier";
@@ -97,9 +98,9 @@ export default async function AnnonceDetailPage({
             Modifier
           </ButtonLink>
           <form action={boundDeleteAnnonce}>
-            <Button type="submit" variant="ghost">
+            <BoutonEnvoiConfirme variant="ghost" demande={{ titre: "Supprimer cette annonce ?", detail: "Les candidatures reçues pour cette annonce sont supprimées avec elle." }}>
               Supprimer
-            </Button>
+            </BoutonEnvoiConfirme>
           </form>
         </div>
       </div>

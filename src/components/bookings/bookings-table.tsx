@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
 import { paquets } from "@/lib/paquets";
@@ -944,7 +945,10 @@ export function BookingsTable({
     });
   }
 
-  function clearReplies() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function clearReplies() {
+    if (!(await confirmer({ titre: "Effacer la liste des réponses à traiter ?", detail: "Les messages restent dans l'historique de chaque profil.", bouton: "Oui, effacer la liste", reversible: true }))) return;
     const ids = replies.map((r) => r.messageId);
     const avant = replies;
     setReplies([]);
@@ -1580,6 +1584,7 @@ export function BookingsTable({
 
   return (
     <div className={cn("flex flex-col gap-3", selected.size > 0 && "pb-72")}>
+      {fenetre}
       <datalist id="fonctions-suggestions">
         {fonctions.map((f) => (
           <option key={f} value={f} />
