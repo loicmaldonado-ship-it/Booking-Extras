@@ -125,7 +125,7 @@ export function RappelSelftape({ role, personnes }: { role: { id: string; nom: s
       {ouvert && (
         <Modale
           titre={`🔔 Rappel de selftape · ${role.nom}`}
-          sousTitre={`${personnes.length} personne${personnes.length > 1 ? "s n'ont" : " n'a"} pas encore envoyé sa selftape`}
+          sousTitre={personnes.length > 1 ? `${personnes.length} personnes n'ont pas encore envoyé leur selftape` : "1 personne n'a pas encore envoyé sa selftape"}
           onClose={fermer}
           bloquee={enCours}
           large
