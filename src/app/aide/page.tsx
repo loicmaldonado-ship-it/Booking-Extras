@@ -1341,7 +1341,12 @@ export default function AidePage() {
           <UI>Planning (PDF)</UI> en mode <UI>Liste</UI> — le fil de la journée : l&apos;heure en grand, puis une carte par
           personne (photo, nom, rôle, téléphone) avec une zone <UI>Notes</UI> à remplir à la main ; la note déjà saisie sur
           le site y est reprise — ou{" "}
-          <UI>Trombi</UI> (photos plus grandes, groupées par créneau). <UI>📄 Textes du jour</UI> réunit les textes des
+          <UI>Trombi</UI> (photos plus grandes, groupées par créneau) ; il s&apos;ouvre dans le même onglet,{" "}
+          <UI>← Retour à la journée</UI> pour revenir. <strong className="text-text">Pause déjeuner :</strong> en générant
+          les créneaux, coche <UI>🍽 Pause déjeuner</UI> (13 h – 14 h par défaut, à changer si besoin) : aucun créneau
+          n&apos;est créé pendant la pause et l&apos;après-midi reprend à sa fin. Elle se règle aussi seule, sous{" "}
+          <UI>Créneaux horaires</UI> (<UI>＋ Ajouter la pause déjeuner</UI>, <UI>Modifier</UI>, <UI>Retirer la pause</UI>),
+          et s&apos;affiche à son heure sur le planning, en liste comme en trombi. <UI>📄 Textes du jour</UI> réunit les textes des
           rôles vus ce jour-là (le PDF chargé dans <UI>⚙️ Calibrer</UI>) dans un seul document à imprimer : une couverture
           avec le sommaire, puis pour chaque rôle une page de titre à son nom, avec qui passe et à quelle heure, suivie de
           son texte. <UI>👁️ Aperçu</UI> pour le voir avant, <UI>⬇ Ce rôle seul</UI> pour un seul texte ; un rôle sans

@@ -1,7 +1,7 @@
 import { comparerNoms, trierParNom } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
-import { AnchorButton, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { PresentielJourneeTable } from "@/components/casting-presentiel/presentiel-journee-table";
 import { QuickAddFigurantPresentiel } from "@/components/casting-presentiel/quick-add-figurant-presentiel";
 import { PresentielLieuField } from "@/components/casting-presentiel/lieu-field";
@@ -10,9 +10,11 @@ import { EssayagePlanningBoard, type PlanningRow } from "@/components/essayages/
 import {
   addPresentielCreneau,
   removePresentielCreneau,
+  enregistrerPausePresentiel,
   generatePresentielCreneaux,
   assignPresentielEntryToCreneau,
 } from "@/lib/casting-presentiel/actions";
+import { pauseDe } from "@/lib/casting-presentiel/pause";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
 import { portraitPresentiel } from "@/lib/casting-presentiel/portrait";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
@@ -46,7 +48,7 @@ export async function JourneePresentielContenu({
 
   const [{ data: projet }, { data: journee }] = await Promise.all([
     supabase.from("projets").select("nom, confidentiel").eq("id", projetId).single(),
-    supabase.from("casting_presentiel_journees").select("id, lieu").eq("projet_id", projetId).eq("date", date).single(),
+    supabase.from("casting_presentiel_journees").select("id, lieu, pause_debut, pause_fin").eq("projet_id", projetId).eq("date", date).single(),
   ]);
 
   if (!journee) {
@@ -235,9 +237,9 @@ export async function JourneePresentielContenu({
           <Badge tone="turquoise">{rows.filter((r) => r.statut === "confirmé").length} confirmé·e</Badge>
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          <AnchorButton href={`/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${date}`} target="_blank" rel="noopener" variant="secondary">
-            📄 Planning (PDF, nouvel onglet)
-          </AnchorButton>
+          <ButtonLink href={`/casting/presentiel/journee/planning?projet_id=${projet_id}&date=${date}`} variant="secondary">
+            📄 Planning (PDF)
+          </ButtonLink>
           <TextesDuJour
             textes={textes}
             projetNom={projet?.nom ?? ""}
@@ -291,6 +293,8 @@ export async function JourneePresentielContenu({
         generateCreneaux={generatePresentielCreneaux.bind(null, journee.id)}
         addCreneau={addPresentielCreneau.bind(null, journee.id)}
         removeCreneau={removePresentielCreneau}
+        pause={pauseDe(journee.pause_debut, journee.pause_fin)}
+        enregistrerPause={enregistrerPausePresentiel.bind(null, journee.id)}
       />
 
       <Card>

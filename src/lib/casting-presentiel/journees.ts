@@ -51,6 +51,8 @@ export type PresentielJourneeAvecCreneaux = {
   id: string;
   date: string;
   creneaux: PresentielCreneauAvecOccupants[];
+  pause_debut?: string | null;
+  pause_fin?: string | null;
 };
 
 // Version légère (pas de comptage bookings) pour le panneau "Envoyer au
@@ -61,7 +63,7 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
   const supabase = createAdminClient();
   const { data: journees } = await supabase
     .from("casting_presentiel_journees")
-    .select("id, date")
+    .select("id, date, pause_debut, pause_fin")
     .eq("projet_id", projetId)
     .order("date", { ascending: true });
   if (!journees || journees.length === 0) return [];
@@ -106,7 +108,13 @@ export async function getPresentielJourneesWithCreneaux(projetId: string): Promi
     creneauxByJournee.set(c.journee_id, list);
   }
 
-  return journees.map((j) => ({ id: j.id, date: j.date, creneaux: creneauxByJournee.get(j.id) ?? [] }));
+  return journees.map((j) => ({
+    id: j.id,
+    date: j.date,
+    creneaux: creneauxByJournee.get(j.id) ?? [],
+    pause_debut: j.pause_debut,
+    pause_fin: j.pause_fin,
+  }));
 }
 
 export type PresentielAssignment = {
