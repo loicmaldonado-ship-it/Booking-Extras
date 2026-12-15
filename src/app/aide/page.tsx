@@ -1191,7 +1191,10 @@ export default function AidePage() {
           <UI>🖼️</UI> choisit la photo affichée en vignette, parmi les photos de sa fiche et celles envoyées pour
           ce rôle. Elle s&apos;applique dans Casting, sur le lien réal, les trombis et les documents du casting
           (liste artistique, fiches rôles, distribution), et c&apos;est aussi la photo du profil dans le présentiel.{" "}
-          <UI>Revenir à l&apos;automatique</UI> reprend la photo d&apos;essayage du projet, sinon le portrait. Pour{" "}
+          <UI>Revenir à l&apos;automatique</UI> reprend la photo d&apos;essayage du projet, sinon le portrait.{" "}
+          <strong className="text-text">Profil proposé par un agent :</strong> sans choix de ta part, c&apos;est la
+          première photo envoyée par l&apos;agent pour ce rôle qui sert de photo principale, à la place du portrait de
+          la fiche (souvent plus ancien). Pour{" "}
           <strong className="text-text">ajouter une photo</strong> sans ouvrir la fiche : le bouton <UI>📷</UI> de la
           carte (ou <UI>📷 Ajouter une photo</UI> quand il n&apos;y en a pas, ou dans la fenêtre <UI>🖼️</UI>), ou glisse
           une image depuis l&apos;ordinateur sur la photo de la carte. Elle s&apos;ajoute aux photos de sa fiche (portrait)

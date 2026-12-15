@@ -1,5 +1,5 @@
 import type { CastingEntry } from "./types";
-import { vignetteCasting } from "./vignette";
+import { photosAgent, vignetteCasting } from "./vignette";
 import type { FigurantPhotoWithUrl } from "@/lib/documents/data";
 import type { OptionsReel } from "@/lib/partage/data";
 import type { CastingRealEntryItem } from "@/components/casting/casting-real-entry-card";
@@ -50,24 +50,25 @@ export function photosDuProfil(
 // (vignette), sauf si l'équipe a retiré cette photo du lien — alors aucune photo
 // plutôt qu'une autre choisie à sa place.
 export function vignetteReel(
-  entry: { photo_vignette_id: string | null; medias_masques?: string[] | null },
+  entry: { id: string; photo_vignette_id: string | null; medias_masques?: string[] | null },
   photos: FigurantPhotoWithUrl[] | undefined,
   projetId: string
 ): string | null {
-  const url = vignetteCasting(entry, photos, projetId);
-  if (!url) return null;
   const masques = new Set(entry.medias_masques ?? []);
+  // Une photo d'agent retirée du lien n'est pas prise par défaut : la suivante, ou le portrait de la fiche.
+  const url = vignetteCasting(entry, photos, projetId, (id) => masques.has(clePhotoReel(id)));
+  if (!url) return null;
   return (photos ?? []).some((p) => p.url === url && masques.has(clePhotoReel(p.id))) ? null : url;
 }
 
 // Photo principale d'un profil dans les documents du casting (liste artistique,
 // fiches rôles, distribution) : la vignette choisie par l'équipe si elle est
-// autorisée, sinon la meilleure photo autorisée (essayage du projet, portrait,
-// puis les autres). Une photo exclue des documents n'est jamais prise ; sur le
+// autorisée, sinon la meilleure photo autorisée (essayage du projet, première
+// photo de l'agent pour ce rôle, portrait, puis les autres). Une photo exclue des documents n'est jamais prise ; sur le
 // lien réal (`surLien`), celles retirées du lien non plus.
 const ORDRE_TYPES_DOC = ["portrait", "pied", "selfie", "autre"];
 export function photoDocument(
-  entry: { photo_vignette_id: string | null; medias_masques?: string[] | null; photos_exclues_docs?: string[] | null },
+  entry: { id: string; photo_vignette_id: string | null; medias_masques?: string[] | null; photos_exclues_docs?: string[] | null },
   photos: FigurantPhotoWithUrl[] | undefined,
   projetId: string,
   surLien = false
@@ -81,6 +82,8 @@ export function photoDocument(
   if (choisie) return choisie;
   const essayage = autorisees.find((p) => p.type === "tenue" && p.projet_id === projetId);
   if (essayage) return essayage;
+  const agent = photosAgent(entry, autorisees)[0];
+  if (agent) return agent;
   for (const type of ORDRE_TYPES_DOC) {
     const p = autorisees.find((x) => x.type === type);
     if (p) return p;
