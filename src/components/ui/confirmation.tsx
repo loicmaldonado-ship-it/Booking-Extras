@@ -58,7 +58,7 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
             height={ETIQUETTE.hauteur}
             alt=""
             draggable={false}
-            className="etiquette-confirmation h-auto w-24 shrink-0 select-none sm:w-28"
+            className="etiquette-confirmation h-auto w-28 shrink-0 select-none sm:w-36"
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-3">
