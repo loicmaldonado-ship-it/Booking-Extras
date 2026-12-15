@@ -1238,7 +1238,9 @@ export default function AidePage() {
           <strong className="text-text">📹 Vidéos du jour</strong> sert de bac : depuis l&apos;iPhone, ouvre la journée et
           appuie sur <UI>📹 Déposer des vidéos</UI>, choisis toutes les vidéos d&apos;un coup ; elles partent l&apos;une après
           l&apos;autre (garde la page ouverte jusqu&apos;à <UI>Envoi terminé</UI>). Chaque vidéo montre une image tirée
-          d&apos;elle-même et son heure de tournage : tu vois qui est dessus sans la lancer. En dessous,{" "}
+          d&apos;elle-même et son heure de tournage (l&apos;heure où elle a été filmée, lue dans le fichier, pas l&apos;heure
+          de l&apos;envoi : tu peux tout déposer le soir) : tu vois qui est dessus sans la lancer. Si l&apos;heure manque
+          (<UI>Heure inconnue</UI>), range-la à la main. En dessous,{" "}
           <strong className="text-text">Les gens de la journée</strong> : photo, heure du créneau, nom, rôle et nombre de
           vidéos déjà rangées. Pour ranger, <strong className="text-text">glisse la vidéo sur la bonne personne</strong>{" "}
           (sur téléphone : touche la vidéo, puis la personne). Plusieurs vidéos de la même personne ? Touche-les pour les

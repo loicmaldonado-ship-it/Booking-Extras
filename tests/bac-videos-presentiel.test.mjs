@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { dateDeTournage } from '../src/lib/media/date-tournage.ts';
+import { dateDeTournage, lireDateTexte } from '../src/lib/media/date-tournage.ts';
 import { suggererProfils, heureDeParis } from '../src/lib/casting-presentiel/suggestion-video.ts';
 import { cheminBacValide, prefixeBac, cheminApercuBac } from '../src/lib/casting-presentiel/videos-bac-chemins.ts';
 
@@ -41,6 +41,64 @@ test('heure de tournage : absente, nulle ou fichier abîmé → null (pas d’er
   assert.equal(await dateDeTournage(fichier(Buffer.from('pas une vidéo'))), null);
   assert.equal(await dateDeTournage(fichier(boite('moov', mvhd(new Date(-SECONDES_1904_1970 * 1000))))), null);
   assert.equal(await dateDeTournage(fichier(boite('mdat', Buffer.alloc(100)))), null);
+});
+
+// Métadonnées Apple : meta (hdlr mdta) + keys + ilst, comme l'écrit l'appareil photo de l'iPhone.
+function metaApple(texte, { pleine = false } = {}) {
+  const nom = Buffer.from('com.apple.quicktime.creationdate');
+  const autre = Buffer.from('com.apple.quicktime.make');
+  const cle = (n) => { const b = Buffer.alloc(8); b.writeUInt32BE(8 + n.length, 0); b.write('mdta', 4); return Buffer.concat([b, n]); };
+  const keys = boite('keys', Buffer.concat([Buffer.from([0, 0, 0, 0, 0, 0, 0, 2]), cle(autre), cle(nom)]));
+  const valeur = (rang, t) => {
+    const data = boite('data', Buffer.concat([Buffer.from([0, 0, 0, 1, 0, 0, 0, 0]), Buffer.from(t)]));
+    const b = Buffer.alloc(8); b.writeUInt32BE(8 + data.length, 0); b.writeUInt32BE(rang, 4);
+    return Buffer.concat([b, data]);
+  };
+  const ilst = boite('ilst', Buffer.concat([valeur(1, 'Apple'), valeur(2, texte)]));
+  const hdlr = boite('hdlr', Buffer.concat([Buffer.alloc(8), Buffer.from('mdta'), Buffer.alloc(13)]));
+  return boite('meta', Buffer.concat([pleine ? Buffer.alloc(4) : Buffer.alloc(0), hdlr, keys, ilst]));
+}
+function day(texte) {
+  const t = Buffer.from(texte); const e = Buffer.alloc(4); e.writeUInt16BE(t.length, 0);
+  return boite('©day', Buffer.concat([e, t]));
+}
+
+test('heure de tournage (16/12) : la date Apple de la prise de vue passe avant la date du fichier (vidéo convertie à l’envoi)', async () => {
+  const ftyp = boite('ftyp', Buffer.from('qt  \0\0\0\0qt  '));
+  const maintenant = new Date();
+  // Vidéo convertie par iOS au moment de l'envoi : mvhd = maintenant, la vraie heure est dans les métadonnées Apple.
+  const convertie = await dateDeTournage(fichier(Buffer.concat([ftyp, boite('moov', Buffer.concat([mvhd(maintenant), metaApple('2026-12-08T10:12:30+0100')]))])));
+  assert.equal(convertie?.toISOString(), '2026-12-08T09:12:30.000Z');
+  // Même chose rangée sous udta (MP4, « meta » avec version/drapeaux), et ©day chez d'autres appareils.
+  const udta = await dateDeTournage(fichier(boite('moov', Buffer.concat([mvhd(maintenant), boite('udta', metaApple('2026-12-08T10:12:30+01:00', { pleine: true }))]))));
+  assert.equal(udta?.toISOString(), '2026-12-08T09:12:30.000Z');
+  const avecDay = await dateDeTournage(fichier(boite('moov', Buffer.concat([mvhd(maintenant), boite('udta', day('2026-12-08T09:12:30Z'))]))));
+  assert.equal(avecDay?.toISOString(), '2026-12-08T09:12:30.000Z');
+  // Seulement une date de fichier « de maintenant » : c'est l'heure de l'envoi, pas du tournage → inconnue.
+  assert.equal(await dateDeTournage(fichier(boite('moov', mvhd(maintenant)))), null);
+});
+
+test('heure de tournage (16/12) : vidéo HEVC convertie par Safari sans métadonnées → date de la prise de vue donnée par le navigateur', async () => {
+  const maintenant = Date.now();
+  const refaite = boite('moov', mvhd(new Date(maintenant)));
+  // Safari (sélecteur Photos, réglage « Automatique ») : fichier refait, mais lastModified = date de la prise de vue.
+  const convertie = await dateDeTournage(new File([refaite], 'IMG_0001.mov', { lastModified: tournage.getTime() }));
+  assert.equal(convertie?.toISOString(), tournage.toISOString());
+  // La date lue dans le fichier passe avant celle du navigateur.
+  const avecApple = boite('moov', Buffer.concat([mvhd(new Date(maintenant)), metaApple('2026-12-08T10:12:30+0100')]));
+  const autre = new Date('2026-12-09T15:00:00Z').getTime();
+  assert.equal((await dateDeTournage(new File([avecApple], 'a.mov', { lastModified: autre })))?.toISOString(), '2026-12-08T09:12:30.000Z');
+  // Un navigateur qui ne connaît pas la date met « maintenant » : ignorée → heure inconnue.
+  assert.equal(await dateDeTournage(new File([refaite], 'b.mov', { lastModified: maintenant })), null);
+  assert.equal(await dateDeTournage(new File([refaite], 'c.mov', { lastModified: new Date('1999-01-01').getTime() })), null);
+});
+
+test('heure de tournage : lecture des dates écrites en texte', () => {
+  assert.equal(lireDateTexte('2026-12-08T10:12:30+0100')?.toISOString(), '2026-12-08T09:12:30.000Z');
+  assert.equal(lireDateTexte('2026-12-08T10:12:30-05:00')?.toISOString(), '2026-12-08T15:12:30.000Z');
+  assert.equal(lireDateTexte('2026-12-08T09:12Z')?.toISOString(), '2026-12-08T09:12:00.000Z');
+  assert.equal(lireDateTexte('n’importe quoi'), null);
+  assert.equal(lireDateTexte('1990-01-01T00:00:00Z'), null);
 });
 
 const profils = [
