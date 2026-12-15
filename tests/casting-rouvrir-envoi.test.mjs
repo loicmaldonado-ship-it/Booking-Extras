@@ -44,5 +44,5 @@ test('le site, le stockage et l’enregistrement ne regardent plus le statut', (
   // La date limite du rôle, elle, ferme toujours le dépôt, aux trois endroits.
   assert.match(migration, /deadline<\(now\(\) at time zone 'UTC'\)::date/);
   assert.match(migration, /role\.date_limite_envoi<\(now\(\) at time zone 'UTC'\)::date/);
-  assert.equal(lire('src/lib/casting/upload-actions.ts').split('if (deadlinePassed(entry.casting_roles)) return').length - 1, 2);
+  assert.equal(lire('src/lib/casting/upload-actions.ts').split('if (deadlinePassed(entry)) return').length - 1, 2);
 });

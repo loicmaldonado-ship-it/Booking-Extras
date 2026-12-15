@@ -67,6 +67,23 @@ export function defaultCastingRelanceMessage(role: Pick<CastingRole, "nom" | "da
   );
 }
 
+// Rappel de selftape (16/12/2026, vue globale du Casting) : à qui n'a encore rien envoyé, avec SON lien de dépôt. Le
+// lien est rouvert pour la personne jusqu'à la date choisie dans la fenêtre du rappel ({deadline}), même si la date
+// du rôle est passée.
+export function defaultCastingRappelMessage(avecDate: boolean): string {
+  return withSignature(
+    [
+      "Bonjour {prenom},",
+      "",
+      "Petit rappel pour le rôle « {role} » du projet « {projet} » : nous n'avons pas encore reçu votre selftape.",
+      "",
+      "Vous pouvez toujours nous l'envoyer via ce lien :",
+      "{lien}",
+      ...(avecDate ? ["", "Le lien reste ouvert jusqu'au {deadline} inclus."] : []),
+    ].join("\n")
+  );
+}
+
 // Convocation présentiel — {lieu} et {horaire} sont remplis automatiquement
 // par profil (lieu + créneau de sa journée de casting présentiel), voir
 // CastingRoleSection.

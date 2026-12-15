@@ -7,6 +7,7 @@ import { Logo } from "@/components/ui/logo";
 import { CastingUploadForm } from "@/components/casting/casting-upload-form";
 import type { FicheCasting } from "@/lib/casting/fiche";
 import { formatDateLong } from "@/lib/format-date";
+import { dateLimiteEffective, dateLimitePassee } from "@/lib/casting/date-limite";
 
 // Marge de sécurité pour les Server Actions de cette page (génération d'URL
 // signée, finalisation) — elles ne reçoivent plus de fichier volumineux
@@ -42,12 +43,13 @@ export default async function CastingUploadPage({
   const { data: entry } = await supabase
     .from("casting_entries")
     .select(
-      "id, submitted_at, figurants(prenom, cree_via_casting, date_naissance, genre, code_postal, ville, taille_cm, poids_kg, pointure, veste, pantalon), casting_roles(nom, nb_videos, photo_labels, demande_bande_demo, date_limite_envoi, questions)"
+      "id, submitted_at, date_limite_perso, figurants(prenom, cree_via_casting, date_naissance, genre, code_postal, ville, taille_cm, poids_kg, pointure, veste, pantalon), casting_roles(nom, nb_videos, photo_labels, demande_bande_demo, date_limite_envoi, questions)"
     )
     .eq("request_token", token)
     .maybeSingle<{
       id: string;
       submitted_at: string | null;
+      date_limite_perso: string | null;
       figurants: ({ prenom: string; cree_via_casting: boolean } & FicheCasting) | null;
       casting_roles: {
         nom: string;
@@ -68,8 +70,9 @@ export default async function CastingUploadPage({
     );
   }
 
-  const dateLimite = entry.casting_roles?.date_limite_envoi ?? null;
-  const deadlinePassed = !!dateLimite && dateLimite < new Date().toISOString().slice(0, 10);
+  // Date du rôle, ou date repoussée pour cette personne par un rappel de selftape (16/12/2026).
+  const dateLimite = dateLimiteEffective(entry.casting_roles?.date_limite_envoi, entry.date_limite_perso);
+  const deadlinePassed = dateLimitePassee(dateLimite);
 
   return (
     <div className="flex flex-col gap-6">

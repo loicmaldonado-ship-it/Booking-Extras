@@ -930,7 +930,22 @@ export default function AidePage() {
           qu&apos;ils en renvoient, et <UI>À traiter</UI> / <UI>Complet</UI> repassent en <UI>Incomplet</UI> (les autres statuts
           ne bougent pas). Le statut d&apos;un profil ne ferme jamais son lien : tant qu&apos;il n&apos;a rien envoyé, il peut
           envoyer, même <UI>CONFIRMÉ</UI> ou <UI>Validé</UI>. Seule la date limite d&apos;envoi du rôle, une fois passée, ferme le
-          lien.
+          lien (sauf pour les personnes relancées avec <UI>🔔 Rappel</UI> depuis la vue globale : voir ci-dessous).
+        </Callout>
+        <Callout>
+          <strong className="text-text">📊 Vue globale : où en est tout le casting.</strong> Le bouton <UI>📊 Vue globale</UI>, en
+          haut du Casting, ouvre un tableau de tout le projet : un rôle par ligne (rôles, silhouettes, doublures), et une colonne
+          par étape : <UI>Sélectionné·es</UI> (mis·es dans le rôle, rien reçu), <UI>Selftape attendue</UI>, <UI>Selftape reçue</UI>, <UI>En cours</UI> (créneau
+          proposé, à relancer, à rappeler…), <UI>Validé·es</UI>, <UI>CONFIRMÉ·ES</UI>, <UI>Indispo / annulé·es</UI>. Chaque case montre le
+          nombre et la photo de chaque personne avec son prénom ; <UI>🎥 reçue</UI> sous une photo veut dire que la selftape est
+          arrivée, <UI>🔔 date</UI> qu&apos;un rappel est parti. Survole une photo pour le nom complet, clique pour retrouver la
+          personne dans le Casting. En haut, les totaux du projet. Le tableau se met à jour tout seul toutes les 30 secondes.{" "}
+          <strong className="text-text">Rappel :</strong> sous le nom d&apos;un rôle, <UI>🔔 Rappel · N sans selftape</UI> ouvre la
+          liste des personnes qui n&apos;ont encore rien envoyé (coche ou décoche), la date jusqu&apos;à laquelle leur lien reste
+          ouvert, et le message, avec le lien de chacun·e. <strong className="text-text">Même si la date limite du rôle est
+          passée</strong>, le lien se rouvre jusqu&apos;à cette date pour les personnes relancées seulement ; les autres restent
+          fermé·es. Une étape de confirmation passe avant l&apos;envoi (par mail, agent en copie). Sur la carte du profil, son
+          lien rouvert s&apos;affiche en <UI>🔔 Lien rouvert jusqu&apos;au …</UI>.
         </Callout>
         <Callout>
           <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil

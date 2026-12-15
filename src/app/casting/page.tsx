@@ -250,6 +250,9 @@ export default async function CastingPage({
             ancré à droite du bouton, qui n'est pas le dernier de la rangée, il sortait de l'écran par la gauche. */}
         <div className="relative flex flex-wrap items-start justify-start gap-2 sm:justify-end">
           <BoutonActivite projetId={currentProjetId} section="casting" />
+          <ButtonLink href="/casting/vue-globale" variant="secondary">
+            📊 Vue globale
+          </ButtonLink>
           <ButtonLink href={adresseCasting({ presentiel: true })} scroll={false} variant="secondary">
             📅 Présentiel{presentielJournees.length > 0 ? ` · ${presentielJournees.length} jour${presentielJournees.length > 1 ? "s" : ""}` : ""}
           </ButtonLink>

@@ -1,5 +1,6 @@
 "use client";
 
+import { dateLimiteEffective } from "@/lib/casting/date-limite";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { CreneauPresentiel } from "@/components/casting/creneau-presentiel";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
@@ -1232,12 +1233,17 @@ export function CastingEntryManageCard({
           )}
         </div>
       )}
-      {dateLimiteEnvoi && !entry.submitted_at && (
-        <p className={cn("text-sm", dateLimiteEnvoi < todayIso ? "font-medium text-danger" : "text-text-muted")}>
-          {dateLimiteEnvoi < todayIso ? "Envoi clos depuis le " : "Envoi avant le "}
-          {formatDateLong(dateLimiteEnvoi)}
-        </p>
-      )}
+      {dateLimiteEnvoi && !entry.submitted_at && (() => {
+        // Lien rouvert pour cette personne par un rappel de selftape (vue globale, 16/12/2026).
+        const limite = dateLimiteEffective(dateLimiteEnvoi, entry.date_limite_perso) ?? dateLimiteEnvoi;
+        const rouvert = limite !== dateLimiteEnvoi;
+        return (
+          <p className={cn("text-sm", limite < todayIso ? "font-medium text-danger" : "text-text-muted")}>
+            {limite < todayIso ? "Envoi clos depuis le " : rouvert ? "🔔 Lien rouvert jusqu'au " : "Envoi avant le "}
+            {formatDateLong(limite)}
+          </p>
+        );
+      })()}
       <div className="carte-casting-sous-photo flex gap-1.5">
         {(Object.keys(CASTING_MODE_LABELS) as CastingMode[]).map((m) => (
           <button

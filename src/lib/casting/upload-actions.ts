@@ -7,6 +7,7 @@ import { validateImageUpload } from "@/lib/media/validate-upload";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess } from "@/lib/auth/session";
+import { dateLimiteEffective, dateLimitePassee } from "./date-limite";
 import { castingPhotoPathValid, castingVideoPathValid, isCastingSubmissionLocked } from "./upload-paths";
 import { creneauxVideoRecus, messageEnvoiIncomplet, photosManquantes, videosManquantes } from "./envoi-complet";
 
@@ -16,6 +17,7 @@ type EntryWithRole = {
   figurant_id: string;
   statut: string;
   submitted_at: string | null;
+  date_limite_perso: string | null;
   casting_roles: {
     nom: string;
     nb_videos: number;
@@ -33,7 +35,7 @@ async function loadEntry(requestToken: string): Promise<EntryWithRole | null> {
   const { data } = await supabase
     .from("casting_entries")
     .select(
-      "id, projet_id, figurant_id, statut, submitted_at, casting_roles(nom, nb_videos, photo_labels, demande_bande_demo, date_limite_envoi, questions), figurants(prenom, nom)"
+      "id, projet_id, figurant_id, statut, submitted_at, date_limite_perso, casting_roles(nom, nb_videos, photo_labels, demande_bande_demo, date_limite_envoi, questions), figurants(prenom, nom)"
     )
     .eq("request_token", requestToken)
     .maybeSingle<EntryWithRole>();
@@ -43,10 +45,9 @@ async function loadEntry(requestToken: string): Promise<EntryWithRole | null> {
 // Vérifié à chaque étape (préparation d'un slot d'upload ET finalisation) —
 // pas seulement affiché côté page, qui peut être restée ouverte depuis
 // avant la deadline ou contournée directement via les Server Actions.
-function deadlinePassed(role: EntryWithRole["casting_roles"]): boolean {
-  const dateLimite = role?.date_limite_envoi;
-  if (!dateLimite) return false;
-  return dateLimite < new Date().toISOString().slice(0, 10);
+// Date du rôle, ou date repoussée pour cette personne par un rappel de selftape (16/12/2026).
+function deadlinePassed(entry: Pick<EntryWithRole, "casting_roles" | "date_limite_perso">): boolean {
+  return dateLimitePassee(dateLimiteEffective(entry.casting_roles?.date_limite_envoi, entry.date_limite_perso));
 }
 
 // Trace une tentative d'envoi vidéo (candidat OU équipe) pour ne plus
@@ -133,7 +134,7 @@ export async function createCastingUploadSlot(
   if ((kind !== "video" && kind !== "photo") || typeof slot !== "string") return { error: "Créneau de dépôt invalide." };
   const entry = await loadEntry(requestToken);
   if (!entry) return { error: "Ce lien n'est plus valide." };
-  if (deadlinePassed(entry.casting_roles)) return { error: "La date limite d'envoi est passée." };
+  if (deadlinePassed(entry)) return { error: "La date limite d'envoi est passée." };
   if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis." };
 
   const role = entry.casting_roles;
@@ -177,7 +178,7 @@ export async function finalizeCastingUpload(
 ): Promise<{ error?: string; success?: boolean }> {
   const entry = await loadEntry(requestToken);
   if (!entry) return { error: "Ce lien n'est plus valide." };
-  if (deadlinePassed(entry.casting_roles)) return { error: "La date limite d'envoi est passée." };
+  if (deadlinePassed(entry)) return { error: "La date limite d'envoi est passée." };
   if (isCastingSubmissionLocked(entry)) return { error: "Ce casting a déjà été transmis." };
 
   const role = entry.casting_roles;
