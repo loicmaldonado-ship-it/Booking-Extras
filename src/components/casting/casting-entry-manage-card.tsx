@@ -774,7 +774,7 @@ function ChoixVignette({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-text-muted">
-          {choisie ? "Photo choisie à la main." : "Automatique : essayage du projet, sinon portrait."}
+          {choisie ? "Photo choisie à la main." : "Automatique : essayage du projet, sinon première photo de l'agent, sinon portrait."}
         </span>
         {choisie && (
           <Button type="button" variant="ghost" disabled={pending} onClick={() => choisir(null)}>
