@@ -1,11 +1,12 @@
 "use client";
 
 import { useConfirmation } from "@/components/ui/confirmation";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Genre } from "@/lib/figurants/types";
+import { indexDeLaPause, PAUSE_PAR_DEFAUT, type Pause } from "@/lib/casting-presentiel/pause";
 
 type CreneauActionState = { error?: string; success?: boolean; count?: number } | undefined;
 type CreneauAction = (prevState: CreneauActionState, formData: FormData) => Promise<CreneauActionState>;
@@ -29,12 +30,17 @@ export function CreneauxPanel({
   generateCreneaux,
   addCreneau,
   removeCreneau,
+  pause,
+  enregistrerPause,
 }: {
   creneaux: Creneau[];
   assignments: CreneauAssignment[];
   generateCreneaux: CreneauAction;
   addCreneau: CreneauAction;
   removeCreneau: (creneauId: string) => Promise<{ error?: string }>;
+  // Casting présentiel seulement : pause déjeuner de la journée (affichée parmi les créneaux et sur le planning).
+  pause?: Pause | null;
+  enregistrerPause?: CreneauAction;
 }) {
   const router = useRouter();
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -66,6 +72,35 @@ export function CreneauxPanel({
     };
   }
 
+  const tries = [...creneaux].sort((a, b) => a.heure_debut.localeCompare(b.heure_debut));
+  const ouPause = pause ? indexDeLaPause(tries, pause) : -1;
+
+  function carteCreneau(c: Creneau) {
+    const counts = countsFor(c.id);
+    const complet = counts.total >= c.capacite;
+    return (
+      <div
+
+        className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm"
+      >
+        <span className="font-medium">
+          {heureLabel(c.heure_debut)}–{heureLabel(c.heure_fin)}
+        </span>
+        <Badge tone={complet ? "turquoise" : "yellow"}>
+          {counts.total}/{c.capacite}
+        </Badge>
+        <span className="text-xs text-text-muted">
+          {counts.femmes}F · {counts.hommes}H · {counts.nb}NB
+        </span>
+        <Button variant="ghost" taille="icone" type="button" disabled={removePending} onClick={async () => { if (await confirmer({ titre: `Supprimer le créneau ${heureLabel(c.heure_debut)}–${heureLabel(c.heure_fin)} ?` })) startRemove(async () => {
+          const result = await removeCreneau(c.id);
+          setRemoveError(result.error ?? null);
+          router.refresh();
+        }); }} title="Supprimer ce créneau">×</Button>
+      </div>
+    );
+  }
+
   return (
     <Card className="flex flex-col gap-3">
       {fenetre}
@@ -84,35 +119,16 @@ export function CreneauxPanel({
       </div>
 
       {removeError && <p role="alert" className="text-sm text-danger">{removeError}</p>}
+      {enregistrerPause && <PauseDejeuner pause={pause ?? null} enregistrer={enregistrerPause} />}
       {creneaux.length > 0 ? (
         <div className="flex flex-wrap gap-3">
-          {[...creneaux]
-            .sort((a, b) => a.heure_debut.localeCompare(b.heure_debut))
-            .map((c) => {
-              const counts = countsFor(c.id);
-              const complet = counts.total >= c.capacite;
-              return (
-                <div
-                  key={c.id}
-                  className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm"
-                >
-                  <span className="font-medium">
-                    {heureLabel(c.heure_debut)}–{heureLabel(c.heure_fin)}
-                  </span>
-                  <Badge tone={complet ? "turquoise" : "yellow"}>
-                    {counts.total}/{c.capacite}
-                  </Badge>
-                  <span className="text-xs text-text-muted">
-                    {counts.femmes}F · {counts.hommes}H · {counts.nb}NB
-                  </span>
-                  <Button variant="ghost" taille="icone" type="button" disabled={removePending} onClick={async () => { if (await confirmer({ titre: `Supprimer le créneau ${heureLabel(c.heure_debut)}–${heureLabel(c.heure_fin)} ?` })) startRemove(async () => {
-                    const result = await removeCreneau(c.id);
-                    setRemoveError(result.error ?? null);
-                    router.refresh();
-                  }); }} title="Supprimer ce créneau">×</Button>
-                </div>
-              );
-            })}
+          {tries.map((c, i) => (
+            <Fragment key={c.id}>
+              {i === ouPause && <PastillePause pause={pause!} />}
+              {carteCreneau(c)}
+            </Fragment>
+          ))}
+          {ouPause === tries.length && <PastillePause pause={pause!} />}
         </div>
       ) : (
         mode === "none" && <p className="text-sm text-text-muted">Aucun créneau pour cette journée.</p>
@@ -167,6 +183,7 @@ export function CreneauxPanel({
               className="w-24 rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral disabled:opacity-60"
             />
           </label>
+          {enregistrerPause && <ChampsPause pause={pause ?? PAUSE_PAR_DEFAUT} cocheeParDefaut={!!pause || creneaux.length === 0} disabled={genPending} />}
           <Button type="submit" disabled={genPending}>
             {genPending ? "Génération..." : "Générer"}
           </Button>
@@ -224,5 +241,107 @@ export function CreneauxPanel({
         </form>
       )}
     </Card>
+  );
+}
+
+const CLASSE_HEURE =
+  "w-28 rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral disabled:opacity-60";
+
+// Case « Pause déjeuner » + heures, dans le formulaire de génération et dans le réglage de la pause.
+function ChampsPause({ pause, cocheeParDefaut, disabled }: { pause: Pause; cocheeParDefaut: boolean; disabled?: boolean }) {
+  return (
+    <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border border-border-strong px-3 py-2">
+      <label className="flex items-center gap-2 self-center text-sm font-semibold">
+        <input type="checkbox" name="avec_pause" defaultChecked={cocheeParDefaut} disabled={disabled} className="h-4 w-4" />
+        🍽 Pause déjeuner
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-text-muted">de</span>
+        <input name="pause_debut" type="time" defaultValue={pause.debut} disabled={disabled} className={CLASSE_HEURE} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-text-muted">à</span>
+        <input name="pause_fin" type="time" defaultValue={pause.fin} disabled={disabled} className={CLASSE_HEURE} />
+      </label>
+    </fieldset>
+  );
+}
+
+function PastillePause({ pause }: { pause: Pause }) {
+  return (
+    <div className="flex items-center gap-2 rounded-full border-2 border-dashed border-border-strong px-4 py-2 text-sm font-semibold">
+      🍽 Pause déjeuner {pause.debut}–{pause.fin}
+    </div>
+  );
+}
+
+// Ligne « Pause déjeuner » : montre la pause réglée, ou permet d'en mettre une, sans toucher aux créneaux.
+function PauseDejeuner({ pause, enregistrer }: { pause: Pause | null; enregistrer: CreneauAction }) {
+  const [ouvert, setOuvert] = useState(false);
+  const router = useRouter();
+  const [etat, action, pending] = useActionState<CreneauActionState, FormData>(async (avant, fd) => {
+    const r = await enregistrer(avant, fd);
+    if (r?.success) {
+      setOuvert(false);
+      router.refresh();
+    }
+    return r;
+  }, undefined);
+  const { confirmer, fenetre } = useConfirmation();
+  const [retirePending, startRetire] = useTransition();
+  const [retireErreur, setRetireErreur] = useState<string | null>(null);
+
+  if (ouvert) {
+    return (
+      <form action={action} className="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="avec_pause" value="on" />
+        <span className="self-center text-sm font-semibold">🍽 Pause déjeuner</span>
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-text-muted">de</span>
+          <input name="pause_debut" type="time" required defaultValue={(pause ?? PAUSE_PAR_DEFAUT).debut} disabled={pending} className={CLASSE_HEURE} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-text-muted">à</span>
+          <input name="pause_fin" type="time" required defaultValue={(pause ?? PAUSE_PAR_DEFAUT).fin} disabled={pending} className={CLASSE_HEURE} />
+        </label>
+        <Button type="submit" disabled={pending}>{pending ? "Enregistrement..." : "Enregistrer la pause"}</Button>
+        <Button type="button" variant="ghost" onClick={() => setOuvert(false)}>Fermer</Button>
+        {etat?.error && <p role="alert" className="w-full text-sm text-danger">{etat.error}</p>}
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      {fenetre}
+      {pause ? (
+        <>
+          <span className="font-semibold">🍽 Pause déjeuner : {pause.debut}–{pause.fin}</span>
+          <Button type="button" variant="secondary" taille="petit" onClick={() => setOuvert(true)}>Modifier</Button>
+          <Button
+            type="button"
+            variant="ghost"
+            taille="petit"
+            disabled={retirePending}
+            onClick={async () => {
+              if (!(await confirmer({ titre: "Retirer la pause déjeuner de cette journée ?" }))) return;
+              startRetire(async () => {
+                const r = await enregistrer(undefined, new FormData());
+                setRetireErreur(r?.error ?? null);
+                router.refresh();
+              });
+            }}
+          >
+            Retirer la pause
+          </Button>
+        </>
+      ) : (
+        <>
+          <span className="text-text-muted">Pas de pause déjeuner sur cette journée.</span>
+          <Button type="button" variant="secondary" taille="petit" onClick={() => setOuvert(true)}>＋ Ajouter la pause déjeuner</Button>
+        </>
+      )}
+      {retireErreur && <p role="alert" className="w-full text-sm text-danger">{retireErreur}</p>}
+    </div>
   );
 }

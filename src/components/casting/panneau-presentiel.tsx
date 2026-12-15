@@ -6,9 +6,11 @@ import {
   addPresentielCreneau,
   creerJourneesPresentielSurPlace,
   deletePresentielJournee,
+  enregistrerPausePresentiel,
   generatePresentielCreneaux,
   removePresentielCreneau,
 } from "@/lib/casting-presentiel/actions";
+import { pauseDe } from "@/lib/casting-presentiel/pause";
 import type { PresentielJourneeAvecCreneaux } from "@/lib/casting-presentiel/journees";
 import { formatDateLong } from "@/lib/format-date";
 import type { Genre } from "@/lib/figurants/types";
@@ -63,6 +65,8 @@ export function ListeJourneesPresentiel({
                   generateCreneaux={generatePresentielCreneaux.bind(null, j.id)}
                   addCreneau={addPresentielCreneau.bind(null, j.id)}
                   removeCreneau={removePresentielCreneau}
+                  pause={pauseDe(j.pause_debut, j.pause_fin)}
+                  enregistrerPause={enregistrerPausePresentiel.bind(null, j.id)}
                 />
               </div>
             </details>

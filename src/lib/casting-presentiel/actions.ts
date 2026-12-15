@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkVisibleFigurants } from "@/lib/figurants/access";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import type { BookingStatut } from "@/lib/bookings/types";
+import { heuresDesCreneaux, lirePause } from "@/lib/casting-presentiel/pause";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -295,6 +296,9 @@ export async function generatePresentielCreneaux(journeeId: string, _prevState: 
   if (!Number.isInteger(capacite) || capacite < 1 || capacite > 10000) return { error: "Capacité invalide." };
 
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(heureDebut) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(heureFin)) return { error: "Heure invalide." };
+  const lu = lirePause(formData);
+  if ("error" in lu) return { error: lu.error };
+  const pause = lu.pause;
 
   const [startH, startM] = heureDebut.split(":").map(Number);
   const [endH, endM] = heureFin.split(":").map(Number);
@@ -318,7 +322,7 @@ export async function generatePresentielCreneaux(journeeId: string, _prevState: 
   }
 
   const toInsert: { journee_id: string; heure_debut: string; heure_fin: string; capacite: number }[] = [];
-  for (let t = startTotal; t + dureeMinutes <= endTotal; t += dureeMinutes) {
+  for (const t of heuresDesCreneaux(startTotal, endTotal, dureeMinutes, pause)) {
     const debut = toHHMM(t);
     if (existingSet.has(debut)) continue;
     toInsert.push({
@@ -329,7 +333,16 @@ export async function generatePresentielCreneaux(journeeId: string, _prevState: 
     });
   }
 
+  // La pause déjeuner est enregistrée sur la journée (elle s'affiche dans les créneaux et sur le planning).
+  const { error: pauseError } = await supabase
+    .from("casting_presentiel_journees")
+    .update({ pause_debut: pause?.debut ?? null, pause_fin: pause?.fin ?? null })
+    .eq("id", journeeId);
+  if (pauseError) return { error: "Impossible d'enregistrer la pause déjeuner." };
+
   if (toInsert.length === 0) {
+    revalidatePath("/casting/presentiel/journee");
+    revalidatePath("/casting");
     return { error: "Aucun nouveau créneau à créer (déjà existants ou plage horaire vide)." };
   }
 
@@ -339,6 +352,27 @@ export async function generatePresentielCreneaux(journeeId: string, _prevState: 
   revalidatePath("/casting/presentiel/journee");
   revalidatePath("/casting");
   return { success: true, count: toInsert.length };
+}
+
+// Régler ou retirer la pause déjeuner d'une journée, sans toucher aux créneaux.
+export async function enregistrerPausePresentiel(
+  journeeId: string,
+  _prevState: unknown,
+  formData: FormData,
+): Promise<{ error?: string; success?: boolean }> {
+  const accessError = await checkJourneeAccess(journeeId);
+  if (accessError) return { error: accessError };
+  const lu = lirePause(formData);
+  if ("error" in lu) return { error: lu.error };
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("casting_presentiel_journees")
+    .update({ pause_debut: lu.pause?.debut ?? null, pause_fin: lu.pause?.fin ?? null })
+    .eq("id", journeeId);
+  if (error) return { error: "Impossible d'enregistrer la pause déjeuner." };
+  revalidatePath("/casting/presentiel/journee");
+  revalidatePath("/casting");
+  return { success: true };
 }
 
 export async function removePresentielCreneau(creneauId: string): Promise<{ error?: string }> {

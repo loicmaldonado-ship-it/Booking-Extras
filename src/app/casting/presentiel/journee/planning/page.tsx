@@ -13,6 +13,7 @@ import { formatDateLong } from "@/lib/format-date";
 import { idsOrNone, requireProjetAccess } from "@/lib/auth/session";
 import type { Creneau } from "@/components/essayages/creneaux-panel";
 import { heureCourte, paginerPlanning, type BlocPlanning } from "@/lib/casting-presentiel/planning-pages";
+import { indexDeLaPause, pauseDe } from "@/lib/casting-presentiel/pause";
 import { EnTeteGroupeTrombi, CLASSE_NOM_TROMBI, CLASSE_PHOTO_TROMBI } from "@/components/documents/trombi-style";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,8 @@ const HAUTEUR_CARTE = 84;
 const ESPACE_CRENEAUX = 14;
 const MESURES = { premiere: 846, suivantes: 990, ligne: HAUTEUR_CARTE + 8, vide: 52, entre: ESPACE_CRENEAUX - 8 };
 const SANS_CRENEAU = "sans-creneau";
+// La pause déjeuner prend la place d'un créneau vide sur le fil de la journée.
+const PAUSE = "pause-dejeuner";
 // Lignes pointillées de la zone Notes : une tous les 18 px, le texte déjà noté sur le site s'écrit dessus.
 const LIGNES_NOTES = [0, 1, 2];
 
@@ -53,7 +56,7 @@ export default async function CastingPresentielPlanningPage({
   const supabase = createAdminClient();
   const [{ data: projet }, { data: journee }] = await Promise.all([
     supabase.from("projets").select("nom").eq("id", projet_id).single(),
-    supabase.from("casting_presentiel_journees").select("id, lieu").eq("projet_id", projet_id).eq("date", date).single(),
+    supabase.from("casting_presentiel_journees").select("id, lieu, pause_debut, pause_fin").eq("projet_id", projet_id).eq("date", date).single(),
   ]);
 
   if (!journee) {
@@ -98,8 +101,12 @@ export default async function CastingPresentielPlanningPage({
 
   const creneauParId = new Map((creneaux ?? []).map((c) => [c.id, c]));
   // Feuilles de la vue Liste : les créneaux dans l'ordre de la journée, puis les profils sans créneau.
+  // La pause déjeuner (réglée avec les créneaux) se glisse à son heure parmi les créneaux.
+  const pause = pauseDe(journee.pause_debut, journee.pause_fin);
+  const blocsCreneaux: BlocPlanning<EntryRow>[] = (creneaux ?? []).map((c) => ({ cle: c.id, lignes: rows.filter((r) => r.creneau_id === c.id) }));
+  const ouPause = pause ? indexDeLaPause(creneaux ?? [], pause) : -1;
   const blocs: BlocPlanning<EntryRow>[] = [
-    ...(creneaux ?? []).map((c) => ({ cle: c.id, lignes: rows.filter((r) => r.creneau_id === c.id) })),
+    ...(pause ? [...blocsCreneaux.slice(0, ouPause), { cle: PAUSE, lignes: [] }, ...blocsCreneaux.slice(ouPause)] : blocsCreneaux),
     ...(sansCreneau.length > 0 ? [{ cle: SANS_CRENEAU, lignes: sansCreneau }] : []),
   ];
   const pages = paginerPlanning(blocs, MESURES);
@@ -207,10 +214,15 @@ export default async function CastingPresentielPlanningPage({
               <p className="text-sm text-gray-500">Aucun créneau calibré pour cette journée.</p>
             )}
             <div className="flex flex-wrap gap-x-5 gap-y-3">
-              {(creneaux ?? []).map((c) => {
+              {(creneaux ?? []).map((c, i) => {
                 const assigned = rows.filter((r) => r.creneau_id === c.id);
                 return (
                   <Fragment key={c.id}>
+                    {pause && i === ouPause && (
+                      <EnTeteGroupeTrombi>
+                        🍽 Pause déjeuner · {pause.debut} – {pause.fin}
+                      </EnTeteGroupeTrombi>
+                    )}
                     <EnTeteGroupeTrombi>
                       {heureCourte(c.heure_debut)} – {heureCourte(c.heure_fin)} · {assigned.length}/{c.capacite}
                     </EnTeteGroupeTrombi>
@@ -219,6 +231,11 @@ export default async function CastingPresentielPlanningPage({
                   </Fragment>
                 );
               })}
+              {pause && ouPause === (creneaux ?? []).length && (
+                <EnTeteGroupeTrombi>
+                  🍽 Pause déjeuner · {pause.debut} – {pause.fin}
+                </EnTeteGroupeTrombi>
+              )}
               {sansCreneau.length > 0 && (
                 <>
                   <EnTeteGroupeTrombi>Sans créneau · {sansCreneau.length}</EnTeteGroupeTrombi>
@@ -248,6 +265,24 @@ export default async function CastingPresentielPlanningPage({
               <div className="flex flex-col" style={{ gap: ESPACE_CRENEAUX }}>
                 {page.map((bloc, i) => {
                   const c = creneauParId.get(bloc.cle);
+                  if (bloc.cle === PAUSE && pause) {
+                    return (
+                      <div key={`${bloc.cle}-${i}`} className="grid grid-cols-[96px_minmax(0,1fr)]">
+                        <div className="flex flex-col gap-0.5 pt-2">
+                          <span className="font-display text-[28px] font-bold leading-none text-black">{pause.debut}</span>
+                          <span className="text-[11px] leading-tight text-gray-600">jusqu&apos;à {pause.fin}</span>
+                        </div>
+                        <div className="flex flex-col border-l-2 border-gray-300 pl-4">
+                          <div
+                            className="flex items-center gap-2 rounded-[18px] border-2 border-dashed border-gray-500 px-4 text-[15px] font-bold text-black"
+                            style={{ height: 44 }}
+                          >
+                            🍽 Pause déjeuner
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
                   return (
                     <div key={`${bloc.cle}-${i}`} className="grid grid-cols-[96px_minmax(0,1fr)]">
                       <div className="flex flex-col gap-0.5 pt-2">
