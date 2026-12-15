@@ -935,7 +935,7 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">📊 Vue globale : où en est tout le casting.</strong> Le bouton <UI>📊 Vue globale</UI>, en
           haut du Casting, ouvre un tableau de tout le projet : un rôle par ligne (rôles, silhouettes, doublures), et une colonne
-          par étape : <UI>Proposé·es</UI>, <UI>Selftape attendue</UI>, <UI>Selftape reçue</UI>, <UI>En cours</UI> (créneau
+          par étape : <UI>Sélectionné·es</UI> (mis·es dans le rôle, rien reçu), <UI>Selftape attendue</UI>, <UI>Selftape reçue</UI>, <UI>En cours</UI> (créneau
           proposé, à relancer, à rappeler…), <UI>Validé·es</UI>, <UI>CONFIRMÉ·ES</UI>, <UI>Écarté·es</UI>. Chaque case montre le
           nombre et la photo de chaque personne avec son prénom ; <UI>🎥 reçue</UI> sous une photo veut dire que la selftape est
           arrivée, <UI>🔔 date</UI> qu&apos;un rappel est parti. Survole une photo pour le nom complet, clique pour retrouver la

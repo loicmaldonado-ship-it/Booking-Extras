@@ -1,12 +1,12 @@
 // Vue globale du Casting (16/12/2026, demande de Loïc : « un tableau récap, comme la vue globale de Booking : qui est
 // dans tel rôle, combien, qui a envoyé sa selftape, qui est confirmé, qui est en attente »). Les quinze statuts du
-// casting sont regroupés en sept étapes, de la proposition à la confirmation : une colonne par étape.
+// casting sont regroupés en sept étapes, de la sélection à la confirmation : une colonne par étape.
 import type { BookingStatut } from "@/lib/bookings/types";
 
-export type Etape = "propose" | "attente_selftape" | "recue" | "en_cours" | "valide" | "confirme" | "ecarte";
+export type Etape = "selectionne" | "attente_selftape" | "recue" | "en_cours" | "valide" | "confirme" | "ecarte";
 
 export const ETAPES: { cle: Etape; titre: string; aide: string }[] = [
-  { cle: "propose", titre: "Proposé·es", aide: "Incomplet : rien reçu pour l'instant" },
+  { cle: "selectionne", titre: "Sélectionné·es", aide: "Mis·es dans le rôle (statut Incomplet), rien reçu pour l'instant" },
   { cle: "attente_selftape", titre: "Selftape attendue", aide: "Statut « Attente de selftape »" },
   { cle: "recue", titre: "Selftape reçue", aide: "À traiter ou Complet" },
   { cle: "en_cours", titre: "En cours", aide: "Créneau proposé, à relancer, à rappeler, attente de réponse" },
@@ -16,7 +16,7 @@ export const ETAPES: { cle: Etape; titre: string; aide: string }[] = [
 ];
 
 const PAR_STATUT: Record<BookingStatut, Etape> = {
-  proposé: "propose",
+  proposé: "selectionne",
   attente_selftape: "attente_selftape",
   envoyé: "recue",
   attente_validation: "recue",
@@ -33,11 +33,11 @@ const PAR_STATUT: Record<BookingStatut, Etape> = {
   a_rebooker: "ecarte",
 };
 
-// Une selftape reçue fait passer « Proposé·e » ou « Selftape attendue » en « Selftape reçue », même si le statut n'a
+// Une selftape reçue fait passer « Sélectionné·e » ou « Selftape attendue » en « Selftape reçue », même si le statut n'a
 // pas encore été changé à la main.
 export function etapeDe(e: { statut: BookingStatut; submitted_at?: string | null }): Etape {
   const etape = PAR_STATUT[e.statut] ?? "en_cours";
-  if (e.submitted_at && (etape === "propose" || etape === "attente_selftape")) return "recue";
+  if (e.submitted_at && (etape === "selectionne" || etape === "attente_selftape")) return "recue";
   return etape;
 }
 

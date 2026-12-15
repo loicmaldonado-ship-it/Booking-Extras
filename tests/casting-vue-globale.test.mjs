@@ -7,10 +7,10 @@ import { dateLimiteEffective, dateLimitePassee } from '../src/lib/casting/date-l
 const lire = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('vue globale du casting (16/12) : chaque statut tombe dans une étape, une selftape reçue compte comme reçue', () => {
-  assert.deepEqual(ETAPES.map((e) => e.cle), ['propose', 'attente_selftape', 'recue', 'en_cours', 'valide', 'confirme', 'ecarte']);
+  assert.deepEqual(ETAPES.map((e) => e.cle), ['selectionne', 'attente_selftape', 'recue', 'en_cours', 'valide', 'confirme', 'ecarte']);
   const statuts = ['proposé', 'envoyé', 'attente_selftape', 'creneau_propose', 'attente_reponse_booking', 'a_relancer', 'doit_rappeler', 'a_rappeler', 'attente_validation', 'valide', 'confirmé', 'indisponible', 'a_annuler', 'annulé', 'a_rebooker'];
   for (const s of statuts) assert.ok(ETAPES.some((e) => e.cle === etapeDe({ statut: s })), s);
-  assert.equal(etapeDe({ statut: 'proposé' }), 'propose');
+  assert.equal(etapeDe({ statut: 'proposé' }), 'selectionne');
   assert.equal(etapeDe({ statut: 'proposé', submitted_at: '2026-12-15T10:00:00Z' }), 'recue');
   assert.equal(etapeDe({ statut: 'attente_selftape', submitted_at: '2026-12-15T10:00:00Z' }), 'recue');
   assert.equal(etapeDe({ statut: 'envoyé' }), 'recue');

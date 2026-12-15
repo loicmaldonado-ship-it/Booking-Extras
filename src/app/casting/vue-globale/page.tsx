@@ -22,7 +22,7 @@ import { RafraichirAuto, RappelSelftape } from "@/components/casting/vue-globale
 
 export const dynamic = "force-dynamic";
 
-// Vue globale du Casting (16/12/2026, demande de Loïc) : un rôle par ligne, une étape par colonne (de « Proposé·es »
+// Vue globale du Casting (16/12/2026, demande de Loïc) : un rôle par ligne, une étape par colonne (de « Sélectionné·es »
 // à « CONFIRMÉ·ES »), les profils dans les cases. La page se met à jour toute seule (30 s) et propose, rôle par rôle,
 // un rappel aux personnes qui n'ont pas encore envoyé leur selftape.
 
