@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/field";
 import { substituteTokens, substituteTokensHtml } from "@/lib/bookings/convocation";
 import {
-  deleteCastingRole,
   setCastingRolePosition,
   recordCastingMessage,
   recordCastingMessagesBulk,
@@ -38,6 +37,7 @@ import { CastingEntryManageCard } from "@/components/casting/casting-entry-manag
 import type { AvisReel } from "@/lib/casting/avis";
 import type { PreviewItem } from "@/components/figurants/figurant-preview-modal";
 import { CastingRoleForm } from "@/components/casting/casting-role-form";
+import { SupprimerRole } from "@/components/casting/supprimer-role";
 import { QuickAddFigurantCasting } from "@/components/casting/quick-add-figurant-casting";
 import { AjoutRapideCasting } from "@/components/casting/ajout-rapide-casting";
 import { AjoutDepuisAnnonce } from "@/components/casting/ajout-depuis-annonce";
@@ -552,13 +552,6 @@ export function CastingRoleSection({
     });
   }
 
-  function removeRole() {
-    startTransition(async () => {
-      const res = await deleteCastingRole(role.id);
-      if (res?.error) alert(res.error);
-    });
-  }
-
   function changeRoleVisible(visible: boolean) {
     if (visible === role.visible_partage) return;
     startTransition(async () => {
@@ -674,9 +667,8 @@ export function CastingRoleSection({
               <CastingRoleForm projetId={projetId} role={role} />
             </Modale>
           )}
-          <Button type="button" variant="ghost" disabled={pending} onClick={removeRole}>
-            Supprimer le rôle
-          </Button>
+          {/* Jamais d'un seul clic : fenêtre de confirmation, et le nom du rôle à écrire s'il contient des profils. */}
+          <SupprimerRole roleId={role.id} nom={role.nom} profils={entries.length} selftapes={nbEnvoyees} disabled={pending} />
         </div>
       </div>
 
