@@ -77,6 +77,7 @@ const PASTILLE_TON: Record<string, string> = {
   bleu: "bg-[#1e3a8a]",
   rougePale: "bg-[#f4a3a3]",
   jaune: "bg-[#facc15]",
+  violet: "bg-[#6d28d9]",
 };
 
 // Fenêtre de message : selftape (lien de dépôt), message libre, ou convocation présentiel (10/12/2026). Chaque type

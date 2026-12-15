@@ -13,6 +13,7 @@ export const ORDRE_AVANCEMENT: BookingStatut[] = [
   "doit_rappeler",
   "a_rappeler",
   "proposé",
+  "attente_selftape",
   "attente_reponse_booking",
   "attente_validation",
   "valide",

@@ -1,4 +1,4 @@
-import { STATUTS, type BookingStatut } from "@/lib/bookings/types";
+import { STATUTS, statutTone, type BookingStatut } from "@/lib/bookings/types";
 import type { Genre } from "@/lib/figurants/types";
 import { formatDateShort, formatDateLong } from "@/lib/format-date";
 
@@ -15,13 +15,26 @@ const CASTING_STATUT_OVERRIDES: Partial<Record<BookingStatut, { label: string; t
   attente_validation: { label: "Complet" },
 };
 
-export const CASTING_STATUTS = STATUTS.map((s) => {
+// « Attente de selftape » (15/12/2026) : statut du casting seulement, placé juste après « Incomplet ». Il n'existe
+// pas dans les Bookings (seuls les profils « Validé » partent en booking).
+export const CASTING_SEUL_STATUTS: (typeof STATUTS)[number][] = [
+  { value: "attente_selftape", label: "Attente de selftape", tone: "violet" },
+];
+
+export const CASTING_STATUTS = STATUTS.flatMap((s) => {
   const override = CASTING_STATUT_OVERRIDES[s.value];
-  return override ? { ...s, label: override.label, tone: override.tone ?? s.tone } : s;
+  const statut = override ? { ...s, label: override.label, tone: override.tone ?? s.tone } : s;
+  return s.value === "proposé" ? [statut, ...CASTING_SEUL_STATUTS] : [statut];
 });
 
 export function castingStatutLabel(v: BookingStatut): string {
   return CASTING_STATUTS.find((s) => s.value === v)?.label ?? v;
+}
+
+// Couleur du déroulant de statut d'une carte : celle des Bookings, sauf pour les statuts propres au casting
+// (« Attente de selftape » violet).
+export function castingStatutTone(v: BookingStatut): string {
+  return CASTING_SEUL_STATUTS.find((s) => s.value === v)?.tone ?? statutTone(v);
 }
 
 // Libellé autonome (badge, en-tête de rôle) — date unique inchangée, sinon

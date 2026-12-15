@@ -46,13 +46,13 @@ test('un statut inconnu va en fin de liste au lieu de disparaître', () => {
   assert.equal(groupes[1].entries[0].id, 'a');
 });
 
-test('tous les statuts des bookings ont une place dans l\'ordre d\'avancement', () => {
-  const tous = bookingsTypes.STATUTS.map((s) => s.value);
+test('tous les statuts du casting ont une place dans l\'ordre d\'avancement', () => {
+  const tous = castingTypes.CASTING_STATUTS.map((s) => s.value);
   assert.deepEqual(plain(tous).filter((s) => !ORDRE_AVANCEMENT.includes(s)), []);
   assert.equal(new Set(ORDRE_AVANCEMENT).size, ORDRE_AVANCEMENT.length, 'pas de doublon');
 });
 
-test('avec « tous les statuts » : les 14 statuts ont leur groupe, vides compris, dans l\'ordre d\'avancement', () => {
+test('avec « tous les statuts » : les 15 statuts ont leur groupe, vides compris, dans l\'ordre d\'avancement', () => {
   const groupes = plain(grouperParStatut([e('a', 'valide'), e('b', 'envoyé')], { tousLesStatuts: true }));
   assert.deepEqual(groupes.map((g) => g.statut), ORDRE_AVANCEMENT);
   assert.deepEqual(groupes.filter((g) => g.entries.length).map((g) => g.statut), ['envoyé', 'valide']);

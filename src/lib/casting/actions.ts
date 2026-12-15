@@ -12,8 +12,8 @@ import { recordFigurantMessage } from "@/lib/candidats/messaging";
 import { supprimerFichierPhotoSiOrphelin } from "@/lib/figurants/photos-fichiers";
 import { countFigurantPhotos, insertFigurantPhoto, MAX_PHOTOS_PAR_FIGURANT } from "@/lib/figurants/photos";
 import { getCachedSignedUrls } from "@/lib/supabase/signed-urls";
-import type { CategorieCachet, CastingMode } from "./types";
-import { STATUTS, type BookingStatut } from "@/lib/bookings/types";
+import { CASTING_STATUTS, type CategorieCachet, type CastingMode } from "./types";
+import type { BookingStatut } from "@/lib/bookings/types";
 import { castingStaffVideoPathValid } from "./upload-paths";
 import { validateCastingBulkStatusRequest } from "./bulk-status";
 import { libellePourNomDeFichier } from "./photos-profil";
@@ -886,7 +886,7 @@ export async function updateCastingEntriesStatutBulk(
 ): Promise<{ error?: string; ok?: number }> {
   // Server Actions reçoivent des valeurs non fiables, même si TypeScript
   // annonce string[] / BookingStatut côté appelant.
-  const validated = validateCastingBulkStatusRequest(entryIds, statut, STATUTS.map((s) => s.value));
+  const validated = validateCastingBulkStatusRequest(entryIds, statut, CASTING_STATUTS.map((s) => s.value));
   if (!validated.ok) return { error: validated.error };
 
   const supabase = createAdminClient();
@@ -920,7 +920,7 @@ export async function updateCastingEntriesStatutBulk(
 }
 
 export async function updateCastingEntryStatut(entryId: string, statut: BookingStatut): Promise<{ error?: string; success?: true }> {
-  if (!STATUTS.some((s) => s.value === statut)) return { error: "Statut invalide." };
+  if (!CASTING_STATUTS.some((s) => s.value === statut)) return { error: "Statut invalide." };
   const supabase = createAdminClient();
   const { data: entry } = await supabase.from("casting_entries").select("projet_id").eq("id", entryId).maybeSingle();
   if (!entry) return { error: "Introuvable." };

@@ -8,6 +8,8 @@ import type { Cachet } from "@/lib/candidatures/types";
 export type BookingStatut =
   | "proposé"
   | "envoyé"
+  // Casting uniquement (15/12/2026) : absent des Bookings, voir CASTING_STATUTS.
+  | "attente_selftape"
   | "creneau_propose"
   | "attente_reponse_booking"
   | "a_relancer"
@@ -28,7 +30,8 @@ export const STATUTS: {
   // "indispo" : rouge plein, plus franc que "danger".
   // "orange" foncé, "bleu" foncé, "rougePale" : statuts ajoutés le 19/10.
   // "jaune" : jaune vif plein (Créneau proposé, 10/12/2026).
-  tone: "default" | "coral" | "turquoise" | "confirme" | "yellow" | "danger" | "indispo" | "orange" | "bleu" | "rougePale" | "jaune";
+  // "violet" : violet plein (Attente de selftape, casting uniquement, 15/12/2026).
+  tone: "default" | "coral" | "turquoise" | "confirme" | "yellow" | "danger" | "indispo" | "orange" | "bleu" | "rougePale" | "jaune" | "violet";
 }[] = [
   { value: "proposé", label: "Proposé MES", tone: "yellow" },
   { value: "envoyé", label: "PER (pas encore de réponse)", tone: "default" },

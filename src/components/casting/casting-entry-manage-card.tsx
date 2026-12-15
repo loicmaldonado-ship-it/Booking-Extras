@@ -47,8 +47,8 @@ import { Modale } from "@/components/ui/modale";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { updateFigurantAgent } from "@/lib/figurants/actions";
 import { MenuStatut } from "@/components/ui/menu-statut";
-import { statutTone, type BookingStatut } from "@/lib/bookings/types";
-import { CASTING_MODE_LABELS, CASTING_STATUTS, type CastingEntry, type CastingMode } from "@/lib/casting/types";
+import type { BookingStatut } from "@/lib/bookings/types";
+import { CASTING_MODE_LABELS, CASTING_STATUTS, castingStatutTone, type CastingEntry, type CastingMode } from "@/lib/casting/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
 import { formatDateLong, formatDayMonth } from "@/lib/format-date";
 import { selftapeEnvoyee } from "@/lib/casting/rangement";
@@ -1298,7 +1298,7 @@ export function CastingEntryManageCard({
       <MenuStatut
         value={entry.statut as BookingStatut}
         options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
-        tone={statutTone(entry.statut)}
+        tone={castingStatutTone(entry.statut)}
         disabled={statutPending}
         onChange={changeStatut}
         label={`Statut de ${entry.figurants ? nomComplet(entry.figurants) : "ce profil"}`}
