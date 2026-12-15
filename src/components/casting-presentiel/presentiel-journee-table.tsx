@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
 import { substituteTokens, substituteTokensHtml } from "@/lib/bookings/convocation";
-import { statutTone, type BookingStatut } from "@/lib/bookings/types";
+import type { BookingStatut } from "@/lib/bookings/types";
 import {
   removePresentielEntry,
   updatePresentielStatut,
@@ -34,7 +34,7 @@ import { lireDernierMessage, enregistrerDernierMessage } from "@/lib/messages/de
 import { joignableParMail, mentionMail } from "@/lib/casting-presentiel/destinataires-agent";
 import { AIDE_NOM_AGENT, agentRecoitLeMail, prenomPourMail, sujetPourMail } from "@/lib/casting/nom-dans-mail";
 import { avecLienBienRecu, defaultPresentielConvocationMessage } from "@/lib/casting-presentiel/message-template";
-import { CASTING_STATUTS, castingStatutLabel, type CategorieCachet } from "@/lib/casting/types";
+import { CASTING_STATUTS, castingStatutLabel, castingStatutTone, type CategorieCachet } from "@/lib/casting/types";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import type { PresentielEntry } from "@/lib/casting-presentiel/types";
 import type { Creneau } from "@/components/essayages/creneaux-panel";
@@ -402,7 +402,7 @@ export function PresentielJourneeTable({
               label={`Statut du casting de ${r.figurants ? nomComplet(r.figurants) : "ce profil"}`}
               value={r.statut as BookingStatut}
               options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
-              tone={statutTone(r.statut)}
+              tone={castingStatutTone(r.statut)}
               disabled={pending}
               onChange={(statut) => changeStatut(r.id, statut)}
             />
