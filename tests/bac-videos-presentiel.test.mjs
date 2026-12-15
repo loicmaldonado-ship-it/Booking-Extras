@@ -78,6 +78,21 @@ test('heure de tournage (16/12) : la date Apple de la prise de vue passe avant l
   assert.equal(await dateDeTournage(fichier(boite('moov', mvhd(maintenant)))), null);
 });
 
+test('heure de tournage (16/12) : vidéo HEVC convertie par Safari sans métadonnées → date de la prise de vue donnée par le navigateur', async () => {
+  const maintenant = Date.now();
+  const refaite = boite('moov', mvhd(new Date(maintenant)));
+  // Safari (sélecteur Photos, réglage « Automatique ») : fichier refait, mais lastModified = date de la prise de vue.
+  const convertie = await dateDeTournage(new File([refaite], 'IMG_0001.mov', { lastModified: tournage.getTime() }));
+  assert.equal(convertie?.toISOString(), tournage.toISOString());
+  // La date lue dans le fichier passe avant celle du navigateur.
+  const avecApple = boite('moov', Buffer.concat([mvhd(new Date(maintenant)), metaApple('2026-12-08T10:12:30+0100')]));
+  const autre = new Date('2026-12-09T15:00:00Z').getTime();
+  assert.equal((await dateDeTournage(new File([avecApple], 'a.mov', { lastModified: autre })))?.toISOString(), '2026-12-08T09:12:30.000Z');
+  // Un navigateur qui ne connaît pas la date met « maintenant » : ignorée → heure inconnue.
+  assert.equal(await dateDeTournage(new File([refaite], 'b.mov', { lastModified: maintenant })), null);
+  assert.equal(await dateDeTournage(new File([refaite], 'c.mov', { lastModified: new Date('1999-01-01').getTime() })), null);
+});
+
 test('heure de tournage : lecture des dates écrites en texte', () => {
   assert.equal(lireDateTexte('2026-12-08T10:12:30+0100')?.toISOString(), '2026-12-08T09:12:30.000Z');
   assert.equal(lireDateTexte('2026-12-08T10:12:30-05:00')?.toISOString(), '2026-12-08T15:12:30.000Z');
