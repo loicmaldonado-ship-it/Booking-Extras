@@ -12,7 +12,7 @@ export const ETAPES: { cle: Etape; titre: string; aide: string }[] = [
   { cle: "en_cours", titre: "En cours", aide: "Créneau proposé, à relancer, à rappeler, attente de réponse" },
   { cle: "valide", titre: "Validé·es", aide: "Statut « Validé »" },
   { cle: "confirme", titre: "CONFIRMÉ·ES", aide: "Statut « CONFIRMÉ »" },
-  { cle: "ecarte", titre: "Écarté·es", aide: "Indisponible, à annuler, annulé, à rebooker" },
+  { cle: "ecarte", titre: "Indispo / annulé·es", aide: "Indisponible, à annuler, annulé, à rebooker" },
 ];
 
 const PAR_STATUT: Record<BookingStatut, Etape> = {
@@ -41,7 +41,7 @@ export function etapeDe(e: { statut: BookingStatut; submitted_at?: string | null
   return etape;
 }
 
-// Qui peut recevoir un rappel de selftape : profil en selftape, rien envoyé, pas encore validé ni écarté.
+// Qui peut recevoir un rappel de selftape : profil en selftape, rien envoyé, pas encore validé, ni indisponible ou annulé.
 const STATUTS_RAPPEL: BookingStatut[] = ["proposé", "attente_selftape", "a_relancer"];
 export function attendSelftape(e: { statut: BookingStatut; submitted_at?: string | null; mode?: string | null }): boolean {
   return (e.mode ?? "selftape") === "selftape" && !e.submitted_at && STATUTS_RAPPEL.includes(e.statut);
