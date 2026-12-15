@@ -59,7 +59,7 @@ export function DepotTenues({ token, demande: d, moodboard }: { token: string; d
     });
   }
 
-  const { confirmer, fenetre } = useConfirmation();
+  const { confirmer, fenetre } = useConfirmation({ etiquette: false });
 
   async function retirer(id: string) {
     if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;

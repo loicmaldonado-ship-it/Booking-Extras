@@ -33,7 +33,7 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
     });
   }
 
-  const { confirmer, fenetre } = useConfirmation();
+  const { confirmer, fenetre } = useConfirmation({ etiquette: false });
 
   async function remove(date: string) {
     if (!(await confirmer({ titre: "Retirer cette indisponibilité ?", bouton: "Oui, retirer", reversible: true }))) return;

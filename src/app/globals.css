@@ -534,3 +534,18 @@ span[class*="rounded-full"][class*="px-"]:not(button span, a span) { border-radi
 @media (max-width: 639px) {
   .btn.px-5 { padding-left: 0.875rem; padding-right: 0.875rem; }
 }
+
+/* Étiquette de la fenêtre « Es-tu sûr·e ? » (15/12/2026) : posée penchée, arrive d'un petit rebond. */
+.etiquette-confirmation {
+  transform: rotate(-5deg);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.12));
+  animation: etiquette-pose 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes etiquette-pose {
+  from { opacity: 0; transform: rotate(-14deg) scale(0.6); }
+  to { opacity: 1; transform: rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .etiquette-confirmation { animation: none; }
+}
