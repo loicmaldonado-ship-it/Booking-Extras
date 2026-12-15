@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
@@ -38,6 +39,7 @@ export function CreneauxPanel({
   const router = useRouter();
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [removePending, startRemove] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const [mode, setMode] = useState<"none" | "generate" | "manual">("none");
 
   const [genState, genAction, genPending] = useActionState(generateCreneaux, undefined);
@@ -66,6 +68,7 @@ export function CreneauxPanel({
 
   return (
     <Card className="flex flex-col gap-3">
+      {fenetre}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-text-muted">Créneaux horaires</h2>
         {mode === "none" && (
@@ -102,11 +105,11 @@ export function CreneauxPanel({
                   <span className="text-xs text-text-muted">
                     {counts.femmes}F · {counts.hommes}H · {counts.nb}NB
                   </span>
-                  <Button variant="ghost" taille="icone" type="button" disabled={removePending} onClick={() => startRemove(async () => {
+                  <Button variant="ghost" taille="icone" type="button" disabled={removePending} onClick={async () => { if (await confirmer({ titre: `Supprimer le créneau ${heureLabel(c.heure_debut)}–${heureLabel(c.heure_fin)} ?` })) startRemove(async () => {
                     const result = await removeCreneau(c.id);
                     setRemoveError(result.error ?? null);
                     router.refresh();
-                  })} title="Supprimer ce créneau">×</Button>
+                  }); }} title="Supprimer ce créneau">×</Button>
                 </div>
               );
             })}

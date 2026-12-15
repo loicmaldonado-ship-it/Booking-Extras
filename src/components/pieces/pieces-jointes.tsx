@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Image as ImageIcon, X } from "lucide-react";
@@ -68,7 +69,10 @@ export function PiecesJointes({
     router.refresh();
   }
 
-  function retirer(id: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function retirer(id: string) {
+    if (!(await confirmer({ titre: "Supprimer cette pièce jointe ?" }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await supprimerPiece(id);
@@ -91,6 +95,7 @@ export function PiecesJointes({
       }}
       className={cn("flex flex-col gap-2 rounded-xl border-2 border-dashed p-3", survol ? "zone-depot zone-depot-active border-coral bg-coral/10" : "zone-depot border-border-strong")}
     >
+      {fenetre}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">Pièces jointes</p>
         <button

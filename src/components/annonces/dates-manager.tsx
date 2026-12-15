@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -54,12 +55,16 @@ export function DatesManager({
     if (state?.success) formRef.current?.reset();
   }, [state]);
 
-  function remove(id: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove(id: string) {
+    if (!(await confirmer({ titre: "Supprimer cette date de l'annonce ?" }))) return;
     removeAnnonceDate(id, annonceId).then(() => router.refresh());
   }
 
   return (
     <div className="flex flex-col gap-3">
+      {fenetre}
       {dates.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {dates.map((d) => (

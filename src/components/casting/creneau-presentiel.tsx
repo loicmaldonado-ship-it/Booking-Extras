@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,10 @@ export function CreneauPresentiel({
     });
   }
 
-  function retirer() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function retirer() {
+    if (!(await confirmer({ titre: "Retirer ce profil du présentiel ?", detail: "Son créneau est libéré ; il reste dans le rôle.", bouton: "Oui, retirer", reversible: true }))) return;
     setErreur(null);
     startTransition(async () => {
       const r = await retirerDuPresentiel({ projetId, roleId, figurantId });
@@ -63,6 +67,7 @@ export function CreneauPresentiel({
 
   return (
     <>
+      {fenetre}
       <button
         type="button"
         onClick={() => {

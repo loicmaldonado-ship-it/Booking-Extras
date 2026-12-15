@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonEnvoiConfirme } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -180,9 +181,9 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
         ✎
       </Button>
       <form action={deleteBesoin.bind(null, besoin.id)}>
-        <Button variant="ghostDanger" taille="icone" type="submit" title="Supprimer ce besoin">
+        <BoutonEnvoiConfirme variant="ghostDanger" taille="icone" title="Supprimer ce besoin" demande={{ titre: "Supprimer ce besoin ?" }}>
           ×
-        </Button>
+        </BoutonEnvoiConfirme>
       </form>
     </div>
   );

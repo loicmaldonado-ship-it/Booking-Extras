@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,10 @@ export function PartageCard({
     });
   }
 
-  function revoke() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function revoke() {
+    if (!(await confirmer({ titre: "Désactiver ce lien de partage ?", detail: "Les personnes qui l'ont reçu ne pourront plus l'ouvrir.", bouton: "Oui, désactiver le lien", reversible: true }))) return;
     startTransition(async () => {
       await revokePartageLien(projetId, type, categorie);
       router.refresh();
@@ -66,6 +70,7 @@ export function PartageCard({
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-border bg-ink-raised px-4 py-3">
+      {fenetre}
       <div>
         <h3 className="text-sm font-semibold">{label}</h3>
         <p className="text-xs text-text-muted">{description}</p>

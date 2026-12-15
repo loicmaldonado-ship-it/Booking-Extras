@@ -793,6 +793,12 @@ export default function AidePage() {
                 Une suppression ne peut pas être annulée : les fiches restent dans la base, mais pas ce qui était dans le rôle.
               </>,
               <>
+                <strong className="text-text">Partout sur le site, c&apos;est la même sécurité :</strong> un bouton qui
+                supprime (photo, vidéo, créneau, tarif, pièce jointe, booking, annonce, essayage…) ouvre d&apos;abord une
+                fenêtre <UI>Es-tu sûr·e ?</UI>. Rien ne part tant que tu n&apos;as pas cliqué <UI>Oui, supprimer</UI> ;{" "}
+                <UI>Annuler</UI>, la touche Échap ou un clic à côté gardent tout.
+              </>,
+              <>
                 <UI>+ Créer un rôle</UI>, donne-lui un nom, une{" "}
                 <strong className="text-text">catégorie de cachet</strong> (Rôle / Silhouette / Doublure) et un{" "}
                 <strong className="text-text">mode de casting</strong> (Présentiel / Selftape) — indicatif

@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import Link from "@/components/ui/lien";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,10 @@ export function ImageProjetModifiable({
     });
   }
 
-  function retirer() {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function retirer() {
+    if (!(await confirmer({ titre: "Supprimer l'image du projet ?" }))) return;
     setErreur(null);
     startEnvoi(async () => {
       const r = await removeProjetImage(projetId);
@@ -86,6 +90,7 @@ export function ImageProjetModifiable({
         envoyer(e.dataTransfer.files?.[0]);
       }}
     >
+      {fenetre}
       {href ? (
         <Link href={href} aria-label={`Ouvrir le projet ${nom}`} className="absolute inset-0 block">
           {visuel}

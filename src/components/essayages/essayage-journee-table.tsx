@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -171,7 +172,10 @@ export function EssayageJourneeTable({
     });
   }
 
-  function remove(id: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove(id: string) {
+    if (!(await confirmer({ titre: "Retirer cette personne de la journée d'essayage ?", bouton: "Oui, retirer" }))) return;
     startTransition(async () => {
       const result = await removeEssayageFromJournee(id);
       if (result?.error) { setSendError(result.error); return; }
@@ -237,6 +241,7 @@ export function EssayageJourneeTable({
 
   return (
     <div className="flex flex-col gap-4">
+      {fenetre}
       {sendError && (
         <Modale titre="Action impossible" onClose={() => setSendError(null)}>
           <p className="text-sm text-danger">{sendError}</p>

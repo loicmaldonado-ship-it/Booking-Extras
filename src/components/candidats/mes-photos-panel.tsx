@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -58,7 +59,10 @@ export function MesPhotosPanel({ photos }: { photos: PhotoWithUrl[] }) {
     });
   }
 
-  function remove(photoId: string) {
+  const { confirmer, fenetre } = useConfirmation();
+
+  async function remove(photoId: string) {
+    if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -71,6 +75,7 @@ export function MesPhotosPanel({ photos }: { photos: PhotoWithUrl[] }) {
 
   return (
     <Card className="flex flex-col gap-4">
+      {fenetre}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Mes photos</h2>
         <span className="text-xs text-text-muted">
