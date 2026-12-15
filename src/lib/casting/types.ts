@@ -158,6 +158,10 @@ export type CastingEntry = {
   video_labels: string[];
   requested_at: string;
   submitted_at: string | null;
+  // Rappel de selftape (16/12/2026) : date limite repoussée pour cette personne, dernier rappel et nombre de rappels.
+  date_limite_perso?: string | null;
+  rappel_selftape_le?: string | null;
+  rappels_selftape?: number;
   statut: BookingStatut;
   mode: CastingMode;
   notes: string | null;
