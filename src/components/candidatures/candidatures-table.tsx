@@ -240,8 +240,16 @@ export function CandidaturesTable({
   const ongletAffiche = searchParams.get("onglet_id") ?? "a_trier";
   const [partants, setPartants] = useState<Map<string, string>>(new Map());
   const [rowsVus, setRowsVus] = useState(rows);
+  // Candidatures déjà affichées depuis l'ouverture de la liste (toutes pages confondues) : une sélection faite sur
+  // plusieurs pages garde ainsi les profils cochés sur les autres pages pour « Ajouter à un casting », les trombis, etc.
+  const [connues, setConnues] = useState<Map<string, Row>>(() => new Map(rows.map((r) => [r.id, r])));
   if (rows !== rowsVus) {
     setRowsVus(rows);
+    setConnues((prev) => {
+      const next = new Map(prev);
+      for (const r of rows) next.set(r.id, r);
+      return next;
+    });
     const presents = new Set(rows.map((r) => r.id));
     setPartants((prev) => (prev.size === 0 ? prev : new Map([...prev].filter(([id]) => presents.has(id)))));
   }
@@ -268,7 +276,10 @@ export function CandidaturesTable({
   }
   const selectableIds = rows.filter((r) => r.figurants?.id).map((r) => r.id);
   const tousCoches = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
-  const selection = rows.filter((r) => selected.has(r.id) && r.figurants?.id);
+  // Sélection complète, y compris les profils cochés sur d'autres pages (pas seulement ceux affichés).
+  const selection = Array.from(selected)
+    .map((id) => rows.find((r) => r.id === id) ?? connues.get(id))
+    .filter((r): r is Row => !!r?.figurants?.id);
 
   // Un clic sur le nom ou la photo ouvre la candidature complète en
   // fenêtre (même vue que le tri rapide, démarrée sur cette personne).
