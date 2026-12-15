@@ -5,6 +5,7 @@ import Image from "@/components/ui/image";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { cn } from "@/lib/cn";
@@ -53,6 +54,8 @@ const TYPE_GLISSE = "application/x-video-bac";
 // d'un coup les vidéos du jour depuis son iPhone ; l'équipe les range en les glissant sur la bonne personne de la
 // journée (sur téléphone : toucher la vidéo, puis la personne). Chaque vidéo montre une image tirée d'elle-même — plus
 // besoin de la lancer pour savoir qui est dessus — et l'heure de tournage désigne le créneau probable.
+// Plusieurs vidéos de la même personne (16/12/2026) : on en coche plusieurs, puis on touche la personne (ou on glisse
+// l'une des vidéos cochées) et elles partent toutes chez elle ; « ↩ Annuler » les remet toutes dans le bac.
 export function BacVideos({
   journeeId,
   dateJournee,
@@ -72,15 +75,15 @@ export function BacVideos({
   const [enCours, setEnCours] = useState(false);
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
-  const [choisie, setChoisie] = useState<string | null>(null);
-  const [glissee, setGlissee] = useState<string | null>(null);
+  const [choisies, setChoisies] = useState<string[]>([]);
+  const [glissees, setGlissees] = useState<string[] | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
   const [voir, setVoir] = useState<VideoBac | null>(null);
   const [apercusLocaux, setApercusLocaux] = useState<Record<string, string>>(
     {},
   );
   const [rangees, setRangees] = useState<Set<string>>(new Set());
-  const [dernier, setDernier] = useState<Rangement | null>(null);
+  const [dernier, setDernier] = useState<Rangement[] | null>(null);
   const { confirmer, fenetre } = useConfirmation();
 
   // Ne pas perdre un dépôt en quittant la page par erreur.
@@ -180,56 +183,84 @@ export function BacVideos({
     router.refresh();
   }
 
-  function ranger(video: VideoBac, profil: ProfilJournee) {
+  function ranger(lot: VideoBac[], profil: ProfilJournee) {
+    if (lot.length === 0) return;
+    const ids = lot.map((v) => v.id);
     setErreur(null);
-    setChoisie(null);
-    setGlissee(null);
+    setChoisies([]);
+    setGlissees(null);
     setSurvol(null);
     setVoir(null);
-    setRangees((prev) => new Set(prev).add(video.id));
+    setDernier(null);
+    setRangees((prev) => new Set([...prev, ...ids]));
     startTransition(async () => {
-      const r = await rangerVideoBac(video.id, profil.castingEntryId);
-      if (r.error || !r.path) {
+      const faits: Rangement[] = [];
+      const rates: string[] = [];
+      // Une vidéo après l'autre : chaque rangement déplace un fichier et met la carte à jour.
+      for (const video of lot) {
+        const r = await rangerVideoBac(video.id, profil.castingEntryId);
+        if (r.error || !r.path) {
+          rates.push(video.id);
+          if (!faits.length && lot.length === 1)
+            setErreur(r.error ?? "Rangement impossible.");
+          continue;
+        }
+        faits.push({
+          video,
+          entree: profil.castingEntryId,
+          nom: profil.prenomNom ?? profil.nom,
+          path: r.path,
+        });
+        // Version allégée pour le lien réal, comme une vidéo ajoutée depuis la carte.
+        declencherAllegement(r.path);
+      }
+      if (rates.length) {
         setRangees((prev) => {
           const next = new Set(prev);
-          next.delete(video.id);
+          rates.forEach((id) => next.delete(id));
           return next;
         });
-        setErreur(r.error ?? "Rangement impossible.");
-        return;
+        if (lot.length > 1)
+          setErreur(
+            `${rates.length} vidéo${rates.length > 1 ? "s n'ont" : " n'a"} pas pu être rangée${rates.length > 1 ? "s" : ""} : réessaie.`,
+          );
       }
-      setDernier({
-        video,
-        entree: profil.castingEntryId,
-        nom: profil.prenomNom ?? profil.nom,
-        path: r.path,
-      });
-      // Version allégée pour le lien réal, comme une vidéo ajoutée depuis la carte.
-      declencherAllegement(r.path);
+      if (faits.length) setDernier(faits);
       router.refresh();
     });
   }
 
   function annulerDernier() {
     if (!dernier) return;
-    const d = dernier;
+    const lot = dernier;
     setErreur(null);
     startTransition(async () => {
-      const r = await remettreDansLeBac({
-        journeeId,
-        castingEntryId: d.entree,
-        path: d.path,
-        nomFichier: d.video.nomFichier,
-        filmeeLe: d.video.filmeeLe,
-        octets: d.video.octets,
-      });
-      if (r.error) {
-        setErreur(r.error);
-        return;
+      const restants: Rangement[] = [];
+      let message: string | null = null;
+      for (const d of lot) {
+        const r = await remettreDansLeBac({
+          journeeId,
+          castingEntryId: d.entree,
+          path: d.path,
+          nomFichier: d.video.nomFichier,
+          filmeeLe: d.video.filmeeLe,
+          octets: d.video.octets,
+        });
+        if (r.error) {
+          restants.push(d);
+          message = r.error;
+        }
       }
-      setDernier(null);
+      setErreur(message);
+      setDernier(restants.length ? restants : null);
       router.refresh();
     });
+  }
+
+  function basculer(id: string) {
+    setChoisies((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   }
 
   async function supprimer(video: VideoBac) {
@@ -263,19 +294,52 @@ export function BacVideos({
       (a.heureDebut ?? "99").localeCompare(b.heureDebut ?? "99") ||
       (a.prenomNom ?? a.nom).localeCompare(b.prenomNom ?? b.nom, "fr"),
   );
-  const active = aRanger.find((v) => v.id === (glissee ?? choisie)) ?? null;
-  const suggestionsActive = active
-    ? suggererProfils(active.filmeeLe, dateJournee, profils)
-    : null;
+  const parIds = (ids: string[]) =>
+    ids
+      .map((id) => aRanger.find((v) => v.id === id))
+      .filter((v): v is VideoBac => !!v);
+  // Vidéos en main : celles qu'on glisse, sinon celles qui sont cochées.
+  const actives = parIds(glissees ?? choisies);
+  // ⭐ sur les personnes du créneau d'au moins une des vidéos en main.
   const suggeres = new Set(
-    suggestionsActive &&
-      (suggestionsActive.raison === "creneau" ||
-        suggestionsActive.raison === "proche")
-      ? suggestionsActive.profils.map((p) => p.castingEntryId)
-      : [],
+    actives.flatMap((v) => [...suggererProfilsIds(v, dateJournee, profils)]),
   );
   const apercu = (v: VideoBac) => v.apercuUrl ?? apercusLocaux[v.id] ?? null;
-  const parId = (id: string | null) => aRanger.find((v) => v.id === id) ?? null;
+  // Déroulant « Ranger chez… » (gardé à la demande de Loïc, 16/12) : un choix range tout de suite, « ↩ Annuler » rattrape
+  // une erreur. Les personnes du créneau des vidéos passent en tête, marquées ⭐.
+  const deroulant = (lot: VideoBac[], libelle: string, etiquette: string) => {
+    const etoiles = new Set(
+      lot.flatMap((v) => [...suggererProfilsIds(v, dateJournee, profils)]),
+    );
+    const ordre = [...gens].sort(
+      (a, b) =>
+        Number(etoiles.has(b.castingEntryId)) -
+        Number(etoiles.has(a.castingEntryId)),
+    );
+    return (
+      <Select
+        value=""
+        disabled={pending || gens.length === 0}
+        aria-label={etiquette}
+        className="min-w-0 text-xs"
+        onChange={(e) => {
+          const p = gens.find((g) => g.castingEntryId === e.target.value);
+          if (p) ranger(lot, p);
+        }}
+      >
+        <option value="">{libelle}</option>
+        {ordre.map((p) => (
+          <option key={p.castingEntryId} value={p.castingEntryId}>
+            {etoiles.has(p.castingEntryId) ? "⭐ " : ""}
+            {heureCreneau(p.heureDebut) ?? "Sans créneau"} ·{" "}
+            {p.prenomNom ?? p.nom}
+          </option>
+        ))}
+      </Select>
+    );
+  };
+  const nbActives = actives.length;
+  const lesVideos = nbActives > 1 ? `les ${nbActives} vidéos` : "la vidéo";
   const suggeresVoir = voir
     ? suggererProfilsIds(voir, dateJournee, profils)
     : new Set<string>();
@@ -286,11 +350,18 @@ export function BacVideos({
       className="flex flex-wrap items-center gap-2 rounded-lg border border-border-strong p-2 text-sm"
     >
       <span>
-        ✓ Vidéo
-        {dernier.video.filmeeLe
-          ? ` de ${suggererProfils(dernier.video.filmeeLe, dateJournee, []).heure}`
-          : ""}{" "}
-        rangée chez <b>{dernier.nom}</b>.
+        {dernier.length > 1 ? (
+          <>✓ {dernier.length} vidéos rangées chez </>
+        ) : (
+          <>
+            ✓ Vidéo
+            {dernier[0].video.filmeeLe
+              ? ` de ${suggererProfils(dernier[0].video.filmeeLe, dateJournee, []).heure}`
+              : ""}{" "}
+            rangée chez{" "}
+          </>
+        )}
+        <b>{dernier[0].nom}</b>.
       </span>
       <Button
         type="button"
@@ -299,7 +370,7 @@ export function BacVideos({
         disabled={pending}
         onClick={annulerDernier}
       >
-        ↩ Annuler
+        ↩ Annuler{dernier.length > 1 ? " les " + dernier.length : ""}
       </Button>
       <Button
         type="button"
@@ -349,7 +420,8 @@ export function BacVideos({
         <strong className="text-text">
           glisse chaque vidéo sur la bonne personne
         </strong>{" "}
-        (sur téléphone : touche la vidéo, puis la personne). L&apos;heure de
+        (sur téléphone : touche la vidéo, puis la personne). Plusieurs vidéos de
+        la même personne : coche-les, puis touche la personne. L&apos;heure de
         tournage désigne le créneau probable.
       </p>
 
@@ -414,7 +486,46 @@ export function BacVideos({
       {aRanger.length > 0 && (
         <>
           <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">À ranger</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold">À ranger</h3>
+              {choisies.length > 0 && (
+                <span className="text-sm font-semibold">
+                  ✓ {choisies.length} cochée{choisies.length > 1 ? "s" : ""}
+                </span>
+              )}
+              {aRanger.length > 1 && choisies.length < aRanger.length && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  taille="petit"
+                  disabled={pending}
+                  onClick={() => setChoisies(aRanger.map((v) => v.id))}
+                >
+                  Tout cocher
+                </Button>
+              )}
+              {choisies.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  taille="petit"
+                  onClick={() => setChoisies([])}
+                >
+                  Tout décocher
+                </Button>
+              )}
+              {choisies.length > 0 && (
+                <span className="w-60 max-sm:w-full">
+                  {deroulant(
+                    parIds(choisies),
+                    choisies.length > 1
+                      ? `Ranger les ${choisies.length} chez…`
+                      : "Ranger chez…",
+                    "Ranger les vidéos cochées chez…",
+                  )}
+                </span>
+              )}
+            </div>
             {/* Sur téléphone : une seule rangée qui défile sur le côté, pour garder les gens de la journée juste en dessous. */}
             <div className="flex flex-wrap gap-3 max-sm:-mx-1 max-sm:snap-x max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-2">
               {aRanger.map((v) => {
@@ -423,19 +534,21 @@ export function BacVideos({
                   s.raison === "creneau" || s.raison === "proche"
                     ? s.profils[0]
                     : null;
-                const estChoisie = choisie === v.id;
+                const estChoisie = choisies.includes(v.id);
                 const image = apercu(v);
                 return (
                   <div
                     key={v.id}
                     draggable={!pending}
                     onDragStart={(e) => {
-                      e.dataTransfer.setData(TYPE_GLISSE, v.id);
+                      // Glisser une vidéo cochée emporte toutes les vidéos cochées.
+                      const lot = estChoisie ? choisies : [v.id];
+                      e.dataTransfer.setData(TYPE_GLISSE, lot.join(","));
                       e.dataTransfer.effectAllowed = "move";
-                      setGlissee(v.id);
+                      setGlissees(lot);
                     }}
                     onDragEnd={() => {
-                      setGlissee(null);
+                      setGlissees(null);
                       setSurvol(null);
                     }}
                     className={cn(
@@ -443,7 +556,7 @@ export function BacVideos({
                       estChoisie
                         ? "border-text ring-2 ring-text"
                         : "border-border-strong",
-                      glissee === v.id && "opacity-50",
+                      glissees?.includes(v.id) && "opacity-50",
                     )}
                   >
                     <button
@@ -451,10 +564,10 @@ export function BacVideos({
                       aria-pressed={estChoisie}
                       aria-label={
                         estChoisie
-                          ? "Vidéo choisie : touche la personne pour la ranger"
-                          : "Choisir cette vidéo pour la ranger"
+                          ? "Vidéo cochée : touche-la pour la décocher, ou touche la personne pour ranger"
+                          : "Cocher cette vidéo pour la ranger"
                       }
-                      onClick={() => setChoisie(estChoisie ? null : v.id)}
+                      onClick={() => basculer(v.id)}
                       className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-ink-raised"
                     >
                       {image ? (
@@ -474,7 +587,7 @@ export function BacVideos({
                       )}
                       {estChoisie && (
                         <span className="absolute inset-x-1 top-1 rounded-md bg-text px-1.5 py-0.5 text-center text-xs font-semibold text-ink">
-                          ✓ Choisie
+                          ✓ Cochée
                         </span>
                       )}
                     </button>
@@ -492,13 +605,18 @@ export function BacVideos({
                         type="button"
                         taille="petit"
                         disabled={pending}
-                        onClick={() => ranger(v, probable)}
+                        onClick={() => ranger([v], probable)}
                         className="justify-start"
                       >
                         <span className="truncate">
                           → {probable.prenomNom ?? probable.nom}
                         </span>
                       </Button>
+                    )}
+                    {deroulant(
+                      [v],
+                      probable ? "Autre…" : "Chez qui ?",
+                      "Ranger cette vidéo chez…",
                     )}
                     <div className="flex items-center gap-1">
                       <Button
@@ -534,12 +652,12 @@ export function BacVideos({
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">
               Les gens de la journée
-              {active ? (
+              {nbActives > 0 ? (
                 <span className="ml-2 font-normal">
                   —{" "}
-                  {glissee
-                    ? "lâche la vidéo sur la bonne personne"
-                    : "touche la personne qui est sur la vidéo"}
+                  {glissees
+                    ? `lâche ${lesVideos} sur la bonne personne`
+                    : `touche la personne qui est sur ${lesVideos}`}
                 </span>
               ) : null}
             </h3>
@@ -574,8 +692,12 @@ export function BacVideos({
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
-                        const v = parId(e.dataTransfer.getData(TYPE_GLISSE));
-                        if (v) ranger(v, p);
+                        ranger(
+                          parIds(
+                            e.dataTransfer.getData(TYPE_GLISSE).split(","),
+                          ),
+                          p,
+                        );
                       }}
                       className={cn(
                         "rounded-xl border-2 transition-colors",
@@ -588,11 +710,8 @@ export function BacVideos({
                     >
                       <button
                         type="button"
-                        disabled={!choisie || pending}
-                        onClick={() => {
-                          const v = parId(choisie);
-                          if (v) ranger(v, p);
-                        }}
+                        disabled={choisies.length === 0 || pending}
+                        onClick={() => ranger(parIds(choisies), p)}
                         className="flex w-full items-center gap-3 p-2 text-left disabled:cursor-default"
                       >
                         <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-ink-raised">
@@ -638,6 +757,7 @@ export function BacVideos({
                           {dessus && (
                             <span className="text-xs font-semibold">
                               Lâche ici pour ranger
+                              {nbActives > 1 ? ` les ${nbActives}` : ""}
                             </span>
                           )}
                         </span>
@@ -689,7 +809,7 @@ export function BacVideos({
                     variant="secondary"
                     taille="petit"
                     disabled={pending}
-                    onClick={() => ranger(voir, p)}
+                    onClick={() => ranger([voir], p)}
                   >
                     {suggeresVoir.has(p.castingEntryId) ? "⭐ " : ""}
                     {heureCreneau(p.heureDebut)

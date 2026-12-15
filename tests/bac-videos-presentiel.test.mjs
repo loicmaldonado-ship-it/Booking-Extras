@@ -120,7 +120,7 @@ test('bac (16/12) : glisser sur les gens de la journée, toucher sur téléphone
   assert.match(bac, /onDrop=/);
   // Sur téléphone (pas de glisser) : toucher la vidéo puis la personne ; l'état choisi est écrit, pas seulement coloré.
   assert.match(bac, /aria-pressed=\{estChoisie\}/);
-  assert.match(bac, /✓ Choisie/);
+  assert.match(bac, /✓ Cochée/);
   assert.match(bac, /⭐ Créneau de la vidéo/);
   assert.match(bac, /Lâche ici pour ranger/);
   // Plus de <video preload="metadata"> en vignette (noire sur iPhone) : une image tirée de la vidéo.
@@ -132,4 +132,26 @@ test('bac (16/12) : glisser sur les gens de la journée, toucher sur téléphone
   const contenu = lire('../src/components/casting-presentiel/journee-contenu.tsx');
   assert.match(contenu, /cheminApercuBac/);
   assert.match(contenu, /videosRangees:/);
+});
+
+test('bac (16/12) : plusieurs vidéos cochées partent chez la même personne, et « ↩ Annuler » les remet toutes', () => {
+  const bac = lire('../src/components/casting-presentiel/bac-videos.tsx');
+  assert.match(bac, /useState<string\[\]>\(\[\]\)/, 'sélection multiple');
+  assert.match(bac, /Tout cocher/);
+  assert.match(bac, /Tout décocher/);
+  // Glisser une vidéo cochée emporte tout le lot.
+  assert.match(bac, /const lot = estChoisie \? choisies : \[v\.id\]/);
+  assert.match(bac, /ranger\(parIds\(choisies\), p\)/);
+  assert.match(bac, /ranger\(\s*parIds\(\s*e\.dataTransfer\.getData\(TYPE_GLISSE\)\.split\(","\),?\s*\),\s*p,?\s*\)/);
+  // Annuler défait tout le lot, vidéo par vidéo.
+  assert.match(bac, /useState<Rangement\[\] \| null>/);
+  assert.match(bac, /for \(const d of lot\)/);
+});
+
+test('bac (16/12) : le déroulant « Ranger chez… » reste, sur chaque vidéo et pour les vidéos cochées', () => {
+  const bac = lire('../src/components/casting-presentiel/bac-videos.tsx');
+  assert.match(bac, /import \{ Select \} from "@\/components\/ui\/field"/);
+  assert.match(bac, /"Autre…"/);
+  assert.match(bac, /Ranger les \$\{choisies\.length\} chez…/);
+  assert.match(bac, /if \(p\) ranger\(lot, p\)/);
 });
