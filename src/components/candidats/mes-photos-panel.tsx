@@ -59,7 +59,7 @@ export function MesPhotosPanel({ photos }: { photos: PhotoWithUrl[] }) {
     });
   }
 
-  const { confirmer, fenetre } = useConfirmation();
+  const { confirmer, fenetre } = useConfirmation({ etiquette: false });
 
   async function remove(photoId: string) {
     if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;

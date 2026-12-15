@@ -69,3 +69,15 @@ test('fiches booking, annonce et essayage : le bouton Supprimer passe par la fen
     assert.doesNotMatch(code, /<Button type="submit" variant="ghost">\s+Supprimer/, page);
   }
 });
+
+test('étiquette « Es-tu sûr·e ? » : écrans de l’équipe seulement, jamais côté profils ni lien public', () => {
+  const code = lire(join(racine, 'components/ui/confirmation.tsx'));
+  assert.match(code, /useConfirmation\(\{ etiquette = true \}/);
+  assert.match(code, /src: "\/etiquettes\/es-tu-sur\.webp"/);
+  assert.match(code, /alt=""/);
+  for (const ecran of ['components/candidats/mes-photos-panel.tsx', 'components/candidats/indisponibilites-panel.tsx', 'components/tenues/depot-tenues.tsx']) {
+    assert.match(lire(join(racine, ecran)), /useConfirmation\(\{ etiquette: false \}\)/, ecran);
+  }
+  // L'image reste derrière la connexion : pas dans les chemins publics du site.
+  assert.doesNotMatch(lire(join(racine, 'middleware.ts')), /"\/etiquettes\//);
+});

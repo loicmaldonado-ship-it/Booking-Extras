@@ -18,7 +18,11 @@ export type DemandeConfirmation = {
   reversible?: boolean;
 };
 
-export function useConfirmation() {
+// Étiquette (15/12/2026, idée de Loïc) : un regard en coin, détouré, posé à côté de la question. Écrans de l'équipe
+// seulement : les écrans des profils et les liens publics passent { etiquette: false }.
+const ETIQUETTE = { src: "/etiquettes/es-tu-sur.webp", largeur: 280, hauteur: 312 };
+
+export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = {}) {
   const [demande, setDemande] = useState<DemandeConfirmation | null>(null);
   const resoudre = useRef<((ok: boolean) => void) | null>(null);
 
@@ -45,14 +49,29 @@ export function useConfirmation() {
       onClose={() => repondre(false)}
       superposee
     >
-      {demande.detail && <div className="text-sm text-text-muted">{demande.detail}</div>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" autoFocus onClick={() => repondre(false)}>
-          Annuler
-        </Button>
-        <Button type="button" variant="danger" onClick={() => repondre(true)}>
-          {demande.bouton ?? "Oui, supprimer"}
-        </Button>
+      <div className="flex items-end gap-4">
+        {etiquette && (
+          // eslint-disable-next-line @next/next/no-img-element -- petite image fixe du site, pas une photo de profil
+          <img
+            src={ETIQUETTE.src}
+            width={ETIQUETTE.largeur}
+            height={ETIQUETTE.hauteur}
+            alt=""
+            draggable={false}
+            className="etiquette-confirmation h-auto w-24 shrink-0 select-none sm:w-28"
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          {demande.detail && <div className="text-sm text-text-muted">{demande.detail}</div>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="ghost" autoFocus onClick={() => repondre(false)}>
+              Annuler
+            </Button>
+            <Button type="button" variant="danger" onClick={() => repondre(true)}>
+              {demande.bouton ?? "Oui, supprimer"}
+            </Button>
+          </div>
+        </div>
       </div>
     </Modale>
   ) : null;
