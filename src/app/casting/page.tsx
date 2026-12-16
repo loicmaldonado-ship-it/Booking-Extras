@@ -258,7 +258,7 @@ export default async function CastingPage({
           </ButtonLink>
           <MenuDeroulant>
             <summary className="inline-flex cursor-pointer list-none items-center justify-center gap-2 rounded-full border-2 border-text bg-ink px-5 py-2.5 text-sm font-semibold text-coral shadow-sm hover:bg-coral/10 [&::-webkit-details-marker]:hidden">Partager au réal</summary>
-            <div className="absolute right-0 top-full z-20 mt-2 flex w-[min(44rem,100%)] flex-col gap-4 rounded-[10px] border border-border-strong bg-bande p-4 shadow-lg">
+            <div className="absolute right-0 top-full z-40 mt-2 flex w-[min(44rem,100%)] flex-col gap-4 rounded-[10px] border border-border-strong bg-bande p-4 shadow-lg">
               <div className="flex flex-wrap items-center gap-2">
                 <ButtonLink href={`/casting/apercu?cat=${categorie}`} variant="secondary">
                   👁️ Aperçu du lien : {CATEGORIE_CACHET_LABELS[categorie]}s
