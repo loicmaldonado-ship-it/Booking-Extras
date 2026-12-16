@@ -64,7 +64,7 @@ test('journée : suivi sur la carte et actions de la barre comme au Casting', ()
   // Un message qui donne l'horaire compte comme convocation ; sinon on coche « Convoqué·e » à la main (10/12/2026).
   assert.match(src, /modeMessage === "convocation" \|\| message\.includes\("\{horaire\}"\)/);
   assert.match(src, /marquerConvocationPresentiel\(r\.id, !r\.convocation_envoyee_le\)/);
-  const section = lire('../src/components/casting/casting-role-section.tsx');
+  const section = (lire('../src/components/casting/casting-role-section.tsx') + lire('../src/components/casting/actions-selection-role.tsx'));
   assert.match(section, /bulkMessage\.includes\("\{horaire\}"\)/);
   assert.match(section, /noterConvocations\(cles\)/, 'textos notés aussi');
   // La convocation ne repart pas d'elle-même à qui l'a déjà reçue.

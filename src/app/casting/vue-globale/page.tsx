@@ -13,7 +13,7 @@ import { getCastingOnglets, getCastingRoles } from "@/lib/casting/data";
 import type { CategorieCachet } from "@/lib/casting/types";
 import type { BookingStatut } from "@/lib/bookings/types";
 import { attendSelftape, etatSelftape, ORDRE_COLONNES, PARTIES_ROLE, partieRole } from "@/lib/casting/vue-globale";
-import { castingStatutLabel, castingStatutTone } from "@/lib/casting/types";
+import { castingStatutLabel, castingStatutTone, formatTournageLabel } from "@/lib/casting/types";
 import { dateLimiteEffective, dateLimitePassee } from "@/lib/casting/date-limite";
 import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import Image from "@/components/ui/image";
@@ -21,6 +21,7 @@ import { nomComplet, trierParNom } from "@/lib/noms";
 import { formatDateShort, formatDayMonth } from "@/lib/format-date";
 import { RafraichirAuto, RappelSelftape } from "@/components/casting/vue-globale-client";
 import { LigneProfil, ListeRole, PartieListe } from "@/components/casting/vue-globale-fiche";
+import { SelectionVueGlobale } from "@/components/casting/vue-globale-selection";
 import { RechercheVueGlobale, SiTrouve, type IndexRole } from "@/components/casting/vue-globale-recherche";
 
 export const dynamic = "force-dynamic";
@@ -153,6 +154,7 @@ export default async function CastingVueGlobalePage() {
         </p>
       )}
 
+      <SelectionVueGlobale>
       <RechercheVueGlobale index={roles.map(indexDe)} onglets={onglets.map((o) => ({ id: o.id, nom: o.nom }))}>
       {categories.map(({ c, roles: rolesCategorie }) => (
         <SiTrouve key={c} index={rolesCategorie.map(indexDe)}>
@@ -185,6 +187,10 @@ export default async function CastingVueGlobalePage() {
                     <Link href={`/casting?cat=${role.categorie_cachet ?? "role"}`} className="text-lg font-semibold hover:underline">
                       {role.nom}
                     </Link>
+                    {/* Date de tournage du rôle (16/12/2026, demande de Loïc). */}
+                    <span className="text-sm font-semibold text-text">
+                      🎬 {formatTournageLabel(role.date_tournage, role.date_tournage_fin) ?? "Date de tournage non définie"}
+                    </span>
                     <span className="text-sm text-text">
                       {profils.length} profil{profils.length > 1 ? "s" : ""} dans le rôle
                       {role.date_limite_envoi &&
@@ -238,6 +244,7 @@ export default async function CastingVueGlobalePage() {
                     </summary>
                     {/* La liste du rôle, dans l'ordre affiché : les flèches de la fiche passent d'une personne à l'autre. */}
                     <ListeRole
+                      roleId={role.id}
                       personnes={profils.map((p) => ({
                         entryId: p.id,
                         nom: nomComplet(p.figurants) || "—",
@@ -249,7 +256,7 @@ export default async function CastingVueGlobalePage() {
                       const dansPartie = profils.filter((p) => partieRole(p) === value);
                       if (dansPartie.length === 0) return null;
                       return (
-                        <PartieListe key={value} titre={titre} personnes={dansPartie.map((p) => nomComplet(p.figurants) || "—")}>
+                        <PartieListe key={value} titre={titre} personnes={dansPartie.map((p) => ({ entryId: p.id, nom: nomComplet(p.figurants) || "—" }))}>
                     <ul className="mt-1 grid gap-x-6 gap-y-1 lg:grid-cols-2">
                       {dansPartie.map((p) => {
                         const portrait = pickPortrait(photos.get(p.figurant_id), projetId);
@@ -303,6 +310,7 @@ export default async function CastingVueGlobalePage() {
         </SiTrouve>
       ))}
       </RechercheVueGlobale>
+      </SelectionVueGlobale>
     </div>
   );
 }

@@ -17,7 +17,8 @@ const castingTypes = charger('../src/lib/casting/types.ts', {
   '@/lib/bookings/types': bookingsTypes,
   '@/lib/format-date': { formatDateShort: (d) => d, formatDateLong: (d) => d },
 });
-const { grouperParStatut, grouperParMode, selftapeEnvoyee, envoyesDabord, ORDRE_AVANCEMENT } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes });
+const vueGlobale = charger('../src/lib/casting/vue-globale.ts');
+const { grouperParStatut, grouperParMode, selftapeEnvoyee, envoyesDabord, ORDRE_AVANCEMENT } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes, './vue-globale': vueGlobale });
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const e = (id, statut) => ({ id, statut });
 
@@ -66,7 +67,7 @@ test('avec « tous les statuts » : les 15 statuts ont leur groupe, vides compri
 });
 
 test('rangement Selftape / Présentiel : selftapes, puis chaque jour dans l\'ordre (par heure), puis jour pas choisi', () => {
-  const { grouperParMode } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes });
+  const { grouperParMode } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes, './vue-globale': vueGlobale });
   const m = (id, mode) => ({ id, mode, figurant_id: id });
   const places = {
     b: { date: '2026-12-18', dateLabel: 'Ven. 18/12', heureDebut: '11:00' },
@@ -124,4 +125,36 @@ test('carte et rôle : pastille « Selftape envoyée » sous le nom, compte par 
   assert.match(role, /🎥 Selftapes envoyées \(\{nbEnvoyees\}\)/);
   assert.match(role, /aria-pressed=\{filtreEnvoyees\}/);
   assert.match(role, /selftape\{nbEnvoyeesDe\(g\.entries\) > 1 \? "s" : ""\} envoyée/);
+});
+
+test('Casting principal (16/12) : rangement « Lien réal / selftape » par défaut, comme la vue globale', () => {
+  const { grouperParPartie } = charger('../src/lib/casting/rangement.ts', { './types': castingTypes, './vue-globale': vueGlobale });
+  const p = (id, statut, x = {}) => ({ id, statut, ...x });
+  const groupes = plain(
+    grouperParPartie([
+      p('a', 'valide', { visible_partage: true }),
+      p('b', 'envoyé', { submitted_at: '2026-12-14T10:00:00Z', mode: 'selftape' }),
+      p('c', 'proposé', { mode: 'selftape' }),
+      p('d', 'attente_selftape', { mode: 'selftape' }),
+      p('e', 'proposé', { mode: 'presentiel' }),
+      p('f', 'proposé', { visible_partage: true }),
+      p('g', 'proposé', { mode: 'selftape' }),
+    ])
+  );
+  // Parties dans l'ordre de la vue globale, vides absentes ; dans une partie : statut (ordre de la vue globale), puis l'ordre reçu.
+  assert.deepEqual(groupes.map((g) => [g.cle, g.entries.map((x) => x.id)]), [
+    ['reel', ['f', 'a']],
+    ['recue', ['b']],
+    ['pas_recue', ['c', 'g', 'd']],
+    ['presentiel', ['e']],
+  ]);
+  assert.equal(groupes[0].label, '👁️ Dans le lien réal');
+  // Aucun titre ne passe par la seule couleur : chaque partie a son texte.
+  assert.ok(groupes.every((g) => g.label && g.tone));
+  const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
+  assert.match(section, /useState<Rangement>\("reel"\)/);
+  assert.match(section, /\["reel", "Lien réal \/ selftape"\]/);
+  // Nouvelle mémoire : le nouveau rangement s'applique une première fois à tout le monde.
+  assert.match(section, /"casting-rangement-v2"/);
+  assert.doesNotMatch(section, /"casting-rangement"\)/);
 });

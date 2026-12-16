@@ -164,7 +164,7 @@ test('enregistrements : la page est relue une seule fois, par l’action — plu
   // puis router.refresh()). L'action fait déjà relire la page ; le rechargement en plus doublait le travail du serveur.
   const carte = lire('src/components/casting/casting-entry-manage-card.tsx');
   const liste = lire('src/components/casting/casting-roles-liste.tsx');
-  const section = lire('src/components/casting/casting-role-section.tsx');
+  const section = (lire('src/components/casting/casting-role-section.tsx') + lire('src/components/casting/actions-selection-role.tsx'));
   assert.doesNotMatch(carte, /router\.refresh\(\)/);
   assert.doesNotMatch(liste, /router\.refresh\(\)/);
   // Restent, dans un rôle, les rechargements qui suivent un envoi ou un placement en présentiel (autres pages touchées).

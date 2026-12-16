@@ -42,7 +42,7 @@ test('sujet : le nom complet à la fin, une seule fois', () => {
 });
 
 test('les deux fenêtres d’envoi du Casting passent par ces règles ; le texto garde le prénom', () => {
-  const role = lire('../src/components/casting/casting-role-section.tsx');
+  const role = (lire('../src/components/casting/casting-role-section.tsx') + lire('../src/components/casting/actions-selection-role.tsx'));
   const presentiel = lire('../src/components/casting-presentiel/presentiel-journee-table.tsx');
   assert.match(role, /prenom: canal === "mail" \? prenomPourMail\(entry\.figurants\) : formatPrenom\(entry\.figurants\?\.prenom\)/);
   assert.equal(role.match(/sujetPourMail\(substituteTokens\(bulkSubject, tk\), entry\.figurants\)/g)?.length, 2);

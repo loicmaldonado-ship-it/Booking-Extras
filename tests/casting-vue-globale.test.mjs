@@ -126,7 +126,7 @@ test('vue globale : mêmes onglets que le Casting (catégories + classeur), flè
   const page = lire('../src/app/casting/vue-globale/page.tsx');
   assert.match(page, /getCastingOnglets\(projetId\)/);
   assert.match(page, /categorie: r\.categorie_cachet \?\? "role",\s*ongletId: r\.onglet_id/);
-  assert.match(page, /<ListeRole\s+personnes=\{profils\.map/);
+  assert.match(page, /<ListeRole\s+roleId=\{role\.id\}\s+personnes=\{profils\.map/);
   const onglets = lire('../src/components/casting/vue-globale-recherche.tsx');
   assert.match(onglets, /📥 Sans onglet/);
   assert.match(onglets, /🗂️ \$\{o\.nom\}/);
@@ -199,4 +199,36 @@ test('photos : ordre choisi (migration + action), appliqué sur la carte, l’ap
   assert.match(fiche, /⭐ Vignette du lien réal/);
   assert.match(fiche, /choisirVignetteCasting\(entryId, m\.photoId!\)/);
   assert.match(lire('../src/lib/casting/fiche-rapide.ts'), /vignetteReel\(e, photosFiche\.get\(e\.figurant_id\), e\.projet_id\)/);
+});
+
+test('vue globale (16/12) : date de tournage en tête du rôle', () => {
+  const page = lire('../src/app/casting/vue-globale/page.tsx');
+  assert.match(page, /🎬 \{formatTournageLabel\(role\.date_tournage, role\.date_tournage_fin\) \?\? "Date de tournage non définie"\}/);
+});
+
+test('vue globale (16/12) : case avant la photo + barre du Casting principal (mêmes actions, chargées au premier coché)', () => {
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  const selection = lire('../src/components/casting/vue-globale-selection.tsx');
+  const action = lire('../src/lib/casting/selection-vue-globale.ts');
+  const page = lire('../src/app/casting/vue-globale/page.tsx');
+  const barre = lire('../src/components/casting/actions-selection-role.tsx');
+  const section = lire('../src/components/casting/casting-role-section.tsx');
+  // La case est avant le bouton de la ligne (photo, nom…), pas dedans : cocher n'ouvre pas la fiche.
+  assert.match(fiche, /<CaseSelection roleId=\{roleId\} entryId=\{moi\.entryId\} nom=\{nom\} \/>\s*<button/);
+  assert.match(fiche, /<CocherTout roleId=\{roleId\} entryIds=\{affichees\.map\(\(p\) => p\.entryId\)\} libelle="la partie" \/>/);
+  assert.match(page, /<SelectionVueGlobale>/);
+  // La même barre que la page Casting, dans les deux pages.
+  assert.match(selection, /<ActionsSelectionRole/);
+  assert.match(section, /<ActionsSelectionRole/);
+  for (const bouton of ['📹 Selftape (lien)', '💬 Message', '📨 Convocation', '↪ Déplacer / Ajouter', '📇 vCards', '→ Booking', '📅 Placer en présentiel', 'Annuler']) {
+    assert.ok(barre.includes(bouton), bouton);
+  }
+  assert.match(barre, /<AjouterContactsMac/);
+  // Un seul rôle à la fois ; données relues à chaque nouvelle sélection.
+  assert.match(selection, /generation: memeRole \? s\.generation : s\.generation \+ 1/);
+  // Accès vérifié côté serveur ; comédien·nes d'une autre équipe marqué·es comme sur la page Casting.
+  assert.match(action, /^"use server";/);
+  assert.match(action, /const refus = await checkProjetAccess\(projetId\);\n  if \(refus\) return \{ error: refus \};/);
+  assert.match(action, /e\.hors_equipe = true/);
+  assert.match(action, /entries = toutes\.filter\(\(e\) => e\.role_id === roleId\)/);
 });

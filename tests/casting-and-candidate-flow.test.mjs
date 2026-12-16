@@ -55,7 +55,7 @@ test('calibrage d’un rôle : fenêtre rangée en blocs, champs agents seulemen
   for (const champ of ['nom', 'categorie_cachet', 'mode', 'date_tournage', 'date_tournage_fin', 'date_limite_envoi', 'nb_videos', 'questions', 'photo_label', 'demande_bande_demo', 'pdf', 'visible_partage', 'ouvert_agents', 'agents_age', 'agents_sequence', 'agents_description', 'agents_repliques', 'message_corps']) {
     assert.ok(form.includes(`name="${champ}"`), `champ ${champ} toujours envoyé`);
   }
-  const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
+  const section = (readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8') + readFileSync(new URL('../src/components/casting/actions-selection-role.tsx', import.meta.url), 'utf8'));
   assert.match(section, /<Modale titre=\{`⚙️ Calibrer « \$\{role\.nom\} »`\}/);
 });
 
@@ -66,7 +66,7 @@ test('casting : comédien·ne d’une autre équipe signalé·e avant l’envoi,
   assert.match(page, /if \(idsComediens\.length > 0\) \{\s+const pool = comedienPoolIdFor\(profile\);/);
   assert.match(page, /f\.comedien_pool_id !== pool/);
   assert.match(page, /e\.hors_equipe = true/);
-  const section = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
+  const section = (readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8') + readFileSync(new URL('../src/components/casting/actions-selection-role.tsx', import.meta.url), 'utf8'));
   assert.match(section, /function joignable\(entry: CastingEntry\) \{\s+return !entry\.hors_equipe && /);
   assert.match(section, /disabled=\{!joignable\(e\) \|\|/);
   assert.match(section, /selected\.has\(e\.id\) && e\.figurants && !e\.hors_equipe/, 'pas de texto non plus');
