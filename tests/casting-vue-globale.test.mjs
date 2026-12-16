@@ -84,3 +84,19 @@ test('vue globale : bouton dans l’en-tête du Casting, page qui lit tout le pr
   assert.match(page, /castingStatutLabel\(p\.statut\)/);
   assert.match(page, /selftape pas reçue/);
 });
+
+test('fiche rapide (vue globale) : chargée au clic, droits vérifiés, lien réal, notes, statut et relance au même endroit', () => {
+  const action = lire('../src/lib/casting/fiche-rapide.ts');
+  assert.match(action, /^"use server";/);
+  assert.match(action, /checkProjetAccess\(e\.projet_id\)/);
+  // Une seule personne à la fois : les vidéos ne sont signées que pour la fiche ouverte.
+  assert.match(action, /getCastingVideoUrlPairsByEntries\(\[\{ id: e\.id/);
+  assert.match(action, /peutRelancer: attendSelftape\(e\) && !horsEquipe && joignable/);
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  for (const f of ['basculerMediaReel', 'updateCastingEntryVisiblePartage', 'updateCastingEntryNotes', 'updateCastingEntryStatut']) {
+    assert.match(fiche, new RegExp(`${f}\\(entryId`), f);
+  }
+  // La relance passe par la même fenêtre (avec confirmation) que dans l'en-tête du rôle, ouverte par-dessus la fiche.
+  assert.match(fiche, /<RappelSelftape[\s\S]{0,200}superposee/);
+  assert.match(lire('../src/app/casting/vue-globale/page.tsx'), /<LigneProfil entryId=\{p\.id\}/);
+});
