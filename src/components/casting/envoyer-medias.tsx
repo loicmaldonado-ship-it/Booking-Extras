@@ -109,7 +109,6 @@ export function EnvoyerMedias({
         cible?.entryId === c.entryId ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-text"
       )}
     >
-      {cible?.entryId === c.entryId ? "✓ " : ""}
       {texte}
       {c.selftapeRecue ? " · 🎥 selftape reçue" : ""}
     </button>
@@ -228,7 +227,6 @@ export function EnvoyerMedias({
                   mode === valeur ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-text"
                 )}
               >
-                {mode === valeur ? "✓ " : ""}
                 {texte}
               </button>
             ))}
