@@ -346,7 +346,7 @@ function FicheProfil({
                     {videos.length > 1 && v.path && (
                       <span className="flex flex-wrap items-center gap-2 text-xs">
                         <strong>
-                          Vidéo {i + 1} / {videos.length}
+                          Place {i + 1} / {videos.length}
                         </strong>
                         <button
                           type="button"

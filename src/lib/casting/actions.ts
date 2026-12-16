@@ -1331,8 +1331,10 @@ export async function updateCastingVideoLabel(
   const paths: string[] = entry.video_storage_paths ?? [];
   const index = paths.indexOf(path);
   if (index === -1) return { error: "Vidéo introuvable." };
-  const labels = [...(entry.video_labels ?? [])];
-  labels[index] = label.trim() || `Vidéo ${index + 1}`;
+  // Un nom par vidéo, alignés sur les chemins (les vidéos jamais renommées n'ont pas de nom enregistré : on écrit
+  // celui qu'on affiche, pour qu'il ne glisse pas sur une autre vidéo).
+  const labels = paths.map((_, i) => entry.video_labels?.[i] || `Vidéo ${i + 1}`);
+  labels[index] = label.trim().slice(0, 200) || `Vidéo ${index + 1}`;
   const { error } = await supabase.from("casting_entries").update({ video_labels: labels }).eq("id", entryId);
   if (error) return { error: error.message };
 
@@ -1359,7 +1361,9 @@ export async function setCastingVideoPosition(
   if (accessError) return { error: accessError };
 
   const paths: string[] = [...(entry.video_storage_paths ?? [])];
-  const labels: string[] = [...(entry.video_labels ?? [])];
+  // Noms complétés avant de déplacer (16/12/2026) : une liste de noms plus courte que la liste des vidéos faisait
+  // glisser un nom sur une autre vidéo. Chaque vidéo garde le nom qu'on lui voyait.
+  const labels: string[] = paths.map((_, i) => entry.video_labels?.[i] || `Vidéo ${i + 1}`);
   const currentIndex = paths.indexOf(path);
   if (currentIndex === -1) return { error: "Vidéo introuvable." };
   const targetIndex = Math.min(Math.max(Math.trunc(position) - 1, 0), paths.length - 1);

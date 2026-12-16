@@ -141,3 +141,22 @@ test('vue globale : mêmes onglets que le Casting (catégories + classeur), flè
   assert.match(fiche, /fenetres\[fenetres\.length - 1\]\?\.contains\(repere\.current\)/);
   assert.match(fiche, /\{position\.rang\} \/ \{position\.total\}/);
 });
+
+test('fiche rapide : renommer une vidéo et changer son ordre, avec les actions de la carte du Casting', () => {
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  assert.match(fiche, /updateCastingVideoLabel\(entryId, m\.path!, label\)/);
+  assert.match(fiche, /setCastingVideoPosition\(entryId, m\.path!, vers \+ 1\)/);
+  assert.match(fiche, /✏️ Renommer/);
+  assert.match(fiche, /← Avant/);
+  assert.match(fiche, /Après →/);
+  // Échap dans le champ du nom annule le nom sans refermer la fiche.
+  assert.match(fiche, /e\.key === "Escape"[\s\S]{0,200}stopImmediatePropagation/);
+  assert.match(lire('../src/lib/casting/fiche-rapide.ts'), /path: v\.path,/);
+});
+
+test('vidéos : renommer ou déplacer garde chaque nom sur sa vidéo, même sans nom enregistré', () => {
+  const actions = lire('../src/lib/casting/actions.ts');
+  const debut = (nom) => actions.slice(actions.indexOf(`export async function ${nom}(`), actions.indexOf(`export async function ${nom}(`) + 1600);
+  assert.match(debut('updateCastingVideoLabel'), /const labels = paths\.map\(\(_, i\) => entry\.video_labels\?\.\[i\] \|\| `Vidéo \$\{i \+ 1\}`\)/);
+  assert.match(debut('setCastingVideoPosition'), /const labels: string\[\] = paths\.map\(\(_, i\) => entry\.video_labels\?\.\[i\] \|\| `Vidéo \$\{i \+ 1\}`\)/);
+});
