@@ -965,7 +965,8 @@ export default function AidePage() {
           une autre), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
           <UI>🚫 Pas montré</UI>, et pour chaque vidéo ou photo <UI>Sur le lien · retirer</UI> / <UI>Retiré du lien ·
           remettre</UI>, rien n&apos;est supprimé), les notes de l&apos;équipe, <UI>🔔 Le relancer pour sa selftape</UI> si
-          elle n&apos;a rien envoyé, et <UI>Sa carte complète dans le Casting →</UI> pour tout le reste. En haut de la fiche,{" "}
+          elle n&apos;a rien envoyé, <UI>↪ Envoyer des vidéos / photos vers une autre carte</UI> (voir ci-dessous) et{" "}
+          <UI>Sa carte complète dans le Casting →</UI> pour tout le reste. En haut de la fiche,{" "}
           <UI>← Prénom NOM</UI> / <UI>Prénom NOM →</UI> (ou les flèches ← → du clavier) passent à la personne d&apos;avant ou
           d&apos;après dans le même rôle, sans refermer la fenêtre. En haut de la page, les totaux du projet. La page se met à jour toute seule toutes les 30 secondes.{" "}
           <strong className="text-text">Rappel :</strong> en tête du rôle, <UI>🔔 Relancer les N</UI> ouvre la
@@ -974,6 +975,17 @@ export default function AidePage() {
           passée</strong>, le lien se rouvre jusqu&apos;à cette date pour les personnes relancées seulement ; les autres restent
           fermé·es. Une étape de confirmation passe avant l&apos;envoi (par mail, agent en copie). Sur la carte du profil, son
           lien rouvert s&apos;affiche en <UI>🔔 Lien rouvert jusqu&apos;au …</UI>.
+        </Callout>
+        <Callout>
+          <strong className="text-text">↪ Vidéos ou photos sur la mauvaise carte ? Envoie-les ailleurs.</strong> Une personne
+          qui passe plusieurs rôles a tout mis sur un seul, ou une vidéo est arrivée sur le mauvais profil : dans la carte
+          ouverte (<UI>▸ Vidéos / photos</UI>), <UI>↪ Envoyer ailleurs</UI> sous une vidéo ou une photo, ou{" "}
+          <UI>↪ Envoyer des vidéos / photos vers une autre carte</UI> pour en choisir plusieurs (le même bouton est dans la
+          fiche rapide de la vue globale). Dans la fenêtre : coche ce qui part, choisis la carte (<UI>Ses autres rôles</UI>,
+          ou cherche un autre profil du projet par son nom ou son rôle), puis <UI>↪ Déplacer</UI> (retirées de cette carte)
+          ou <UI>⧉ Copier</UI> (gardées ici aussi). Les vidéos gardent leur nom. Si la personne n&apos;avait rien envoyé
+          pour ce rôle, <UI>Compter la selftape comme reçue</UI> (coché d&apos;office) la sort des relances et passe{" "}
+          <UI>Incomplet</UI> en <UI>À traiter</UI>, comme un envoi fait par elle ; décoche-le si tu préfères.
         </Callout>
         <Callout>
           <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil

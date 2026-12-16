@@ -17,7 +17,8 @@ export function libellesAlignes(chemins: string[], libelles: string[] | null | u
   return chemins.map((_, i) => libelles?.[i] || `Vidéo ${i + 1}`);
 }
 
-// Selftape comptée reçue : comme un envoi terminé par la personne, « proposé » passe à « À traiter », le reste ne bouge pas.
+// Selftape comptée reçue : comme un envoi terminé par la personne, « proposé » (affiché « Incomplet ») passe à « envoyé »
+// (affiché « À traiter »), le reste ne bouge pas.
 export function statutApresReception(statut: BookingStatut): BookingStatut {
   return statut === "proposé" ? "envoyé" : statut;
 }
