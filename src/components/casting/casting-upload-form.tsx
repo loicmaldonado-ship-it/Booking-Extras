@@ -11,6 +11,7 @@ import type { FicheCasting } from "@/lib/casting/fiche";
 import type { ReponseCasting } from "@/lib/casting/types";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { createCastingUploadSlot, finalizeCastingUpload } from "@/lib/casting/upload-actions";
+import { verifierVraieVideo } from "@/lib/casting/vraie-video";
 import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { envoyerVideo, declencherAllegement, formatTaille, formatRestant, type Progression } from "@/lib/media/upload-video";
 import { translateUploadErrorMessage } from "@/lib/media/upload-error";
@@ -305,6 +306,12 @@ export function CastingUploadForm({
 
   // Envoi immédiat d'une vidéo choisie (remplace celle du créneau s'il y en a une).
   async function lancerVideo(i: number, file: File) {
+    // Un raccourci YouTube ou une page web enregistrée sous un nom de vidéo est refusé avant l'envoi.
+    const verdict = await verifierVraieVideo(file);
+    if (!verdict.ok) {
+      setError(`Vidéo ${i + 1} : ${verdict.message}`);
+      return;
+    }
     controllersVideo.current.get(i)?.abort();
     const controller = new AbortController();
     controllersVideo.current.set(i, controller);
