@@ -30,25 +30,39 @@ import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/cas
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
 import { useFiltreNom, useFiltrePersonne, type PersonneIndex } from "@/components/casting/vue-globale-recherche";
 import { AddVideoButton, AjoutPhotoLibre } from "@/components/casting/casting-entry-manage-card";
+import { CaseSelection, CocherTout } from "@/components/casting/vue-globale-selection";
 
 type Personne = PersonneIndex & { entryId: string };
 // Les personnes d'un rôle, dans l'ordre de la liste : la fiche passe de l'une à l'autre avec les flèches.
-const ListeContexte = createContext<Personne[]>([]);
-export function ListeRole({ personnes, children }: { personnes: Personne[]; children: ReactNode }) {
-  return <ListeContexte.Provider value={personnes}>{children}</ListeContexte.Provider>;
+const ListeContexte = createContext<{ roleId: string; personnes: Personne[] }>({ roleId: "", personnes: [] });
+export function ListeRole({ roleId, personnes, children }: { roleId: string; personnes: Personne[]; children: ReactNode }) {
+  const garde = useFiltreNom();
+  return (
+    <ListeContexte.Provider value={{ roleId, personnes }}>
+      {/* Cases à cocher (16/12/2026) : tout le rôle d'un coup, pour la barre d'actions de la page Casting. */}
+      <div className="mt-2">
+        <CocherTout roleId={roleId} entryIds={personnes.filter((p) => garde(p.nom)).map((p) => p.entryId)} libelle="tout le rôle" />
+      </div>
+      {children}
+    </ListeContexte.Provider>
+  );
 }
 
 // Une partie de la liste d'un rôle (« 👁️ Dans le lien réal »…) : son titre avec le nombre de personnes affichées, et
 // rien du tout quand la recherche n'y laisse personne.
-export function PartieListe({ titre, personnes, children }: { titre: string; personnes: string[]; children: ReactNode }) {
+export function PartieListe({ titre, personnes, children }: { titre: string; personnes: { entryId: string; nom: string }[]; children: ReactNode }) {
   const garde = useFiltreNom();
-  const n = personnes.filter(garde).length;
-  if (n === 0) return null;
+  const { roleId } = useContext(ListeContexte);
+  const affichees = personnes.filter((p) => garde(p.nom));
+  if (affichees.length === 0) return null;
   return (
     <div className="mt-3 flex flex-col">
-      <h4 className="border-b border-border-strong pb-1 text-sm font-semibold text-text">
-        {titre} · {n}
-      </h4>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-strong pb-1">
+        <h4 className="text-sm font-semibold text-text">
+          {titre} · {affichees.length}
+        </h4>
+        <CocherTout roleId={roleId} entryIds={affichees.map((p) => p.entryId)} libelle="la partie" />
+      </div>
       {children}
     </div>
   );
@@ -60,17 +74,20 @@ export function LigneProfil({ children, ...moi }: Personne & { children: ReactNo
   // La personne affichée dans la fiche ouverte depuis cette ligne (elle change avec les flèches).
   const [courant, setCourant] = useState<Personne | null>(null);
   const garde = useFiltrePersonne();
-  const liste = useContext(ListeContexte).filter(garde);
+  const { roleId, personnes } = useContext(ListeContexte);
+  const liste = personnes.filter(garde);
   // Cachée quand la recherche ne trouve ni son nom ni son rôle, ou hors du tri choisi (la fiche ouverte reste ouverte).
   if (!garde(moi) && !courant) return null;
   const i = courant ? liste.findIndex((p) => p.entryId === courant.entryId) : -1;
   return (
-    <li>
+    <li className="flex items-center gap-1.5">
+      {/* La case avant la photo : sélection rapide (barre d'actions en bas, comme sur la page Casting). */}
+      <CaseSelection roleId={roleId} entryId={moi.entryId} nom={nom} />
       <button
         type="button"
         onClick={() => setCourant(moi)}
         aria-label={`Ouvrir la fiche de ${nom}`}
-        className="grid w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-ink-raised-2"
+        className="grid min-w-0 flex-1 grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-ink-raised-2"
       >
         {children}
       </button>

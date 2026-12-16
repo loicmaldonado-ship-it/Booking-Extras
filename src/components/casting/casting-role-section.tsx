@@ -33,7 +33,7 @@ import type { BookingStatut } from "@/lib/bookings/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { type MessageTemplate } from "@/lib/templates/types";
-import { grouperParMode, grouperParStatut, selftapeEnvoyee, type Rangement } from "@/lib/casting/rangement";
+import { grouperParMode, grouperParPartie, grouperParStatut, selftapeEnvoyee, type Rangement } from "@/lib/casting/rangement";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 import type { Homonymes } from "@/lib/casting/homonymes";
 import { ordonnerPhotos } from "@/lib/casting/ordre-photos";
@@ -112,15 +112,17 @@ export function CastingRoleSection({
   const actions = useRef<PoigneeActionsSelection>(null);
   // Rangement des profils : par statut (défaut, du plus urgent au plus avancé) ou par ordre alphabétique, avec un filtre
   // sur un statut. Le choix de rangement est mémorisé sur cet ordinateur (confort d'affichage, jamais indispensable).
-  const [rangement, setRangement] = useState<Rangement>("statut");
+  // Par défaut (16/12/2026) : « Lien réal / selftape », comme la vue globale. Nouvelle clé de mémoire : le nouveau
+  // rangement s'applique une première fois à tout le monde, puis chaque ordinateur retient son choix.
+  const [rangement, setRangement] = useState<Rangement>("reel");
   const [seulementEnvoyees, setSeulementEnvoyees] = useState(false);
   const [statutFiltre, setStatutFiltre] = useState<BookingStatut | null>(null);
   useEffect(() => {
     try {
-      const memo = window.localStorage.getItem("casting-rangement");
+      const memo = window.localStorage.getItem("casting-rangement-v2");
       // Lecture du stockage après le premier rendu (sinon le serveur et le navigateur afficheraient deux ordres différents).
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (memo === "statut" || memo === "nom" || memo === "mode") setRangement(memo);
+      if (memo === "reel" || memo === "statut" || memo === "nom" || memo === "mode") setRangement(memo);
     } catch {
       /* stockage indisponible : on garde le rangement par défaut */
     }
@@ -128,7 +130,7 @@ export function CastingRoleSection({
   function choisirRangement(r: Rangement) {
     setRangement(r);
     try {
-      window.localStorage.setItem("casting-rangement", r);
+      window.localStorage.setItem("casting-rangement-v2", r);
     } catch {
       /* ignoré */
     }
@@ -157,6 +159,8 @@ export function CastingRoleSection({
           tone: g.tone,
           entries: g.entries,
         }))
+      : rangement === "reel"
+        ? grouperParPartie(visibles)
       : rangement === "mode"
         ? grouperParMode(visibles, (e) => presentielAssignments.get(e.figurant_id) ?? null)
         : null;
@@ -433,7 +437,7 @@ export function CastingRoleSection({
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-medium text-text-muted">Ranger par :</span>
-            {([["statut", "Statut"], ["mode", "Selftape / Présentiel"], ["nom", "Ordre alphabétique"]] as const).map(([valeur, libelle]) => (
+            {([["reel", "Lien réal / selftape"], ["statut", "Statut"], ["mode", "Selftape / Présentiel"], ["nom", "Ordre alphabétique"]] as const).map(([valeur, libelle]) => (
               <button
                 key={valeur}
                 type="button"
