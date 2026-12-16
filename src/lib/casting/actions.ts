@@ -1650,3 +1650,20 @@ export async function portraitsDeCandidatures(
   }
   return { portraits };
 }
+
+// Ordre des photos d'un profil dans un rôle (16/12/2026, vue globale) : la liste des ids dans l'ordre voulu. Appliqué
+// sur la carte, dans l'aperçu et sur le lien réal (ordonnerPhotos).
+export async function ordonnerPhotosCasting(entryId: string, photoIds: string[]): Promise<{ error?: string; success?: true }> {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuid.test(entryId)) return { error: "Profil introuvable." };
+  const ids = [...new Set(photoIds)].filter((id) => uuid.test(id)).slice(0, 200);
+  const supabase = createAdminClient();
+  const { data: entry } = await supabase.from("casting_entries").select("projet_id").eq("id", entryId).maybeSingle();
+  if (!entry) return { error: "Profil introuvable." };
+  const accessError = await checkProjetAccess(entry.projet_id);
+  if (accessError) return { error: accessError };
+  const { error } = await supabase.from("casting_entries").update({ ordre_photos: ids }).eq("id", entryId);
+  if (error) return { error: error.message };
+  revalidatePath("/casting");
+  return { success: true };
+}

@@ -172,6 +172,8 @@ export type CastingEntry = {
   medias_masques: string[];
   // Ids des photos qu'on ne veut pas dans les documents du casting.
   photos_exclues_docs: string[];
+  // Ordre des photos choisi par l'équipe (ids) ; vide = ordre habituel. Voir ordonnerPhotos (reel-affichage.ts).
+  ordre_photos?: string[] | null;
   // Couple : « Prénom NOM » du ou de la partenaire avec qui la personne a postulé sur ce projet.
   partenaire?: string | null;
   // Sa fiche (id), pour montrer ses photos à côté (« 📷 Ses photos »).

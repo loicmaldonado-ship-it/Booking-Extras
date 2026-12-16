@@ -11,6 +11,7 @@ import { getReelOptions, type OptionsReel } from "@/lib/partage/data";
 import { computeAge } from "@/lib/documents/fields";
 import { nomComplet } from "@/lib/noms";
 import { clePhotoReel, cleVideoReel, mensurationsDe, photoDocument, photosDuProfil, vignetteReel } from "@/lib/casting/reel-affichage";
+import { ordonnerPhotos } from "@/lib/casting/ordre-photos";
 import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import { ApercuReel, type ApercuBloc, type ApercuProfil } from "@/components/casting/apercu-reel";
 import { cn } from "@/lib/cn";
@@ -77,10 +78,10 @@ export default async function ApercuReelPage({ searchParams }: { searchParams: P
     // Photos envoyées (ou reprises) pour le rôle, puis celles du profil — sans montrer deux fois le même fichier.
     const pourLeRole = entryPhotos.get(entry.id) ?? [];
     const dejaVues = new Set(pourLeRole.map((x) => x.url));
-    const photos = [
-      ...pourLeRole,
-      ...photosDuProfil(photosByFigurant.get(entry.figurant_id), projetId, "fr").filter((x) => !dejaVues.has(x.url)),
-    ];
+    const photos = ordonnerPhotos(
+      [...pourLeRole, ...photosDuProfil(photosByFigurant.get(entry.figurant_id), projetId, "fr").filter((x) => !dejaVues.has(x.url))],
+      entry.ordre_photos
+    );
     const infos = [
       options.age ? (computeAge(entry.figurants?.date_naissance ?? null) ? `${computeAge(entry.figurants?.date_naissance ?? null)} ans` : null) : null,
       options.ville ? entry.figurants?.ville?.trim() || null : null,

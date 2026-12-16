@@ -9,7 +9,8 @@ import { isOwner } from "@/lib/auth/owner";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { getCastingEntryPhotos, getCastingVideoUrlPairsByEntries } from "./data";
 import { getPhotosByFigurantId } from "@/lib/documents/data";
-import { clePhotoReel, cleVideoReel, photosDuProfil } from "./reel-affichage";
+import { clePhotoReel, cleVideoReel, photosDuProfil, vignetteReel } from "./reel-affichage";
+import { ordonnerPhotos } from "./ordre-photos";
 import { vignetteCasting } from "./vignette";
 import { dateLimiteEffective } from "./date-limite";
 import { attendSelftape } from "./vue-globale";
@@ -17,7 +18,8 @@ import { nomComplet } from "@/lib/noms";
 import type { BookingStatut } from "@/lib/bookings/types";
 
 // `path` : chemin de la vidéo dans le stockage (pour la renommer) ; absent pour les photos.
-export type MediaFiche = { cle: string; type: "photo" | "video"; url: string; label: string; surLienReel: boolean; path?: string };
+// `photoId` : id de la photo (pour changer son ordre) ; absent pour les vidéos.
+export type MediaFiche = { cle: string; type: "photo" | "video"; url: string; label: string; surLienReel: boolean; path?: string; photoId?: string };
 
 export type FicheRapide = {
   entryId: string;
@@ -33,6 +35,8 @@ export type FicheRapide = {
   notes: string;
   visibleReel: boolean;
   portrait: string | null;
+  // Id de la photo qui sert de vignette au profil sur le lien réal (même calcul que le lien), pour la repérer.
+  vignetteReelId: string | null;
   medias: MediaFiche[];
   joignable: boolean;
   viaAgent: boolean;
@@ -54,6 +58,7 @@ type Ligne = {
   visible_partage: boolean | null;
   photo_vignette_id: string | null;
   medias_masques: string[] | null;
+  ordre_photos: string[] | null;
   video_storage_paths: string[] | null;
   video_labels: string[] | null;
   figurants: {
@@ -73,7 +78,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
   const { data: e } = await supabase
     .from("casting_entries")
     .select(
-      "id, projet_id, role_id, figurant_id, statut, mode, submitted_at, date_limite_perso, rappel_selftape_le, rappels_selftape, notes, visible_partage, photo_vignette_id, medias_masques, video_storage_paths, video_labels, figurants(prenom, nom, email, agent_email, est_comedien, comedien_pool_id), casting_roles(nom, date_limite_envoi, visible_partage)"
+      "id, projet_id, role_id, figurant_id, statut, mode, submitted_at, date_limite_perso, rappel_selftape_le, rappels_selftape, notes, visible_partage, photo_vignette_id, medias_masques, ordre_photos, video_storage_paths, video_labels, figurants(prenom, nom, email, agent_email, est_comedien, comedien_pool_id), casting_roles(nom, date_limite_envoi, visible_partage)"
     )
     .eq("id", entryId)
     .maybeSingle<Ligne>();
@@ -90,10 +95,14 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
   // Comme l'aperçu du lien réal : les vidéos, puis les photos envoyées pour le rôle, puis celles du profil.
   const pourLeRole = photosRole.get(e.id) ?? [];
   const dejaVues = new Set(pourLeRole.map((p) => p.url));
-  const photos = [
-    ...pourLeRole,
-    ...photosDuProfil(photosFiche.get(e.figurant_id), e.projet_id, "fr").filter((p) => !dejaVues.has(p.url)),
-  ];
+  const photos = ordonnerPhotos(
+    [...pourLeRole, ...photosDuProfil(photosFiche.get(e.figurant_id), e.projet_id, "fr").filter((p) => !dejaVues.has(p.url))],
+    e.ordre_photos
+  );
+
+  // La vignette du profil sur le lien réal (src/app/partage/casting/[token]/page.tsx : vignetteReel).
+  const urlVignetteReel = vignetteReel(e, photosFiche.get(e.figurant_id), e.projet_id);
+  const idVignetteReel = urlVignetteReel ? (photosFiche.get(e.figurant_id)?.find((p) => p.url === urlVignetteReel)?.id ?? null) : null;
 
   const profile = await getCurrentProfile();
   const horsEquipe = !isOwner(profile) && !!e.figurants?.est_comedien && e.figurants.comedien_pool_id !== comedienPoolIdFor(profile);
@@ -119,6 +128,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
       notes: e.notes ?? "",
       visibleReel: !!e.visible_partage,
       portrait: vignetteCasting(e, photosFiche.get(e.figurant_id), e.projet_id),
+      vignetteReelId: idVignetteReel,
       medias: [
         ...(videos.get(e.id) ?? []).map((v) => ({
           cle: cleVideoReel(v.path),
@@ -131,6 +141,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
         ...photos.map((p) => ({
           cle: clePhotoReel(p.id),
           type: "photo" as const,
+          photoId: p.id,
           url: p.url,
           label: p.label,
           surLienReel: !masques.has(clePhotoReel(p.id)),

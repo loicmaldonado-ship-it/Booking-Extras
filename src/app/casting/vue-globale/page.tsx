@@ -35,6 +35,7 @@ type Ligne = {
   figurant_id: string;
   statut: BookingStatut;
   mode: string | null;
+  visible_partage: boolean | null;
   submitted_at: string | null;
   date_limite_perso: string | null;
   rappel_selftape_le: string | null;
@@ -77,7 +78,7 @@ export default async function CastingVueGlobalePage() {
       supabase
         .from("casting_entries")
         .select(
-          "id, role_id, figurant_id, statut, mode, submitted_at, date_limite_perso, rappel_selftape_le, rappels_selftape, figurants(prenom, nom, email, agent_email, est_comedien, comedien_pool_id)"
+          "id, role_id, figurant_id, statut, mode, visible_partage, submitted_at, date_limite_perso, rappel_selftape_le, rappels_selftape, figurants(prenom, nom, email, agent_email, est_comedien, comedien_pool_id)"
         )
         .eq("projet_id", projetId)
         .order("id")
@@ -110,7 +111,7 @@ export default async function CastingVueGlobalePage() {
   // Onglets (catégorie + onglet du classeur) et recherche par nom de profil ou de rôle : ce que chaque rôle contient.
   const indexDe = (r: { id: string; nom: string; categorie_cachet: CategorieCachet | null; onglet_id: string | null }): IndexRole => ({
     role: r.nom,
-    noms: (parRole.get(r.id) ?? []).map((l) => nomComplet(l.figurants)),
+    personnes: (parRole.get(r.id) ?? []).map((l) => ({ nom: nomComplet(l.figurants), etat: etatSelftape(l), reel: !!l.visible_partage })),
     categorie: r.categorie_cachet ?? "role",
     ongletId: r.onglet_id,
   });
@@ -231,14 +232,27 @@ export default async function CastingVueGlobalePage() {
                       <span className="hidden group-open:inline">Replier la liste ▴</span>
                     </summary>
                     {/* La liste du rôle, dans l'ordre affiché : les flèches de la fiche passent d'une personne à l'autre. */}
-                    <ListeRole personnes={profils.map((p) => ({ entryId: p.id, nom: nomComplet(p.figurants) || "—" }))}>
+                    <ListeRole
+                      personnes={profils.map((p) => ({
+                        entryId: p.id,
+                        nom: nomComplet(p.figurants) || "—",
+                        etat: etatSelftape(p),
+                        reel: !!p.visible_partage,
+                      }))}
+                    >
                     <ul className="mt-2 grid gap-x-6 gap-y-1 lg:grid-cols-2">
                       {profils.map((p) => {
                         const portrait = pickPortrait(photos.get(p.figurant_id), projetId);
                         const etat = etatSelftape(p);
                         const rappel = p.rappel_selftape_le && !p.submitted_at;
                         return (
-                            <LigneProfil key={p.id} entryId={p.id} nom={nomComplet(p.figurants) || "—"}>
+                            <LigneProfil
+                              key={p.id}
+                              entryId={p.id}
+                              nom={nomComplet(p.figurants) || "—"}
+                              etat={etat}
+                              reel={!!p.visible_partage}
+                            >
                               <span className="relative h-9 w-9 overflow-hidden rounded-full border border-border-strong bg-ink-raised-2">
                                 {portrait?.url ? (
                                   <Image src={portrait.url} alt="" fill sizes="36px" className="object-cover" />

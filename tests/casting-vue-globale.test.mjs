@@ -98,7 +98,7 @@ test('fiche rapide (vue globale) : chargée au clic, droits vérifiés, lien ré
   }
   // La relance passe par la même fenêtre (avec confirmation) que dans l'en-tête du rôle, ouverte par-dessus la fiche.
   assert.match(fiche, /<RappelSelftape[\s\S]{0,200}superposee/);
-  assert.match(lire('../src/app/casting/vue-globale/page.tsx'), /<LigneProfil key=\{p\.id\} entryId=\{p\.id\}/);
+  assert.match(lire('../src/app/casting/vue-globale/page.tsx'), /<LigneProfil\s+key=\{p\.id\}\s+entryId=\{p\.id\}/);
 });
 
 test('vue globale : recherche par nom de profil ou de rôle, sans accents ni majuscules, mot par mot', async () => {
@@ -126,7 +126,7 @@ test('vue globale : mêmes onglets que le Casting (catégories + classeur), flè
   const page = lire('../src/app/casting/vue-globale/page.tsx');
   assert.match(page, /getCastingOnglets\(projetId\)/);
   assert.match(page, /categorie: r\.categorie_cachet \?\? "role",\s*ongletId: r\.onglet_id/);
-  assert.match(page, /<ListeRole personnes=\{profils\.map/);
+  assert.match(page, /<ListeRole\s+personnes=\{profils\.map/);
   const onglets = lire('../src/components/casting/vue-globale-recherche.tsx');
   assert.match(onglets, /📥 Sans onglet/);
   assert.match(onglets, /🗂️ \$\{o\.nom\}/);
@@ -159,4 +159,39 @@ test('vidéos : renommer ou déplacer garde chaque nom sur sa vidéo, même sans
   const debut = (nom) => actions.slice(actions.indexOf(`export async function ${nom}(`), actions.indexOf(`export async function ${nom}(`) + 1600);
   assert.match(debut('updateCastingVideoLabel'), /const labels = paths\.map\(\(_, i\) => entry\.video_labels\?\.\[i\] \|\| `Vidéo \$\{i \+ 1\}`\)/);
   assert.match(debut('setCastingVideoPosition'), /const labels: string\[\] = paths\.map\(\(_, i\) => entry\.video_labels\?\.\[i\] \|\| `Vidéo \$\{i \+ 1\}`\)/);
+});
+
+test('vue globale : tri Montré·es au réal / selftape reçue / pas reçue / présentiel', () => {
+  const page = lire('../src/app/casting/vue-globale/page.tsx');
+  assert.match(page, /personnes: \(parRole\.get\(r\.id\) \?\? \[\]\)\.map\(\(l\) => \(\{ nom: nomComplet\(l\.figurants\), etat: etatSelftape\(l\), reel: !!l\.visible_partage \}\)\)/);
+  assert.match(page, /"id, role_id, figurant_id, statut, mode, visible_partage, submitted_at,/);
+  const filtre = lire('../src/components/casting/vue-globale-recherche.tsx');
+  for (const libelle of ['👁️ Montré·es au réal', '🎥 Selftape reçue', '⏳ Selftape pas reçue', '📅 Présentiel']) assert.ok(filtre.includes(libelle), libelle);
+  assert.match(filtre, /return tri === "reel" \? p\.reel : p\.etat === tri;/);
+  // Un rôle sans personne dans le tri choisi disparaît.
+  assert.match(filtre, /roleDansLaVue\(r, f\) && \(!f\.tri \|\| personnesAffichees\(r, f\)\.length > 0\)/);
+});
+
+test('photos : ordre choisi (migration + action), appliqué sur la carte, l’aperçu, le lien réal et la fiche ; loupe ; vignette du lien réal', async () => {
+  const migration = lire('../supabase/migrations/20261216000003_ordre_photos_casting.sql');
+  assert.match(migration, /add column if not exists ordre_photos uuid\[\] not null default '\{\}'/);
+  const { ordonnerPhotos } = await import('../src/lib/casting/ordre-photos.ts');
+  const ph = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  assert.deepEqual(ordonnerPhotos(ph, ['c', 'a']).map((p) => p.id), ['c', 'a', 'b', 'd']);
+  assert.deepEqual(ordonnerPhotos(ph, []).map((p) => p.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(ordonnerPhotos(ph, ['x', 'b']).map((p) => p.id), ['b', 'a', 'c', 'd']);
+  const actions = lire('../src/lib/casting/actions.ts');
+  const action = actions.slice(actions.indexOf('export async function ordonnerPhotosCasting('));
+  assert.match(action.slice(0, 1200), /checkProjetAccess\(entry\.projet_id\)/);
+  assert.match(lire('../src/app/partage/casting/[token]/page.tsx'), /ordonnerPhotos\([\s\S]{0,250}entry\.ordre_photos/);
+  assert.match(lire('../src/app/casting/apercu/page.tsx'), /ordonnerPhotos\([\s\S]{0,250}entry\.ordre_photos/);
+  assert.match(lire('../src/components/casting/casting-role-section.tsx'), /ordonnerPhotos\(entryPhotosByEntry\.get\(entry\.id\) \?\? \[\], entry\.ordre_photos\)/);
+  assert.match(lire('../src/lib/casting/data.ts'), /photos_exclues_docs, ordre_photos, figurants\(/);
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  assert.match(fiche, /ordonnerPhotosCasting\(entryId,/);
+  assert.match(fiche, /<ZoomableImage/);
+  assert.doesNotMatch(fiche, /target="_blank"/);
+  assert.match(fiche, /⭐ Vignette du lien réal/);
+  assert.match(fiche, /choisirVignetteCasting\(entryId, m\.photoId!\)/);
+  assert.match(lire('../src/lib/casting/fiche-rapide.ts'), /vignetteReel\(e, photosFiche\.get\(e\.figurant_id\), e\.projet_id\)/);
 });
