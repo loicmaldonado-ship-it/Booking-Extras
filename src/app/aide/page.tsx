@@ -944,11 +944,17 @@ export default function AidePage() {
           <UI>👥 Tous</UI>). Dessous,{" "}
           <UI>🔍 Rechercher un profil ou un rôle</UI> : tape un prénom, un nom ou le nom d&apos;un rôle (sans te soucier des
           accents ni des majuscules) ; seuls les rôles et les personnes qui correspondent restent affichés, et un rôle trouvé
-          par son nom garde toute sa liste. La recherche cherche dans tous les onglets à la fois. <strong className="text-text">Un clic sur une ligne
+          par son nom garde toute sa liste. La recherche cherche dans tous les onglets à la fois.{" "}
+          <UI>Afficher :</UI> ne garde qu&apos;une sorte de profils : <UI>👁️ Montré·es au réal</UI>,{" "}
+          <UI>🎥 Selftape reçue</UI>, <UI>⏳ Selftape pas reçue</UI> ou <UI>📅 Présentiel</UI> (avec le nombre pour
+          chacun) ; <UI>Tous les profils</UI> remet tout. <strong className="text-text">Un clic sur une ligne
           ouvre la fiche rapide</strong> de la personne : son statut (à changer directement), où en est sa selftape et son
           lien d&apos;envoi, ses vidéos et ses photos (avec <UI>＋ Ajouter des vidéos</UI> et{" "}
           <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; <UI>✏️ Renommer</UI> change le nom
-          d&apos;une vidéo, <UI>← Avant</UI> / <UI>Après →</UI> son ordre, le même sur la carte et sur le lien réal), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
+          d&apos;une vidéo, <UI>← Avant</UI> / <UI>Après →</UI> son ordre, le même sur la carte et sur le lien réal ; pour les photos, <UI>← Avant</UI> / <UI>Après →</UI> changent aussi leur ordre
+          partout, un clic ou la loupe 🔍 les ouvre en grand sur la page (← → pour les autres, Échap pour revenir), la pastille{" "}
+          <UI>⭐ Vignette du lien réal</UI> montre la photo de sa vignette sur le lien réal et <UI>⭐ En vignette</UI> en choisit
+          une autre), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
           <UI>🚫 Pas montré</UI>, et pour chaque vidéo ou photo <UI>Sur le lien · retirer</UI> / <UI>Retiré du lien ·
           remettre</UI>, rien n&apos;est supprimé), les notes de l&apos;équipe, <UI>🔔 Le relancer pour sa selftape</UI> si
           elle n&apos;a rien envoyé, et <UI>Sa carte complète dans le Casting →</UI> pour tout le reste. En haut de la fiche,{" "}
