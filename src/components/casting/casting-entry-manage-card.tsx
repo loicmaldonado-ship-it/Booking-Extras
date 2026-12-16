@@ -382,7 +382,9 @@ function VideoWithRemove({
             if (e.key === "Enter") e.currentTarget.blur();
           }}
           placeholder="Nom de la vidéo"
-          className="w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-xs font-medium text-text outline-none hover:border-border focus:border-coral focus:bg-ink-raised-2 disabled:opacity-60"
+          title="Clique pour renommer la vidéo (Entrée pour valider)"
+          aria-label="Nom de la vidéo (modifiable)"
+          className="w-full rounded-lg border border-border-strong bg-ink px-1.5 py-0.5 text-xs font-medium text-text outline-none hover:border-text focus:border-coral focus:bg-ink-raised-2 disabled:opacity-60"
         />
       </div>
       <video controls preload="metadata" className="w-full rounded-lg bg-black">

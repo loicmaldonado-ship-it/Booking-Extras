@@ -109,15 +109,54 @@ test('vue globale : recherche par nom de profil ou de rôle, sans accents ni maj
   assert.equal(correspond('Camille VITESSE012', 'zzz'), false);
   assert.equal(correspond('n’importe quoi', ''), true);
   const page = lire('../src/app/casting/vue-globale/page.tsx');
-  assert.match(page, /<RechercheVueGlobale index=\{roles\.map\(indexDe\)\}>/);
+  assert.match(page, /<RechercheVueGlobale index=\{roles\.map\(indexDe\)\} onglets=\{onglets\.map/);
   assert.match(page, /<SiTrouve key=\{role\.id\} index=\{\[indexDe\(role\)\]\}>/);
 });
 
 test('fiche rapide : ajout de vidéos et de photos avec les mêmes boutons que la carte du Casting', () => {
   const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
-  assert.match(fiche, /<AddVideoButton entryId=\{entryId\} onAjout=\{apresAjout\} \/>/);
-  assert.match(fiche, /<AjoutPhotoLibre entryId=\{entryId\} onAjout=\{apresAjout\} \/>/);
+  assert.match(fiche, /<AddVideoButton key=\{entryId\} entryId=\{entryId\} onAjout=\{apresAjout\} \/>/);
+  assert.match(fiche, /<AjoutPhotoLibre key=\{entryId\} entryId=\{entryId\} onAjout=\{apresAjout\} \/>/);
   const carte = lire('../src/components/casting/casting-entry-manage-card.tsx');
   assert.match(carte, /export function AddVideoButton\(/);
   assert.match(carte, /export function AjoutPhotoLibre\(/);
+});
+
+test('vue globale : mêmes onglets que le Casting (catégories + classeur), flèches d’un profil à l’autre dans le rôle', () => {
+  const page = lire('../src/app/casting/vue-globale/page.tsx');
+  assert.match(page, /getCastingOnglets\(projetId\)/);
+  assert.match(page, /categorie: r\.categorie_cachet \?\? "role",\s*ongletId: r\.onglet_id/);
+  assert.match(page, /<ListeRole personnes=\{profils\.map/);
+  const onglets = lire('../src/components/casting/vue-globale-recherche.tsx');
+  assert.match(onglets, /📥 Sans onglet/);
+  assert.match(onglets, /🗂️ \$\{o\.nom\}/);
+  assert.match(onglets, /👥 Tous/);
+  assert.match(onglets, /CATEGORIES\.map\(pastille\)/);
+  // La recherche cherche dans tous les onglets ; sans recherche, seul l'onglet ouvert est affiché.
+  assert.match(onglets, /if \(normaliser\(f\.q\)\) return correspond\(r\.role, f\.q\)/);
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  assert.match(fiche, /e\.key !== "ArrowLeft" && e\.key !== "ArrowRight"/);
+  // Pas de saut de profil quand on écrit, ni sous une fenêtre ouverte par-dessus (le rappel).
+  assert.match(fiche, /closest\('input, textarea, select, video/);
+  assert.match(fiche, /fenetres\[fenetres\.length - 1\]\?\.contains\(repere\.current\)/);
+  assert.match(fiche, /\{position\.rang\} \/ \{position\.total\}/);
+});
+
+test('fiche rapide : renommer une vidéo et changer son ordre, avec les actions de la carte du Casting', () => {
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  assert.match(fiche, /updateCastingVideoLabel\(entryId, m\.path!, label\)/);
+  assert.match(fiche, /setCastingVideoPosition\(entryId, m\.path!, vers \+ 1\)/);
+  assert.match(fiche, /✏️ Renommer/);
+  assert.match(fiche, /← Avant/);
+  assert.match(fiche, /Après →/);
+  // Échap dans le champ du nom annule le nom sans refermer la fiche.
+  assert.match(fiche, /e\.key === "Escape"[\s\S]{0,200}stopImmediatePropagation/);
+  assert.match(lire('../src/lib/casting/fiche-rapide.ts'), /path: v\.path,/);
+});
+
+test('vidéos : renommer ou déplacer garde chaque nom sur sa vidéo, même sans nom enregistré', () => {
+  const actions = lire('../src/lib/casting/actions.ts');
+  const debut = (nom) => actions.slice(actions.indexOf(`export async function ${nom}(`), actions.indexOf(`export async function ${nom}(`) + 1600);
+  assert.match(debut('updateCastingVideoLabel'), /const labels = paths\.map\(\(_, i\) => entry\.video_labels\?\.\[i\] \|\| `Vidéo \$\{i \+ 1\}`\)/);
+  assert.match(debut('setCastingVideoPosition'), /const labels: string\[\] = paths\.map\(\(_, i\) => entry\.video_labels\?\.\[i\] \|\| `Vidéo \$\{i \+ 1\}`\)/);
 });

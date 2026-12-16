@@ -3,7 +3,7 @@
 // Fiche rapide d'un profil dans la vue globale du Casting (16/12/2026, demande de Loïc : « quand on clique sur un
 // profil, une fenêtre qui résume son état, on voit ses vidéos et ce qu'on va mettre dans le lien réal, et on peut lui
 // écrire pour le relancer : un truc rapide pour agir sur tout le profil »).
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
 import { Modale } from "@/components/ui/modale";
@@ -15,34 +15,77 @@ import { CASTING_STATUTS, castingStatutTone } from "@/lib/casting/types";
 import type { BookingStatut } from "@/lib/bookings/types";
 import { formatDayMonth } from "@/lib/format-date";
 import { dateLimitePassee } from "@/lib/casting/date-limite";
-import { basculerMediaReel, updateCastingEntryNotes, updateCastingEntryStatut, updateCastingEntryVisiblePartage } from "@/lib/casting/actions";
+import {
+  basculerMediaReel,
+  updateCastingEntryNotes,
+  updateCastingEntryStatut,
+  updateCastingEntryVisiblePartage,
+  updateCastingVideoLabel,
+  setCastingVideoPosition,
+} from "@/lib/casting/actions";
 import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/casting/fiche-rapide";
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
-import { useLigneVisible } from "@/components/casting/vue-globale-recherche";
+import { useFiltrePersonne } from "@/components/casting/vue-globale-recherche";
 import { AddVideoButton, AjoutPhotoLibre } from "@/components/casting/casting-entry-manage-card";
+
+type Personne = { entryId: string; nom: string };
+// Les personnes d'un rôle, dans l'ordre de la liste : la fiche passe de l'une à l'autre avec les flèches.
+const ListeContexte = createContext<Personne[]>([]);
+export function ListeRole({ personnes, children }: { personnes: Personne[]; children: ReactNode }) {
+  return <ListeContexte.Provider value={personnes}>{children}</ListeContexte.Provider>;
+}
 
 // Une ligne de la vue globale : un clic ouvre la fiche rapide du profil.
 export function LigneProfil({ entryId, nom, children }: { entryId: string; nom: string; children: ReactNode }) {
-  const [ouvert, setOuvert] = useState(false);
+  // La personne affichée dans la fiche ouverte depuis cette ligne (elle change avec les flèches).
+  const [courant, setCourant] = useState<Personne | null>(null);
+  const garde = useFiltrePersonne();
+  const liste = useContext(ListeContexte).filter((p) => garde(p.nom));
   // Cachée quand la recherche ne trouve ni son nom ni son rôle (la fiche ouverte, elle, reste ouverte).
-  const visible = useLigneVisible(nom);
-  if (!visible && !ouvert) return null;
+  if (!garde(nom) && !courant) return null;
+  const i = courant ? liste.findIndex((p) => p.entryId === courant.entryId) : -1;
   return (
     <li>
       <button
         type="button"
-        onClick={() => setOuvert(true)}
+        onClick={() => setCourant({ entryId, nom })}
         aria-label={`Ouvrir la fiche de ${nom}`}
         className="grid w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-ink-raised-2"
       >
         {children}
       </button>
-      {ouvert && <FicheProfil entryId={entryId} nom={nom} onClose={() => setOuvert(false)} />}
+      {courant && (
+        <FicheProfil
+          entryId={courant.entryId}
+          nom={courant.nom}
+          onClose={() => setCourant(null)}
+          position={i >= 0 ? { rang: i + 1, total: liste.length } : null}
+          precedent={i > 0 ? liste[i - 1] : null}
+          suivant={i >= 0 && i < liste.length - 1 ? liste[i + 1] : null}
+          aller={setCourant}
+        />
+      )}
     </li>
   );
 }
 
-function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; onClose: () => void }) {
+function FicheProfil({
+  entryId,
+  nom,
+  onClose,
+  position,
+  precedent,
+  suivant,
+  aller,
+}: {
+  entryId: string;
+  nom: string;
+  onClose: () => void;
+  position: { rang: number; total: number } | null;
+  precedent: Personne | null;
+  suivant: Personne | null;
+  aller: (p: Personne) => void;
+}) {
   const router = useRouter();
   const [fiche, setFiche] = useState<FicheRapide | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -52,6 +95,34 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
   const [notes, setNotes] = useState("");
   const [notesEnregistrees, setNotesEnregistrees] = useState(false);
   const [modifie, setModifie] = useState(false);
+  // Passage à une autre personne avec les flèches : la fiche repart de zéro (chargement, note, message d'erreur).
+  const [affiche, setAffiche] = useState(entryId);
+  if (affiche !== entryId) {
+    setAffiche(entryId);
+    setFiche(null);
+    setErreur(null);
+    setNotes("");
+    setNotesEnregistrees(false);
+  }
+  const repere = useRef<HTMLSpanElement>(null);
+  // Flèches ← → du clavier : personne précédente / suivante du rôle. Pas quand on écrit (note, message), quand un menu
+  // ou une vidéo a la main, ni quand une autre fenêtre est ouverte par-dessus (le rappel).
+  useEffect(() => {
+    function surTouche(e: KeyboardEvent) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const cible = e.target as HTMLElement | null;
+      if (cible?.closest('input, textarea, select, video, audio, [contenteditable="true"], [role="menu"], [role="listbox"], [role="slider"]')) return;
+      const fenetres = document.querySelectorAll('[role="dialog"]');
+      if (!repere.current || !fenetres[fenetres.length - 1]?.contains(repere.current)) return;
+      const vers = e.key === "ArrowLeft" ? precedent : suivant;
+      if (!vers) return;
+      e.preventDefault();
+      aller(vers);
+    }
+    document.addEventListener("keydown", surTouche);
+    return () => document.removeEventListener("keydown", surTouche);
+  }, [precedent, suivant, aller]);
 
   useEffect(() => {
     let actif = true;
@@ -104,6 +175,28 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
       () => basculerMediaReel(entryId, m.cle, m.surLienReel),
       (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, surLienReel: !x.surLienReel } : x)) })
     );
+  // Nouveau nom d'une vidéo (le même que sur la carte du Casting et sur le lien réal).
+  const renommerVideo = (m: MediaFiche, label: string) =>
+    agir(
+      () => updateCastingVideoLabel(entryId, m.path!, label),
+      (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, label: label.trim() || x.label } : x)) })
+    );
+  // Ordre des vidéos (le même sur la carte du Casting et sur le lien réal) : une place avant ou après.
+  const deplacerVideo = (m: MediaFiche, sens: -1 | 1) => {
+    const liste = fiche?.medias.filter((x) => x.type === "video") ?? [];
+    const de = liste.findIndex((x) => x.cle === m.cle);
+    const vers = de + sens;
+    if (de === -1 || vers < 0 || vers >= liste.length) return;
+    agir(
+      () => setCastingVideoPosition(entryId, m.path!, vers + 1),
+      (f) => {
+        const videos = f.medias.filter((x) => x.type === "video");
+        const [bouge] = videos.splice(de, 1);
+        videos.splice(vers, 0, bouge);
+        return { ...f, medias: [...videos, ...f.medias.filter((x) => x.type !== "video")] };
+      }
+    );
+  };
   function enregistrerNotes() {
     setErreur(null);
     setNotesEnregistrees(false);
@@ -120,6 +213,33 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
 
   return (
     <Modale titre={fiche?.nom ?? nom} sousTitre={fiche ? `Rôle : ${fiche.role.nom}` : "Chargement…"} onClose={fermer} large>
+      <span ref={repere} hidden />
+      {position && position.total > 1 && (
+        <nav aria-label="Passer d'un profil à l'autre dans le rôle" className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <button
+            type="button"
+            disabled={!precedent}
+            onClick={() => precedent && aller(precedent)}
+            className="max-w-[40%] truncate rounded-full border border-border-strong px-3 py-1 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+          >
+            ← {precedent ? precedent.nom : "Précédent"}
+          </button>
+          <span className="text-center">
+            <strong>
+              {position.rang} / {position.total}
+            </strong>{" "}
+            dans le rôle · flèches ← → du clavier
+          </span>
+          <button
+            type="button"
+            disabled={!suivant}
+            onClick={() => suivant && aller(suivant)}
+            className="max-w-[40%] truncate rounded-full border border-border-strong px-3 py-1 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+          >
+            {suivant ? suivant.nom : "Suivant"} →
+          </button>
+        </nav>
+      )}
       {!fiche ? (
         <p className="text-sm text-text-muted">{erreur ?? "Chargement de la fiche…"}</p>
       ) : (
@@ -215,17 +335,42 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Vidéos · {videos.length}</h3>
             <div className="sm:max-w-sm">
-              <AddVideoButton entryId={entryId} onAjout={apresAjout} />
+              <AddVideoButton key={entryId} entryId={entryId} onAjout={apresAjout} />
             </div>
             {videos.length === 0 ? (
               <p className="text-sm text-text-muted">Aucune vidéo pour ce rôle.</p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                {videos.map((v) => (
+                {videos.map((v, i) => (
                   <figure key={v.cle} className={cn("flex flex-col gap-1.5", !v.surLienReel && "opacity-60")}>
+                    {videos.length > 1 && v.path && (
+                      <span className="flex flex-wrap items-center gap-2 text-xs">
+                        <strong>
+                          Place {i + 1} / {videos.length}
+                        </strong>
+                        <button
+                          type="button"
+                          disabled={enCours || i === 0}
+                          onClick={() => deplacerVideo(v, -1)}
+                          aria-label={`Mettre « ${v.label} » avant`}
+                          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                        >
+                          ← Avant
+                        </button>
+                        <button
+                          type="button"
+                          disabled={enCours || i === videos.length - 1}
+                          onClick={() => deplacerVideo(v, 1)}
+                          aria-label={`Mettre « ${v.label} » après`}
+                          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                        >
+                          Après →
+                        </button>
+                      </span>
+                    )}
                     <video src={v.url} controls preload="metadata" playsInline className="aspect-video w-full rounded-xl bg-black" />
-                    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-medium">{v.label}</span>
+                    <figcaption className="flex flex-col gap-1.5 text-xs">
+                      <NomVideo key={v.label} media={v} disabled={enCours} onRenommer={(label) => renommerVideo(v, label)} />
                       <BoutonLien media={v} disabled={enCours} onClick={() => basculerMedia(v)} />
                     </figcaption>
                   </figure>
@@ -237,7 +382,7 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Photos · {photos.length}</h3>
             <div className="self-start">
-              <AjoutPhotoLibre entryId={entryId} onAjout={apresAjout} />
+              <AjoutPhotoLibre key={entryId} entryId={entryId} onAjout={apresAjout} />
             </div>
             {photos.length === 0 ? (
               <p className="text-sm text-text-muted">Aucune photo.</p>
@@ -303,6 +448,68 @@ function ChoixBouton({ actif, disabled, onClick, children }: { actif: boolean; d
     >
       {children}
     </button>
+  );
+}
+
+// Nom d'une vidéo, avec « ✏️ Renommer » : un champ, Enregistrer (ou Entrée) et Annuler (ou Échap).
+function NomVideo({ media, disabled, onRenommer }: { media: MediaFiche; disabled?: boolean; onRenommer: (label: string) => void }) {
+  const [edition, setEdition] = useState(false);
+  const [valeur, setValeur] = useState(media.label);
+  if (!media.path) return <span className="font-medium">{media.label}</span>;
+  function valider() {
+    const nom = valeur.trim();
+    setEdition(false);
+    if (nom && nom !== media.label) onRenommer(nom);
+    else setValeur(media.label);
+  }
+  if (!edition)
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 break-words font-medium">{media.label}</span>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setEdition(true)}
+          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
+        >
+          ✏️ Renommer
+        </button>
+      </span>
+    );
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <input
+        autoFocus
+        value={valeur}
+        maxLength={200}
+        onChange={(e) => setValeur(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") valider();
+          if (e.key === "Escape") {
+            // Échap annule le nom sans refermer la fiche.
+            e.stopPropagation();
+            e.nativeEvent.stopImmediatePropagation();
+            setValeur(media.label);
+            setEdition(false);
+          }
+        }}
+        aria-label="Nouveau nom de la vidéo"
+        className="min-w-0 flex-1 rounded-lg border border-border-strong bg-ink px-2 py-1 text-sm max-sm:text-base"
+      />
+      <button type="button" onClick={valider} className="rounded-full border border-text bg-text px-2.5 py-0.5 font-semibold text-ink">
+        Enregistrer
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setValeur(media.label);
+          setEdition(false);
+        }}
+        className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
+      >
+        Annuler
+      </button>
+    </span>
   );
 }
 

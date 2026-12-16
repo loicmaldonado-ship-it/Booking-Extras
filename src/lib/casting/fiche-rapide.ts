@@ -16,7 +16,8 @@ import { attendSelftape } from "./vue-globale";
 import { nomComplet } from "@/lib/noms";
 import type { BookingStatut } from "@/lib/bookings/types";
 
-export type MediaFiche = { cle: string; type: "photo" | "video"; url: string; label: string; surLienReel: boolean };
+// `path` : chemin de la vidéo dans le stockage (pour la renommer) ; absent pour les photos.
+export type MediaFiche = { cle: string; type: "photo" | "video"; url: string; label: string; surLienReel: boolean; path?: string };
 
 export type FicheRapide = {
   entryId: string;
@@ -122,6 +123,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
         ...(videos.get(e.id) ?? []).map((v) => ({
           cle: cleVideoReel(v.path),
           type: "video" as const,
+          path: v.path,
           url: v.url,
           label: v.label,
           surLienReel: !masques.has(cleVideoReel(v.path)),
