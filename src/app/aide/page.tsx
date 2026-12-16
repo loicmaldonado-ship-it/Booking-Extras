@@ -947,7 +947,8 @@ export default function AidePage() {
           par son nom garde toute sa liste. La recherche cherche dans tous les onglets à la fois. <strong className="text-text">Un clic sur une ligne
           ouvre la fiche rapide</strong> de la personne : son statut (à changer directement), où en est sa selftape et son
           lien d&apos;envoi, ses vidéos et ses photos (avec <UI>＋ Ajouter des vidéos</UI> et{" "}
-          <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
+          <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; <UI>✏️ Renommer</UI> change le nom
+          d&apos;une vidéo, <UI>← Avant</UI> / <UI>Après →</UI> son ordre, le même sur la carte et sur le lien réal), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
           <UI>🚫 Pas montré</UI>, et pour chaque vidéo ou photo <UI>Sur le lien · retirer</UI> / <UI>Retiré du lien ·
           remettre</UI>, rien n&apos;est supprimé), les notes de l&apos;équipe, <UI>🔔 Le relancer pour sa selftape</UI> si
           elle n&apos;a rien envoyé, et <UI>Sa carte complète dans le Casting →</UI> pour tout le reste. En haut de la fiche,{" "}
