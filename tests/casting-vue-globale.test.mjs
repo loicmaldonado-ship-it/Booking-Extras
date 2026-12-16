@@ -79,6 +79,8 @@ test('vue globale : bouton dans l’en-tête du Casting, page qui lit tout le pr
   assert.match(page, /fetchAll<Ligne>/);
   assert.match(page, /trierParNom/);
   assert.match(page, /horsEquipe/);
-  assert.match(page, /🎥 Selftapes/);
-  assert.match(page, /castingStatutLabel\(c\)/);
+  // Un bloc par rôle, une ligne par personne avec son statut et l'état de sa selftape.
+  assert.match(page, /<article key=\{role\.id\}/);
+  assert.match(page, /castingStatutLabel\(p\.statut\)/);
+  assert.match(page, /selftape pas reçue/);
 });

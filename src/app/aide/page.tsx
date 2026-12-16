@@ -934,16 +934,14 @@ export default function AidePage() {
         </Callout>
         <Callout>
           <strong className="text-text">📊 Vue globale : où en est tout le casting.</strong> Le bouton <UI>📊 Vue globale</UI>, en
-          haut du Casting, ouvre un tableau de tout le projet, une ligne par rôle (rôles, silhouettes, doublures), à lire de
-          gauche à droite : d&apos;abord <strong className="text-text">le rôle</strong> et combien de profils il a, puis{" "}
-          <strong className="text-text">🎥 Selftapes</strong> (combien de reçues, de pas reçues, la date limite d&apos;envoi et
-          le bouton pour relancer), puis <strong className="text-text">une colonne par statut</strong>, avec les mêmes noms
-          que sur les cartes du Casting, d&apos;<UI>Incomplet</UI> à <UI>CONFIRMÉ</UI>, puis les indisponibles et
-          annulé·es ; seuls les statuts où il y a quelqu&apos;un ont une colonne. Chaque case montre le nombre et la photo de
-          chaque personne avec son prénom ; dessous, <UI>🎥 reçue</UI>, <UI>⏳ pas reçue</UI> ou <UI>📅 présentiel</UI>,
-          et <UI>🔔 date</UI> si un rappel est parti. Survole une photo pour le nom complet, clique pour retrouver la
-          personne dans le Casting. En haut, les totaux du projet. Le tableau se met à jour tout seul toutes les 30 secondes.{" "}
-          <strong className="text-text">Rappel :</strong> dans la colonne Selftapes, <UI>🔔 Relancer les N</UI> ouvre la
+          haut du Casting, montre tout le projet rôle par rôle (rôles, silhouettes, doublures). En tête de chaque rôle :
+          combien de profils, la date limite d&apos;envoi, les selftapes (<UI>🎥 reçues</UI>, <UI>⏳ pas reçues</UI> et combien
+          sont à relancer), le bouton pour relancer, et le nombre de profils par statut (mêmes noms que sur les cartes du
+          Casting). Dessous, <strong className="text-text">une ligne par personne</strong>, rangées par statut : sa photo,
+          son nom, où en est sa selftape (reçue le…, pas reçue, relancé·e le…, ou en présentiel) et son statut.{" "}
+          <UI>Replier la liste</UI> ne garde que l&apos;en-tête du rôle. Un clic sur une ligne retrouve la personne dans le
+          Casting. En haut, les totaux du projet. La page se met à jour toute seule toutes les 30 secondes.{" "}
+          <strong className="text-text">Rappel :</strong> en tête du rôle, <UI>🔔 Relancer les N</UI> ouvre la
           liste des personnes qui n&apos;ont encore rien envoyé (coche ou décoche), la date jusqu&apos;à laquelle leur lien reste
           ouvert, et le message, avec le lien de chacun·e. <strong className="text-text">Même si la date limite du rôle est
           passée</strong>, le lien se rouvre jusqu&apos;à cette date pour les personnes relancées seulement ; les autres restent
