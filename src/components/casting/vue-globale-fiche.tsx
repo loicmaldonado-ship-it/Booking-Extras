@@ -15,7 +15,14 @@ import { CASTING_STATUTS, castingStatutTone } from "@/lib/casting/types";
 import type { BookingStatut } from "@/lib/bookings/types";
 import { formatDayMonth } from "@/lib/format-date";
 import { dateLimitePassee } from "@/lib/casting/date-limite";
-import { basculerMediaReel, updateCastingEntryNotes, updateCastingEntryStatut, updateCastingEntryVisiblePartage } from "@/lib/casting/actions";
+import {
+  basculerMediaReel,
+  updateCastingEntryNotes,
+  updateCastingEntryStatut,
+  updateCastingEntryVisiblePartage,
+  updateCastingVideoLabel,
+  setCastingVideoPosition,
+} from "@/lib/casting/actions";
 import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/casting/fiche-rapide";
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
 import { useFiltrePersonne } from "@/components/casting/vue-globale-recherche";
@@ -168,6 +175,28 @@ function FicheProfil({
       () => basculerMediaReel(entryId, m.cle, m.surLienReel),
       (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, surLienReel: !x.surLienReel } : x)) })
     );
+  // Nouveau nom d'une vidéo (le même que sur la carte du Casting et sur le lien réal).
+  const renommerVideo = (m: MediaFiche, label: string) =>
+    agir(
+      () => updateCastingVideoLabel(entryId, m.path!, label),
+      (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, label: label.trim() || x.label } : x)) })
+    );
+  // Ordre des vidéos (le même sur la carte du Casting et sur le lien réal) : une place avant ou après.
+  const deplacerVideo = (m: MediaFiche, sens: -1 | 1) => {
+    const liste = fiche?.medias.filter((x) => x.type === "video") ?? [];
+    const de = liste.findIndex((x) => x.cle === m.cle);
+    const vers = de + sens;
+    if (de === -1 || vers < 0 || vers >= liste.length) return;
+    agir(
+      () => setCastingVideoPosition(entryId, m.path!, vers + 1),
+      (f) => {
+        const videos = f.medias.filter((x) => x.type === "video");
+        const [bouge] = videos.splice(de, 1);
+        videos.splice(vers, 0, bouge);
+        return { ...f, medias: [...videos, ...f.medias.filter((x) => x.type !== "video")] };
+      }
+    );
+  };
   function enregistrerNotes() {
     setErreur(null);
     setNotesEnregistrees(false);
@@ -312,11 +341,36 @@ function FicheProfil({
               <p className="text-sm text-text-muted">Aucune vidéo pour ce rôle.</p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                {videos.map((v) => (
+                {videos.map((v, i) => (
                   <figure key={v.cle} className={cn("flex flex-col gap-1.5", !v.surLienReel && "opacity-60")}>
+                    {videos.length > 1 && v.path && (
+                      <span className="flex flex-wrap items-center gap-2 text-xs">
+                        <strong>
+                          Vidéo {i + 1} / {videos.length}
+                        </strong>
+                        <button
+                          type="button"
+                          disabled={enCours || i === 0}
+                          onClick={() => deplacerVideo(v, -1)}
+                          aria-label={`Mettre « ${v.label} » avant`}
+                          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                        >
+                          ← Avant
+                        </button>
+                        <button
+                          type="button"
+                          disabled={enCours || i === videos.length - 1}
+                          onClick={() => deplacerVideo(v, 1)}
+                          aria-label={`Mettre « ${v.label} » après`}
+                          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                        >
+                          Après →
+                        </button>
+                      </span>
+                    )}
                     <video src={v.url} controls preload="metadata" playsInline className="aspect-video w-full rounded-xl bg-black" />
-                    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-medium">{v.label}</span>
+                    <figcaption className="flex flex-col gap-1.5 text-xs">
+                      <NomVideo key={v.label} media={v} disabled={enCours} onRenommer={(label) => renommerVideo(v, label)} />
                       <BoutonLien media={v} disabled={enCours} onClick={() => basculerMedia(v)} />
                     </figcaption>
                   </figure>
@@ -394,6 +448,68 @@ function ChoixBouton({ actif, disabled, onClick, children }: { actif: boolean; d
     >
       {children}
     </button>
+  );
+}
+
+// Nom d'une vidéo, avec « ✏️ Renommer » : un champ, Enregistrer (ou Entrée) et Annuler (ou Échap).
+function NomVideo({ media, disabled, onRenommer }: { media: MediaFiche; disabled?: boolean; onRenommer: (label: string) => void }) {
+  const [edition, setEdition] = useState(false);
+  const [valeur, setValeur] = useState(media.label);
+  if (!media.path) return <span className="font-medium">{media.label}</span>;
+  function valider() {
+    const nom = valeur.trim();
+    setEdition(false);
+    if (nom && nom !== media.label) onRenommer(nom);
+    else setValeur(media.label);
+  }
+  if (!edition)
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 break-words font-medium">{media.label}</span>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setEdition(true)}
+          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
+        >
+          ✏️ Renommer
+        </button>
+      </span>
+    );
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <input
+        autoFocus
+        value={valeur}
+        maxLength={200}
+        onChange={(e) => setValeur(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") valider();
+          if (e.key === "Escape") {
+            // Échap annule le nom sans refermer la fiche.
+            e.stopPropagation();
+            e.nativeEvent.stopImmediatePropagation();
+            setValeur(media.label);
+            setEdition(false);
+          }
+        }}
+        aria-label="Nouveau nom de la vidéo"
+        className="min-w-0 flex-1 rounded-lg border border-border-strong bg-ink px-2 py-1 text-sm max-sm:text-base"
+      />
+      <button type="button" onClick={valider} className="rounded-full border border-text bg-text px-2.5 py-0.5 font-semibold text-ink">
+        Enregistrer
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setValeur(media.label);
+          setEdition(false);
+        }}
+        className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
+      >
+        Annuler
+      </button>
+    </span>
   );
 }
 
