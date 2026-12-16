@@ -285,7 +285,6 @@ function ChoixBouton({ actif, disabled, onClick, children }: { actif: boolean; d
         actif ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
       )}
     >
-      {actif && "✓ "}
       {children}
     </button>
   );
