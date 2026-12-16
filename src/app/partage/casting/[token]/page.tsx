@@ -26,6 +26,7 @@ import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/typ
 import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
 import { clePhotoReel, cleVideoReel, mensurationsDe, photosDuProfil, vignetteReel } from "@/lib/casting/reel-affichage";
+import { ordonnerPhotos } from "@/lib/casting/ordre-photos";
 
 // Salle de visionnage : thème « Tamisé » propre à cette page (14/12/2026, choix de Loïc sur le prototype : le
 // nouveau design du site, « un poil moins clair »). Les couleurs du site sont des variables, redéfinies ici seulement
@@ -176,7 +177,10 @@ export default async function PartageCastingPage({
   const photosDeLEntree = (entry: (typeof visibleEntries)[number], l: "fr" | "en") => {
     const pourLeRole = entryPhotosByEntry.get(entry.id) ?? [];
     const dejaVues = new Set(pourLeRole.map((p) => p.url));
-    return [...pourLeRole, ...photosDuProfil(photosByFigurant.get(entry.figurant_id), projet.id, l).filter((p) => !dejaVues.has(p.url))];
+    return ordonnerPhotos(
+      [...pourLeRole, ...photosDuProfil(photosByFigurant.get(entry.figurant_id), projet.id, l).filter((p) => !dejaVues.has(p.url))],
+      entry.ordre_photos
+    );
   };
 
   const portraitPartenaire = (entry: (typeof visibleEntries)[number]) => {

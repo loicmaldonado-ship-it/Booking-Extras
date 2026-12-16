@@ -61,6 +61,7 @@ import { genererVcardsCasting } from "@/lib/casting/vcards-actions";
 import { grouperParMode, grouperParStatut, selftapeEnvoyee, type Rangement } from "@/lib/casting/rangement";
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 import type { Homonymes } from "@/lib/casting/homonymes";
+import { ordonnerPhotos } from "@/lib/casting/ordre-photos";
 
 const DEFAULT_BODY = "Bonjour {prenom},\n\n";
 
@@ -288,7 +289,7 @@ export function CastingRoleSection({
       photosPartenaire={photosPartenaireByEntry?.get(entry.id) ?? []}
       videoUrls={videoUrlsByEntry.get(entry.id) ?? []}
       photoLabels={role.photo_labels}
-      photos={entryPhotosByEntry.get(entry.id) ?? []}
+      photos={ordonnerPhotos(entryPhotosByEntry.get(entry.id) ?? [], entry.ordre_photos)}
       selected={selected.has(entry.id)}
       onToggleSelect={() => toggleSelect(entry.id)}
       previewItems={previewItems}

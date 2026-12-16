@@ -22,13 +22,16 @@ import {
   updateCastingEntryVisiblePartage,
   updateCastingVideoLabel,
   setCastingVideoPosition,
+  ordonnerPhotosCasting,
+  choisirVignetteCasting,
 } from "@/lib/casting/actions";
+import { ZoomableImage } from "@/components/ui/zoomable-image";
 import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/casting/fiche-rapide";
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
-import { useFiltrePersonne } from "@/components/casting/vue-globale-recherche";
+import { useFiltrePersonne, type PersonneIndex } from "@/components/casting/vue-globale-recherche";
 import { AddVideoButton, AjoutPhotoLibre } from "@/components/casting/casting-entry-manage-card";
 
-type Personne = { entryId: string; nom: string };
+type Personne = PersonneIndex & { entryId: string };
 // Les personnes d'un rôle, dans l'ordre de la liste : la fiche passe de l'une à l'autre avec les flèches.
 const ListeContexte = createContext<Personne[]>([]);
 export function ListeRole({ personnes, children }: { personnes: Personne[]; children: ReactNode }) {
@@ -36,19 +39,20 @@ export function ListeRole({ personnes, children }: { personnes: Personne[]; chil
 }
 
 // Une ligne de la vue globale : un clic ouvre la fiche rapide du profil.
-export function LigneProfil({ entryId, nom, children }: { entryId: string; nom: string; children: ReactNode }) {
+export function LigneProfil({ children, ...moi }: Personne & { children: ReactNode }) {
+  const { nom } = moi;
   // La personne affichée dans la fiche ouverte depuis cette ligne (elle change avec les flèches).
   const [courant, setCourant] = useState<Personne | null>(null);
   const garde = useFiltrePersonne();
-  const liste = useContext(ListeContexte).filter((p) => garde(p.nom));
-  // Cachée quand la recherche ne trouve ni son nom ni son rôle (la fiche ouverte, elle, reste ouverte).
-  if (!garde(nom) && !courant) return null;
+  const liste = useContext(ListeContexte).filter(garde);
+  // Cachée quand la recherche ne trouve ni son nom ni son rôle, ou hors du tri choisi (la fiche ouverte reste ouverte).
+  if (!garde(moi) && !courant) return null;
   const i = courant ? liste.findIndex((p) => p.entryId === courant.entryId) : -1;
   return (
     <li>
       <button
         type="button"
-        onClick={() => setCourant({ entryId, nom })}
+        onClick={() => setCourant(moi)}
         aria-label={`Ouvrir la fiche de ${nom}`}
         className="grid w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-ink-raised-2"
       >
@@ -197,6 +201,31 @@ function FicheProfil({
       }
     );
   };
+  // Ordre des photos (le même sur la carte, dans l'aperçu et sur le lien réal) : une place avant ou après.
+  const deplacerPhoto = (m: MediaFiche, sens: -1 | 1) => {
+    const liste = fiche?.medias.filter((x) => x.type === "photo") ?? [];
+    const de = liste.findIndex((x) => x.cle === m.cle);
+    const vers = de + sens;
+    if (de === -1 || vers < 0 || vers >= liste.length) return;
+    const nouvelle = [...liste];
+    const [bouge] = nouvelle.splice(de, 1);
+    nouvelle.splice(vers, 0, bouge);
+    agir(
+      () => ordonnerPhotosCasting(entryId, nouvelle.flatMap((x) => (x.photoId ? [x.photoId] : []))),
+      (f) => ({ ...f, medias: [...f.medias.filter((x) => x.type === "video"), ...nouvelle] })
+    );
+  };
+  // Photo choisie comme vignette du profil sur le lien réal (même choix que « Photo principale » sur la carte).
+  function choisirVignette(m: MediaFiche) {
+    if (!m.photoId) return;
+    setErreur(null);
+    setModifie(true);
+    startTransition(async () => {
+      const r = await choisirVignetteCasting(entryId, m.photoId!);
+      if (r.error) setErreur(r.error);
+      else recharger();
+    });
+  }
   function enregistrerNotes() {
     setErreur(null);
     setNotesEnregistrees(false);
@@ -388,13 +417,64 @@ function FicheProfil({
               <p className="text-sm text-text-muted">Aucune photo.</p>
             ) : (
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                {photos.map((p) => (
+                {photos.map((p, i) => (
                   <figure key={p.cle} className={cn("flex flex-col gap-1", !p.surLienReel && "opacity-60")}>
-                    <a href={p.url} target="_blank" rel="noopener" className="relative block aspect-[3/4] overflow-hidden rounded-xl bg-ink-raised-2">
-                      <Image src={p.url} alt={p.label} fill sizes="160px" className="object-cover" />
-                    </a>
+                    {/* Clic ou 🔍 : la photo en grand sur la page (← → pour les autres, Échap pour revenir), plus d'onglet. */}
+                    <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-ink-raised-2">
+                      <ZoomableImage
+                        src={p.url}
+                        alt={p.label}
+                        sizes="160px"
+                        gallery={photos.map((x) => ({ src: x.url, alt: x.label }))}
+                        index={i}
+                      />
+                      {p.photoId && p.photoId === fiche.vignetteReelId && (
+                        <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full border border-text bg-ink px-2 py-0.5 text-[11px] font-semibold text-text">
+                          ⭐ Vignette du lien réal
+                        </span>
+                      )}
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full border border-border-strong bg-ink text-sm"
+                      >
+                        🔍
+                      </span>
+                    </div>
                     <figcaption className="flex flex-col gap-1 text-xs">
                       <span className="truncate">{p.label}</span>
+                      {p.photoId && p.photoId !== fiche.vignetteReelId && (
+                        <button
+                          type="button"
+                          disabled={enCours}
+                          onClick={() => choisirVignette(p)}
+                          title="Cette photo devient la vignette du profil sur le lien réal"
+                          className="self-start rounded-full border border-border-strong px-2 py-0.5 font-semibold hover:border-text"
+                        >
+                          ⭐ En vignette
+                        </button>
+                      )}
+                      {photos.length > 1 && p.photoId && (
+                        <span className="flex flex-wrap items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={enCours || i === 0}
+                            onClick={() => deplacerPhoto(p, -1)}
+                            aria-label={`Mettre la photo ${i + 1} avant`}
+                            className="rounded-full border border-border-strong px-2 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                          >
+                            ← Avant
+                          </button>
+                          <button
+                            type="button"
+                            disabled={enCours || i === photos.length - 1}
+                            onClick={() => deplacerPhoto(p, 1)}
+                            aria-label={`Mettre la photo ${i + 1} après`}
+                            className="rounded-full border border-border-strong px-2 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                          >
+                            Après →
+                          </button>
+                        </span>
+                      )}
                       <BoutonLien media={p} disabled={enCours} onClick={() => basculerMedia(p)} />
                     </figcaption>
                   </figure>
