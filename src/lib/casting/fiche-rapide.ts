@@ -19,7 +19,8 @@ import type { BookingStatut } from "@/lib/bookings/types";
 
 // `path` : chemin de la vidéo dans le stockage (pour la renommer) ; absent pour les photos.
 // `photoId` : id de la photo (pour changer son ordre) ; absent pour les vidéos.
-export type MediaFiche = { cle: string; type: "photo" | "video"; url: string; label: string; surLienReel: boolean; path?: string; photoId?: string };
+// `duRole` : photo envoyée pour ce rôle (sur la carte), la seule qu'on peut envoyer vers une autre carte (pas celles du profil).
+export type MediaFiche = { cle: string; type: "photo" | "video"; url: string; label: string; surLienReel: boolean; path?: string; photoId?: string; duRole?: boolean };
 
 export type FicheRapide = {
   entryId: string;
@@ -95,6 +96,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
   // Comme l'aperçu du lien réal : les vidéos, puis les photos envoyées pour le rôle, puis celles du profil.
   const pourLeRole = photosRole.get(e.id) ?? [];
   const dejaVues = new Set(pourLeRole.map((p) => p.url));
+  const idsDuRole = new Set(pourLeRole.map((p) => p.id));
   const photos = ordonnerPhotos(
     [...pourLeRole, ...photosDuProfil(photosFiche.get(e.figurant_id), e.projet_id, "fr").filter((p) => !dejaVues.has(p.url))],
     e.ordre_photos
@@ -142,6 +144,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
           cle: clePhotoReel(p.id),
           type: "photo" as const,
           photoId: p.id,
+          duRole: idsDuRole.has(p.id),
           url: p.url,
           label: p.label,
           surLienReel: !masques.has(clePhotoReel(p.id)),
