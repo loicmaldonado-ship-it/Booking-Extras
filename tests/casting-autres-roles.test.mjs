@@ -19,7 +19,7 @@ test('l\'action vérifie le projet, les rôles visés et ne touche pas aux profi
 });
 
 test('la barre de sélection du casting propose « Déplacer / Ajouter »', () => {
-  const section = lire('../src/components/casting/casting-role-section.tsx');
+  const section = (lire('../src/components/casting/casting-role-section.tsx') + lire('../src/components/casting/actions-selection-role.tsx'));
   assert.match(section, /onClick=\{\(\) => setFenetre\("roles"\)\}>\s*↪ Déplacer \/ Ajouter/);
   assert.match(section, /<AutresRolesSelection\s+projetId=\{projetId\}\s+roleActuelId=\{role\.id\}/);
 });

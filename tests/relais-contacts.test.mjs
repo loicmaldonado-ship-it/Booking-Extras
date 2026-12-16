@@ -189,7 +189,7 @@ test('migration, installation, fenêtre de confirmation', () => {
   assert.match(script, /c\.length >= 9 \? c\.slice\(-9\)/, 'reconnaît un numéro quel que soit son format');
   const fenetre = lire('../src/components/contacts/ajouter-contacts-mac.tsx');
   assert.match(fenetre, /disabled=\{pending \|\| bloque\}/, 'pas d’ajout sans relais à jour');
-  for (const f of ['../src/components/casting/casting-role-section.tsx', '../src/components/casting-presentiel/presentiel-journee-table.tsx', '../src/components/bookings/journee-tabs.tsx']) {
+  for (const f of ['../src/components/casting/actions-selection-role.tsx', '../src/components/casting-presentiel/presentiel-journee-table.tsx', '../src/components/bookings/journee-tabs.tsx']) {
     assert.match(lire(f), /<AjouterContactsMac /, f);
   }
 });
