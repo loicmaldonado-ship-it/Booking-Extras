@@ -893,13 +893,16 @@ export default function AidePage() {
           rôle sans effacer la photo de son profil.
         </Callout>
         <Callout>
-          <strong className="text-text">Ranger les profils d&apos;un rôle par statut.</strong> Dans un rôle, les profils sont
-          regroupés sous des titres colorés avec leur nombre, du plus urgent au plus avancé : <UI>À traiter</UI> (la personne
+          <strong className="text-text">Ranger les profils d&apos;un rôle.</strong> Par défaut, <UI>Ranger par</UI>{" "}
+          <UI>Lien réal / selftape</UI> sépare le rôle comme la vue globale : <UI>👁️ Dans le lien réal</UI> d&apos;abord,
+          puis celles et ceux pas encore présenté·es au réal, selon leur selftape : <UI>🎥 Selftape reçue</UI>,{" "}
+          <UI>⏳ Selftape pas reçue</UI>, <UI>📅 Présentiel</UI> (dans chaque partie, par statut).{" "}
+          <UI>Statut</UI> regroupe les profils sous des titres colorés avec leur nombre, du plus urgent au plus avancé : <UI>À traiter</UI> (la personne
           a tout envoyé, à relire), les relances et rappels, <UI>Incomplet</UI> (il manque des éléments),{" "}
           <UI>Complet</UI> (relu par l&apos;équipe), <UI>Validé</UI>, <UI>CONFIRMÉ</UI>, puis les indisponibles et annulé·es.{" "}
           <strong className="text-text">Selftape envoyée :</strong> dès qu&apos;une personne a terminé son envoi, sa carte
           porte la pastille <UI>🎥 Selftape envoyée · date</UI> sous son nom, quel que soit le statut que tu lui as donné, et
-          elle remonte en tête de son statut (le titre du statut dit combien ont envoyé).{" "}
+          dans le rangement <UI>Statut</UI> elle remonte en tête de son statut (le titre du statut dit combien ont envoyé).{" "}
           <UI>🎥 Selftapes envoyées</UI>, à côté de <UI>Voir</UI>, ne garde que ces profils ; un second clic les remet tous.{" "}
           <UI>Ranger par</UI> permet aussi <UI>Selftape / Présentiel</UI> (les selftapes, puis le présentiel jour par jour,
           dans l&apos;ordre des heures de passage, puis ceux dont le jour n&apos;est pas encore choisi) ou l&apos;
@@ -912,7 +915,7 @@ export default function AidePage() {
           l&apos;autre. La case blanche en haut à gauche de la photo la coche (pleine et noire une fois cochée), et le menu du statut s&apos;ouvre sur
           la liste des statuts (celui en cours marqué ✓).{" "}
           <UI>Sélectionner le groupe</UI> coche d&apos;un coup tous les
-          profils d&apos;un statut : pratique pour leur écrire à tous ou changer leur statut. <UI>Retirer du rôle</UI> demande confirmation : il efface définitivement les photos, vidéos et notes de la personne pour ce rôle (sa fiche reste dans la base). Pour la garder sans l&apos;afficher, change plutôt son statut.
+          profils d&apos;un groupe (une partie ou un statut) : pratique pour leur écrire à tous ou changer leur statut. <UI>Retirer du rôle</UI> demande confirmation : il efface définitivement les photos, vidéos et notes de la personne pour ce rôle (sa fiche reste dans la base). Pour la garder sans l&apos;afficher, change plutôt son statut.
         </Callout>
         <Callout>
           <strong className="text-text">Deux fenêtres, deux usages.</strong> <UI>📹 Selftape (lien)</UI> sert à demander (ou redemander) le
@@ -935,7 +938,7 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">📊 Vue globale : où en est tout le casting.</strong> Le bouton <UI>📊 Vue globale</UI>, en
           haut du Casting, montre tout le projet rôle par rôle (rôles, silhouettes, doublures). En tête de chaque rôle :
-          combien de profils, la date limite d&apos;envoi, les selftapes (<UI>🎥 reçues</UI>, <UI>⏳ pas reçues</UI> et combien
+          sa date de tournage (<UI>🎬</UI>), combien de profils, la date limite d&apos;envoi, les selftapes (<UI>🎥 reçues</UI>, <UI>⏳ pas reçues</UI> et combien
           sont à relancer), le bouton pour relancer, et le nombre de profils par statut (mêmes noms que sur les cartes du
           Casting). Dessous, <strong className="text-text">une ligne par personne</strong>, rangées par statut : sa photo,
           son nom, où en est sa selftape (reçue le…, pas reçue, relancé·e le…, ou en présentiel) et son statut.{" "}
@@ -947,7 +950,12 @@ export default function AidePage() {
           par son nom garde toute sa liste. La recherche cherche dans tous les onglets à la fois. Dans chaque rôle, la liste se
           sépare en parties : <UI>👁️ Dans le lien réal</UI> d&apos;abord, puis celles et ceux pas encore présenté·es au réal,
           selon leur selftape : <UI>🎥 Selftape reçue</UI>, <UI>⏳ Selftape pas reçue</UI>, <UI>📅 Présentiel</UI> (avec le
-          nombre de personnes dans chaque partie). <strong className="text-text">Un clic sur une ligne
+          nombre de personnes dans chaque partie). <strong className="text-text">Sélection rapide :</strong> la case avant la
+          photo coche la personne (<UI>☐ Cocher la partie</UI> et <UI>☐ Cocher tout le rôle</UI> cochent tout un groupe), et la
+          barre du Casting apparaît en bas, avec les mêmes boutons : <UI>📹 Selftape (lien)</UI>, <UI>💬 Message</UI>,{" "}
+          <UI>📨 Convocation</UI>, <UI>Statut</UI>, <UI>↪ Déplacer / Ajouter</UI>, <UI>📇 vCards</UI>, <UI>→ Booking</UI>,{" "}
+          <UI>📅 Placer en présentiel</UI>. On coche dans un seul rôle à la fois : cocher dans un autre rôle repart de zéro.{" "}
+          <strong className="text-text">Un clic sur une ligne
           ouvre la fiche rapide</strong> de la personne : son statut (à changer directement), où en est sa selftape et son
           lien d&apos;envoi, ses vidéos et ses photos (avec <UI>＋ Ajouter des vidéos</UI> et{" "}
           <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; <UI>✏️ Renommer</UI> change le nom
