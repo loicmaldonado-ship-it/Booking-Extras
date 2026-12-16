@@ -21,6 +21,7 @@ import { nomComplet, trierParNom } from "@/lib/noms";
 import { formatDateShort, formatDayMonth } from "@/lib/format-date";
 import { RafraichirAuto, RappelSelftape } from "@/components/casting/vue-globale-client";
 import { LigneProfil } from "@/components/casting/vue-globale-fiche";
+import { RechercheVueGlobale, SiTrouve, type IndexRole } from "@/components/casting/vue-globale-recherche";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,11 @@ export default async function CastingVueGlobalePage() {
   const recues = lignes.filter((l) => etatSelftape(l) === "recue").length;
   const pasRecues = lignes.filter((l) => etatSelftape(l) === "pas_recue").length;
   const aRelancerTotal = lignes.filter((l) => attendSelftape(l) && !horsEquipe(l)).length;
+  // Recherche par nom de profil ou nom de rôle : ce que chaque rôle contient.
+  const indexDe = (r: { id: string; nom: string }): IndexRole => ({
+    role: r.nom,
+    noms: (parRole.get(r.id) ?? []).map((l) => nomComplet(l.figurants)),
+  });
   const categories = ORDRE_CATEGORIES.map((c) => ({ c, roles: roles.filter((r) => (r.categorie_cachet ?? "role") === c) })).filter(
     (g) => g.roles.length > 0
   );
@@ -143,8 +149,10 @@ export default async function CastingVueGlobalePage() {
         </p>
       )}
 
+      <RechercheVueGlobale index={roles.map(indexDe)}>
       {categories.map(({ c, roles: rolesCategorie }) => (
-        <section key={c} className="flex flex-col gap-4">
+        <SiTrouve key={c} index={rolesCategorie.map(indexDe)}>
+        <section className="flex flex-col gap-4">
           {categories.length > 1 && (
             <h2 className="text-sm font-semibold uppercase tracking-wide text-text">
               {TITRE_CATEGORIE[c]} · {rolesCategorie.length}
@@ -160,7 +168,8 @@ export default async function CastingVueGlobalePage() {
             const close = dateLimitePassee(role.date_limite_envoi);
             const statuts = [...new Set(profils.map((p) => p.statut))];
             return (
-              <article key={role.id} className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-ink p-4">
+              <SiTrouve key={role.id} index={[indexDe(role)]}>
+              <article className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-ink p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex flex-col gap-0.5">
                     <Link href={`/casting?cat=${role.categorie_cachet ?? "role"}`} className="text-lg font-semibold hover:underline">
@@ -223,8 +232,7 @@ export default async function CastingVueGlobalePage() {
                         const etat = etatSelftape(p);
                         const rappel = p.rappel_selftape_le && !p.submitted_at;
                         return (
-                          <li key={p.id}>
-                            <LigneProfil entryId={p.id} nom={nomComplet(p.figurants) || "—"}>
+                            <LigneProfil key={p.id} entryId={p.id} nom={nomComplet(p.figurants) || "—"}>
                               <span className="relative h-9 w-9 overflow-hidden rounded-full border border-border-strong bg-ink-raised-2">
                                 {portrait?.url ? (
                                   <Image src={portrait.url} alt="" fill sizes="36px" className="object-cover" />
@@ -248,17 +256,19 @@ export default async function CastingVueGlobalePage() {
                               </span>
                               <Badge tone={castingStatutTone(p.statut) as ToneBadge}>{castingStatutLabel(p.statut)}</Badge>
                             </LigneProfil>
-                          </li>
                         );
                       })}
                     </ul>
                   </details>
                 )}
               </article>
+              </SiTrouve>
             );
           })}
         </section>
+        </SiTrouve>
       ))}
+      </RechercheVueGlobale>
     </div>
   );
 }

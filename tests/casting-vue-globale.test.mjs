@@ -80,7 +80,7 @@ test('vue globale : bouton dans l’en-tête du Casting, page qui lit tout le pr
   assert.match(page, /trierParNom/);
   assert.match(page, /horsEquipe/);
   // Un bloc par rôle, une ligne par personne avec son statut et l'état de sa selftape.
-  assert.match(page, /<article key=\{role\.id\}/);
+  assert.match(page, /<article className=/);
   assert.match(page, /castingStatutLabel\(p\.statut\)/);
   assert.match(page, /selftape pas reçue/);
 });
@@ -98,5 +98,26 @@ test('fiche rapide (vue globale) : chargée au clic, droits vérifiés, lien ré
   }
   // La relance passe par la même fenêtre (avec confirmation) que dans l'en-tête du rôle, ouverte par-dessus la fiche.
   assert.match(fiche, /<RappelSelftape[\s\S]{0,200}superposee/);
-  assert.match(lire('../src/app/casting/vue-globale/page.tsx'), /<LigneProfil entryId=\{p\.id\}/);
+  assert.match(lire('../src/app/casting/vue-globale/page.tsx'), /<LigneProfil key=\{p\.id\} entryId=\{p\.id\}/);
+});
+
+test('vue globale : recherche par nom de profil ou de rôle, sans accents ni majuscules, mot par mot', async () => {
+  const { correspond, normaliser } = await import('../src/lib/casting/recherche.ts');
+  assert.equal(normaliser('  Éléa  GRAVES '), 'elea graves');
+  assert.equal(correspond('Camille VITESSE012', 'camille vit'), true);
+  assert.equal(correspond('Doublure lumière', 'lumiere'), true);
+  assert.equal(correspond('Camille VITESSE012', 'zzz'), false);
+  assert.equal(correspond('n’importe quoi', ''), true);
+  const page = lire('../src/app/casting/vue-globale/page.tsx');
+  assert.match(page, /<RechercheVueGlobale index=\{roles\.map\(indexDe\)\}>/);
+  assert.match(page, /<SiTrouve key=\{role\.id\} index=\{\[indexDe\(role\)\]\}>/);
+});
+
+test('fiche rapide : ajout de vidéos et de photos avec les mêmes boutons que la carte du Casting', () => {
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  assert.match(fiche, /<AddVideoButton entryId=\{entryId\} onAjout=\{apresAjout\} \/>/);
+  assert.match(fiche, /<AjoutPhotoLibre entryId=\{entryId\} onAjout=\{apresAjout\} \/>/);
+  const carte = lire('../src/components/casting/casting-entry-manage-card.tsx');
+  assert.match(carte, /export function AddVideoButton\(/);
+  assert.match(carte, /export function AjoutPhotoLibre\(/);
 });
