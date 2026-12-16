@@ -944,10 +944,10 @@ export default function AidePage() {
           <UI>👥 Tous</UI>). Dessous,{" "}
           <UI>🔍 Rechercher un profil ou un rôle</UI> : tape un prénom, un nom ou le nom d&apos;un rôle (sans te soucier des
           accents ni des majuscules) ; seuls les rôles et les personnes qui correspondent restent affichés, et un rôle trouvé
-          par son nom garde toute sa liste. La recherche cherche dans tous les onglets à la fois.{" "}
-          <UI>Afficher :</UI> ne garde qu&apos;une sorte de profils : <UI>👁️ Montré·es au réal</UI>,{" "}
-          <UI>🎥 Selftape reçue</UI>, <UI>⏳ Selftape pas reçue</UI> ou <UI>📅 Présentiel</UI> (avec le nombre pour
-          chacun) ; <UI>Tous les profils</UI> remet tout. <strong className="text-text">Un clic sur une ligne
+          par son nom garde toute sa liste. La recherche cherche dans tous les onglets à la fois. Dans chaque rôle, la liste se
+          sépare en parties : <UI>👁️ Dans le lien réal</UI> d&apos;abord, puis celles et ceux pas encore présenté·es au réal,
+          selon leur selftape : <UI>🎥 Selftape reçue</UI>, <UI>⏳ Selftape pas reçue</UI>, <UI>📅 Présentiel</UI> (avec le
+          nombre de personnes dans chaque partie). <strong className="text-text">Un clic sur une ligne
           ouvre la fiche rapide</strong> de la personne : son statut (à changer directement), où en est sa selftape et son
           lien d&apos;envoi, ses vidéos et ses photos (avec <UI>＋ Ajouter des vidéos</UI> et{" "}
           <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; <UI>✏️ Renommer</UI> change le nom

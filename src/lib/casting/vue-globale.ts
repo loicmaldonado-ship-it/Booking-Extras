@@ -51,3 +51,18 @@ export function dateRappelParDefaut(dateRole: string | null | undefined, aujourd
   const dans3 = d.toISOString().slice(0, 10);
   return dateRole && dateRole > dans3 ? dateRole : dans3;
 }
+
+// Parties d'un rôle dans la vue globale (16/12/2026, demande de Loïc : « que ça se sépare dans la carte : dans le lien
+// réal / pas présenté / selftape reçue ou pas reçue »). D'abord les personnes montrées au réal ; les autres, pas encore
+// présentées, selon leur selftape.
+export type PartieRole = "reel" | "recue" | "pas_recue" | "presentiel";
+export const PARTIES_ROLE: { value: PartieRole; titre: string }[] = [
+  { value: "reel", titre: "👁️ Dans le lien réal" },
+  { value: "recue", titre: "🎥 Selftape reçue · pas présenté·es au réal" },
+  { value: "pas_recue", titre: "⏳ Selftape pas reçue · pas présenté·es au réal" },
+  { value: "presentiel", titre: "📅 Présentiel · pas présenté·es au réal" },
+];
+export function partieRole(e: { visible_partage?: boolean | null; mode?: string | null; submitted_at?: string | null }): PartieRole {
+  if (e.visible_partage) return "reel";
+  return etatSelftape(e);
+}

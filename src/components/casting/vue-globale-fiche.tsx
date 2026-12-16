@@ -28,7 +28,7 @@ import {
 import { ZoomableImage } from "@/components/ui/zoomable-image";
 import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/casting/fiche-rapide";
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
-import { useFiltrePersonne, type PersonneIndex } from "@/components/casting/vue-globale-recherche";
+import { useFiltreNom, useFiltrePersonne, type PersonneIndex } from "@/components/casting/vue-globale-recherche";
 import { AddVideoButton, AjoutPhotoLibre } from "@/components/casting/casting-entry-manage-card";
 
 type Personne = PersonneIndex & { entryId: string };
@@ -36,6 +36,22 @@ type Personne = PersonneIndex & { entryId: string };
 const ListeContexte = createContext<Personne[]>([]);
 export function ListeRole({ personnes, children }: { personnes: Personne[]; children: ReactNode }) {
   return <ListeContexte.Provider value={personnes}>{children}</ListeContexte.Provider>;
+}
+
+// Une partie de la liste d'un rôle (« 👁️ Dans le lien réal »…) : son titre avec le nombre de personnes affichées, et
+// rien du tout quand la recherche n'y laisse personne.
+export function PartieListe({ titre, personnes, children }: { titre: string; personnes: string[]; children: ReactNode }) {
+  const garde = useFiltreNom();
+  const n = personnes.filter(garde).length;
+  if (n === 0) return null;
+  return (
+    <div className="mt-3 flex flex-col">
+      <h4 className="border-b border-border-strong pb-1 text-sm font-semibold text-text">
+        {titre} · {n}
+      </h4>
+      {children}
+    </div>
+  );
 }
 
 // Une ligne de la vue globale : un clic ouvre la fiche rapide du profil.
