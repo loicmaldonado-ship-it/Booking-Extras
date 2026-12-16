@@ -939,9 +939,13 @@ export default function AidePage() {
           sont à relancer), le bouton pour relancer, et le nombre de profils par statut (mêmes noms que sur les cartes du
           Casting). Dessous, <strong className="text-text">une ligne par personne</strong>, rangées par statut : sa photo,
           son nom, où en est sa selftape (reçue le…, pas reçue, relancé·e le…, ou en présentiel) et son statut.{" "}
-          <UI>Replier la liste</UI> ne garde que l&apos;en-tête du rôle. <strong className="text-text">Un clic sur une ligne
+          <UI>Replier la liste</UI> ne garde que l&apos;en-tête du rôle. En haut,{" "}
+          <UI>🔍 Rechercher un profil ou un rôle</UI> : tape un prénom, un nom ou le nom d&apos;un rôle (sans te soucier des
+          accents ni des majuscules) ; seuls les rôles et les personnes qui correspondent restent affichés, et un rôle trouvé
+          par son nom garde toute sa liste. <strong className="text-text">Un clic sur une ligne
           ouvre la fiche rapide</strong> de la personne : son statut (à changer directement), où en est sa selftape et son
-          lien d&apos;envoi, ses vidéos et ses photos, ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
+          lien d&apos;envoi, ses vidéos et ses photos (avec <UI>＋ Ajouter des vidéos</UI> et{" "}
+          <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
           <UI>🚫 Pas montré</UI>, et pour chaque vidéo ou photo <UI>Sur le lien · retirer</UI> / <UI>Retiré du lien ·
           remettre</UI>, rien n&apos;est supprimé), les notes de l&apos;équipe, <UI>🔔 Le relancer pour sa selftape</UI> si
           elle n&apos;a rien envoyé, et <UI>Sa carte complète dans le Casting →</UI> pour tout le reste. En haut, les totaux du projet. La page se met à jour toute seule toutes les 30 secondes.{" "}

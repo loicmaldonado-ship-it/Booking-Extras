@@ -123,7 +123,8 @@ function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string })
 
 // Ajout libre : une ou plusieurs photos de l'ordinateur sur ce profil, sans passer par une case du rôle (cases déjà
 // remplies, rôle sans libellé…). Chaque photo est réduite avant l'envoi ; un échec n'arrête pas les suivantes.
-function AjoutPhotoLibre({ entryId }: { entryId: string }) {
+// Exportée pour la fiche rapide de la vue globale (16/12/2026) : `onAjout` la recharge après chaque photo ajoutée.
+export function AjoutPhotoLibre({ entryId, onAjout }: { entryId: string; onAjout?: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [dragOver, setDragOver] = useState(false);
@@ -148,6 +149,7 @@ function AjoutPhotoLibre({ entryId }: { entryId: string }) {
         if (res?.error) erreurs.push(`${fichier.name} : ${res.error}`);
         else ok += 1;
       }
+      if (ok > 0) onAjout?.();
       setMessage(
         erreurs.length > 0
           ? { texte: `${ok} photo${ok > 1 ? "s" : ""} ajoutée${ok > 1 ? "s" : ""}. Échec : ${erreurs.join(" ; ")}`, erreur: true }
@@ -410,7 +412,8 @@ type EnvoiVideo = {
 // fichier : il se change ensuite sur la vidéo.
 const ENVOIS_SIMULTANES = 1;
 
-function AddVideoButton({ entryId }: { entryId: string }) {
+// Exportée pour la fiche rapide de la vue globale (16/12/2026) : `onAjout` la recharge après chaque vidéo arrivée.
+export function AddVideoButton({ entryId, onAjout }: { entryId: string; onAjout?: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [envois, setEnvois] = useState<EnvoiVideo[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -439,6 +442,7 @@ function AddVideoButton({ entryId }: { entryId: string }) {
       if (res?.error) throw new Error(res.error);
       declencherAllegement(path);
       maj(item.id, { statut: "ok", progression: { pct: 100, restant: 0, essai: 1 } });
+      onAjout?.();
       setTimeout(() => setEnvois((l) => l.filter((e) => e.id !== item.id)), 2500);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") {

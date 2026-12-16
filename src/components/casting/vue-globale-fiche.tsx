@@ -18,12 +18,17 @@ import { dateLimitePassee } from "@/lib/casting/date-limite";
 import { basculerMediaReel, updateCastingEntryNotes, updateCastingEntryStatut, updateCastingEntryVisiblePartage } from "@/lib/casting/actions";
 import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/casting/fiche-rapide";
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
+import { useLigneVisible } from "@/components/casting/vue-globale-recherche";
+import { AddVideoButton, AjoutPhotoLibre } from "@/components/casting/casting-entry-manage-card";
 
 // Une ligne de la vue globale : un clic ouvre la fiche rapide du profil.
 export function LigneProfil({ entryId, nom, children }: { entryId: string; nom: string; children: ReactNode }) {
   const [ouvert, setOuvert] = useState(false);
+  // Cachée quand la recherche ne trouve ni son nom ni son rôle (la fiche ouverte, elle, reste ouverte).
+  const visible = useLigneVisible(nom);
+  if (!visible && !ouvert) return null;
   return (
-    <>
+    <li>
       <button
         type="button"
         onClick={() => setOuvert(true)}
@@ -33,7 +38,7 @@ export function LigneProfil({ entryId, nom, children }: { entryId: string; nom: 
         {children}
       </button>
       {ouvert && <FicheProfil entryId={entryId} nom={nom} onClose={() => setOuvert(false)} />}
-    </>
+    </li>
   );
 }
 
@@ -63,6 +68,11 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
     };
   }, [entryId, version]);
   const recharger = () => setVersion((v) => v + 1);
+  // Une vidéo ou des photos ajoutées depuis la fiche : elle se relit, et la vue globale suivra à la fermeture.
+  const apresAjout = () => {
+    setModifie(true);
+    recharger();
+  };
 
   function fermer() {
     onClose();
@@ -204,6 +214,9 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
 
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Vidéos · {videos.length}</h3>
+            <div className="sm:max-w-sm">
+              <AddVideoButton entryId={entryId} onAjout={apresAjout} />
+            </div>
             {videos.length === 0 ? (
               <p className="text-sm text-text-muted">Aucune vidéo pour ce rôle.</p>
             ) : (
@@ -223,6 +236,9 @@ function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; 
 
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Photos · {photos.length}</h3>
+            <div className="self-start">
+              <AjoutPhotoLibre entryId={entryId} onAjout={apresAjout} />
+            </div>
             {photos.length === 0 ? (
               <p className="text-sm text-text-muted">Aucune photo.</p>
             ) : (
