@@ -1,0 +1,306 @@
+"use client";
+
+// Fiche rapide d'un profil dans la vue globale du Casting (16/12/2026, demande de Loïc : « quand on clique sur un
+// profil, une fenêtre qui résume son état, on voit ses vidéos et ce qu'on va mettre dans le lien réal, et on peut lui
+// écrire pour le relancer : un truc rapide pour agir sur tout le profil »).
+import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import Image from "@/components/ui/image";
+import { Modale } from "@/components/ui/modale";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
+import { MenuStatut } from "@/components/ui/menu-statut";
+import { cn } from "@/lib/cn";
+import { CASTING_STATUTS, castingStatutTone } from "@/lib/casting/types";
+import type { BookingStatut } from "@/lib/bookings/types";
+import { formatDayMonth } from "@/lib/format-date";
+import { dateLimitePassee } from "@/lib/casting/date-limite";
+import { basculerMediaReel, updateCastingEntryNotes, updateCastingEntryStatut, updateCastingEntryVisiblePartage } from "@/lib/casting/actions";
+import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/casting/fiche-rapide";
+import { RappelSelftape } from "@/components/casting/vue-globale-client";
+
+// Une ligne de la vue globale : un clic ouvre la fiche rapide du profil.
+export function LigneProfil({ entryId, nom, children }: { entryId: string; nom: string; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOuvert(true)}
+        aria-label={`Ouvrir la fiche de ${nom}`}
+        className="grid w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-ink-raised-2"
+      >
+        {children}
+      </button>
+      {ouvert && <FicheProfil entryId={entryId} nom={nom} onClose={() => setOuvert(false)} />}
+    </>
+  );
+}
+
+function FicheProfil({ entryId, nom, onClose }: { entryId: string; nom: string; onClose: () => void }) {
+  const router = useRouter();
+  const [fiche, setFiche] = useState<FicheRapide | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  // Change à chaque rechargement demandé (après un rappel envoyé) : la fiche est relue.
+  const [version, setVersion] = useState(0);
+  const [enCours, startTransition] = useTransition();
+  const [notes, setNotes] = useState("");
+  const [notesEnregistrees, setNotesEnregistrees] = useState(false);
+  const [modifie, setModifie] = useState(false);
+
+  useEffect(() => {
+    let actif = true;
+    chargerFicheRapide(entryId)
+      .then((r) => {
+        if (!actif) return;
+        if (r.error || !r.fiche) return setErreur(r.error ?? "Profil introuvable.");
+        setFiche(r.fiche);
+        setNotes(r.fiche.notes);
+      })
+      .catch(() => actif && setErreur("Impossible de charger la fiche : vérifie la connexion."));
+    return () => {
+      actif = false;
+    };
+  }, [entryId, version]);
+  const recharger = () => setVersion((v) => v + 1);
+
+  function fermer() {
+    onClose();
+    // Ce qui a changé dans la fiche se voit dans la vue globale en la refermant.
+    if (modifie) router.refresh();
+  }
+
+  function agir(action: () => Promise<{ error?: string }>, local: (f: FicheRapide) => FicheRapide) {
+    if (!fiche) return;
+    const avant = fiche;
+    setErreur(null);
+    setFiche(local(fiche));
+    setModifie(true);
+    startTransition(async () => {
+      const r = await action();
+      if (r.error) {
+        setErreur(r.error);
+        setFiche(avant);
+      }
+    });
+  }
+
+  const changerStatut = (statut: BookingStatut) =>
+    agir(() => updateCastingEntryStatut(entryId, statut), (f) => ({ ...f, statut }));
+  const montrerAuReel = (visible: boolean) =>
+    agir(() => updateCastingEntryVisiblePartage(entryId, visible), (f) => ({ ...f, visibleReel: visible }));
+  const basculerMedia = (m: MediaFiche) =>
+    agir(
+      () => basculerMediaReel(entryId, m.cle, m.surLienReel),
+      (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, surLienReel: !x.surLienReel } : x)) })
+    );
+  function enregistrerNotes() {
+    setErreur(null);
+    setNotesEnregistrees(false);
+    setModifie(true);
+    startTransition(async () => {
+      const r = await updateCastingEntryNotes(entryId, notes);
+      if (r.error) setErreur(r.error);
+      else setNotesEnregistrees(true);
+    });
+  }
+
+  const videos = fiche?.medias.filter((m) => m.type === "video") ?? [];
+  const photos = fiche?.medias.filter((m) => m.type === "photo") ?? [];
+
+  return (
+    <Modale titre={fiche?.nom ?? nom} sousTitre={fiche ? `Rôle : ${fiche.role.nom}` : "Chargement…"} onClose={fermer} large>
+      {!fiche ? (
+        <p className="text-sm text-text-muted">{erreur ?? "Chargement de la fiche…"}</p>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <section className="flex flex-wrap gap-4">
+            <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-ink-raised-2">
+              {fiche.portrait && <Image src={fiche.portrait} alt="" fill sizes="112px" className="object-cover" />}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+              <MenuStatut
+                value={fiche.statut}
+                options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
+                tone={castingStatutTone(fiche.statut)}
+                disabled={enCours}
+                onChange={changerStatut}
+                label={`Statut de ${fiche.nom}`}
+              />
+              <span>
+                {fiche.recueLe
+                  ? `🎥 Selftape reçue le ${formatDayMonth(fiche.recueLe)}`
+                  : fiche.mode === "presentiel"
+                    ? "📅 En présentiel (pas de selftape demandée)"
+                    : "⏳ Selftape pas encore reçue"}
+              </span>
+              {fiche.mode === "selftape" && !fiche.recueLe && (
+                <>
+                  <span>
+                    {fiche.rappelLe
+                      ? `🔔 Relancé·e le ${formatDayMonth(fiche.rappelLe)}${fiche.rappels > 1 ? ` (${fiche.rappels} fois)` : ""}`
+                      : "🔔 Jamais relancé·e"}
+                  </span>
+                  {fiche.ouvertJusquau && (
+                    <span>
+                      {dateLimitePassee(fiche.ouvertJusquau)
+                        ? `🔒 Son lien d'envoi est fermé depuis le ${formatDayMonth(fiche.ouvertJusquau)}`
+                        : `🔓 Son lien d'envoi est ouvert jusqu'au ${formatDayMonth(fiche.ouvertJusquau)}`}
+                    </span>
+                  )}
+                </>
+              )}
+              <div className="mt-1 flex flex-wrap gap-2">
+                {fiche.peutRelancer && (
+                  <RappelSelftape
+                    role={fiche.role}
+                    libelle="🔔 Le relancer pour sa selftape"
+                    superposee
+                    onEnvoye={() => {
+                      setModifie(true);
+                      recharger();
+                    }}
+                    personnes={[
+                      {
+                        entryId: fiche.entryId,
+                        nom: fiche.nom,
+                        joignable: fiche.joignable,
+                        viaAgent: fiche.viaAgent,
+                        rappelLe: fiche.rappelLe,
+                        rappels: fiche.rappels,
+                        ouvertJusquau: fiche.ouvertJusquau,
+                      },
+                    ]}
+                  />
+                )}
+                <ButtonLink href={`/casting?profil=${fiche.figurantId}`} variant="secondary" taille="petit">
+                  Sa carte complète dans le Casting →
+                </ButtonLink>
+              </div>
+              {!fiche.joignable && fiche.mode === "selftape" && !fiche.recueLe && (
+                <span className="text-xs text-text-muted">Pas d&apos;email ni d&apos;agent : pas de relance possible depuis le site.</span>
+              )}
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">Sur le lien réal</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <ChoixBouton actif={fiche.visibleReel} disabled={enCours} onClick={() => montrerAuReel(true)}>
+                👁️ Montré au réal
+              </ChoixBouton>
+              <ChoixBouton actif={!fiche.visibleReel} disabled={enCours} onClick={() => montrerAuReel(false)}>
+                🚫 Pas montré
+              </ChoixBouton>
+            </div>
+            <p className="text-xs text-text-muted">
+              {!fiche.role.visibleReel
+                ? "Le rôle entier est masqué du lien réal pour l'instant : personne de ce rôle n'y apparaît."
+                : fiche.visibleReel
+                  ? "Le·la réal voit ce profil, avec les vidéos et photos marquées « Sur le lien » ci-dessous."
+                  : "Le·la réal ne voit pas ce profil. Ce qui est marqué « Sur le lien » ci-dessous apparaîtra quand tu le montreras."}
+            </p>
+          </section>
+
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">Vidéos · {videos.length}</h3>
+            {videos.length === 0 ? (
+              <p className="text-sm text-text-muted">Aucune vidéo pour ce rôle.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {videos.map((v) => (
+                  <figure key={v.cle} className={cn("flex flex-col gap-1.5", !v.surLienReel && "opacity-60")}>
+                    <video src={v.url} controls preload="metadata" playsInline className="aspect-video w-full rounded-xl bg-black" />
+                    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-medium">{v.label}</span>
+                      <BoutonLien media={v} disabled={enCours} onClick={() => basculerMedia(v)} />
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">Photos · {photos.length}</h3>
+            {photos.length === 0 ? (
+              <p className="text-sm text-text-muted">Aucune photo.</p>
+            ) : (
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                {photos.map((p) => (
+                  <figure key={p.cle} className={cn("flex flex-col gap-1", !p.surLienReel && "opacity-60")}>
+                    <a href={p.url} target="_blank" rel="noopener" className="relative block aspect-[3/4] overflow-hidden rounded-xl bg-ink-raised-2">
+                      <Image src={p.url} alt={p.label} fill sizes="160px" className="object-cover" />
+                    </a>
+                    <figcaption className="flex flex-col gap-1 text-xs">
+                      <span className="truncate">{p.label}</span>
+                      <BoutonLien media={p} disabled={enCours} onClick={() => basculerMedia(p)} />
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">Notes de l&apos;équipe</h3>
+            <Textarea
+              rows={3}
+              value={notes}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                setNotesEnregistrees(false);
+              }}
+              placeholder="Ce que l'équipe veut retenir sur ce profil pour ce rôle"
+            />
+            <div className="flex items-center gap-3">
+              <Button type="button" taille="petit" onClick={enregistrerNotes} disabled={enCours || notes === fiche.notes}>
+                Enregistrer la note
+              </Button>
+              {notesEnregistrees && <span className="text-xs">✓ Note enregistrée</span>}
+            </div>
+          </section>
+
+          {erreur && <p role="alert" className="text-sm font-medium text-danger">{erreur}</p>}
+          <div className="flex justify-end">
+            <Button type="button" onClick={fermer}>
+              Fermer
+            </Button>
+          </div>
+        </div>
+      )}
+    </Modale>
+  );
+}
+
+function ChoixBouton({ actif, disabled, onClick, children }: { actif: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={actif}
+      disabled={disabled || actif}
+      onClick={onClick}
+      className={cn(
+        "rounded-full border-2 px-3 py-1 text-sm font-semibold disabled:cursor-default",
+        actif ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+      )}
+    >
+      {actif && "✓ "}
+      {children}
+    </button>
+  );
+}
+
+function BoutonLien({ media, disabled, onClick }: { media: MediaFiche; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      title={media.surLienReel ? "Retirer du lien réal (rien n'est supprimé)" : "Remettre sur le lien réal"}
+      className="self-start rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
+    >
+      {media.surLienReel ? "✓ Sur le lien · retirer" : "✗ Retiré du lien · remettre"}
+    </button>
+  );
+}

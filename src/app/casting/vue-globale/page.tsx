@@ -20,6 +20,7 @@ import Image from "@/components/ui/image";
 import { nomComplet, trierParNom } from "@/lib/noms";
 import { formatDateShort, formatDayMonth } from "@/lib/format-date";
 import { RafraichirAuto, RappelSelftape } from "@/components/casting/vue-globale-client";
+import { LigneProfil } from "@/components/casting/vue-globale-fiche";
 
 export const dynamic = "force-dynamic";
 
@@ -223,10 +224,7 @@ export default async function CastingVueGlobalePage() {
                         const rappel = p.rappel_selftape_le && !p.submitted_at;
                         return (
                           <li key={p.id}>
-                            <Link
-                              href={`/casting?profil=${p.figurant_id}`}
-                              className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-ink-raised-2"
-                            >
+                            <LigneProfil entryId={p.id} nom={nomComplet(p.figurants) || "—"}>
                               <span className="relative h-9 w-9 overflow-hidden rounded-full border border-border-strong bg-ink-raised-2">
                                 {portrait?.url ? (
                                   <Image src={portrait.url} alt="" fill sizes="36px" className="object-cover" />
@@ -249,7 +247,7 @@ export default async function CastingVueGlobalePage() {
                                 </span>
                               </span>
                               <Badge tone={castingStatutTone(p.statut) as ToneBadge}>{castingStatutLabel(p.statut)}</Badge>
-                            </Link>
+                            </LigneProfil>
                           </li>
                         );
                       })}
