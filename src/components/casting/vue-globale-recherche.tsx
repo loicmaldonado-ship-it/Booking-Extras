@@ -5,25 +5,9 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
+import { correspond, normaliser } from "@/lib/casting/recherche";
 
 export type IndexRole = { role: string; noms: string[] };
-
-export function normaliser(t: string): string {
-  return t
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-// Chaque mot tapé doit se retrouver dans le texte (« camille vit » trouve « Camille VITESSE012 »).
-export function correspond(texte: string, recherche: string): boolean {
-  const q = normaliser(recherche);
-  if (!q) return true;
-  const t = normaliser(texte);
-  return q.split(" ").every((mot) => t.includes(mot));
-}
 
 const Contexte = createContext("");
 // Dans un rôle trouvé par son nom, toutes ses personnes restent affichées.
