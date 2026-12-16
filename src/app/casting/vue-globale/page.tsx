@@ -9,7 +9,7 @@ import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth
 import { isOwner } from "@/lib/auth/owner";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { getCastingRoles } from "@/lib/casting/data";
+import { getCastingOnglets, getCastingRoles } from "@/lib/casting/data";
 import type { CategorieCachet } from "@/lib/casting/types";
 import type { BookingStatut } from "@/lib/bookings/types";
 import { attendSelftape, etatSelftape, ORDRE_COLONNES } from "@/lib/casting/vue-globale";
@@ -20,7 +20,7 @@ import Image from "@/components/ui/image";
 import { nomComplet, trierParNom } from "@/lib/noms";
 import { formatDateShort, formatDayMonth } from "@/lib/format-date";
 import { RafraichirAuto, RappelSelftape } from "@/components/casting/vue-globale-client";
-import { LigneProfil } from "@/components/casting/vue-globale-fiche";
+import { LigneProfil, ListeRole } from "@/components/casting/vue-globale-fiche";
 import { RechercheVueGlobale, SiTrouve, type IndexRole } from "@/components/casting/vue-globale-recherche";
 
 export const dynamic = "force-dynamic";
@@ -68,9 +68,10 @@ export default async function CastingVueGlobalePage() {
   if (!projetId) return choisir();
   if (!isOwner(profile) && accessibleIds !== null && !accessibleIds.includes(projetId)) return choisir();
 
-  const [{ data: projet }, roles, { data: lignes }] = await Promise.all([
+  const [{ data: projet }, roles, onglets, { data: lignes }] = await Promise.all([
     supabase.from("projets").select("nom").eq("id", projetId).single(),
     getCastingRoles(projetId),
+    getCastingOnglets(projetId),
     // Tout le projet : au-delà de 1000 profils dans le casting, une lecture simple serait tronquée en silence.
     fetchAll<Ligne>((from, to) =>
       supabase
@@ -106,10 +107,12 @@ export default async function CastingVueGlobalePage() {
   const recues = lignes.filter((l) => etatSelftape(l) === "recue").length;
   const pasRecues = lignes.filter((l) => etatSelftape(l) === "pas_recue").length;
   const aRelancerTotal = lignes.filter((l) => attendSelftape(l) && !horsEquipe(l)).length;
-  // Recherche par nom de profil ou nom de rôle : ce que chaque rôle contient.
-  const indexDe = (r: { id: string; nom: string }): IndexRole => ({
+  // Onglets (catégorie + onglet du classeur) et recherche par nom de profil ou de rôle : ce que chaque rôle contient.
+  const indexDe = (r: { id: string; nom: string; categorie_cachet: CategorieCachet | null; onglet_id: string | null }): IndexRole => ({
     role: r.nom,
     noms: (parRole.get(r.id) ?? []).map((l) => nomComplet(l.figurants)),
+    categorie: r.categorie_cachet ?? "role",
+    ongletId: r.onglet_id,
   });
   const categories = ORDRE_CATEGORIES.map((c) => ({ c, roles: roles.filter((r) => (r.categorie_cachet ?? "role") === c) })).filter(
     (g) => g.roles.length > 0
@@ -149,7 +152,7 @@ export default async function CastingVueGlobalePage() {
         </p>
       )}
 
-      <RechercheVueGlobale index={roles.map(indexDe)}>
+      <RechercheVueGlobale index={roles.map(indexDe)} onglets={onglets.map((o) => ({ id: o.id, nom: o.nom }))}>
       {categories.map(({ c, roles: rolesCategorie }) => (
         <SiTrouve key={c} index={rolesCategorie.map(indexDe)}>
         <section className="flex flex-col gap-4">
@@ -226,6 +229,8 @@ export default async function CastingVueGlobalePage() {
                       <span className="group-open:hidden">Voir les {profils.length} profils ▾</span>
                       <span className="hidden group-open:inline">Replier la liste ▴</span>
                     </summary>
+                    {/* La liste du rôle, dans l'ordre affiché : les flèches de la fiche passent d'une personne à l'autre. */}
+                    <ListeRole personnes={profils.map((p) => ({ entryId: p.id, nom: nomComplet(p.figurants) || "—" }))}>
                     <ul className="mt-2 grid gap-x-6 gap-y-1 lg:grid-cols-2">
                       {profils.map((p) => {
                         const portrait = pickPortrait(photos.get(p.figurant_id), projetId);
@@ -259,6 +264,7 @@ export default async function CastingVueGlobalePage() {
                         );
                       })}
                     </ul>
+                    </ListeRole>
                   </details>
                 )}
               </article>

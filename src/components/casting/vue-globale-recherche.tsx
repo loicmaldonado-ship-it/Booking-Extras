@@ -1,32 +1,120 @@
 "use client";
 
-// Recherche dans la vue globale du Casting (16/12/2026, demande de Loïc) : on tape un nom ou un rôle, seuls les
-// rôles et les personnes qui correspondent restent affichés. Tout se fait sur la page, sans la recharger.
+// Onglets et recherche de la vue globale du Casting (16/12/2026, demandes de Loïc) :
+// - les mêmes onglets que la page Casting principale : Rôles / Silhouettes / Doublures, puis les onglets du classeur
+//   (📥 Sans onglet, 🗂️ onglets créés par l'équipe, 👥 Tous) ;
+// - une recherche par nom de profil ou nom de rôle, qui cherche dans tous les onglets à la fois.
+// Tout se fait sur la page, sans la recharger.
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { correspond, normaliser } from "@/lib/casting/recherche";
+import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 
-export type IndexRole = { role: string; noms: string[] };
+export type IndexRole = { role: string; noms: string[]; categorie: CategorieCachet; ongletId: string | null };
+type Onglet = { id: string; nom: string };
+// « all » = tous les rôles de la catégorie, « none » = rôles sans onglet, sinon l'id d'un onglet (comme le Casting).
+type Vue = "all" | "none" | string;
 
-const Contexte = createContext("");
+const CATEGORIES = Object.keys(CATEGORIE_CACHET_LABELS) as CategorieCachet[];
+
+type Filtre = { q: string; categorie: CategorieCachet; vue: Vue };
+const Contexte = createContext<Filtre>({ q: "", categorie: "role", vue: "all" });
 // Dans un rôle trouvé par son nom, toutes ses personnes restent affichées.
 const RoleTrouve = createContext(false);
 
-export function useRecherche() {
-  return useContext(Contexte);
+// Un rôle est affiché s'il est dans l'onglet ouvert (sans recherche) ou si la recherche le trouve (partout).
+function roleAffiche(r: IndexRole, f: Filtre): boolean {
+  if (normaliser(f.q)) return correspond(r.role, f.q) || r.noms.some((n) => correspond(n, f.q));
+  if (r.categorie !== f.categorie) return false;
+  if (f.vue === "all") return true;
+  if (f.vue === "none") return !r.ongletId;
+  return r.ongletId === f.vue;
 }
 
-export function RechercheVueGlobale({ index, children }: { index: IndexRole[]; children: ReactNode }) {
+export function RechercheVueGlobale({ index, onglets, children }: { index: IndexRole[]; onglets: Onglet[]; children: ReactNode }) {
   const [q, setQ] = useState("");
+  const [categorie, setCategorie] = useState<CategorieCachet>(() => CATEGORIES.find((c) => index.some((r) => r.categorie === c)) ?? "role");
+  const [vue, setVue] = useState<Vue>("all");
   const actif = normaliser(q) !== "";
-  const roles = index.filter((r) => correspond(r.role, q) || r.noms.some((n) => correspond(n, q)));
-  const personnes = index.reduce((n, r) => n + (correspond(r.role, q) ? r.noms.length : r.noms.filter((x) => correspond(x, q)).length), 0);
+  // Un onglet supprimé entre-temps : retour sur « Tous ».
+  const vueEffective: Vue = vue === "all" || vue === "none" || onglets.some((o) => o.id === vue) ? vue : "all";
+  const filtre: Filtre = { q, categorie, vue: vueEffective };
+
+  const roles = index.filter((r) => roleAffiche(r, filtre));
+  const personnes = roles.reduce((n, r) => n + (correspond(r.role, q) ? r.noms.length : r.noms.filter((x) => correspond(x, q)).length), 0);
+
+  const dansCategorie = index.filter((r) => r.categorie === categorie);
+  const sansOnglet = dansCategorie.filter((r) => !r.ongletId).length;
+  const nbDans = (id: string) => dansCategorie.filter((r) => r.ongletId === id).length;
+
+  const pastille = (c: CategorieCachet) => {
+    const estActif = !actif && categorie === c;
+    const rolesC = index.filter((r) => r.categorie === c);
+    const profils = rolesC.reduce((n, r) => n + r.noms.length, 0);
+    return (
+      <button
+        key={c}
+        type="button"
+        aria-pressed={estActif}
+        onClick={() => {
+          setCategorie(c);
+          setVue("all");
+          setQ("");
+        }}
+        className={cn(
+          "rounded-full border px-4 py-2 text-sm font-semibold max-sm:shrink-0 max-sm:whitespace-nowrap",
+          estActif ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-coral"
+        )}
+      >
+        {CATEGORIE_CACHET_LABELS[c]}s · {rolesC.length}
+        <span className={cn("ml-1.5 text-xs font-medium", estActif ? "text-ink/80" : "text-text-muted")}>
+          ({profils} profil{profils > 1 ? "s" : ""})
+        </span>
+      </button>
+    );
+  };
+
+  // Un onglet du classeur : mêmes onglets arrondis que la page Casting.
+  const onglet = (id: Vue, label: ReactNode, n: number) => {
+    const estActif = !actif && vueEffective === id;
+    return (
+      <button
+        key={id}
+        type="button"
+        aria-pressed={estActif}
+        onClick={() => {
+          setVue(id);
+          setQ("");
+        }}
+        className={cn(
+          "-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-medium transition-colors",
+          estActif ? "border-border border-b-ink bg-ink text-text" : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text"
+        )}
+      >
+        {label}
+        <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", estActif ? "bg-coral/15 text-coral" : "bg-ink-raised-2")}>{n}</span>
+      </button>
+    );
+  };
+
   return (
-    <Contexte.Provider value={q}>
+    <Contexte.Provider value={filtre}>
+      <nav
+        className="flex flex-wrap gap-2 max-sm:-mx-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1"
+        aria-label="Catégories du casting"
+      >
+        {CATEGORIES.map(pastille)}
+      </nav>
+      <nav aria-label="Onglets du casting" className="flex flex-wrap items-end gap-1 border-b-2 border-border">
+        {onglets.length > 0 && sansOnglet > 0 && onglet("none", "📥 Sans onglet", sansOnglet)}
+        {onglets.map((o) => onglet(o.id, `🗂️ ${o.nom}`, nbDans(o.id)))}
+        {onglet("all", "👥 Tous", dansCategorie.length)}
+      </nav>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="recherche-vue-globale" className="text-sm font-semibold">
-          🔍 Rechercher un profil ou un rôle
+          🔍 Rechercher un profil ou un rôle (dans tous les onglets)
         </label>
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -52,23 +140,29 @@ export function RechercheVueGlobale({ index, children }: { index: IndexRole[]; c
           </span>
         )}
       </div>
+      {!actif && roles.length === 0 && index.length > 0 && (
+        <p className="rounded-2xl border border-border-strong px-4 py-8 text-center text-text-muted">Aucun rôle dans cet onglet.</p>
+      )}
       {children}
     </Contexte.Provider>
   );
 }
 
-// Un groupe (catégorie ou rôle) : caché quand rien dedans ne correspond à la recherche.
+// Un groupe (catégorie ou rôle) : caché quand rien dedans n'est dans l'onglet ouvert ou ne correspond à la recherche.
 export function SiTrouve({ index, children }: { index: IndexRole[]; children: ReactNode }) {
-  const q = useRecherche();
-  const visible = index.some((r) => correspond(r.role, q) || r.noms.some((n) => correspond(n, q)));
-  if (!visible) return null;
-  const roleTrouve = index.length === 1 && normaliser(q) !== "" && correspond(index[0].role, q);
+  const f = useContext(Contexte);
+  if (!index.some((r) => roleAffiche(r, f))) return null;
+  const roleTrouve = index.length === 1 && normaliser(f.q) !== "" && correspond(index[0].role, f.q);
   return <RoleTrouve.Provider value={roleTrouve}>{children}</RoleTrouve.Provider>;
 }
 
-// Une personne : cachée quand ni son nom ni son rôle ne correspondent.
-export function useLigneVisible(nom: string): boolean {
-  const q = useRecherche();
+// Les personnes d'un rôle gardées par la recherche (toutes quand il n'y a pas de recherche ou que le rôle est trouvé).
+export function useFiltrePersonne(): (nom: string) => boolean {
+  const { q } = useContext(Contexte);
   const roleTrouve = useContext(RoleTrouve);
-  return roleTrouve || correspond(nom, q);
+  return (nom) => roleTrouve || correspond(nom, q);
+}
+
+export function useLigneVisible(nom: string): boolean {
+  return useFiltrePersonne()(nom);
 }
