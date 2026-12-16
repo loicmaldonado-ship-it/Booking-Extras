@@ -158,7 +158,8 @@ export default async function CastingVueGlobalePage() {
         <section className="flex flex-col gap-4">
           {categories.length > 1 && (
             <h2 className="text-sm font-semibold uppercase tracking-wide text-text">
-              {TITRE_CATEGORIE[c]} · {rolesCategorie.length}
+              {/* Sans nombre : l'onglet ouvert peut n'en montrer qu'une partie (le nombre est sur les onglets). */}
+              {TITRE_CATEGORIE[c]}
             </h2>
           )}
           {rolesCategorie.map((role) => {
