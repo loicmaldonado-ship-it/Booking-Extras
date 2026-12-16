@@ -161,15 +161,20 @@ test('vidéos : renommer ou déplacer garde chaque nom sur sa vidéo, même sans
   assert.match(debut('setCastingVideoPosition'), /const labels: string\[\] = paths\.map\(\(_, i\) => entry\.video_labels\?\.\[i\] \|\| `Vidéo \$\{i \+ 1\}`\)/);
 });
 
-test('vue globale : tri Montré·es au réal / selftape reçue / pas reçue / présentiel', () => {
+test('vue globale : chaque rôle se sépare en parties (lien réal, selftape reçue, pas reçue, présentiel)', async () => {
+  const { partieRole, PARTIES_ROLE } = await import('../src/lib/casting/vue-globale.ts');
+  assert.deepEqual(PARTIES_ROLE.map((p) => p.value), ['reel', 'recue', 'pas_recue', 'presentiel']);
+  assert.equal(partieRole({ visible_partage: true, mode: 'selftape', submitted_at: null }), 'reel');
+  assert.equal(partieRole({ visible_partage: false, mode: 'selftape', submitted_at: '2026-12-10' }), 'recue');
+  assert.equal(partieRole({ visible_partage: false, mode: 'selftape', submitted_at: null }), 'pas_recue');
+  assert.equal(partieRole({ visible_partage: false, mode: 'presentiel', submitted_at: null }), 'presentiel');
   const page = lire('../src/app/casting/vue-globale/page.tsx');
-  assert.match(page, /personnes: \(parRole\.get\(r\.id\) \?\? \[\]\)\.map\(\(l\) => \(\{ nom: nomComplet\(l\.figurants\), etat: etatSelftape\(l\), reel: !!l\.visible_partage \}\)\)/);
-  assert.match(page, /"id, role_id, figurant_id, statut, mode, visible_partage, submitted_at,/);
-  const filtre = lire('../src/components/casting/vue-globale-recherche.tsx');
-  for (const libelle of ['👁️ Montré·es au réal', '🎥 Selftape reçue', '⏳ Selftape pas reçue', '📅 Présentiel']) assert.ok(filtre.includes(libelle), libelle);
-  assert.match(filtre, /return tri === "reel" \? p\.reel : p\.etat === tri;/);
-  // Un rôle sans personne dans le tri choisi disparaît.
-  assert.match(filtre, /roleDansLaVue\(r, f\) && \(!f\.tri \|\| personnesAffichees\(r, f\)\.length > 0\)/);
+  assert.match(page, /PARTIES_ROLE\.map\(\(\{ value, titre \}\) =>/);
+  assert.match(page, /<PartieListe key=\{value\} titre=\{titre\}/);
+  // L'ordre de la liste (et des flèches) suit les parties.
+  assert.match(page, /ordrePartie\(x\) - ordrePartie\(y\) \|\| rang\(x\.statut\) - rang\(y\.statut\)/);
+  // Les boutons « Afficher : » sont retirés : les parties les remplacent.
+  assert.doesNotMatch(lire('../src/components/casting/vue-globale-recherche.tsx'), /Trier les profils/);
 });
 
 test('photos : ordre choisi (migration + action), appliqué sur la carte, l’aperçu, le lien réal et la fiche ; loupe ; vignette du lien réal', async () => {

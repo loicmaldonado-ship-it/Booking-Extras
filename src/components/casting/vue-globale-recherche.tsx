@@ -13,29 +13,17 @@ import { correspond, normaliser } from "@/lib/casting/recherche";
 import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 import type { EtatSelftape } from "@/lib/casting/vue-globale";
 
-// Une personne du rôle, avec ce qu'il faut pour le tri : selftape reçue / pas reçue / présentiel, montrée au réal.
+// Une personne du rôle : son nom (recherche), l'état de sa selftape et si elle est montrée au réal.
 export type PersonneIndex = { nom: string; etat: EtatSelftape; reel: boolean };
 export type IndexRole = { role: string; personnes: PersonneIndex[]; categorie: CategorieCachet; ongletId: string | null };
-// Tri de la vue globale (16/12/2026, demande de Loïc) : une seule sorte de profils à la fois.
-export type Tri = "reel" | "recue" | "pas_recue" | "presentiel";
-const TRIS: { value: Tri; label: string }[] = [
-  { value: "reel", label: "👁️ Montré·es au réal" },
-  { value: "recue", label: "🎥 Selftape reçue" },
-  { value: "pas_recue", label: "⏳ Selftape pas reçue" },
-  { value: "presentiel", label: "📅 Présentiel" },
-];
-function garderTri(p: PersonneIndex, tri: Tri | null): boolean {
-  if (!tri) return true;
-  return tri === "reel" ? p.reel : p.etat === tri;
-}
 type Onglet = { id: string; nom: string };
 // « all » = tous les rôles de la catégorie, « none » = rôles sans onglet, sinon l'id d'un onglet (comme le Casting).
 type Vue = "all" | "none" | string;
 
 const CATEGORIES = Object.keys(CATEGORIE_CACHET_LABELS) as CategorieCachet[];
 
-type Filtre = { q: string; categorie: CategorieCachet; vue: Vue; tri: Tri | null };
-const Contexte = createContext<Filtre>({ q: "", categorie: "role", vue: "all", tri: null });
+type Filtre = { q: string; categorie: CategorieCachet; vue: Vue };
+const Contexte = createContext<Filtre>({ q: "", categorie: "role", vue: "all" });
 // Dans un rôle trouvé par son nom, toutes ses personnes restent affichées.
 const RoleTrouve = createContext(false);
 
@@ -47,31 +35,24 @@ function roleDansLaVue(r: IndexRole, f: Filtre): boolean {
   if (f.vue === "none") return !r.ongletId;
   return r.ongletId === f.vue;
 }
-// Les personnes affichées d'un rôle : la recherche (sauf si le rôle est trouvé par son nom), puis le tri.
+// Les personnes affichées d'un rôle : la recherche (sauf si le rôle est trouvé par son nom).
 function personnesAffichees(r: IndexRole, f: Filtre): PersonneIndex[] {
   const roleTrouve = normaliser(f.q) !== "" && correspond(r.role, f.q);
-  return r.personnes.filter((p) => (roleTrouve || correspond(p.nom, f.q)) && garderTri(p, f.tri));
+  return r.personnes.filter((p) => roleTrouve || correspond(p.nom, f.q));
 }
-function roleAffiche(r: IndexRole, f: Filtre): boolean {
-  return roleDansLaVue(r, f) && (!f.tri || personnesAffichees(r, f).length > 0);
-}
+const roleAffiche = roleDansLaVue;
 
 export function RechercheVueGlobale({ index, onglets, children }: { index: IndexRole[]; onglets: Onglet[]; children: ReactNode }) {
   const [q, setQ] = useState("");
   const [categorie, setCategorie] = useState<CategorieCachet>(() => CATEGORIES.find((c) => index.some((r) => r.categorie === c)) ?? "role");
   const [vue, setVue] = useState<Vue>("all");
-  const [tri, setTri] = useState<Tri | null>(null);
   const actif = normaliser(q) !== "";
   // Un onglet supprimé entre-temps : retour sur « Tous ».
   const vueEffective: Vue = vue === "all" || vue === "none" || onglets.some((o) => o.id === vue) ? vue : "all";
-  const filtre: Filtre = { q, categorie, vue: vueEffective, tri };
+  const filtre: Filtre = { q, categorie, vue: vueEffective };
 
   const roles = index.filter((r) => roleAffiche(r, filtre));
   const personnes = roles.reduce((n, r) => n + personnesAffichees(r, filtre).length, 0);
-  // Combien de profils dans chaque tri, pour les rôles de l'onglet ouvert (ou de la recherche).
-  const sansTri: Filtre = { ...filtre, tri: null };
-  const dansLaVue = index.filter((r) => roleDansLaVue(r, sansTri)).flatMap((r) => personnesAffichees(r, sansTri));
-  const nbTri = (t: Tri) => dansLaVue.filter((p) => garderTri(p, t)).length;
 
   const dansCategorie = index.filter((r) => r.categorie === categorie);
   const sansOnglet = dansCategorie.filter((r) => !r.ongletId).length;
@@ -161,42 +142,14 @@ export function RechercheVueGlobale({ index, onglets, children }: { index: Index
           )}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Trier les profils">
-        <span className="text-sm font-semibold">Afficher :</span>
-        <button
-          type="button"
-          aria-pressed={!tri}
-          onClick={() => setTri(null)}
-          className={cn(
-            "rounded-full border-2 px-3 py-1 text-sm font-semibold",
-            !tri ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
-          )}
-        >
-          Tous les profils · {dansLaVue.length}
-        </button>
-        {TRIS.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            aria-pressed={tri === t.value}
-            onClick={() => setTri(tri === t.value ? null : t.value)}
-            className={cn(
-              "rounded-full border-2 px-3 py-1 text-sm font-semibold",
-              tri === t.value ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
-            )}
-          >
-            {t.label} · {nbTri(t.value)}
-          </button>
-        ))}
-      </div>
-      {(actif || tri) && (
+      {actif && (
         <p role="status" className="text-sm">
           {roles.length === 0
             ? "Aucun profil ne correspond."
             : `${personnes} profil${personnes > 1 ? "s" : ""} dans ${roles.length} rôle${roles.length > 1 ? "s" : ""}`}
         </p>
       )}
-      {!actif && !tri && roles.length === 0 && index.length > 0 && (
+      {!actif && roles.length === 0 && index.length > 0 && (
         <p className="rounded-2xl border border-border-strong px-4 py-8 text-center text-text-muted">Aucun rôle dans cet onglet.</p>
       )}
       {children}
@@ -212,10 +165,13 @@ export function SiTrouve({ index, children }: { index: IndexRole[]; children: Re
   return <RoleTrouve.Provider value={roleTrouve}>{children}</RoleTrouve.Provider>;
 }
 
-// Les personnes d'un rôle gardées par la recherche (toutes quand il n'y a pas de recherche ou que le rôle est trouvé)
-// et par le tri.
-export function useFiltrePersonne(): (p: PersonneIndex) => boolean {
-  const { q, tri } = useContext(Contexte);
+// Les personnes d'un rôle gardées par la recherche (toutes quand il n'y a pas de recherche ou que le rôle est trouvé).
+export function useFiltreNom(): (nom: string) => boolean {
+  const { q } = useContext(Contexte);
   const roleTrouve = useContext(RoleTrouve);
-  return (p) => (roleTrouve || correspond(p.nom, q)) && garderTri(p, tri);
+  return (nom) => roleTrouve || correspond(nom, q);
+}
+export function useFiltrePersonne(): (p: PersonneIndex) => boolean {
+  const garde = useFiltreNom();
+  return (p) => garde(p.nom);
 }

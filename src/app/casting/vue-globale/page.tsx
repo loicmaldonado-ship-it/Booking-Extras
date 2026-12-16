@@ -12,7 +12,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCastingOnglets, getCastingRoles } from "@/lib/casting/data";
 import type { CategorieCachet } from "@/lib/casting/types";
 import type { BookingStatut } from "@/lib/bookings/types";
-import { attendSelftape, etatSelftape, ORDRE_COLONNES } from "@/lib/casting/vue-globale";
+import { attendSelftape, etatSelftape, ORDRE_COLONNES, PARTIES_ROLE, partieRole } from "@/lib/casting/vue-globale";
 import { castingStatutLabel, castingStatutTone } from "@/lib/casting/types";
 import { dateLimiteEffective, dateLimitePassee } from "@/lib/casting/date-limite";
 import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
@@ -20,7 +20,7 @@ import Image from "@/components/ui/image";
 import { nomComplet, trierParNom } from "@/lib/noms";
 import { formatDateShort, formatDayMonth } from "@/lib/format-date";
 import { RafraichirAuto, RappelSelftape } from "@/components/casting/vue-globale-client";
-import { LigneProfil, ListeRole } from "@/components/casting/vue-globale-fiche";
+import { LigneProfil, ListeRole, PartieListe } from "@/components/casting/vue-globale-fiche";
 import { RechercheVueGlobale, SiTrouve, type IndexRole } from "@/components/casting/vue-globale-recherche";
 
 export const dynamic = "force-dynamic";
@@ -164,7 +164,12 @@ export default async function CastingVueGlobalePage() {
             </h2>
           )}
           {rolesCategorie.map((role) => {
-            const profils = [...(parRole.get(role.id) ?? [])].sort((x, y) => rang(x.statut) - rang(y.statut));
+            // Par partie (lien réal, selftape reçue, pas reçue, présentiel), puis par statut, puis par nom (déjà trié) :
+            // l'ordre de la liste, que suivent aussi les flèches de la fiche.
+            const ordrePartie = (p: Ligne) => PARTIES_ROLE.findIndex((x) => x.value === partieRole(p));
+            const profils = [...(parRole.get(role.id) ?? [])].sort(
+              (x, y) => ordrePartie(x) - ordrePartie(y) || rang(x.statut) - rang(y.statut)
+            );
             const recuesRole = profils.filter((p) => etatSelftape(p) === "recue").length;
             const pasRecuesRole = profils.filter((p) => etatSelftape(p) === "pas_recue").length;
             const presentielRole = profils.filter((p) => etatSelftape(p) === "presentiel").length;
@@ -240,8 +245,13 @@ export default async function CastingVueGlobalePage() {
                         reel: !!p.visible_partage,
                       }))}
                     >
-                    <ul className="mt-2 grid gap-x-6 gap-y-1 lg:grid-cols-2">
-                      {profils.map((p) => {
+                    {PARTIES_ROLE.map(({ value, titre }) => {
+                      const dansPartie = profils.filter((p) => partieRole(p) === value);
+                      if (dansPartie.length === 0) return null;
+                      return (
+                        <PartieListe key={value} titre={titre} personnes={dansPartie.map((p) => nomComplet(p.figurants) || "—")}>
+                    <ul className="mt-1 grid gap-x-6 gap-y-1 lg:grid-cols-2">
+                      {dansPartie.map((p) => {
                         const portrait = pickPortrait(photos.get(p.figurant_id), projetId);
                         const etat = etatSelftape(p);
                         const rappel = p.rappel_selftape_le && !p.submitted_at;
@@ -279,6 +289,9 @@ export default async function CastingVueGlobalePage() {
                         );
                       })}
                     </ul>
+                        </PartieListe>
+                      );
+                    })}
                     </ListeRole>
                   </details>
                 )}
