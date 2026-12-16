@@ -943,7 +943,7 @@ export default function AidePage() {
           chaque personne avec son prénom ; dessous, <UI>🎥 reçue</UI>, <UI>⏳ pas reçue</UI> ou <UI>📅 présentiel</UI>,
           et <UI>🔔 date</UI> si un rappel est parti. Survole une photo pour le nom complet, clique pour retrouver la
           personne dans le Casting. En haut, les totaux du projet. Le tableau se met à jour tout seul toutes les 30 secondes.{" "}
-          <strong className="text-text">Rappel :</strong> dans la colonne Selftapes, <UI>🔔 Rappel · N sans selftape</UI> ouvre la
+          <strong className="text-text">Rappel :</strong> dans la colonne Selftapes, <UI>🔔 Relancer les N</UI> ouvre la
           liste des personnes qui n&apos;ont encore rien envoyé (coche ou décoche), la date jusqu&apos;à laquelle leur lien reste
           ouvert, et le message, avec le lien de chacun·e. <strong className="text-text">Même si la date limite du rôle est
           passée</strong>, le lien se rouvre jusqu&apos;à cette date pour les personnes relancées seulement ; les autres restent

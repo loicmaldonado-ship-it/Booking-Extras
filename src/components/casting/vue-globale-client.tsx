@@ -120,7 +120,7 @@ export function RappelSelftape({ role, personnes }: { role: { id: string; nom: s
   return (
     <>
       <Button type="button" variant="secondary" taille="petit" onClick={ouvrir}>
-        🔔 Rappel · {personnes.length} sans selftape
+        🔔 Relancer {personnes.length === 1 ? "1 personne" : `les ${personnes.length}`}
       </Button>
       {ouvert && (
         <Modale
