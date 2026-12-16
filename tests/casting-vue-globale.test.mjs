@@ -1,22 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ETAPES, etapeDe, attendSelftape, dateRappelParDefaut } from '../src/lib/casting/vue-globale.ts';
+import { ORDRE_COLONNES, colonnesPresentes, etatSelftape, attendSelftape, dateRappelParDefaut } from '../src/lib/casting/vue-globale.ts';
 import { dateLimiteEffective, dateLimitePassee } from '../src/lib/casting/date-limite.ts';
 
 const lire = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-test('vue globale du casting (16/12) : chaque statut tombe dans une étape, une selftape reçue compte comme reçue', () => {
-  assert.deepEqual(ETAPES.map((e) => e.cle), ['selectionne', 'attente_selftape', 'recue', 'en_cours', 'valide', 'confirme', 'ecarte']);
+test('vue globale du casting (16/12) : une colonne par vrai statut, de gauche à droite, seulement ceux où il y a quelqu’un', () => {
   const statuts = ['proposé', 'envoyé', 'attente_selftape', 'creneau_propose', 'attente_reponse_booking', 'a_relancer', 'doit_rappeler', 'a_rappeler', 'attente_validation', 'valide', 'confirmé', 'indisponible', 'a_annuler', 'annulé', 'a_rebooker'];
-  for (const s of statuts) assert.ok(ETAPES.some((e) => e.cle === etapeDe({ statut: s })), s);
-  assert.equal(etapeDe({ statut: 'proposé' }), 'selectionne');
-  assert.equal(etapeDe({ statut: 'proposé', submitted_at: '2026-12-15T10:00:00Z' }), 'recue');
-  assert.equal(etapeDe({ statut: 'attente_selftape', submitted_at: '2026-12-15T10:00:00Z' }), 'recue');
-  assert.equal(etapeDe({ statut: 'envoyé' }), 'recue');
-  assert.equal(etapeDe({ statut: 'valide', submitted_at: '2026-12-15T10:00:00Z' }), 'valide');
-  assert.equal(etapeDe({ statut: 'confirmé' }), 'confirme');
-  assert.equal(etapeDe({ statut: 'annulé' }), 'ecarte');
+  assert.deepEqual([...ORDRE_COLONNES].sort(), [...statuts].sort());
+  assert.equal(ORDRE_COLONNES[0], 'proposé');
+  assert.ok(ORDRE_COLONNES.indexOf('confirmé') < ORDRE_COLONNES.indexOf('indisponible'));
+  assert.deepEqual(colonnesPresentes([{ statut: 'confirmé' }, { statut: 'proposé' }, { statut: 'proposé' }, { statut: 'envoyé' }]), ['proposé', 'envoyé', 'confirmé']);
+  assert.equal(etatSelftape({ submitted_at: '2026-12-15T10:00:00Z', mode: 'selftape' }), 'recue');
+  assert.equal(etatSelftape({ mode: 'selftape' }), 'pas_recue');
+  assert.equal(etatSelftape({}), 'pas_recue');
+  assert.equal(etatSelftape({ mode: 'presentiel' }), 'presentiel');
 });
 
 test('rappel de selftape : seulement les profils en selftape qui n’ont rien envoyé et ne sont ni validés ni écartés', () => {
@@ -80,4 +79,24 @@ test('vue globale : bouton dans l’en-tête du Casting, page qui lit tout le pr
   assert.match(page, /fetchAll<Ligne>/);
   assert.match(page, /trierParNom/);
   assert.match(page, /horsEquipe/);
+  // Un bloc par rôle, une ligne par personne avec son statut et l'état de sa selftape.
+  assert.match(page, /<article key=\{role\.id\}/);
+  assert.match(page, /castingStatutLabel\(p\.statut\)/);
+  assert.match(page, /selftape pas reçue/);
+});
+
+test('fiche rapide (vue globale) : chargée au clic, droits vérifiés, lien réal, notes, statut et relance au même endroit', () => {
+  const action = lire('../src/lib/casting/fiche-rapide.ts');
+  assert.match(action, /^"use server";/);
+  assert.match(action, /checkProjetAccess\(e\.projet_id\)/);
+  // Une seule personne à la fois : les vidéos ne sont signées que pour la fiche ouverte.
+  assert.match(action, /getCastingVideoUrlPairsByEntries\(\[\{ id: e\.id/);
+  assert.match(action, /peutRelancer: attendSelftape\(e\) && !horsEquipe && joignable/);
+  const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
+  for (const f of ['basculerMediaReel', 'updateCastingEntryVisiblePartage', 'updateCastingEntryNotes', 'updateCastingEntryStatut']) {
+    assert.match(fiche, new RegExp(`${f}\\(entryId`), f);
+  }
+  // La relance passe par la même fenêtre (avec confirmation) que dans l'en-tête du rôle, ouverte par-dessus la fiche.
+  assert.match(fiche, /<RappelSelftape[\s\S]{0,200}superposee/);
+  assert.match(lire('../src/app/casting/vue-globale/page.tsx'), /<LigneProfil entryId=\{p\.id\}/);
 });

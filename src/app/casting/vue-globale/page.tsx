@@ -12,19 +12,21 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCastingRoles } from "@/lib/casting/data";
 import type { CategorieCachet } from "@/lib/casting/types";
 import type { BookingStatut } from "@/lib/bookings/types";
-import { ETAPES, etapeDe, attendSelftape, type Etape } from "@/lib/casting/vue-globale";
+import { attendSelftape, etatSelftape, ORDRE_COLONNES } from "@/lib/casting/vue-globale";
+import { castingStatutLabel, castingStatutTone } from "@/lib/casting/types";
 import { dateLimiteEffective, dateLimitePassee } from "@/lib/casting/date-limite";
 import { getPhotosByFigurantId, pickPortrait } from "@/lib/documents/data";
 import Image from "@/components/ui/image";
-import { nomComplet, formatPrenom, trierParNom } from "@/lib/noms";
+import { nomComplet, trierParNom } from "@/lib/noms";
 import { formatDateShort, formatDayMonth } from "@/lib/format-date";
 import { RafraichirAuto, RappelSelftape } from "@/components/casting/vue-globale-client";
+import { LigneProfil } from "@/components/casting/vue-globale-fiche";
 
 export const dynamic = "force-dynamic";
 
-// Vue globale du Casting (16/12/2026, demande de Loïc) : un rôle par ligne, une étape par colonne (de « Sélectionné·es »
-// à « CONFIRMÉ·ES »), les profils dans les cases. La page se met à jour toute seule (30 s) et propose, rôle par rôle,
-// un rappel aux personnes qui n'ont pas encore envoyé leur selftape.
+// Vue globale du Casting (16/12/2026, demande de Loïc : « pas comme la vue globale de Booking, plus rangé, par ligne »).
+// Un bloc par rôle : en tête le nombre de profils, les selftapes (reçues, pas reçues, à relancer) et le compte par statut ;
+// dessous, une ligne par personne : photo, nom, statut, selftape. La page se met à jour toute seule (30 s).
 
 type Ligne = {
   id: string;
@@ -49,10 +51,7 @@ type Ligne = {
 const ORDRE_CATEGORIES: CategorieCachet[] = ["role", "silhouette", "doublure"];
 const TITRE_CATEGORIE: Record<CategorieCachet, string> = { role: "Rôles", silhouette: "Silhouettes", doublure: "Doublures" };
 
-const UNITE_PX = 44;
-const MAX_PAR_LIGNE = 6;
-const COLONNE_MIN_PX = 104;
-const PREMIERE_COLONNE_PX = 240;
+type ToneBadge = Parameters<typeof Badge>[0]["tone"];
 
 export default async function CastingVueGlobalePage() {
   const supabase = createAdminClient();
@@ -98,24 +97,14 @@ export default async function CastingVueGlobalePage() {
     liste.push(l);
     parRole.set(l.role_id, liste);
   }
-  const cle = (roleId: string, etape: Etape) => `${roleId}|${etape}`;
-  // Une case par rôle et par étape, dans l'ordre alphabétique des profils.
-  const cases = new Map<string, Ligne[]>();
-  for (const [roleId, liste] of parRole) {
-    for (const l of liste) {
-      const k = cle(roleId, etapeDe(l));
-      cases.set(k, [...(cases.get(k) ?? []), l]);
-    }
-  }
-
-  const totalEtape = (etape: Etape) => lignes.filter((l) => etapeDe(l) === etape).length;
-  const largeur = (etape: Etape) => {
-    const max = Math.max(0, ...roles.map((r) => cases.get(cle(r.id, etape))?.length ?? 0));
-    return Math.max(Math.max(1, Math.min(max, MAX_PAR_LIGNE)) * UNITE_PX + 16, COLONNE_MIN_PX);
+  // Dans un rôle : par statut (du début à la fin du casting), puis par ordre alphabétique (déjà trié).
+  const rang = (st: BookingStatut) => {
+    const i = ORDRE_COLONNES.indexOf(st);
+    return i === -1 ? ORDRE_COLONNES.length : i;
   };
-  const largeurTotale = PREMIERE_COLONNE_PX + ETAPES.reduce((s, e) => s + largeur(e.cle), 0);
-  const attendues = lignes.filter((l) => attendSelftape(l));
-  const recues = lignes.filter((l) => l.submitted_at).length;
+  const recues = lignes.filter((l) => etatSelftape(l) === "recue").length;
+  const pasRecues = lignes.filter((l) => etatSelftape(l) === "pas_recue").length;
+  const aRelancerTotal = lignes.filter((l) => attendSelftape(l) && !horsEquipe(l)).length;
   const categories = ORDRE_CATEGORIES.map((c) => ({ c, roles: roles.filter((r) => (r.categorie_cachet ?? "role") === c) })).filter(
     (g) => g.roles.length > 0
   );
@@ -134,7 +123,7 @@ export default async function CastingVueGlobalePage() {
         nom={projet.nom}
         infos={
           <span>
-            Tous les rôles d&apos;un coup d&apos;œil : qui est où, qui a envoyé sa selftape. <RafraichirAuto />
+            Rôle par rôle : qui est dedans, où en est chaque personne, qui a envoyé sa selftape. <RafraichirAuto />
           </span>
         }
       />
@@ -144,147 +133,132 @@ export default async function CastingVueGlobalePage() {
           {roles.length} rôle{roles.length > 1 ? "s" : ""} · {lignes.length} profil{lignes.length > 1 ? "s" : ""}
         </Badge>
         <Badge tone="turquoise">🎥 {recues} selftape{recues > 1 ? "s" : ""} reçue{recues > 1 ? "s" : ""}</Badge>
-        <Badge tone="yellow">
-          ⏳ {attendues.length} selftape{attendues.length > 1 ? "s" : ""} pas encore reçue{attendues.length > 1 ? "s" : ""}
-        </Badge>
-        {ETAPES.filter((e) => e.cle === "valide" || e.cle === "confirme").map((e) => (
-          <Badge key={e.cle} tone={e.cle === "confirme" ? "confirme" : "default"}>
-            {totalEtape(e.cle)} {e.titre}
-          </Badge>
-        ))}
+        <Badge tone="yellow">⏳ {pasRecues} pas encore reçue{pasRecues > 1 ? "s" : ""}</Badge>
+        <Badge>🔔 {aRelancerTotal} à relancer</Badge>
       </div>
 
-      {roles.length === 0 ? (
+      {roles.length === 0 && (
         <p className="rounded-2xl border border-border-strong px-4 py-10 text-center text-text-muted">
           Aucun rôle dans ce casting pour l&apos;instant.
         </p>
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border-strong bg-ink">
-          <table className="border-collapse text-sm" style={{ tableLayout: "fixed", width: largeurTotale }}>
-            <colgroup>
-              <col style={{ width: PREMIERE_COLONNE_PX }} />
-              {ETAPES.map((e) => (
-                <col key={e.cle} style={{ width: largeur(e.cle) }} />
-              ))}
-            </colgroup>
-            <thead>
-              <tr>
-                <th className="sticky left-0 z-10 bg-ink-raised px-4 py-3 text-left align-bottom">Rôle</th>
-                {ETAPES.map((e) => (
-                  <th key={e.cle} title={e.aide} className="border-l border-border bg-ink-raised px-2 py-3 text-center align-bottom">
-                    <span className="block text-xs font-semibold text-text">{e.titre}</span>
-                    <span className="block text-[10px] text-text-muted">{totalEtape(e.cle)} au total</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {categories.map(({ c, roles: rolesCategorie }) => (
-              <tbody key={c}>
-                {categories.length > 1 && (
-                  <tr className="border-t border-border-strong">
-                    <th
-                      colSpan={ETAPES.length + 1}
-                      className="sticky left-0 bg-ink-raised-2 px-4 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-text"
-                    >
-                      {TITRE_CATEGORIE[c]} · {rolesCategorie.length}
-                    </th>
-                  </tr>
+      )}
+
+      {categories.map(({ c, roles: rolesCategorie }) => (
+        <section key={c} className="flex flex-col gap-4">
+          {categories.length > 1 && (
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-text">
+              {TITRE_CATEGORIE[c]} · {rolesCategorie.length}
+            </h2>
+          )}
+          {rolesCategorie.map((role) => {
+            const profils = [...(parRole.get(role.id) ?? [])].sort((x, y) => rang(x.statut) - rang(y.statut));
+            const recuesRole = profils.filter((p) => etatSelftape(p) === "recue").length;
+            const pasRecuesRole = profils.filter((p) => etatSelftape(p) === "pas_recue").length;
+            const presentielRole = profils.filter((p) => etatSelftape(p) === "presentiel").length;
+            const aRappeler = profils.filter((p) => attendSelftape(p) && !horsEquipe(p));
+            const dejaRelances = aRappeler.filter((p) => p.rappel_selftape_le).length;
+            const close = dateLimitePassee(role.date_limite_envoi);
+            const statuts = [...new Set(profils.map((p) => p.statut))];
+            return (
+              <article key={role.id} className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-ink p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <Link href={`/casting?cat=${role.categorie_cachet ?? "role"}`} className="text-lg font-semibold hover:underline">
+                      {role.nom}
+                    </Link>
+                    <span className="text-sm text-text">
+                      {profils.length} profil{profils.length > 1 ? "s" : ""} dans le rôle
+                      {role.date_limite_envoi &&
+                        ` · ${close ? `envoi clos depuis le ${formatDateShort(role.date_limite_envoi)}` : `envoi avant le ${formatDateShort(role.date_limite_envoi)}`}`}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                    <span>
+                      🎥 <strong>{recuesRole}</strong> reçue{recuesRole > 1 ? "s" : ""}
+                    </span>
+                    <span>
+                      ⏳ <strong>{pasRecuesRole}</strong> pas reçue{pasRecuesRole > 1 ? "s" : ""}
+                      {pasRecuesRole > 0 &&
+                        (aRappeler.length === 0
+                          ? " · personne à relancer"
+                          : ` · ${aRappeler.length} à relancer${dejaRelances > 0 ? ` (${dejaRelances} déjà relancé·e${dejaRelances > 1 ? "s" : ""})` : ""}`)}
+                    </span>
+                    {presentielRole > 0 && <span>📅 {presentielRole} en présentiel</span>}
+                    {aRappeler.length > 0 && (
+                      <RappelSelftape
+                        role={{ id: role.id, nom: role.nom, dateLimite: role.date_limite_envoi }}
+                        personnes={aRappeler.map((p) => ({
+                          entryId: p.id,
+                          nom: nomComplet(p.figurants),
+                          joignable: !!(p.figurants?.email || p.figurants?.agent_email),
+                          viaAgent: !p.figurants?.email && !!p.figurants?.agent_email,
+                          rappelLe: p.rappel_selftape_le,
+                          rappels: p.rappels_selftape ?? 0,
+                          ouvertJusquau: dateLimiteEffective(role.date_limite_envoi, p.date_limite_perso),
+                        }))}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {statuts.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-sm">
+                    {statuts.map((st) => (
+                      <Badge key={st} tone={castingStatutTone(st) as ToneBadge}>
+                        {castingStatutLabel(st)} : {profils.filter((p) => p.statut === st).length}
+                      </Badge>
+                    ))}
+                  </div>
                 )}
-                {rolesCategorie.map((role) => {
-                  const profils = parRole.get(role.id) ?? [];
-                  const enSelftape = profils.filter((p) => (p.mode ?? "selftape") === "selftape");
-                  const recuesRole = enSelftape.filter((p) => p.submitted_at).length;
-                  const aRappeler = profils.filter((p) => attendSelftape(p) && !horsEquipe(p));
-                  const close = dateLimitePassee(role.date_limite_envoi);
-                  return (
-                    <tr key={role.id} className="border-t border-border">
-                      <td className="sticky left-0 z-10 bg-ink px-4 py-3 align-top">
-                        <Link href={`/casting?cat=${role.categorie_cachet ?? "role"}`} className="font-semibold hover:underline">
-                          {role.nom}
-                        </Link>
-                        <div className="mt-0.5 text-xs text-text-muted">
-                          {profils.length} profil{profils.length > 1 ? "s" : ""}
-                          {enSelftape.length > 0 && ` · 🎥 ${recuesRole}/${enSelftape.length} selftape${enSelftape.length > 1 ? "s" : ""}`}
-                        </div>
-                        {role.date_limite_envoi && (
-                          <div className="text-xs text-text-muted">
-                            {close ? `Envoi clos depuis le ${formatDateShort(role.date_limite_envoi)}` : `Envoi avant le ${formatDateShort(role.date_limite_envoi)}`}
-                          </div>
-                        )}
-                        {aRappeler.length > 0 && (
-                          <div className="mt-2">
-                            <RappelSelftape
-                              role={{ id: role.id, nom: role.nom, dateLimite: role.date_limite_envoi }}
-                              personnes={aRappeler.map((p) => ({
-                                entryId: p.id,
-                                nom: nomComplet(p.figurants),
-                                joignable: !!(p.figurants?.email || p.figurants?.agent_email),
-                                viaAgent: !p.figurants?.email && !!p.figurants?.agent_email,
-                                rappelLe: p.rappel_selftape_le,
-                                rappels: p.rappels_selftape ?? 0,
-                                ouvertJusquau: dateLimiteEffective(role.date_limite_envoi, p.date_limite_perso),
-                              }))}
-                            />
-                          </div>
-                        )}
-                      </td>
-                      {ETAPES.map((e) => {
-                        const dedans = cases.get(cle(role.id, e.cle)) ?? [];
+
+                {profils.length > 0 && (
+                  <details open className="group">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-border-strong px-3 py-1 text-sm font-semibold hover:border-text [&::-webkit-details-marker]:hidden">
+                      <span className="group-open:hidden">Voir les {profils.length} profils ▾</span>
+                      <span className="hidden group-open:inline">Replier la liste ▴</span>
+                    </summary>
+                    <ul className="mt-2 grid gap-x-6 gap-y-1 lg:grid-cols-2">
+                      {profils.map((p) => {
+                        const portrait = pickPortrait(photos.get(p.figurant_id), projetId);
+                        const etat = etatSelftape(p);
+                        const rappel = p.rappel_selftape_le && !p.submitted_at;
                         return (
-                          <td key={e.cle} className="border-l border-border px-1.5 py-2 align-top">
-                            {dedans.length > 0 && <div className="mb-1 text-center text-[11px] font-semibold text-text">{dedans.length}</div>}
-                            <div className="flex flex-wrap justify-center gap-1.5">
-                              {dedans.map((p) => {
-                                const portrait = pickPortrait(photos.get(p.figurant_id), projetId);
-                                const rappel = p.rappel_selftape_le && !p.submitted_at;
-                                const nom = nomComplet(p.figurants);
-                                const details = [
-                                  nom,
-                                  p.submitted_at ? `selftape reçue le ${formatDayMonth(p.submitted_at)}` : null,
-                                  rappel ? `rappel le ${formatDayMonth(p.rappel_selftape_le!)}${(p.rappels_selftape ?? 0) > 1 ? ` (${p.rappels_selftape} rappels)` : ""}` : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ");
-                                return (
-                                  <Link
-                                    key={p.id}
-                                    href={`/casting?profil=${p.figurant_id}`}
-                                    title={details}
-                                    className="flex w-10 shrink-0 flex-col items-center gap-0.5 rounded-md hover:bg-ink-raised-2"
-                                  >
-                                    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-border-strong bg-ink-raised-2">
-                                      {portrait?.url ? (
-                                        <Image src={portrait.url} alt="" fill sizes="36px" className="object-cover" />
-                                      ) : (
-                                        <span className="flex h-full w-full items-center justify-center text-[11px] font-semibold text-text-muted">
-                                          {(p.figurants?.prenom ?? "?").slice(0, 1).toUpperCase()}
-                                        </span>
-                                      )}
-                                    </span>
-                                    <span className="w-full truncate text-center text-[9px] leading-tight text-text">
-                                      {formatPrenom(p.figurants?.prenom) || "—"}
-                                    </span>
-                                    {p.submitted_at && <span className="text-[9px] leading-tight text-text-muted">🎥 reçue</span>}
-                                    {rappel && <span className="text-[9px] leading-tight text-text-muted">🔔 {formatDayMonth(p.rappel_selftape_le!)}</span>}
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          </td>
+                          <li key={p.id}>
+                            <LigneProfil entryId={p.id} nom={nomComplet(p.figurants) || "—"}>
+                              <span className="relative h-9 w-9 overflow-hidden rounded-full border border-border-strong bg-ink-raised-2">
+                                {portrait?.url ? (
+                                  <Image src={portrait.url} alt="" fill sizes="36px" className="object-cover" />
+                                ) : (
+                                  <span className="flex h-full w-full items-center justify-center text-[11px] font-semibold text-text-muted">
+                                    {(p.figurants?.prenom ?? "?").slice(0, 1).toUpperCase()}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="flex min-w-0 flex-col">
+                                <span className="truncate font-medium">{nomComplet(p.figurants) || "—"}</span>
+                                <span className="truncate text-xs text-text-muted">
+                                  {etat === "recue"
+                                    ? `🎥 selftape reçue le ${formatDayMonth(p.submitted_at!)}`
+                                    : etat === "presentiel"
+                                      ? "📅 en présentiel"
+                                      : rappel
+                                        ? `⏳ pas reçue · 🔔 relancé·e le ${formatDayMonth(p.rappel_selftape_le!)}`
+                                        : "⏳ selftape pas reçue"}
+                                </span>
+                              </span>
+                              <Badge tone={castingStatutTone(p.statut) as ToneBadge}>{castingStatutLabel(p.statut)}</Badge>
+                            </LigneProfil>
+                          </li>
                         );
                       })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            ))}
-          </table>
-        </div>
-      )}
-      <p className="text-xs text-text-muted">
-        Survole une photo pour le nom complet ; un clic ouvre la personne dans le Casting. Les colonnes regroupent les
-        statuts : survole un titre pour voir lesquels.
-      </p>
+                    </ul>
+                  </details>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      ))}
     </div>
   );
 }

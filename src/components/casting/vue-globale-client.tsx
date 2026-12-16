@@ -37,7 +37,20 @@ type Personne = {
 
 // Rappel aux personnes d'un rôle qui n'ont pas encore envoyé leur selftape : leur lien est rouvert jusqu'à la date
 // choisie (même si la date du rôle est passée), puis le message part par mail avec le lien de chacun·e.
-export function RappelSelftape({ role, personnes }: { role: { id: string; nom: string; dateLimite: string | null }; personnes: Personne[] }) {
+export function RappelSelftape({
+  role,
+  personnes,
+  libelle,
+  superposee = false,
+  onEnvoye,
+}: {
+  role: { id: string; nom: string; dateLimite: string | null };
+  personnes: Personne[];
+  // Fiche rapide d'un profil : bouton « Relancer pour sa selftape », fenêtre par-dessus la fiche.
+  libelle?: string;
+  superposee?: boolean;
+  onEnvoye?: () => void;
+}) {
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
   const [etape, setEtape] = useState<"ecrire" | "confirmer" | "fait">("ecrire");
@@ -66,7 +79,10 @@ export function RappelSelftape({ role, personnes }: { role: { id: string; nom: s
   function fermer() {
     if (enCours) return;
     setOuvert(false);
-    if (etape === "fait") router.refresh();
+    if (etape === "fait") {
+      router.refresh();
+      onEnvoye?.();
+    }
   }
 
   function basculer(id: string) {
@@ -120,7 +136,7 @@ export function RappelSelftape({ role, personnes }: { role: { id: string; nom: s
   return (
     <>
       <Button type="button" variant="secondary" taille="petit" onClick={ouvrir}>
-        🔔 Rappel · {personnes.length} sans selftape
+        {libelle ?? `🔔 Relancer ${personnes.length === 1 ? "1 personne" : `les ${personnes.length}`}`}
       </Button>
       {ouvert && (
         <Modale
@@ -129,6 +145,7 @@ export function RappelSelftape({ role, personnes }: { role: { id: string; nom: s
           onClose={fermer}
           bloquee={enCours}
           large
+          superposee={superposee}
         >
           {etape === "ecrire" && (
             <div className="flex flex-col gap-4">

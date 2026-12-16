@@ -1,44 +1,40 @@
 // Vue globale du Casting (16/12/2026, demande de Loïc : « un tableau récap, comme la vue globale de Booking : qui est
-// dans tel rôle, combien, qui a envoyé sa selftape, qui est confirmé, qui est en attente »). Les quinze statuts du
-// casting sont regroupés en sept étapes, de la sélection à la confirmation : une colonne par étape.
+// dans tel rôle, combien, qui a envoyé sa selftape, qui est confirmé, qui est en attente »).
 import type { BookingStatut } from "@/lib/bookings/types";
 
-export type Etape = "selectionne" | "attente_selftape" | "recue" | "en_cours" | "valide" | "confirme" | "ecarte";
-
-export const ETAPES: { cle: Etape; titre: string; aide: string }[] = [
-  { cle: "selectionne", titre: "Sélectionné·es", aide: "Mis·es dans le rôle (statut Incomplet), rien reçu pour l'instant" },
-  { cle: "attente_selftape", titre: "Selftape attendue", aide: "Statut « Attente de selftape »" },
-  { cle: "recue", titre: "Selftape reçue", aide: "À traiter ou Complet" },
-  { cle: "en_cours", titre: "En cours", aide: "Créneau proposé, à relancer, à rappeler, attente de réponse" },
-  { cle: "valide", titre: "Validé·es", aide: "Statut « Validé »" },
-  { cle: "confirme", titre: "CONFIRMÉ·ES", aide: "Statut « CONFIRMÉ »" },
-  { cle: "ecarte", titre: "Indispo / annulé·es", aide: "Indisponible, à annuler, annulé, à rebooker" },
+// Ordre des colonnes de statut, de gauche à droite comme l'avancement d'un profil (16/12/2026, Loïc : « première case
+// qui on a dans le rôle […] et après toutes les autres cases c'est différents statuts ») : les statuts sont
+// ceux des cartes du Casting, avec les mêmes noms, et seuls ceux où il y a quelqu'un s'affichent.
+export const ORDRE_COLONNES: BookingStatut[] = [
+  "proposé",
+  "attente_selftape",
+  "envoyé",
+  "attente_validation",
+  "a_relancer",
+  "doit_rappeler",
+  "a_rappeler",
+  "creneau_propose",
+  "attente_reponse_booking",
+  "valide",
+  "confirmé",
+  "indisponible",
+  "a_annuler",
+  "annulé",
+  "a_rebooker",
 ];
 
-const PAR_STATUT: Record<BookingStatut, Etape> = {
-  proposé: "selectionne",
-  attente_selftape: "attente_selftape",
-  envoyé: "recue",
-  attente_validation: "recue",
-  creneau_propose: "en_cours",
-  attente_reponse_booking: "en_cours",
-  a_relancer: "en_cours",
-  doit_rappeler: "en_cours",
-  a_rappeler: "en_cours",
-  valide: "valide",
-  confirmé: "confirme",
-  indisponible: "ecarte",
-  a_annuler: "ecarte",
-  annulé: "ecarte",
-  a_rebooker: "ecarte",
-};
+export function colonnesPresentes(lignes: { statut: BookingStatut }[]): BookingStatut[] {
+  const presents = new Set(lignes.map((l) => l.statut));
+  const connus = ORDRE_COLONNES.filter((s) => presents.has(s));
+  // Un statut inconnu (ajouté plus tard) garde sa colonne, en fin de tableau.
+  return [...connus, ...[...presents].filter((s) => !ORDRE_COLONNES.includes(s))];
+}
 
-// Une selftape reçue fait passer « Sélectionné·e » ou « Selftape attendue » en « Selftape reçue », même si le statut n'a
-// pas encore été changé à la main.
-export function etapeDe(e: { statut: BookingStatut; submitted_at?: string | null }): Etape {
-  const etape = PAR_STATUT[e.statut] ?? "en_cours";
-  if (e.submitted_at && (etape === "selectionne" || etape === "attente_selftape")) return "recue";
-  return etape;
+// Où en est la selftape d'un profil, écrit sous sa photo.
+export type EtatSelftape = "recue" | "pas_recue" | "presentiel";
+export function etatSelftape(e: { submitted_at?: string | null; mode?: string | null }): EtatSelftape {
+  if (e.submitted_at) return "recue";
+  return (e.mode ?? "selftape") === "presentiel" ? "presentiel" : "pas_recue";
 }
 
 // Qui peut recevoir un rappel de selftape : profil en selftape, rien envoyé, pas encore validé, ni indisponible ou annulé.

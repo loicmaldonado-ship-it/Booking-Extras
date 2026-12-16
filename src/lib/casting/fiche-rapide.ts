@@ -1,0 +1,142 @@
+"use server";
+
+// Fiche rapide d'un profil, ouverte depuis la vue globale du Casting (16/12/2026, demande de Loïc : « quand on clique
+// sur un profil, une fenêtre qui résume son état, ses vidéos, ce qu'on va mettre dans le lien réal, et de quoi le
+// relancer »). Chargée seulement au clic : les liens des vidéos ne sont signés que pour la personne ouverte.
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
+import { isOwner } from "@/lib/auth/owner";
+import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
+import { getCastingEntryPhotos, getCastingVideoUrlPairsByEntries } from "./data";
+import { getPhotosByFigurantId } from "@/lib/documents/data";
+import { clePhotoReel, cleVideoReel, photosDuProfil } from "./reel-affichage";
+import { vignetteCasting } from "./vignette";
+import { dateLimiteEffective } from "./date-limite";
+import { attendSelftape } from "./vue-globale";
+import { nomComplet } from "@/lib/noms";
+import type { BookingStatut } from "@/lib/bookings/types";
+
+export type MediaFiche = { cle: string; type: "photo" | "video"; url: string; label: string; surLienReel: boolean };
+
+export type FicheRapide = {
+  entryId: string;
+  figurantId: string;
+  nom: string;
+  role: { id: string; nom: string; dateLimite: string | null; visibleReel: boolean };
+  statut: BookingStatut;
+  mode: "selftape" | "presentiel";
+  recueLe: string | null;
+  rappelLe: string | null;
+  rappels: number;
+  ouvertJusquau: string | null;
+  notes: string;
+  visibleReel: boolean;
+  portrait: string | null;
+  medias: MediaFiche[];
+  joignable: boolean;
+  viaAgent: boolean;
+  peutRelancer: boolean;
+};
+
+type Ligne = {
+  id: string;
+  projet_id: string;
+  role_id: string;
+  figurant_id: string;
+  statut: BookingStatut;
+  mode: string | null;
+  submitted_at: string | null;
+  date_limite_perso: string | null;
+  rappel_selftape_le: string | null;
+  rappels_selftape: number | null;
+  notes: string | null;
+  visible_partage: boolean | null;
+  photo_vignette_id: string | null;
+  medias_masques: string[] | null;
+  video_storage_paths: string[] | null;
+  video_labels: string[] | null;
+  figurants: {
+    prenom: string | null;
+    nom: string | null;
+    email: string | null;
+    agent_email: string | null;
+    est_comedien: boolean | null;
+    comedien_pool_id: string | null;
+  } | null;
+  casting_roles: { nom: string; date_limite_envoi: string | null; visible_partage: boolean | null } | null;
+};
+
+export async function chargerFicheRapide(entryId: string): Promise<{ error?: string; fiche?: FicheRapide }> {
+  if (typeof entryId !== "string" || !/^[0-9a-f-]{36}$/i.test(entryId)) return { error: "Profil introuvable." };
+  const supabase = createAdminClient();
+  const { data: e } = await supabase
+    .from("casting_entries")
+    .select(
+      "id, projet_id, role_id, figurant_id, statut, mode, submitted_at, date_limite_perso, rappel_selftape_le, rappels_selftape, notes, visible_partage, photo_vignette_id, medias_masques, video_storage_paths, video_labels, figurants(prenom, nom, email, agent_email, est_comedien, comedien_pool_id), casting_roles(nom, date_limite_envoi, visible_partage)"
+    )
+    .eq("id", entryId)
+    .maybeSingle<Ligne>();
+  if (!e) return { error: "Profil introuvable." };
+  const refus = await checkProjetAccess(e.projet_id);
+  if (refus) return { error: refus };
+
+  const [videos, photosRole, photosFiche] = await Promise.all([
+    getCastingVideoUrlPairsByEntries([{ id: e.id, video_storage_paths: e.video_storage_paths ?? [], video_labels: e.video_labels ?? [] }]),
+    getCastingEntryPhotos([e.id]),
+    getPhotosByFigurantId([e.figurant_id]),
+  ]);
+  const masques = new Set(e.medias_masques ?? []);
+  // Comme l'aperçu du lien réal : les vidéos, puis les photos envoyées pour le rôle, puis celles du profil.
+  const pourLeRole = photosRole.get(e.id) ?? [];
+  const dejaVues = new Set(pourLeRole.map((p) => p.url));
+  const photos = [
+    ...pourLeRole,
+    ...photosDuProfil(photosFiche.get(e.figurant_id), e.projet_id, "fr").filter((p) => !dejaVues.has(p.url)),
+  ];
+
+  const profile = await getCurrentProfile();
+  const horsEquipe = !isOwner(profile) && !!e.figurants?.est_comedien && e.figurants.comedien_pool_id !== comedienPoolIdFor(profile);
+  const joignable = !!(e.figurants?.email || e.figurants?.agent_email);
+
+  return {
+    fiche: {
+      entryId: e.id,
+      figurantId: e.figurant_id,
+      nom: nomComplet(e.figurants) || "—",
+      role: {
+        id: e.role_id,
+        nom: e.casting_roles?.nom ?? "",
+        dateLimite: e.casting_roles?.date_limite_envoi ?? null,
+        visibleReel: e.casting_roles?.visible_partage !== false,
+      },
+      statut: e.statut,
+      mode: e.mode === "presentiel" ? "presentiel" : "selftape",
+      recueLe: e.submitted_at,
+      rappelLe: e.rappel_selftape_le,
+      rappels: e.rappels_selftape ?? 0,
+      ouvertJusquau: dateLimiteEffective(e.casting_roles?.date_limite_envoi, e.date_limite_perso),
+      notes: e.notes ?? "",
+      visibleReel: !!e.visible_partage,
+      portrait: vignetteCasting(e, photosFiche.get(e.figurant_id), e.projet_id),
+      medias: [
+        ...(videos.get(e.id) ?? []).map((v) => ({
+          cle: cleVideoReel(v.path),
+          type: "video" as const,
+          url: v.url,
+          label: v.label,
+          surLienReel: !masques.has(cleVideoReel(v.path)),
+        })),
+        ...photos.map((p) => ({
+          cle: clePhotoReel(p.id),
+          type: "photo" as const,
+          url: p.url,
+          label: p.label,
+          surLienReel: !masques.has(clePhotoReel(p.id)),
+        })),
+      ],
+      joignable,
+      viaAgent: !e.figurants?.email && !!e.figurants?.agent_email,
+      peutRelancer: attendSelftape(e) && !horsEquipe && joignable,
+    },
+  };
+}
