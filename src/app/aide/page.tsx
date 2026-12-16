@@ -934,13 +934,16 @@ export default function AidePage() {
         </Callout>
         <Callout>
           <strong className="text-text">📊 Vue globale : où en est tout le casting.</strong> Le bouton <UI>📊 Vue globale</UI>, en
-          haut du Casting, ouvre un tableau de tout le projet : un rôle par ligne (rôles, silhouettes, doublures), et une colonne
-          par étape : <UI>Sélectionné·es</UI> (mis·es dans le rôle, rien reçu), <UI>Selftape attendue</UI>, <UI>Selftape reçue</UI>, <UI>En cours</UI> (créneau
-          proposé, à relancer, à rappeler…), <UI>Validé·es</UI>, <UI>CONFIRMÉ·ES</UI>, <UI>Indispo / annulé·es</UI>. Chaque case montre le
-          nombre et la photo de chaque personne avec son prénom ; <UI>🎥 reçue</UI> sous une photo veut dire que la selftape est
-          arrivée, <UI>🔔 date</UI> qu&apos;un rappel est parti. Survole une photo pour le nom complet, clique pour retrouver la
+          haut du Casting, ouvre un tableau de tout le projet, une ligne par rôle (rôles, silhouettes, doublures), à lire de
+          gauche à droite : d&apos;abord <strong className="text-text">le rôle</strong> et combien de profils il a, puis{" "}
+          <strong className="text-text">🎥 Selftapes</strong> (combien de reçues, de pas reçues, la date limite d&apos;envoi et
+          le bouton pour relancer), puis <strong className="text-text">une colonne par statut</strong>, avec les mêmes noms
+          que sur les cartes du Casting, d&apos;<UI>Incomplet</UI> à <UI>CONFIRMÉ</UI>, puis les indisponibles et
+          annulé·es ; seuls les statuts où il y a quelqu&apos;un ont une colonne. Chaque case montre le nombre et la photo de
+          chaque personne avec son prénom ; dessous, <UI>🎥 reçue</UI>, <UI>⏳ pas reçue</UI> ou <UI>📅 présentiel</UI>,
+          et <UI>🔔 date</UI> si un rappel est parti. Survole une photo pour le nom complet, clique pour retrouver la
           personne dans le Casting. En haut, les totaux du projet. Le tableau se met à jour tout seul toutes les 30 secondes.{" "}
-          <strong className="text-text">Rappel :</strong> sous le nom d&apos;un rôle, <UI>🔔 Rappel · N sans selftape</UI> ouvre la
+          <strong className="text-text">Rappel :</strong> dans la colonne Selftapes, <UI>🔔 Rappel · N sans selftape</UI> ouvre la
           liste des personnes qui n&apos;ont encore rien envoyé (coche ou décoche), la date jusqu&apos;à laquelle leur lien reste
           ouvert, et le message, avec le lien de chacun·e. <strong className="text-text">Même si la date limite du rôle est
           passée</strong>, le lien se rouvre jusqu&apos;à cette date pour les personnes relancées seulement ; les autres restent
