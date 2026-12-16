@@ -45,6 +45,7 @@ import {
   type GroupePhotosReprenables,
 } from "@/lib/casting/actions";
 import { Modale } from "@/components/ui/modale";
+import { EnvoyerMedias } from "@/components/casting/envoyer-medias";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { updateFigurantAgent } from "@/lib/figurants/actions";
 import { MenuStatut } from "@/components/ui/menu-statut";
@@ -282,7 +283,17 @@ function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label:
   );
 }
 
-function ExistingPhoto({ photo, gallery, index }: { photo: CastingEntryPhoto; gallery: GalleryPhoto[]; index: number }) {
+function ExistingPhoto({
+  photo,
+  gallery,
+  index,
+  onEnvoyer,
+}: {
+  photo: CastingEntryPhoto;
+  gallery: GalleryPhoto[];
+  index: number;
+  onEnvoyer?: () => void;
+}) {
   const [pending, startTransition] = useTransition();
 
   const { confirmer, fenetre } = useConfirmation();
@@ -312,6 +323,16 @@ function ExistingPhoto({ photo, gallery, index }: { photo: CastingEntryPhoto; ga
         {fenetre}
       </div>
       <span className="text-center text-[11px] text-text-muted">{photo.label}</span>
+      {onEnvoyer && (
+        <button
+          type="button"
+          onClick={onEnvoyer}
+          title="Envoyer cette photo vers une autre carte (autre rôle ou autre profil)"
+          className="self-center rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text hover:border-text"
+        >
+          ↪ Envoyer ailleurs
+        </button>
+      )}
     </div>
   );
 }
@@ -322,12 +343,14 @@ function VideoWithRemove({
   path,
   label,
   position,
+  onEnvoyer,
 }: {
   entryId: string;
   url: string;
   path: string;
   label: string;
   position: number;
+  onEnvoyer: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [renamePending, startRenameTransition] = useTransition();
@@ -390,9 +413,14 @@ function VideoWithRemove({
       <video controls preload="metadata" className="w-full rounded-lg bg-black">
         <source src={url} />
       </video>
-      <Button type="button" variant="ghost" disabled={pending} onClick={remove}>
-        Retirer cette vidéo
-      </Button>
+      <div className="flex flex-wrap gap-1.5">
+        <Button type="button" variant="secondary" taille="petit" onClick={onEnvoyer} title="Envoyer cette vidéo vers une autre carte (autre rôle ou autre profil)">
+          ↪ Envoyer ailleurs
+        </Button>
+        <Button type="button" variant="ghost" taille="petit" disabled={pending} onClick={remove}>
+          Retirer cette vidéo
+        </Button>
+      </div>
       {fenetre}
     </div>
   );
@@ -995,6 +1023,8 @@ export function CastingEntryManageCard({
   const ajoutPhoto = useAjoutPhotoCarte(entry.id);
   const [photoSurvolee, setPhotoSurvolee] = useState(false);
   const [deplacerOpen, setDeplacerOpen] = useState(false);
+  // « ↪ Envoyer ailleurs » : vidéos / photos vers une autre carte ; ce qui est coché à l'ouverture.
+  const [envoi, setEnvoi] = useState<{ videos?: string[]; photos?: string[] } | null>(null);
   const [pending, startTransition] = useTransition();
   const [statutPending, startStatutTransition] = useTransition();
   const [modePending, startModeTransition] = useTransition();
@@ -1393,7 +1423,15 @@ export function CastingEntryManageCard({
       {open && (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           {videoUrls.map((v, i) => (
-            <VideoWithRemove key={v.path} entryId={entry.id} url={v.url} path={v.path} label={v.label} position={i + 1} />
+            <VideoWithRemove
+              key={v.path}
+              entryId={entry.id}
+              url={v.url}
+              path={v.path}
+              label={v.label}
+              position={i + 1}
+              onEnvoyer={() => setEnvoi({ videos: [v.path] })}
+            />
           ))}
           <AddVideoButton entryId={entry.id} />
 
@@ -1407,6 +1445,7 @@ export function CastingEntryManageCard({
                     photo={photo}
                     gallery={gallery}
                     index={gallery.findIndex((g) => g.src === photo.url)}
+                    onEnvoyer={() => setEnvoi({ photos: [photo.id] })}
                   />
                 ) : (
                   <PhotoUploadSlot key={label} entryId={entry.id} label={label} />
@@ -1418,6 +1457,7 @@ export function CastingEntryManageCard({
                   photo={photo}
                   gallery={gallery}
                   index={gallery.findIndex((g) => g.src === photo.url)}
+                  onEnvoyer={() => setEnvoi({ photos: [photo.id] })}
                 />
               ))}
             </div>
@@ -1426,7 +1466,28 @@ export function CastingEntryManageCard({
             <AjoutPhotoLibre entryId={entry.id} />
             <ReprisePhoto entryId={entry.id} label="Photo" titreBouton="📂 Ajouter une photo de son profil ou de sa candidature" />
           </div>
+          {(videoUrls.length > 0 || photos.length > 0) && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="self-start"
+              onClick={() => setEnvoi({})}
+              title="Ses vidéos ou photos sont sur la mauvaise carte : les envoyer vers un autre de ses rôles ou un autre profil"
+            >
+              ↪ Envoyer des vidéos / photos vers une autre carte
+            </Button>
+          )}
         </div>
+      )}
+      {envoi && (
+        <EnvoyerMedias
+          entryId={entry.id}
+          nom={entry.figurants ? nomComplet(entry.figurants) : "ce profil"}
+          videos={videoUrls.map((v) => ({ path: v.path, label: v.label }))}
+          photos={photos}
+          depart={envoi}
+          onClose={() => setEnvoi(null)}
+        />
       )}
 
       {entry.booking_id && (

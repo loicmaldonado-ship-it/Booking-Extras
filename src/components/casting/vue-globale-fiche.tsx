@@ -30,6 +30,7 @@ import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/cas
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
 import { useFiltreNom, useFiltrePersonne, type PersonneIndex } from "@/components/casting/vue-globale-recherche";
 import { AddVideoButton, AjoutPhotoLibre } from "@/components/casting/casting-entry-manage-card";
+import { EnvoyerMedias } from "@/components/casting/envoyer-medias";
 import { CaseSelection, CocherTout } from "@/components/casting/vue-globale-selection";
 
 type Personne = PersonneIndex & { entryId: string };
@@ -134,8 +135,10 @@ function FicheProfil({
   const [modifie, setModifie] = useState(false);
   // Passage à une autre personne avec les flèches : la fiche repart de zéro (chargement, note, message d'erreur).
   const [affiche, setAffiche] = useState(entryId);
+  const [envoiOuvert, setEnvoiOuvert] = useState(false);
   if (affiche !== entryId) {
     setAffiche(entryId);
+    setEnvoiOuvert(false);
     setFiche(null);
     setErreur(null);
     setNotes("");
@@ -272,6 +275,9 @@ function FicheProfil({
 
   const videos = fiche?.medias.filter((m) => m.type === "video") ?? [];
   const photos = fiche?.medias.filter((m) => m.type === "photo") ?? [];
+  // « ↪ Envoyer ailleurs » (16/12/2026) : vidéos et photos du rôle vers une autre carte, comme sur la carte du Casting.
+  const videosEnvoyables = videos.flatMap((v) => (v.path ? [{ path: v.path, label: v.label }] : []));
+  const photosEnvoyables = photos.flatMap((p) => (p.duRole && p.photoId ? [{ id: p.photoId, label: p.label, url: p.url }] : []));
 
   return (
     <Modale titre={fiche?.nom ?? nom} sousTitre={fiche ? `Rôle : ${fiche.role.nom}` : "Chargement…"} onClose={fermer} large>
@@ -399,6 +405,26 @@ function FicheProfil({
             <div className="sm:max-w-sm">
               <AddVideoButton key={entryId} entryId={entryId} onAjout={apresAjout} />
             </div>
+            {videosEnvoyables.length + photosEnvoyables.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setEnvoiOuvert(true)}
+                title="Vidéos ou photos sur la mauvaise carte : les envoyer vers un autre de ses rôles ou un autre profil"
+                className="self-start rounded-full border-2 border-border-strong px-3 py-1 text-sm font-semibold hover:border-text"
+              >
+                ↪ Envoyer des vidéos / photos vers une autre carte
+              </button>
+            )}
+            {envoiOuvert && fiche && (
+              <EnvoyerMedias
+                entryId={entryId}
+                nom={fiche.nom}
+                videos={videosEnvoyables}
+                photos={photosEnvoyables}
+                onClose={() => setEnvoiOuvert(false)}
+                onFait={apresAjout}
+              />
+            )}
             {videos.length === 0 ? (
               <p className="text-sm text-text-muted">Aucune vidéo pour ce rôle.</p>
             ) : (
