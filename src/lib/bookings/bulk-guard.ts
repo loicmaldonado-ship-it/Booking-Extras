@@ -12,7 +12,9 @@ const textFields = new Set([
 ]);
 const editable = new Set([
   ...textFields, "statut", "cachet", "covoiturage_role", "covoiturage_places_disponibles",
-  "covoiturage_conducteur_id", "reponse_recue",
+  // reponse_booking : la case « Répondu booking » des cartes (elle passe la personne en CONFIRMÉ). Oubliée ici le
+  // 20/10/2026 : la case était refusée (« Champ de booking non autorisé ou absent »).
+  "covoiturage_conducteur_id", "reponse_recue", "reponse_booking",
 ]);
 
 export function validateBookingBulkIds(value: unknown):
@@ -52,7 +54,7 @@ export function validateBookingBulkChanges(value: unknown):
     else if (field === "covoiturage_conducteur_id") valid = v === null || (typeof v === "string" && UUID.test(v));
     else if (field === "covoiturage_places_disponibles") {
       valid = v === null || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 99);
-    } else if (field === "reponse_recue") valid = typeof v === "boolean";
+    } else if (field === "reponse_recue" || field === "reponse_booking") valid = typeof v === "boolean";
     if (!valid) return { ok: false, error: `Valeur invalide pour ${field}.` };
     changes[field] = v as string | number | boolean | null;
   }

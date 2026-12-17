@@ -12,6 +12,10 @@ import type { InboxReply } from "@/lib/email/inbox";
 import { formatDateTime } from "@/lib/format-date";
 import { cn } from "@/lib/cn";
 
+function initiales(nom: string) {
+  return nom.split(/\s+/).filter(Boolean).slice(0, 2).map((m) => m[0]?.toUpperCase() ?? "").join("");
+}
+
 function Indice({ sentiment }: { sentiment: InboxReply["sentiment"] }) {
   if (sentiment === "positif") return <Badge tone="turquoise">Semble positif</Badge>;
   if (sentiment === "negatif") return <Badge tone="danger">Semble négatif</Badge>;
@@ -124,32 +128,47 @@ export function FenetreReponses({
 
   const occupe = pending || envoi.enCours;
   return (
-    <Modale titre={`💬 ${nom}`} sousTitre={detail} onClose={onClose} bloquee={envoi.enCours} large>
+    <Modale
+      titre={
+        // La photo à côté du nom : on sait tout de suite de qui on lit la réponse (18/12/2026, Loïc).
+        <span className="flex items-center gap-3">
+          {photo ?? (
+            <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-ink-raised-2 text-base font-semibold text-text-muted">
+              {initiales(nom)}
+            </span>
+          )}
+          <span className="flex min-w-0 flex-col">
+            <span>💬 {nom}</span>
+            <span className="text-sm font-normal text-text-muted">{detail}</span>
+          </span>
+        </span>
+      }
+      onClose={onClose}
+      bloquee={envoi.enCours}
+      large
+    >
       <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          {photo}
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            {reponses.map((r) => {
-              const propre = texteSansCitation(r.corps);
-              const cite = propre.length < r.corps.trim().length;
-              return (
-                <div key={r.messageId} className="rounded-2xl border-2 border-border-strong bg-ink px-4 py-3">
-                  <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                    {r.recuLe && <span>{formatDateTime(r.recuLe)}</span>}
-                    {r.sujet && <span>« {r.sujet} »</span>}
-                    <Indice sentiment={r.sentiment} />
-                  </div>
-                  <p className="whitespace-pre-wrap break-words text-sm">{propre}</p>
-                  {cite && (
-                    <details className="mt-2 text-xs">
-                      <summary className="cursor-pointer font-semibold">Voir le message auquel la personne répond</summary>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-text-muted">{r.corps.trim().slice(propre.length).trim()}</p>
-                    </details>
-                  )}
+        <div className="flex flex-col gap-2">
+          {reponses.map((r) => {
+            const propre = texteSansCitation(r.corps);
+            const cite = propre.length < r.corps.trim().length;
+            return (
+              <div key={r.messageId} className="rounded-2xl border-2 border-border-strong bg-ink px-4 py-3">
+                <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                  {r.recuLe && <span>{formatDateTime(r.recuLe)}</span>}
+                  {r.sujet && <span>« {r.sujet} »</span>}
+                  <Indice sentiment={r.sentiment} />
                 </div>
-              );
-            })}
-          </div>
+                <p className="whitespace-pre-wrap break-words text-sm">{propre}</p>
+                {cite && (
+                  <details className="mt-2 text-xs">
+                    <summary className="cursor-pointer font-semibold">Voir le message auquel la personne répond</summary>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-text-muted">{r.corps.trim().slice(propre.length).trim()}</p>
+                  </details>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex flex-col gap-2 rounded-2xl border border-border-strong bg-ink-raised px-4 py-3">

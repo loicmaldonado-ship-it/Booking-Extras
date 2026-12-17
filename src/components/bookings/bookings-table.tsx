@@ -1953,8 +1953,14 @@ export function BookingsTable({
             detail={[r.fonction, r.cachet, r.heure_convocation?.slice(0, 5)].filter(Boolean).join(" · ") || "Fonction et heure à préciser"}
             photo={
               r.portraitUrl ? (
+                // Un clic sur la photo l'agrandit, avec les autres photos du profil.
                 <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-ink-raised-2">
-                  <Image src={r.portraitUrl} alt="" fill sizes="64px" className="object-cover" />
+                  <ZoomableImage
+                    src={r.portraitUrl}
+                    sizes="64px"
+                    gallery={toGalleryPhotos(r.photos)}
+                    index={galleryIndexOfUrl(toGalleryPhotos(r.photos), r.portraitUrl)}
+                  />
                 </span>
               ) : undefined
             }

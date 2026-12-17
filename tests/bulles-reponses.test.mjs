@@ -79,3 +79,16 @@ test("la bulle dit ce qu'elle est sans compter sur la couleur, et la fenêtre pr
   assert.match(bulles, /✓ Traité/);
   assert.ok(!/<select /.test(bulles));
 });
+
+test("la case « Répondu booking » est acceptée par le contrôle des modifications (elle était refusée)", () => {
+  const garde = lire("src/lib/bookings/bulk-guard.ts");
+  const editable = garde.slice(garde.indexOf("const editable"), garde.indexOf("]);", garde.indexOf("const editable")));
+  assert.match(editable, /"reponse_booking"/);
+  assert.match(garde, /field === "reponse_recue" \|\| field === "reponse_booking"\) valid = typeof v === "boolean"/);
+});
+
+test("la fenêtre montre la photo à côté du nom, ou les initiales s'il n'y en a pas", () => {
+  const bulles = lire("src/components/bookings/bulles-reponses.tsx");
+  assert.match(bulles, /titre=\{[\s\S]{0,200}\{photo \?\? \(/);
+  assert.match(bulles, /initiales\(nom\)/);
+});
