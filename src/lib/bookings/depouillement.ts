@@ -293,7 +293,8 @@ function formatJour(date: string): string {
 // ───────────────────────── Comparaison avec le projet ─────────────────────────
 
 export type EtatProjet = {
-  journees: { date: string; total_requis: number | null; besoins: { fonction: string; quantite: number }[] }[];
+  // profils : personnes déjà dans la journée (bookings non annulés).
+  journees: { date: string; total_requis: number | null; besoins: { fonction: string; quantite: number }[]; profils?: number }[];
   fonctions: string[];
   roles: { id: string; nom: string; categorie: string | null; date_tournage: string | null; date_tournage_fin: string | null }[];
 };
@@ -308,6 +309,10 @@ export type JourneePlan = {
   besoins: BesoinPlan[];
   // Besoins du site que le document ne demande plus : laissés en place (des profils y sont peut-être déjà bookés).
   disparus: { fonction: string; quantite: number }[];
+  // Personnes déjà dans la journée : l'import ne les déplace pas.
+  profils: number;
+  // La journée a sans doute changé de date : ses besoins actuels sont exactement ceux que le document prévoit ce jour-là.
+  deplaceeVers: string | null;
 };
 
 export type Candidat = {
@@ -469,7 +474,20 @@ export function preparerImport(dep: Depouillement, etat: EtatProjet): PlanImport
       etat: !site || (site.besoins.length === 0 && site.total_requis === null) ? "nouvelle" : pareil ? "identique" : "changee",
       besoins,
       disparus,
+      profils: site?.profils ?? 0,
+      deplaceeVers: null,
     });
+  }
+  // Journées inversées ou déplacées dans le nouveau plan de travail : on le dit, parce que changer les besoins ne
+  // déplace pas les personnes déjà bookées.
+  const signature = (b: { fonction: string; quantite: number }[]) => b.map((x) => `${x.quantite}×${cleFonction(x.fonction)}`).sort().join("|");
+  const duDocument = new Map(dep.jours.filter((j) => j.besoins.length > 0).map((j) => [j.date, signature(j.besoins)]));
+  for (const j of journees) {
+    const site = parDate.get(j.date);
+    if (j.etat !== "changee" || !site || site.besoins.length === 0) continue;
+    const actuelle = signature(site.besoins);
+    const ailleurs = [...duDocument.entries()].filter(([d, sig]) => d !== j.date && sig === actuelle).map(([d]) => d);
+    if (ailleurs.length === 1) j.deplaceeVers = ailleurs[0];
   }
   const debut = dep.jours[0]?.date;
   const fin = dep.jours[dep.jours.length - 1]?.date;

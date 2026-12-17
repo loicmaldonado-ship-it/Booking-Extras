@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess } from "@/lib/auth/session";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { isValidBookingDate } from "@/lib/bookings/drop-guard";
 import type { EtatProjet } from "@/lib/bookings/depouillement";
 
@@ -41,10 +42,17 @@ export async function etatPourDepouillement(projetId: string): Promise<{ etat?: 
       .returns<{ id: string; nom: string; categorie_cachet: string | null; date_tournage: string | null; date_tournage_fin: string | null }[]>(),
   ]);
   if (journees.error || fonctions.error || roles.error) return { error: "Impossible de lire le projet. Réessaie." };
+  // Qui est déjà booké, par journée : l'import change des besoins, il ne déplace personne — la fenêtre le dit.
+  const { data: bookes, error: bookesError } = await fetchAll<{ date: string }>((from, to) =>
+    supabase.from("bookings").select("date").eq("projet_id", projetId).neq("statut", "annulé").order("id").range(from, to)
+  );
+  if (bookesError) return { error: "Impossible de lire les bookings du projet. Réessaie." };
+  const profils = new Map<string, number>();
+  for (const b of bookes ?? []) profils.set(b.date, (profils.get(b.date) ?? 0) + 1);
 
   return {
     etat: {
-      journees: (journees.data ?? []).map((j) => ({ date: j.date, total_requis: j.total_requis, besoins: j.journee_besoins ?? [] })),
+      journees: (journees.data ?? []).map((j) => ({ date: j.date, total_requis: j.total_requis, besoins: j.journee_besoins ?? [], profils: profils.get(j.date) ?? 0 })),
       fonctions: (fonctions.data ?? []).map((f) => f.nom),
       roles: (roles.data ?? []).map((r) => ({ id: r.id, nom: r.nom, categorie: r.categorie_cachet, date_tournage: r.date_tournage, date_tournage_fin: r.date_tournage_fin })),
     },

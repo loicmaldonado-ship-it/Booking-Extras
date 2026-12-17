@@ -1505,7 +1505,9 @@ export default function AidePage() {
               premier et son dernier jour. Au plan de travail suivant, réimporte le nouveau dépouillement : seules les
               journées qui ont changé sont proposées (« 5 × Badaud (au lieu de 3) »), les autres sont dites déjà à
               jour. Rien n&apos;est jamais effacé : un besoin que le document ne demande plus est signalé et laissé en
-              place, à retirer toi-même si personne n&apos;y est booké. Un PDF scanné (une image, sans texte) ne peut
+              place, à retirer toi-même si personne n&apos;y est booké. L&apos;import ne déplace personne : si une journée a
+              déjà des profils, il le dit, et quand deux journées s&apos;inversent ou changent de date il le signale —
+              emmène alors les profils avec <UI>🔀 Nouvelle journée PDT</UI>. Un PDF scanné (une image, sans texte) ne peut
               pas être lu.
             </>,
             <>

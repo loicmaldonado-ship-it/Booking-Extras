@@ -167,6 +167,27 @@ test("comparaison : journée nouvelle, déjà à jour, ou modifiée ; rien n'est
   assert.ok(vide.journees[0].besoins.some((b) => b.fonction === "badaud" && b.quantite === 5));
 });
 
+test("journées inversées dans le nouveau plan de travail : signalé, et les profils déjà bookés sont comptés", () => {
+  // Sur le site, le 2 et le 4 portent chacun les besoins que le document prévoit maintenant pour l'autre.
+  const plan = preparerImport(dep, {
+    fonctions: [],
+    journees: [
+      { date: "2027-03-02", total_requis: 3, besoins: [{ fonction: "Voyageur", quantite: 3 }], profils: 3 },
+      { date: "2027-03-04", total_requis: 12, profils: 0, besoins: [{ fonction: "Badaud", quantite: 5 }, { fonction: "Journaliste", quantite: 2 }, { fonction: "Livreur", quantite: 1 }, { fonction: "Client café", quantite: 4 }] },
+    ],
+    roles: [],
+  });
+  assert.deepEqual(plan.journees.map((j) => [j.date, j.etat, j.profils, j.deplaceeVers]), [
+    ["2027-03-02", "changee", 3, "2027-03-04"],
+    ["2027-03-04", "changee", 0, "2027-03-02"],
+  ]);
+  const actions = lire("src/lib/bookings/depouillement-actions.ts");
+  assert.match(actions, /\.neq\("statut", "annulé"\)/);
+  const fenetre = lire("src/components/bookings/import-depouillement.tsx");
+  assert.match(fenetre, /seuls les besoins changent/);
+  assert.match(fenetre, /Nouvelle journée PDT/);
+});
+
 test("fiches du Casting : épisode, nom entre parenthèses, plusieurs personnes", () => {
   assert.deepEqual(decouperNomSite("Le Marché · Habitués du café (2)"), { episode: "Le Marché", coeur: "Habitués du café", parentheses: " ", plusieurs: true });
   assert.equal(decouperNomSite("Le Marché · Ado SEQ 6").coeur, "Ado");

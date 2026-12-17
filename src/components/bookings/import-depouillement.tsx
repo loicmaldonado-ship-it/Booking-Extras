@@ -91,6 +91,13 @@ function LigneJournee({ j, cochee, onToggle }: { j: JourneePlan; cochee: boolean
             Le document annonce {j.totalAnnonce} pour ce jour : une même fonction y est écrite de deux façons, elle n&apos;est comptée qu&apos;une fois ici.
           </p>
         )}
+        {j.profils > 0 && (
+          <p className="text-xs font-semibold">
+            👥 {pluriel(j.profils, "profil")} déjà dans cette journée : {j.profils > 1 ? "ils y restent" : "il y reste"}, seuls les besoins changent.
+            {j.deplaceeVers &&
+              ` Ses besoins actuels sont ceux que le document prévoit maintenant le ${formatDayMonth(j.deplaceeVers)} : la journée a sans doute changé de date. Pour emmener les profils avec elle, passe par « 🔀 Nouvelle journée PDT » dans la journée.`}
+          </p>
+        )}
         {j.disparus.length > 0 && (
           <p className="text-xs font-semibold">
             ⚠️ Plus dans le document, laissé en place : {j.disparus.map((d) => `${d.quantite} × ${d.fonction}`).join(" · ")}
@@ -427,9 +434,15 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
           {etape === "fait" && resultat && (
             <div className="flex flex-col gap-3">
               <p className="text-sm font-semibold">
-                C&apos;est fait : {pluriel(resultat.journeesCreees ?? 0, "journée créée", "journées créées")}
-                {(resultat.journeesMisesAJour ?? 0) > 0 ? `, ${pluriel(resultat.journeesMisesAJour ?? 0, "mise à jour", "mises à jour")}` : ""} (
-                {pluriel(resultat.besoins ?? 0, "besoin")}), {pluriel(resultat.fichesDatees ?? 0, "fiche datée", "fiches datées")} dans le Casting.
+                C&apos;est fait :{" "}
+                {[
+                  (resultat.journeesCreees ?? 0) > 0 ? pluriel(resultat.journeesCreees ?? 0, "journée créée", "journées créées") : null,
+                  (resultat.journeesMisesAJour ?? 0) > 0 ? pluriel(resultat.journeesMisesAJour ?? 0, "journée mise à jour", "journées mises à jour") : null,
+                  (resultat.fichesDatees ?? 0) > 0 ? `${pluriel(resultat.fichesDatees ?? 0, "fiche datée", "fiches datées")} dans le Casting` : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                .
               </p>
               <Button type="button" className="self-start" onClick={fermer}>
                 Fermer
