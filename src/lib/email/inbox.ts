@@ -63,6 +63,8 @@ export type InboxReply = {
   email: string;
   sujet: string | null;
   corps: string;
+  // Heure d'arrivée de la réponse (affichée dans la fenêtre de la bulle).
+  recuLe: string;
   sentiment: Sentiment;
 };
 
@@ -103,6 +105,7 @@ export async function getUnreviewedReplies(projetId?: string | null, figurantIds
       email: m.figurants!.email ?? "",
       sujet: m.sujet,
       corps: m.corps,
+      recuLe: m.created_at,
       sentiment: guessSentiment(m.corps),
     }));
 }

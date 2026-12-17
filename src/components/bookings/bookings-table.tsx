@@ -32,6 +32,8 @@ import { applyMajorationToBookings } from "@/lib/bareme/actions";
 import { formatMajorationValeur, type BaremeMajoration, type MajorationValeurType } from "@/lib/bareme/types";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
 import { ChangeDateBar } from "@/components/bookings/change-date-bar";
+import { BulleReponses, FenetreReponses } from "@/components/bookings/bulles-reponses";
+import { grouperReponses, personneSuivante } from "@/lib/bookings/reponses";
 import { mettreBookingsEnReserve } from "@/lib/reserve/actions";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
 import { checkEmailReplies, clearUnreviewedReplies } from "@/lib/bookings/inbox-actions";
@@ -551,7 +553,11 @@ export function BookingsTable({
   const [onlyNonRepondus, setOnlyNonRepondus] = useState(false);
   const [bulkStatut, setBulkStatut] = useState("");
   const [modifierOpen, setModifierOpen] = useState(false);
-  const [toutesReponses, setToutesReponses] = useState(false);
+  // Réponses à traiter : une bulle au-dessus de la carte de chaque personne, une fenêtre au clic (figurant_id ouvert),
+  // et un bouton pour ne voir que ces profils.
+  const [reponsesDe, setReponsesDe] = useState<string | null>(null);
+  const [seulementReponses, setSeulementReponses] = useState(false);
+  const [erreurReponse, setErreurReponse] = useState<string | null>(null);
   const [cartesDetaillees, setCartesDetaillees] = useState(false);
   const [cartesOuvertes, setCartesOuvertes] = useState<Set<string>>(new Set());
   const [recherche, setRecherche] = useState("");
@@ -676,8 +682,13 @@ export function BookingsTable({
       (chiffres.length >= 4 && (f.telephone ?? "").replace(/\D/g, "").includes(chiffres))
     );
   }
+  const reponsesParFigurant = useMemo(() => grouperReponses(replies), [replies]);
+  const aUneReponse = (r: Row) => !!r.figurant_id && reponsesParFigurant.has(r.figurant_id);
+  const voirSeulementReponses = seulementReponses && reponsesParFigurant.size > 0;
   const filteredRows = rows.filter(
     (r) =>
+      // « Voir seulement ces profils » : toutes les personnes qui ont répondu, même annulées ou hors des autres filtres.
+      voirSeulementReponses ? aUneReponse(r) && !hiddenIds.has(r.id) :
       (!activeFonction || r.fonction?.trim().toLowerCase() === activeFonction.toLowerCase()) &&
       (!activeCachet || r.cachet === activeCachet) &&
       !hiddenIds.has(r.id) &&
@@ -948,8 +959,38 @@ export function BookingsTable({
 
   const { confirmer, fenetre } = useConfirmation();
 
+  // Personnes dans l'ordre où leurs cartes sont affichées (pour passer de l'une à la suivante).
+  function ordreDesPersonnes() {
+    return groups.flatMap((g) => g.rows.map((r) => r.figurant_id)).filter((id): id is string => !!id);
+  }
+
+  // Ouvre la fenêtre de la personne après `apres` (ou de la première), ou la ferme s'il ne reste personne.
+  function ouvrirReponses(apres: string | null, restantes: Set<string> = new Set(reponsesParFigurant.keys())) {
+    setErreurReponse(null);
+    setReponsesDe(personneSuivante(ordreDesPersonnes(), restantes, apres));
+  }
+
+  // « ✓ Traité » : les réponses de cette personne sortent de la liste (sa bulle disparaît), puis personne suivante.
+  function marquerTraite(figurantId: string) {
+    const siennes = reponsesParFigurant.get(figurantId) ?? [];
+    const ids = new Set(siennes.map((x) => x.messageId));
+    const avant = replies;
+    const restantes = new Set(reponsesParFigurant.keys());
+    restantes.delete(figurantId);
+    setReplies((liste) => liste.filter((x) => !ids.has(x.messageId)));
+    ouvrirReponses(figurantId, restantes);
+    startTransition(async () => {
+      const res = await clearUnreviewedReplies([...ids]);
+      if (res?.error) {
+        setReplies(avant);
+        setReponsesDe(figurantId);
+        setErreurReponse(res.error);
+      }
+    });
+  }
+
   async function clearReplies() {
-    if (!(await confirmer({ titre: "Effacer la liste des réponses à traiter ?", detail: "Les messages restent dans l'historique de chaque profil.", bouton: "Oui, effacer la liste", reversible: true }))) return;
+    if (!(await confirmer({ titre: "Marquer toutes les réponses comme traitées ?", detail: "Les bulles disparaissent. Les messages restent dans l'historique de chaque profil.", bouton: "Oui, tout marquer traité", reversible: true }))) return;
     const ids = replies.map((r) => r.messageId);
     const avant = replies;
     setReplies([]);
@@ -1248,6 +1289,7 @@ export function BookingsTable({
               </Badge>
             ))}
           </Link>
+          {bulleDe(r, true)}
           {r.candidatureId && (
             <div className="mt-1">
               <LienCandidature id={r.candidatureId} />
@@ -1370,7 +1412,35 @@ export function BookingsTable({
     );
   }
 
+  function bulleDe(r: Row, enLigne = false) {
+    const reponses = r.figurant_id ? reponsesParFigurant.get(r.figurant_id) : undefined;
+    if (!reponses) return null;
+    return (
+      <BulleReponses
+        nom={r.figurants ? nomComplet(r.figurants) : "ce profil"}
+        reponses={reponses}
+        enLigne={enLigne}
+        onOuvrir={() => {
+          setErreurReponse(null);
+          setReponsesDe(r.figurant_id ?? null);
+        }}
+      />
+    );
+  }
+
+  // La bulle se pose au-dessus de la carte, pointe vers elle.
   function renderTrombiCard(r: Row) {
+    const bulle = bulleDe(r);
+    if (!bulle) return carteTrombi(r);
+    return (
+      <div key={r.id} className="flex flex-col gap-2.5">
+        {bulle}
+        {carteTrombi(r)}
+      </div>
+    );
+  }
+
+  function carteTrombi(r: Row) {
     const cardDelai = convocationDelai(r, now);
     const tone = statutRowClasses(r.statut);
     const ouverte = cartesDetaillees || cartesOuvertes.has(r.id);
@@ -1628,43 +1698,40 @@ export function BookingsTable({
       {(repliesError || lastCheckInfo || replies.length > 0) && (
         <div className="flex flex-col gap-2 rounded-xl border border-border bg-ink-raised px-4 py-3">
           {repliesError && <p className="text-sm text-danger">Échec de la vérification : {repliesError}</p>}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm">
               {lastCheckInfo}
               {replies.length > 0 && (
-                <span className={lastCheckInfo ? "ml-2 text-text-muted" : ""}>
-                  {replies.length} réponse{replies.length > 1 ? "s" : ""} à traiter.
+                <span className={lastCheckInfo ? "ml-2 font-semibold" : "font-semibold"}>
+                  💬 {replies.length} réponse{replies.length > 1 ? "s" : ""} à traiter
+                  {reponsesParFigurant.size !== replies.length &&
+                    `, de ${reponsesParFigurant.size} personne${reponsesParFigurant.size > 1 ? "s" : ""}`}{" "}
+                  : chacune est en bulle au-dessus de sa carte.
                 </span>
               )}
             </span>
             {replies.length > 0 && (
-              <Button variant="ghost" taille="petit" type="button" onClick={clearReplies}>
-                Effacer la liste
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" taille="petit" onClick={() => ouvrirReponses(null)}>
+                  Les passer en revue
+                </Button>
+                <button
+                  type="button"
+                  aria-pressed={voirSeulementReponses}
+                  onClick={() => setSeulementReponses((v) => !v)}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                    voirSeulementReponses ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+                  )}
+                >
+                  Voir seulement ces profils
+                </button>
+                <Button variant="ghost" taille="petit" type="button" onClick={clearReplies}>
+                  Tout marquer traité
+                </Button>
+              </div>
             )}
           </div>
-          {replies.length > 0 && (
-            <div className="flex flex-col gap-1">
-              {(toutesReponses ? replies : replies.slice(0, 5)).map((r) => (
-                <Link
-                  key={r.messageId}
-                  href={`/figurants/${r.figurantId}`}
-                  className="flex flex-wrap items-start gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-ink-raised-2"
-                >
-                  <span className="shrink-0 font-medium">{nomComplet(r)}</span>
-                  {r.sentiment === "positif" && <Badge tone="turquoise">Semble positif</Badge>}
-                  {r.sentiment === "negatif" && <Badge tone="danger">Semble négatif</Badge>}
-                  {r.sujet && <span className="shrink-0 font-medium text-text-muted">« {r.sujet} »</span>}
-                  <span className="truncate text-text-muted">{r.corps.slice(0, 120)}</span>
-                </Link>
-              ))}
-              {replies.length > 5 && (
-                <Button variant="ghost" taille="petit" type="button" className="self-start" onClick={() => setToutesReponses((v) => !v)}>
-                  {toutesReponses ? "Replier la liste" : `Voir les ${replies.length} réponses`}
-                </Button>
-              )}
-            </div>
-          )}
         </div>
       )}
 
@@ -1873,6 +1940,47 @@ export function BookingsTable({
           </Button>
         </div>
       )}
+
+      {(() => {
+        const r = reponsesDe ? (rows.find((x) => x.figurant_id === reponsesDe) ?? null) : null;
+        const reponses = reponsesDe ? reponsesParFigurant.get(reponsesDe) : undefined;
+        if (!r || !reponses || !reponsesDe) return null;
+        const nom = r.figurants ? nomComplet(r.figurants) : "ce profil";
+        return (
+          <FenetreReponses
+            key={reponsesDe}
+            nom={nom}
+            detail={[r.fonction, r.cachet, r.heure_convocation?.slice(0, 5)].filter(Boolean).join(" · ") || "Fonction et heure à préciser"}
+            photo={
+              r.portraitUrl ? (
+                <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-ink-raised-2">
+                  <Image src={r.portraitUrl} alt="" fill sizes="64px" className="object-cover" />
+                </span>
+              ) : undefined
+            }
+            reponses={reponses}
+            statut={r.statut}
+            onStatut={(statut) => updateRow(r.id, { statut })}
+            reponseBooking={!!r.reponse_booking}
+            onReponseBooking={(v) => updateRow(r.id, { reponse_booking: v })}
+            convocationEnvoyee={r.convocation_envoyee}
+            reponseRecue={r.reponse_recue}
+            onReponseRecue={(v) => updateRow(r.id, { reponse_recue: v })}
+            pending={pending}
+            autresPersonnes={reponsesParFigurant.size - 1}
+            onTraite={() => marquerTraite(reponsesDe)}
+            onSuivante={() => ouvrirReponses(reponsesDe)}
+            onRepondre={async (texte) => {
+              const dernier = reponses[reponses.length - 1];
+              const sujet = dernier?.sujet ? (/^re\s*:/i.test(dernier.sujet) ? dernier.sujet : `Re: ${dernier.sujet}`) : undefined;
+              const res = await recordBookingMessage(reponsesDe, texte, r.figurants?.email ?? null, sujet, projetId, r.id);
+              return res?.error ?? null;
+            }}
+            erreur={erreurReponse ?? (rowError?.id === r.id ? rowError.message : null)}
+            onClose={() => setReponsesDe(null)}
+          />
+        );
+      })()}
 
       {changeDateMessage && (
         <Modale titre="🔀 Changement de date" onClose={() => setChangeDateMessage(null)}>
