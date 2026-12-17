@@ -578,7 +578,8 @@ export function FicheProfil<P extends Voisin>({
               </div>
             )}
             {photos.length === 0 ? (
-              <p className="text-sm text-text-muted">Aucune photo.</p>
+              // Les cases du rôle disent déjà ce qui manque.
+              manquantes.length === 0 && <p className="text-sm text-text-muted">Aucune photo.</p>
             ) : (
               <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", seulementMedias && "lg:grid-cols-5")}>
                 {photos.map((p, i) => (
