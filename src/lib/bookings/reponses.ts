@@ -56,14 +56,15 @@ export function extraitReponse(corps: string, max = 90): string {
 }
 
 // Personne suivante à traiter, dans l'ordre où les cartes sont affichées ; après la dernière, on repart du début.
-// null quand il ne reste personne d'autre.
+// `actuelle` peut déjà être sortie de `avecReponses` (on vient de la marquer traitée) : sa place dans l'affichage sert
+// quand même de point de départ. null quand il ne reste personne d'autre.
 export function personneSuivante(ordreAffiche: string[], avecReponses: Set<string>, actuelle: string | null): string | null {
-  const file = ordreAffiche.filter((id, i) => avecReponses.has(id) && ordreAffiche.indexOf(id) === i);
-  // Personne absente de l'affichage (filtre, recherche) mais avec une réponse : elle passe après les autres.
-  for (const id of avecReponses) if (!file.includes(id)) file.push(id);
-  const reste = file.filter((id) => id !== actuelle);
-  if (reste.length === 0) return null;
-  const position = actuelle ? file.indexOf(actuelle) : -1;
-  if (position === -1) return reste[0];
-  return file.slice(position + 1).find((id) => id !== actuelle) ?? reste[0];
+  const ordre = [...new Set(ordreAffiche)];
+  // Personne absente de l'affichage (filtre, recherche, statut archivé) mais avec une réponse : elle passe après les autres.
+  for (const id of avecReponses) if (!ordre.includes(id)) ordre.push(id);
+  const candidates = ordre.filter((id) => avecReponses.has(id) && id !== actuelle);
+  if (candidates.length === 0) return null;
+  const position = actuelle ? ordre.indexOf(actuelle) : -1;
+  if (position === -1) return candidates[0];
+  return ordre.slice(position + 1).find((id) => candidates.includes(id)) ?? candidates[0];
 }

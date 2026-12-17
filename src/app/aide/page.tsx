@@ -1539,8 +1539,19 @@ export default function AidePage() {
               Sur chaque carte, coche <UI>Répondu booking</UI> quand la personne accepte la proposition : elle
               passe en <strong className="text-text">CONFIRMÉ</strong>. Envoie ensuite les convocations
               (individuellement ou en masse) ; <UI>Répondu convocation</UI> se coche quand elle répond BIEN REÇU.{" "}
-              <UI>Vérifier les réponses</UI> liste les réponses mail des seules personnes bookées dans la journée
-              affichée (les 5 premières, <UI>Voir les N réponses</UI> pour tout dérouler) ; <UI>Effacer la liste</UI> n&apos;efface que celles-là.
+            </>,
+            <>
+              <strong className="text-text">Les réponses arrivent en bulles.</strong> Quand une personne de la journée
+              répond à un message (convocation, proposition, message libre), une <strong className="text-text">bulle 💬</strong>{" "}
+              se pose au-dessus de sa carte, avec le début de sa réponse. Clique dessus : une fenêtre montre ce qu&apos;elle a
+              écrit en entier (le message d&apos;origine recopié par sa messagerie est replié), et tu fais tout au même
+              endroit : changer son <strong className="text-text">statut</strong>, cocher <UI>Répondu booking</UI> ou{" "}
+              <UI>Répondu convocation</UI>, <UI>✉️ Envoyer ma réponse</UI> si besoin, puis <UI>✓ Traité</UI> : la bulle
+              disparaît et la fenêtre passe à la personne suivante (<UI>Plus tard, personne suivante →</UI> la laisse en
+              place). En haut de la journée, une ligne compte les réponses à traiter : <UI>Les passer en revue</UI> ouvre la
+              première, <UI>Voir seulement ces profils</UI> ne garde à l&apos;écran que les personnes qui ont répondu, et{" "}
+              <UI>Tout marquer traité</UI> retire toutes les bulles d&apos;un coup (les messages restent dans l&apos;historique de
+              chaque profil). <UI>Vérifier les réponses</UI> va relever la boîte mail tout de suite.
             </>,
             <>
               Dès que tu coches quelqu&apos;un, une <strong className="text-text">barre reste en bas de l&apos;écran</strong>, où que tu
