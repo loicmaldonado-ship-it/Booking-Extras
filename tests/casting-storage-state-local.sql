@@ -17,7 +17,6 @@ begin begin
  begin update storage.objects set metadata='{}' where bucket_id='casting-videos' and name=video; raise exception using errcode='ZX002',message='Remplacement vidéo tardif accepté'; exception when insufficient_privilege then null; end;
  insert into public.casting_videos_allegees(path,statut,essais) values(video,'en_cours',1);
  update storage.objects set metadata='{}' where bucket_id='casting-videos' and name=video;
- insert into storage.objects(bucket_id,name) values('casting-videos',video) on conflict(bucket_id,name) do update set metadata='{}';
  begin insert into storage.objects(bucket_id,name) values('casting-videos',person::text||'/'||entry_id::text||'-video-1-'||gen_random_uuid()::text||'.mp4'); raise exception using errcode='ZX002',message='Autre vidéo acceptée pendant un allègement'; exception when insufficient_privilege then null; end;
  begin update storage.objects set metadata='{}' where bucket_id='figurant-photos' and name=photo; raise exception using errcode='ZX002',message='Photo remplacée pendant un allègement'; exception when insufficient_privilege then null; end;
  update public.casting_videos_allegees set updated_at=now()-interval '11 minutes' where path=video;
