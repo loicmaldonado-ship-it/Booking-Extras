@@ -7,9 +7,9 @@ import type { CastingRealEntryItem } from "@/components/casting/casting-real-ent
 // Ce que le·la réal voit d'un profil, partagé entre le lien public et l'aperçu
 // de l'équipe : une seule règle, pour que l'aperçu ne mente jamais.
 
-// Clés des médias retirés du lien (casting_entries.medias_masques).
-export const clePhotoReel = (photoId: string) => `p:${photoId}`;
-export const cleVideoReel = (chemin: string) => `v:${chemin}`;
+// Clés des médias retirés du lien (casting_entries.medias_masques) : définies dans medias-masques.ts.
+import { clePhotoReel, cleVideoReel } from "./medias-masques";
+export { clePhotoReel, cleVideoReel };
 
 // Mensurations montrées au·à la réal (seulement celles renseignées).
 export function mensurationsDe(f: CastingEntry["figurants"], options: OptionsReel): CastingRealEntryItem["mensurations"] {

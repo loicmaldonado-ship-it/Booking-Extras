@@ -24,12 +24,15 @@ import {
   setCastingVideoPosition,
   ordonnerPhotosCasting,
   choisirVignetteCasting,
+  deleteCastingPhoto,
+  removeCastingVideo,
 } from "@/lib/casting/actions";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { ZoomableImage } from "@/components/ui/zoomable-image";
 import { chargerFicheRapide, type FicheRapide, type MediaFiche } from "@/lib/casting/fiche-rapide";
 import { RappelSelftape } from "@/components/casting/vue-globale-client";
 import { useFiltreNom, useFiltrePersonne, type PersonneIndex } from "@/components/casting/vue-globale-recherche";
-import { AddVideoButton, AjoutPhotoLibre } from "@/components/casting/casting-entry-manage-card";
+import { AddVideoButton, AjoutPhotoLibre, PhotoUploadSlot, ReprisePhoto } from "@/components/casting/casting-entry-manage-card";
 import { EnvoyerMedias } from "@/components/casting/envoyer-medias";
 import { CaseSelection, CocherTout } from "@/components/casting/vue-globale-selection";
 
@@ -107,7 +110,19 @@ export function LigneProfil({ children, ...moi }: Personne & { children: ReactNo
   );
 }
 
-function FicheProfil({
+// La personne d'avant ou d'après pour les flèches de la fiche : une ligne de la vue globale, ou une carte de la page
+// Casting (fenêtre « 🎬 Vidéos / photos »).
+type Voisin = { entryId: string; nom: string };
+
+const PETIT_BOUTON =
+  "rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong";
+
+// Fiche d'un profil pour un rôle, en deux formes :
+// - « fiche » (vue globale) : son état (statut, selftape, relance), ce qui va sur le lien réal, ses médias, les notes ;
+// - « medias » (page Casting, 17/12/2026, demande de Loïc : « plutôt que ça se déplie, une fenêtre pop-up, et dire ça
+//   c'est visible, ça c'est pas visible ») : ce qui va sur le lien réal et ses vidéos / photos, à la place de la carte
+//   qui se dépliait. Le statut, les notes et la relance restent sur la carte.
+export function FicheProfil<P extends Voisin>({
   entryId,
   nom,
   onClose,
@@ -115,16 +130,19 @@ function FicheProfil({
   precedent,
   suivant,
   aller,
+  variante = "fiche",
 }: {
   entryId: string;
   nom: string;
   onClose: () => void;
   position: { rang: number; total: number } | null;
-  precedent: Personne | null;
-  suivant: Personne | null;
-  aller: (p: Personne) => void;
+  precedent: P | null;
+  suivant: P | null;
+  aller: (p: P) => void;
+  variante?: "fiche" | "medias";
 }) {
   const router = useRouter();
+  const seulementMedias = variante === "medias";
   const [fiche, setFiche] = useState<FicheRapide | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   // Change à chaque rechargement demandé (après un rappel envoyé) : la fiche est relue.
@@ -133,12 +151,16 @@ function FicheProfil({
   const [notes, setNotes] = useState("");
   const [notesEnregistrees, setNotesEnregistrees] = useState(false);
   const [modifie, setModifie] = useState(false);
+  // Une vidéo ou une photo passée en « Visible » / « Pas visible » : la page Casting le compte sur la carte.
+  const [visibiliteChangee, setVisibiliteChangee] = useState(false);
   // Passage à une autre personne avec les flèches : la fiche repart de zéro (chargement, note, message d'erreur).
   const [affiche, setAffiche] = useState(entryId);
-  const [envoiOuvert, setEnvoiOuvert] = useState(false);
+  // « ↪ Envoyer ailleurs » ouvert, avec ce qui est coché au départ (la vidéo ou la photo cliquée ; rien = tout).
+  const [envoi, setEnvoi] = useState<{ videos?: string[]; photos?: string[] } | null>(null);
+  const { confirmer, fenetre } = useConfirmation();
   if (affiche !== entryId) {
     setAffiche(entryId);
-    setEnvoiOuvert(false);
+    setEnvoi(null);
     setFiche(null);
     setErreur(null);
     setNotes("");
@@ -187,11 +209,13 @@ function FicheProfil({
 
   function fermer() {
     onClose();
-    // Ce qui a changé dans la fiche se voit dans la vue globale en la refermant.
-    if (modifie) router.refresh();
+    // Vue globale : ce qui a changé dans la fiche se voit dans la liste en la refermant. Page Casting : chaque action
+    // relit déjà la page, sauf « Visible / Pas visible » d'un média (compté sur la carte), relu une fois ici.
+    if (seulementMedias ? visibiliteChangee : modifie) router.refresh();
   }
 
-  function agir(action: () => Promise<{ error?: string }>, local: (f: FicheRapide) => FicheRapide) {
+  // `relire` : la fiche est relue après l'enregistrement (la vignette du lien réal peut avoir changé).
+  function agir(action: () => Promise<{ error?: string }>, local: (f: FicheRapide) => FicheRapide, relire = false) {
     if (!fiche) return;
     const avant = fiche;
     setErreur(null);
@@ -202,7 +226,7 @@ function FicheProfil({
       if (r.error) {
         setErreur(r.error);
         setFiche(avant);
-      }
+      } else if (relire) recharger();
     });
   }
 
@@ -210,11 +234,16 @@ function FicheProfil({
     agir(() => updateCastingEntryStatut(entryId, statut), (f) => ({ ...f, statut }));
   const montrerAuReel = (visible: boolean) =>
     agir(() => updateCastingEntryVisiblePartage(entryId, visible), (f) => ({ ...f, visibleReel: visible }));
-  const basculerMedia = (m: MediaFiche) =>
+  // 👁️ Visible / 🙈 Pas visible : ce média sur le lien réal ou pas (rien n'est supprimé).
+  const montrerMedia = (m: MediaFiche, visible: boolean) => {
+    if (m.surLienReel === visible) return;
+    setVisibiliteChangee(true);
     agir(
-      () => basculerMediaReel(entryId, m.cle, m.surLienReel),
-      (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, surLienReel: !x.surLienReel } : x)) })
+      () => basculerMediaReel(entryId, m.cle, !visible),
+      (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, surLienReel: visible } : x)) }),
+      m.type === "photo"
     );
+  };
   // Nouveau nom d'une vidéo (le même que sur la carte du Casting et sur le lien réal).
   const renommerVideo = (m: MediaFiche, label: string) =>
     agir(
@@ -251,6 +280,29 @@ function FicheProfil({
       (f) => ({ ...f, medias: [...f.medias.filter((x) => x.type === "video"), ...nouvelle] })
     );
   };
+  // 🗑 Supprimer une vidéo, ou une photo envoyée pour le rôle, après confirmation : effacée pour de bon, comme depuis la
+  // carte dépliée d'avant. Les photos de sa fiche ne se suppriment pas d'ici (seulement « Pas visible »).
+  async function supprimer(m: MediaFiche) {
+    const video = m.type === "video";
+    const ok = await confirmer({
+      titre: video ? `Supprimer la vidéo « ${m.label} » ?` : "Supprimer cette photo ?",
+      detail: video ? "Elle est effacée de la selftape de ce profil." : "Elle est effacée des photos envoyées pour ce rôle.",
+    });
+    if (!ok) return;
+    agir(
+      async () => {
+        if (!video) return deleteCastingPhoto(m.photoId!);
+        try {
+          await removeCastingVideo(entryId, m.path!);
+          return {};
+        } catch {
+          return { error: "La vidéo n'a pas pu être supprimée : réessaie." };
+        }
+      },
+      (f) => ({ ...f, medias: f.medias.filter((x) => x.cle !== m.cle) }),
+      !video
+    );
+  }
   // Photo choisie comme vignette du profil sur le lien réal (même choix que « Photo principale » sur la carte).
   function choisirVignette(m: MediaFiche) {
     if (!m.photoId) return;
@@ -278,10 +330,19 @@ function FicheProfil({
   // « ↪ Envoyer ailleurs » (16/12/2026) : vidéos et photos du rôle vers une autre carte, comme sur la carte du Casting.
   const videosEnvoyables = videos.flatMap((v) => (v.path ? [{ path: v.path, label: v.label }] : []));
   const photosEnvoyables = photos.flatMap((p) => (p.duRole && p.photoId ? [{ id: p.photoId, label: p.label, url: p.url }] : []));
+  // Photos que le rôle demande et qu'on n'a pas encore (« Portrait », « En pied »…) : une case pour chacune.
+  const manquantes = (fiche?.role.photoLabels ?? []).filter((l) => !photos.some((p) => p.duRole && p.label === l));
 
   return (
-    <Modale titre={fiche?.nom ?? nom} sousTitre={fiche ? `Rôle : ${fiche.role.nom}` : "Chargement…"} onClose={fermer} large>
+    <Modale
+      titre={fiche?.nom ?? nom}
+      sousTitre={fiche ? `${seulementMedias ? "🎬 Vidéos et photos · " : ""}Rôle : ${fiche.role.nom}` : "Chargement…"}
+      onClose={fermer}
+      large={!seulementMedias}
+      tresLarge={seulementMedias}
+    >
       <span ref={repere} hidden />
+      {fenetre}
       {position && position.total > 1 && (
         <nav aria-label="Passer d'un profil à l'autre dans le rôle" className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <button
@@ -312,74 +373,76 @@ function FicheProfil({
         <p className="text-sm text-text-muted">{erreur ?? "Chargement de la fiche…"}</p>
       ) : (
         <div className="flex flex-col gap-5">
-          <section className="flex flex-wrap gap-4">
-            <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-ink-raised-2">
-              {fiche.portrait && <Image src={fiche.portrait} alt="" fill sizes="112px" className="object-cover" />}
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
-              <MenuStatut
-                value={fiche.statut}
-                options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
-                tone={castingStatutTone(fiche.statut)}
-                disabled={enCours}
-                onChange={changerStatut}
-                label={`Statut de ${fiche.nom}`}
-              />
-              <span>
-                {fiche.recueLe
-                  ? `🎥 Selftape reçue le ${formatDayMonth(fiche.recueLe)}`
-                  : fiche.mode === "presentiel"
-                    ? "📅 En présentiel (pas de selftape demandée)"
-                    : "⏳ Selftape pas encore reçue"}
-              </span>
-              {fiche.mode === "selftape" && !fiche.recueLe && (
-                <>
-                  <span>
-                    {fiche.rappelLe
-                      ? `🔔 Relancé·e le ${formatDayMonth(fiche.rappelLe)}${fiche.rappels > 1 ? ` (${fiche.rappels} fois)` : ""}`
-                      : "🔔 Jamais relancé·e"}
-                  </span>
-                  {fiche.ouvertJusquau && (
-                    <span>
-                      {dateLimitePassee(fiche.ouvertJusquau)
-                        ? `🔒 Son lien d'envoi est fermé depuis le ${formatDayMonth(fiche.ouvertJusquau)}`
-                        : `🔓 Son lien d'envoi est ouvert jusqu'au ${formatDayMonth(fiche.ouvertJusquau)}`}
-                    </span>
-                  )}
-                </>
-              )}
-              <div className="mt-1 flex flex-wrap gap-2">
-                {fiche.peutRelancer && (
-                  <RappelSelftape
-                    role={fiche.role}
-                    libelle="🔔 Le relancer pour sa selftape"
-                    superposee
-                    onEnvoye={() => {
-                      setModifie(true);
-                      recharger();
-                    }}
-                    personnes={[
-                      {
-                        entryId: fiche.entryId,
-                        nom: fiche.nom,
-                        joignable: fiche.joignable,
-                        viaAgent: fiche.viaAgent,
-                        rappelLe: fiche.rappelLe,
-                        rappels: fiche.rappels,
-                        ouvertJusquau: fiche.ouvertJusquau,
-                      },
-                    ]}
-                  />
-                )}
-                <ButtonLink href={`/casting?profil=${fiche.figurantId}`} variant="secondary" taille="petit">
-                  Sa carte complète dans le Casting →
-                </ButtonLink>
+          {!seulementMedias && (
+            <section className="flex flex-wrap gap-4">
+              <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-ink-raised-2">
+                {fiche.portrait && <Image src={fiche.portrait} alt="" fill sizes="112px" className="object-cover" />}
               </div>
-              {!fiche.joignable && fiche.mode === "selftape" && !fiche.recueLe && (
-                <span className="text-xs text-text-muted">Pas d&apos;email ni d&apos;agent : pas de relance possible depuis le site.</span>
-              )}
-            </div>
-          </section>
+              <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+                <MenuStatut
+                  value={fiche.statut}
+                  options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
+                  tone={castingStatutTone(fiche.statut)}
+                  disabled={enCours}
+                  onChange={changerStatut}
+                  label={`Statut de ${fiche.nom}`}
+                />
+                <span>
+                  {fiche.recueLe
+                    ? `🎥 Selftape reçue le ${formatDayMonth(fiche.recueLe)}`
+                    : fiche.mode === "presentiel"
+                      ? "📅 En présentiel (pas de selftape demandée)"
+                      : "⏳ Selftape pas encore reçue"}
+                </span>
+                {fiche.mode === "selftape" && !fiche.recueLe && (
+                  <>
+                    <span>
+                      {fiche.rappelLe
+                        ? `🔔 Relancé·e le ${formatDayMonth(fiche.rappelLe)}${fiche.rappels > 1 ? ` (${fiche.rappels} fois)` : ""}`
+                        : "🔔 Jamais relancé·e"}
+                    </span>
+                    {fiche.ouvertJusquau && (
+                      <span>
+                        {dateLimitePassee(fiche.ouvertJusquau)
+                          ? `🔒 Son lien d'envoi est fermé depuis le ${formatDayMonth(fiche.ouvertJusquau)}`
+                          : `🔓 Son lien d'envoi est ouvert jusqu'au ${formatDayMonth(fiche.ouvertJusquau)}`}
+                      </span>
+                    )}
+                  </>
+                )}
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {fiche.peutRelancer && (
+                    <RappelSelftape
+                      role={fiche.role}
+                      libelle="🔔 Le relancer pour sa selftape"
+                      superposee
+                      onEnvoye={() => {
+                        setModifie(true);
+                        recharger();
+                      }}
+                      personnes={[
+                        {
+                          entryId: fiche.entryId,
+                          nom: fiche.nom,
+                          joignable: fiche.joignable,
+                          viaAgent: fiche.viaAgent,
+                          rappelLe: fiche.rappelLe,
+                          rappels: fiche.rappels,
+                          ouvertJusquau: fiche.ouvertJusquau,
+                        },
+                      ]}
+                    />
+                  )}
+                  <ButtonLink href={`/casting?profil=${fiche.figurantId}`} variant="secondary" taille="petit">
+                    Sa carte complète dans le Casting →
+                  </ButtonLink>
+                </div>
+                {!fiche.joignable && fiche.mode === "selftape" && !fiche.recueLe && (
+                  <span className="text-xs text-text-muted">Pas d&apos;email ni d&apos;agent : pas de relance possible depuis le site.</span>
+                )}
+              </div>
+            </section>
+          )}
 
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Sur le lien réal</h3>
@@ -395,9 +458,15 @@ function FicheProfil({
               {!fiche.role.visibleReel
                 ? "Le rôle entier est masqué du lien réal pour l'instant : personne de ce rôle n'y apparaît."
                 : fiche.visibleReel
-                  ? "Le·la réal voit ce profil, avec les vidéos et photos marquées « Sur le lien » ci-dessous."
-                  : "Le·la réal ne voit pas ce profil. Ce qui est marqué « Sur le lien » ci-dessous apparaîtra quand tu le montreras."}
+                  ? "Le·la réal voit ce profil, avec les vidéos et photos marquées « 👁️ Visible » ci-dessous."
+                  : "Le·la réal ne voit pas ce profil. Ce qui est marqué « 👁️ Visible » ci-dessous apparaîtra quand tu le montreras."}
             </p>
+            {seulementMedias && (
+              <p className="text-xs">
+                Sous chaque vidéo et chaque photo : <strong>👁️ Visible</strong>, le·la réal la voit sur le lien ;{" "}
+                <strong>🙈 Pas visible</strong>, elle reste ici sans lui être montrée. Rien n&apos;est supprimé.
+              </p>
+            )}
           </section>
 
           <section className="flex flex-col gap-2">
@@ -408,29 +477,30 @@ function FicheProfil({
             {videosEnvoyables.length + photosEnvoyables.length > 0 && (
               <button
                 type="button"
-                onClick={() => setEnvoiOuvert(true)}
+                onClick={() => setEnvoi({})}
                 title="Vidéos ou photos sur la mauvaise carte : les envoyer vers un autre de ses rôles ou un autre profil"
                 className="self-start rounded-full border-2 border-border-strong px-3 py-1 text-sm font-semibold hover:border-text"
               >
                 ↪ Envoyer des vidéos / photos vers une autre carte
               </button>
             )}
-            {envoiOuvert && fiche && (
+            {envoi && fiche && (
               <EnvoyerMedias
                 entryId={entryId}
                 nom={fiche.nom}
                 videos={videosEnvoyables}
                 photos={photosEnvoyables}
-                onClose={() => setEnvoiOuvert(false)}
+                depart={envoi}
+                onClose={() => setEnvoi(null)}
                 onFait={apresAjout}
               />
             )}
             {videos.length === 0 ? (
               <p className="text-sm text-text-muted">Aucune vidéo pour ce rôle.</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className={cn("grid gap-3 sm:grid-cols-2", seulementMedias && "lg:grid-cols-3")}>
                 {videos.map((v, i) => (
-                  <figure key={v.cle} className={cn("flex flex-col gap-1.5", !v.surLienReel && "opacity-60")}>
+                  <figure key={v.cle} className="flex flex-col gap-1.5">
                     {videos.length > 1 && v.path && (
                       <span className="flex flex-wrap items-center gap-2 text-xs">
                         <strong>
@@ -441,7 +511,7 @@ function FicheProfil({
                           disabled={enCours || i === 0}
                           onClick={() => deplacerVideo(v, -1)}
                           aria-label={`Mettre « ${v.label} » avant`}
-                          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                          className={PETIT_BOUTON}
                         >
                           ← Avant
                         </button>
@@ -450,16 +520,37 @@ function FicheProfil({
                           disabled={enCours || i === videos.length - 1}
                           onClick={() => deplacerVideo(v, 1)}
                           aria-label={`Mettre « ${v.label} » après`}
-                          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                          className={PETIT_BOUTON}
                         >
                           Après →
                         </button>
                       </span>
                     )}
-                    <video src={v.url} controls preload="metadata" playsInline className="aspect-video w-full rounded-xl bg-black" />
+                    <video
+                      src={v.url}
+                      controls
+                      preload="metadata"
+                      playsInline
+                      className={cn("aspect-video w-full rounded-xl bg-black", !v.surLienReel && "opacity-50")}
+                    />
                     <figcaption className="flex flex-col gap-1.5 text-xs">
                       <NomVideo key={v.label} media={v} disabled={enCours} onRenommer={(label) => renommerVideo(v, label)} />
-                      <BoutonLien media={v} disabled={enCours} onClick={() => basculerMedia(v)} />
+                      <ChoixLien media={v} disabled={enCours} onChoisir={(visible) => montrerMedia(v, visible)} />
+                      {v.path && (
+                        <span className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEnvoi({ videos: [v.path!] })}
+                            title="Envoyer cette vidéo vers une autre carte (autre rôle ou autre profil)"
+                            className={PETIT_BOUTON}
+                          >
+                            ↪ Envoyer ailleurs
+                          </button>
+                          <button type="button" disabled={enCours} onClick={() => supprimer(v)} className={PETIT_BOUTON}>
+                            🗑 Supprimer
+                          </button>
+                        </span>
+                      )}
                     </figcaption>
                   </figure>
                 ))}
@@ -469,27 +560,50 @@ function FicheProfil({
 
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Photos · {photos.length}</h3>
-            <div className="self-start">
+            <div className="flex flex-wrap items-start gap-2">
               <AjoutPhotoLibre key={entryId} entryId={entryId} onAjout={apresAjout} />
+              <ReprisePhoto
+                key={`reprise-${entryId}`}
+                entryId={entryId}
+                label="Photo"
+                titreBouton="📂 Ajouter une photo de son profil ou de sa candidature"
+                onAjout={apresAjout}
+              />
             </div>
+            {manquantes.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-xs font-semibold">Demandées pour le rôle, pas encore là :</p>
+                <div className={cn("grid grid-cols-3 gap-3 sm:grid-cols-4", seulementMedias && "lg:grid-cols-6")}>
+                  {manquantes.map((label) => (
+                    <PhotoUploadSlot key={`${entryId}-${label}`} entryId={entryId} label={label} onAjout={apresAjout} />
+                  ))}
+                </div>
+              </div>
+            )}
             {photos.length === 0 ? (
               <p className="text-sm text-text-muted">Aucune photo.</p>
             ) : (
-              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+              <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", seulementMedias && "lg:grid-cols-5")}>
                 {photos.map((p, i) => (
-                  <figure key={p.cle} className={cn("flex flex-col gap-1", !p.surLienReel && "opacity-60")}>
+                  <figure key={p.cle} className="flex flex-col gap-1">
                     {/* Clic ou 🔍 : la photo en grand sur la page (← → pour les autres, Échap pour revenir), plus d'onglet. */}
                     <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-ink-raised-2">
                       <ZoomableImage
                         src={p.url}
                         alt={p.label}
-                        sizes="160px"
+                        sizes="200px"
+                        imgClassName={cn("object-cover", !p.surLienReel && "opacity-50")}
                         gallery={photos.map((x) => ({ src: x.url, alt: x.label }))}
                         index={i}
                       />
                       {p.photoId && p.photoId === fiche.vignetteReelId && (
                         <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full border border-text bg-ink px-2 py-0.5 text-[11px] font-semibold text-text">
                           ⭐ Vignette du lien réal
+                        </span>
+                      )}
+                      {!p.surLienReel && (
+                        <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-full border border-text bg-ink px-2 py-0.5 text-[11px] font-semibold text-text">
+                          🙈 Pas visible
                         </span>
                       )}
                       <span
@@ -500,14 +614,18 @@ function FicheProfil({
                       </span>
                     </div>
                     <figcaption className="flex flex-col gap-1 text-xs">
-                      <span className="truncate">{p.label}</span>
+                      <span className="truncate">
+                        {p.label}
+                        {!p.duRole && <span className="text-text-muted"> · de sa fiche</span>}
+                      </span>
+                      <ChoixLien media={p} disabled={enCours} onChoisir={(visible) => montrerMedia(p, visible)} />
                       {p.photoId && p.photoId !== fiche.vignetteReelId && (
                         <button
                           type="button"
                           disabled={enCours}
                           onClick={() => choisirVignette(p)}
                           title="Cette photo devient la vignette du profil sur le lien réal"
-                          className="self-start rounded-full border border-border-strong px-2 py-0.5 font-semibold hover:border-text"
+                          className={cn("self-start", PETIT_BOUTON)}
                         >
                           ⭐ En vignette
                         </button>
@@ -519,7 +637,7 @@ function FicheProfil({
                             disabled={enCours || i === 0}
                             onClick={() => deplacerPhoto(p, -1)}
                             aria-label={`Mettre la photo ${i + 1} avant`}
-                            className="rounded-full border border-border-strong px-2 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                            className={PETIT_BOUTON}
                           >
                             ← Avant
                           </button>
@@ -528,13 +646,27 @@ function FicheProfil({
                             disabled={enCours || i === photos.length - 1}
                             onClick={() => deplacerPhoto(p, 1)}
                             aria-label={`Mettre la photo ${i + 1} après`}
-                            className="rounded-full border border-border-strong px-2 py-0.5 font-semibold hover:border-text disabled:opacity-40 disabled:hover:border-border-strong"
+                            className={PETIT_BOUTON}
                           >
                             Après →
                           </button>
                         </span>
                       )}
-                      <BoutonLien media={p} disabled={enCours} onClick={() => basculerMedia(p)} />
+                      {p.duRole && p.photoId && (
+                        <span className="flex flex-wrap items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setEnvoi({ photos: [p.photoId!] })}
+                            title="Envoyer cette photo vers une autre carte (autre rôle ou autre profil)"
+                            className={PETIT_BOUTON}
+                          >
+                            ↪ Envoyer ailleurs
+                          </button>
+                          <button type="button" disabled={enCours} onClick={() => supprimer(p)} className={PETIT_BOUTON}>
+                            🗑 Supprimer
+                          </button>
+                        </span>
+                      )}
                     </figcaption>
                   </figure>
                 ))}
@@ -542,24 +674,26 @@ function FicheProfil({
             )}
           </section>
 
-          <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">Notes de l&apos;équipe</h3>
-            <Textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => {
-                setNotes(e.target.value);
-                setNotesEnregistrees(false);
-              }}
-              placeholder="Ce que l'équipe veut retenir sur ce profil pour ce rôle"
-            />
-            <div className="flex items-center gap-3">
-              <Button type="button" taille="petit" onClick={enregistrerNotes} disabled={enCours || notes === fiche.notes}>
-                Enregistrer la note
-              </Button>
-              {notesEnregistrees && <span className="text-xs">✓ Note enregistrée</span>}
-            </div>
-          </section>
+          {!seulementMedias && (
+            <section className="flex flex-col gap-2">
+              <h3 className="text-sm font-semibold">Notes de l&apos;équipe</h3>
+              <Textarea
+                rows={3}
+                value={notes}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  setNotesEnregistrees(false);
+                }}
+                placeholder="Ce que l'équipe veut retenir sur ce profil pour ce rôle"
+              />
+              <div className="flex items-center gap-3">
+                <Button type="button" taille="petit" onClick={enregistrerNotes} disabled={enCours || notes === fiche.notes}>
+                  Enregistrer la note
+                </Button>
+                {notesEnregistrees && <span className="text-xs">✓ Note enregistrée</span>}
+              </div>
+            </section>
+          )}
 
           {erreur && <p role="alert" className="text-sm font-medium text-danger">{erreur}</p>}
           <div className="flex justify-end">
@@ -652,16 +786,36 @@ function NomVideo({ media, disabled, onRenommer }: { media: MediaFiche; disabled
   );
 }
 
-function BoutonLien({ media, disabled, onClick }: { media: MediaFiche; disabled?: boolean; onClick: () => void }) {
+// 👁️ Visible / 🙈 Pas visible (17/12/2026, demande de Loïc : « dire ça c'est visible, ça c'est pas visible ») : ce que
+// le·la réal voit de ce média sur le lien, rien n'est supprimé. Le ✓ du choix en cours vient du style du site
+// (aria-pressed), et le texte dit l'état : jamais la couleur seule.
+function ChoixLien({ media, disabled, onChoisir }: { media: MediaFiche; disabled?: boolean; onChoisir: (visible: boolean) => void }) {
+  const video = media.type === "video";
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      title={media.surLienReel ? "Retirer du lien réal (rien n'est supprimé)" : "Remettre sur le lien réal"}
-      className="self-start rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
-    >
-      {media.surLienReel ? "✓ Sur le lien · retirer" : "✗ Retiré du lien · remettre"}
-    </button>
+    <span role="group" aria-label={`${media.label} : visible par le·la réal ?`} className="flex flex-wrap gap-1">
+      {([true, false] as const).map((visible) => {
+        const actif = media.surLienReel === visible;
+        return (
+          <button
+            key={String(visible)}
+            type="button"
+            aria-pressed={actif}
+            disabled={disabled}
+            onClick={() => onChoisir(visible)}
+            title={
+              visible
+                ? `Le·la réal voit ${video ? "cette vidéo" : "cette photo"} sur le lien`
+                : `${video ? "Cette vidéo" : "Cette photo"} n'est pas montrée au réal (rien n'est supprimé)`
+            }
+            className={cn(
+              "rounded-full border px-2.5 py-0.5 font-semibold disabled:opacity-60",
+              actif ? "border-text bg-text text-ink" : "border-border-strong text-text hover:border-text"
+            )}
+          >
+            {visible ? "👁️ Visible" : "🙈 Pas visible"}
+          </button>
+        );
+      })}
+    </span>
   );
 }

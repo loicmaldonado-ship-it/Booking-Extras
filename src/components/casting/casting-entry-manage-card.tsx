@@ -1,7 +1,6 @@
 "use client";
 
 import { dateLimiteEffective } from "@/lib/casting/date-limite";
-import { useConfirmation } from "@/components/ui/confirmation";
 import { CreneauPresentiel } from "@/components/casting/creneau-presentiel";
 import { jourCourt } from "@/lib/casting-presentiel/jour-court";
 import type { PresentielAssignment, PresentielJourneeAvecCreneaux } from "@/lib/casting-presentiel/journees";
@@ -11,7 +10,7 @@ import { nomComplet } from "@/lib/noms";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "@/components/ui/image";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { BoutonGalerie, ZoomButton, type GalleryPhoto } from "@/components/ui/zoomable-image";
+import { BoutonGalerie, type GalleryPhoto } from "@/components/ui/zoomable-image";
 import { CaseSelection } from "@/components/ui/case-selection";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
@@ -22,18 +21,15 @@ import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { envoyerVideo, declencherAllegement, formatTaille, formatRestant, type Progression } from "@/lib/media/upload-video";
 import { cn } from "@/lib/cn";
 import { AVIS_LIBELLES, type AvisReel } from "@/lib/casting/avis";
-import { LIBELLE_PHOTO_SUPPLEMENTAIRE, repartirPhotos } from "@/lib/casting/photos-profil";
+import { LIBELLE_PHOTO_SUPPLEMENTAIRE } from "@/lib/casting/photos-profil";
+import { mediasMasques } from "@/lib/casting/medias-masques";
 import {
   deleteCastingEntry,
   deplacerCastingEntry,
   listCastingRolesForProjet,
-  deleteCastingPhoto,
   addCastingPhoto,
-  removeCastingVideo,
   createStaffCastingVideoSlot,
   addCastingVideo,
-  updateCastingVideoLabel,
-  setCastingVideoPosition,
   updateCastingEntryStatut,
   updateCastingEntryMode,
   updateCastingEntryNotes,
@@ -45,7 +41,6 @@ import {
   type GroupePhotosReprenables,
 } from "@/lib/casting/actions";
 import { Modale } from "@/components/ui/modale";
-import { EnvoyerMedias } from "@/components/casting/envoyer-medias";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { updateFigurantAgent } from "@/lib/figurants/actions";
 import { MenuStatut } from "@/components/ui/menu-statut";
@@ -57,7 +52,9 @@ import { selftapeEnvoyee } from "@/lib/casting/rangement";
 import { AlerteHomonyme } from "@/components/casting/alerte-homonyme";
 import type { Homonymes } from "@/lib/casting/homonymes";
 
-function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string }) {
+// Case d'une photo demandée par le rôle, encore vide : choisir ou glisser une photo, ou la reprendre de son profil.
+// Exportée pour la fenêtre « 🎬 Vidéos / photos » (17/12/2026) : `onAjout` la recharge après la photo ajoutée.
+export function PhotoUploadSlot({ entryId, label, onAjout }: { entryId: string; label: string; onAjout?: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +72,7 @@ function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string })
       fd.set("photo", prepare.file);
       const result = await addCastingPhoto(entryId, label, fd);
       if (result?.error) setError(result.error);
+      else onAjout?.();
     });
   }
 
@@ -116,7 +114,7 @@ function PhotoUploadSlot({ entryId, label }: { entryId: string; label: string })
         }}
       />
       <span className="text-center text-[11px] text-text-muted">{label}</span>
-      <ReprisePhoto entryId={entryId} label={label} titreBouton="📂 Depuis son profil" />
+      <ReprisePhoto entryId={entryId} label={label} titreBouton="📂 Depuis son profil" onAjout={onAjout} />
       {error && <span className="text-center text-[10px] text-danger">{error}</span>}
     </div>
   );
@@ -205,7 +203,18 @@ export function AjoutPhotoLibre({ entryId, onAjout }: { entryId: string; onAjout
 
 // Reprendre une photo existante de la personne — de son profil ou d'une de ses
 // candidatures — comme photo envoyée pour ce rôle, sans qu'elle ait à la renvoyer.
-function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label: string; titreBouton: string }) {
+// Exportée pour la fenêtre « 🎬 Vidéos / photos » (17/12/2026) : `onAjout` la recharge après la photo reprise.
+export function ReprisePhoto({
+  entryId,
+  label,
+  titreBouton,
+  onAjout,
+}: {
+  entryId: string;
+  label: string;
+  titreBouton: string;
+  onAjout?: () => void;
+}) {
   const [ouvert, setOuvert] = useState(false);
   const [groupes, setGroupes] = useState<GroupePhotosReprenables[] | null>(null);
   const [pending, startTransition] = useTransition();
@@ -231,6 +240,7 @@ function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label:
         return;
       }
       setOuvert(false);
+      onAjout?.();
     });
   }
 
@@ -280,149 +290,6 @@ function ReprisePhoto({ entryId, label, titreBouton }: { entryId: string; label:
         </Modale>
       )}
     </>
-  );
-}
-
-function ExistingPhoto({
-  photo,
-  gallery,
-  index,
-  onEnvoyer,
-}: {
-  photo: CastingEntryPhoto;
-  gallery: GalleryPhoto[];
-  index: number;
-  onEnvoyer?: () => void;
-}) {
-  const [pending, startTransition] = useTransition();
-
-  const { confirmer, fenetre } = useConfirmation();
-
-  async function remove() {
-    if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;
-    startTransition(async () => {
-      const res = await deleteCastingPhoto(photo.id);
-      if (res?.error) alert(res.error);
-    });
-  }
-
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-ink-raised-2">
-        <Image src={photo.url} alt={photo.label} fill sizes="33vw" className="object-cover" />
-        <ZoomButton src={photo.url} alt={photo.label} gallery={gallery} index={index} />
-        <button
-          type="button"
-          disabled={pending}
-          onClick={remove}
-          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink/80 text-sm text-text hover:bg-danger hover:text-ink disabled:opacity-60"
-          title="Retirer cette photo"
-        >
-          ×
-        </button>
-        {fenetre}
-      </div>
-      <span className="text-center text-[11px] text-text-muted">{photo.label}</span>
-      {onEnvoyer && (
-        <button
-          type="button"
-          onClick={onEnvoyer}
-          title="Envoyer cette photo vers une autre carte (autre rôle ou autre profil)"
-          className="self-center rounded-full border border-border-strong px-2 py-0.5 text-[11px] font-medium text-text hover:border-text"
-        >
-          ↪ Envoyer ailleurs
-        </button>
-      )}
-    </div>
-  );
-}
-
-function VideoWithRemove({
-  entryId,
-  url,
-  path,
-  label,
-  position,
-  onEnvoyer,
-}: {
-  entryId: string;
-  url: string;
-  path: string;
-  label: string;
-  position: number;
-  onEnvoyer: () => void;
-}) {
-  const [pending, startTransition] = useTransition();
-  const [renamePending, startRenameTransition] = useTransition();
-  const [positionPending, startPositionTransition] = useTransition();
-
-  const { confirmer, fenetre } = useConfirmation();
-
-  async function remove() {
-    if (!(await confirmer({ titre: "Supprimer cette vidéo ?", detail: "Elle est effacée de la selftape de ce profil." }))) return;
-    startTransition(async () => {
-      await removeCastingVideo(entryId, path);
-    });
-  }
-
-  function rename(value: string) {
-    if (value.trim() === label) return;
-    startRenameTransition(async () => {
-      await updateCastingVideoLabel(entryId, path, value);
-    });
-  }
-
-  function changePosition(value: string) {
-    const n = Number(value);
-    if (!Number.isFinite(n) || n === position) return;
-    startPositionTransition(async () => {
-      await setCastingVideoPosition(entryId, path, n);
-    });
-  }
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-1.5">
-        <input
-          key={position}
-          type="number"
-          min={1}
-          disabled={positionPending}
-          defaultValue={position}
-          onBlur={(e) => changePosition(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          title="N° d'ordre — change ce chiffre pour déplacer la vidéo"
-          className="w-10 shrink-0 rounded-lg border border-border bg-ink px-1 py-1 text-center text-xs font-semibold outline-none focus:border-coral disabled:opacity-50"
-        />
-        <input
-          key={label}
-          defaultValue={label}
-          disabled={renamePending}
-          onBlur={(e) => rename(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          placeholder="Nom de la vidéo"
-          title="Clique pour renommer la vidéo (Entrée pour valider)"
-          aria-label="Nom de la vidéo (modifiable)"
-          className="w-full rounded-lg border border-border-strong bg-ink px-1.5 py-0.5 text-xs font-medium text-text outline-none hover:border-text focus:border-coral focus:bg-ink-raised-2 disabled:opacity-60"
-        />
-      </div>
-      <video controls preload="metadata" className="w-full rounded-lg bg-black">
-        <source src={url} />
-      </video>
-      <div className="flex flex-wrap gap-1.5">
-        <Button type="button" variant="secondary" taille="petit" onClick={onEnvoyer} title="Envoyer cette vidéo vers une autre carte (autre rôle ou autre profil)">
-          ↪ Envoyer ailleurs
-        </Button>
-        <Button type="button" variant="ghost" taille="petit" disabled={pending} onClick={remove}>
-          Retirer cette vidéo
-        </Button>
-      </div>
-      {fenetre}
-    </div>
   );
 }
 
@@ -972,7 +839,6 @@ export function CastingEntryManageCard({
   photosVignette = [],
   photosPartenaire = [],
   videoUrls,
-  photoLabels,
   photos,
   selected,
   onToggleSelect,
@@ -987,6 +853,7 @@ export function CastingEntryManageCard({
   homonymes = null,
   presentiel,
   roleNom = null,
+  onOuvrirMedias,
 }: {
   entry: CastingEntry;
   portraitUrl: string | null;
@@ -994,7 +861,6 @@ export function CastingEntryManageCard({
   // Couple : photos du ou de la partenaire (sa fiche).
   photosPartenaire?: GalleryPhoto[];
   videoUrls: { url: string; path: string; label: string }[];
-  photoLabels: string[];
   photos: CastingEntryPhoto[];
   selected?: boolean;
   onToggleSelect?: () => void;
@@ -1016,15 +882,16 @@ export function CastingEntryManageCard({
   // Nom du rôle, écrit sur la carte (13/12/2026, demande de Loïc) : dans un rôle très rempli, l'en-tête du rôle est
   // loin au-dessus et on ne savait plus pour quel rôle on regardait un profil.
   roleNom?: string | null;
+  // Ouvre la fenêtre « 🎬 Vidéos / photos » du profil (17/12/2026, demande de Loïc : une fenêtre plutôt que la carte
+  // qui se déplie, pour dire ce qui est visible au réal ou pas). Elle est tenue par le rôle : elle reste ouverte quand
+  // la carte change de partie, et ses flèches passent au profil d'avant ou d'après.
+  onOuvrirMedias: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [vignetteOpen, setVignetteOpen] = useState(false);
   const ajoutPhoto = useAjoutPhotoCarte(entry.id);
   const [photoSurvolee, setPhotoSurvolee] = useState(false);
   const [deplacerOpen, setDeplacerOpen] = useState(false);
-  // « ↪ Envoyer ailleurs » : vidéos / photos vers une autre carte ; ce qui est coché à l'ouverture.
-  const [envoi, setEnvoi] = useState<{ videos?: string[]; photos?: string[] } | null>(null);
   const [pending, startTransition] = useTransition();
   const [statutPending, startStatutTransition] = useTransition();
   const [modePending, startModeTransition] = useTransition();
@@ -1089,7 +956,6 @@ export function CastingEntryManageCard({
     });
   }
 
-  const gallery: GalleryPhoto[] = photos.map((p) => ({ src: p.url, alt: p.label }));
   // Toutes ses photos, sans doublon : la vignette d'abord, puis celles envoyées pour ce rôle, puis celles de son profil
   // et ses essayages du projet.
   const toutesLesPhotos: GalleryPhoto[] = Array.from(
@@ -1103,8 +969,13 @@ export function CastingEntryManageCard({
       )
     ).values()
   );
-  // Une photo principale par libellé du rôle ; toutes les autres (doublons de libellé, photos ajoutées) en supplément.
-  const { principales: photoByLabel, supplementaires: extraPhotos } = repartirPhotos(photos, photoLabels);
+  // Vidéos et photos que le·la réal ne voit pas (« 🙈 Pas visible » dans la fenêtre) : comptées sur la carte.
+  const masquees = mediasMasques(
+    entry.medias_masques,
+    videoUrls.map((v) => v.path),
+    [...photos.map((p) => p.id), ...photosVignette.map((p) => p.id)]
+  );
+  const nbMasquees = masquees.videos + masquees.photos;
 
   return (
     <div
@@ -1193,10 +1064,10 @@ export function CastingEntryManageCard({
       <div className="carte-casting-reglages flex min-w-0 flex-col gap-2.5">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
+        onClick={onOuvrirMedias}
+        aria-haspopup="dialog"
         className="flex items-start justify-between gap-2 text-left"
-        title={open ? "Replier les vidéos et photos du rôle" : "Déplier les vidéos et photos du rôle"}
+        title="Ouvrir ses vidéos et photos : ce que le·la réal voit, l'ordre, les noms"
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="break-words text-base font-semibold leading-tight">{nomComplet(entry.figurants)}</span>
@@ -1213,7 +1084,7 @@ export function CastingEntryManageCard({
           {origine && <span className="text-sm text-text-muted">{origine}</span>}
         </span>
         <span className="shrink-0 rounded-full border border-border-strong px-2 py-0.5 text-xs font-medium">
-          {open ? "▾ Replier" : "▸ Vidéos / photos"}
+          🎬 Vidéos / photos
         </span>
       </button>
       {/* Pastille « selftape envoyée » (13/12/2026, demande de Loïc) : visible d'un coup d'œil en tête de carte, quel que
@@ -1337,6 +1208,22 @@ export function CastingEntryManageCard({
           🙈 Invisible
         </button>
       </div>
+      {nbMasquees > 0 && (
+        <button
+          type="button"
+          onClick={onOuvrirMedias}
+          title="Ouvrir ses vidéos et photos pour choisir ce que le·la réal voit"
+          className="self-start rounded-full border border-border-strong px-2.5 py-0.5 text-xs font-semibold text-text hover:border-text"
+        >
+          🙈 Pas visibles au réal :{" "}
+          {[
+            masquees.videos > 0 ? `${masquees.videos} vidéo${masquees.videos > 1 ? "s" : ""}` : null,
+            masquees.photos > 0 ? `${masquees.photos} photo${masquees.photos > 1 ? "s" : ""}` : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </button>
+      )}
       <MenuStatut
         value={entry.statut as BookingStatut}
         options={CASTING_STATUTS as { value: BookingStatut; label: string; tone: string }[]}
@@ -1417,76 +1304,6 @@ export function CastingEntryManageCard({
           agentEmail={entry.figurants?.agent_email ?? null}
           agentTelephone={entry.figurants?.agent_telephone ?? null}
           agentAgence={entry.figurants?.agent_agence ?? null}
-        />
-      )}
-
-      {open && (
-        <div className="flex flex-col gap-3 border-t border-border pt-3">
-          {videoUrls.map((v, i) => (
-            <VideoWithRemove
-              key={v.path}
-              entryId={entry.id}
-              url={v.url}
-              path={v.path}
-              label={v.label}
-              position={i + 1}
-              onEnvoyer={() => setEnvoi({ videos: [v.path] })}
-            />
-          ))}
-          <AddVideoButton entryId={entry.id} />
-
-          {(photoLabels.length > 0 || extraPhotos.length > 0) && (
-            <div className="grid grid-cols-3 gap-2">
-              {photoLabels.map((label) => {
-                const photo = photoByLabel.get(label);
-                return photo ? (
-                  <ExistingPhoto
-                    key={label}
-                    photo={photo}
-                    gallery={gallery}
-                    index={gallery.findIndex((g) => g.src === photo.url)}
-                    onEnvoyer={() => setEnvoi({ photos: [photo.id] })}
-                  />
-                ) : (
-                  <PhotoUploadSlot key={label} entryId={entry.id} label={label} />
-                );
-              })}
-              {extraPhotos.map((photo) => (
-                <ExistingPhoto
-                  key={photo.id}
-                  photo={photo}
-                  gallery={gallery}
-                  index={gallery.findIndex((g) => g.src === photo.url)}
-                  onEnvoyer={() => setEnvoi({ photos: [photo.id] })}
-                />
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap items-start gap-2">
-            <AjoutPhotoLibre entryId={entry.id} />
-            <ReprisePhoto entryId={entry.id} label="Photo" titreBouton="📂 Ajouter une photo de son profil ou de sa candidature" />
-          </div>
-          {(videoUrls.length > 0 || photos.length > 0) && (
-            <Button
-              type="button"
-              variant="secondary"
-              className="self-start"
-              onClick={() => setEnvoi({})}
-              title="Ses vidéos ou photos sont sur la mauvaise carte : les envoyer vers un autre de ses rôles ou un autre profil"
-            >
-              ↪ Envoyer des vidéos / photos vers une autre carte
-            </Button>
-          )}
-        </div>
-      )}
-      {envoi && (
-        <EnvoyerMedias
-          entryId={entry.id}
-          nom={entry.figurants ? nomComplet(entry.figurants) : "ce profil"}
-          videos={videoUrls.map((v) => ({ path: v.path, label: v.label }))}
-          photos={photos}
-          depart={envoi}
-          onClose={() => setEnvoi(null)}
         />
       )}
 

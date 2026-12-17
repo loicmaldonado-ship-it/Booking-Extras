@@ -48,14 +48,15 @@ test('envoyer ailleurs : accès vérifié, même projet, rien ne change si une c
   assert.match(a, /fetchAll<Ligne>/);
 });
 
-test('envoyer ailleurs : boutons sur la carte du Casting et dans la fiche rapide de la vue globale', () => {
-  const carte = lire('../src/components/casting/casting-entry-manage-card.tsx');
+test('envoyer ailleurs : boutons dans la fenêtre « 🎬 Vidéos / photos » de la carte et dans la fiche rapide de la vue globale', () => {
+  // Depuis le 17/12/2026, la carte du Casting ne se déplie plus : ses vidéos et photos s'ouvrent dans la même fenêtre
+  // que la fiche rapide de la vue globale (FicheProfil, forme « medias »), avec les mêmes boutons.
   const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
   const fenetre = lire('../src/components/casting/envoyer-medias.tsx');
-  assert.match(carte, /onEnvoyer=\{\(\) => setEnvoi\(\{ videos: \[v\.path\] \}\)\}/);
-  assert.match(carte, /onEnvoyer=\{\(\) => setEnvoi\(\{ photos: \[photo\.id\] \}\)\}/);
-  assert.match(carte, /↪ Envoyer des vidéos \/ photos vers une autre carte/);
-  assert.match(fiche, /<EnvoyerMedias/);
+  assert.match(fiche, /onClick=\{\(\) => setEnvoi\(\{ videos: \[v\.path!\] \}\)\}/);
+  assert.match(fiche, /onClick=\{\(\) => setEnvoi\(\{ photos: \[p\.photoId!\] \}\)\}/);
+  assert.match(fiche, /↪ Envoyer des vidéos \/ photos vers une autre carte/);
+  assert.match(fiche, /<EnvoyerMedias[\s\S]{0,250}depart=\{envoi\}/);
   // Dans la fiche rapide, seules les photos du rôle (pas celles du profil) partent.
   assert.match(fiche, /p\.duRole && p\.photoId/);
   // Déplacer / Copier en texte (jamais la couleur seule) ; ✓ du bouton choisi laissé au style du site.
