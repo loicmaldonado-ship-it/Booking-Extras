@@ -63,5 +63,8 @@ test('envoyer ailleurs : boutons dans la fenêtre « 🎬 Vidéos / photos » de
   assert.match(fenetre, /↪ Déplacer \(retirées de cette carte\)/);
   assert.match(fenetre, /⧉ Copier \(gardées ici aussi\)/);
   assert.doesNotMatch(fenetre, /\? "✓ " : ""/);
+  // La case « Compter la selftape comme reçue » n'est proposée qu'avec des vidéos : des photos seules ne comptent pas.
+  assert.match(fenetre, /\{cible && !cible\.selftapeRecue && videosCochees\.size > 0 && \(/);
+  assert.match(fenetre, /marquerRecue: marquerRecue && !cible\.selftapeRecue && videosCochees\.size > 0,/);
   assert.match(lire('../src/app/aide/page.tsx'), /Vidéos ou photos sur la mauvaise carte \? Envoie-les ailleurs\./);
 });
