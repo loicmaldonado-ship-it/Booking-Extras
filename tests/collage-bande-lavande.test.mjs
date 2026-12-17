@@ -68,7 +68,7 @@ test('fond « Taches » : formes claires fixes, papier blanc à l\'impression', 
   // Les formes sont sur une couche fixée à l'écran, pas en fond « fixed » de la page (17/12/2026, Loïc : « quand on
   // scrolle c'est pas fluide ») : un fond « fixed » fait repeindre tout l'écran à chaque cran de défilement.
   assert.match(css, /body \{\s+background: #f8f5ef;\s+color: var\(--color-text\);/);
-  assert.match(css, /body::before \{\s+content: "";\s+position: fixed;\s+inset: 0;\s+z-index: -1;\s+pointer-events: none;\s+background:\s+radial-gradient\(ellipse 34vw 30vh at 0% 100%, #e2d2f5 99\.5%, #0000 100%\),/);
+  assert.match(css, /body::before \{\s+content: "";\s+position: fixed;\s+inset: 0 0 auto 0;\s+height: 100vh;\s+height: 100lvh;\s+z-index: -1;\s+pointer-events: none;\s+background:\s+radial-gradient\(ellipse 34vw 30vh at 0% 100%, #e2d2f5 99\.5%, #0000 100%\),/);
   assert.doesNotMatch(css, /\) fixed[,;]|background-attachment:\s*fixed/);
   assert.match(css, /@media print \{[\s\S]*?body::before \{\s+display: none;/);
   assert.doesNotMatch(css, /linear-gradient\(160deg, #ffffff 0%, #f3ecfb 45%, #dfc9f2 100%\)/);

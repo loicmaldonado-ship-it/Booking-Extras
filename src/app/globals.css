@@ -67,7 +67,8 @@
    Elles ne bougent pas quand la page défile et restent claires : le texte se lit toujours par-dessus.
    Les formes sont posées sur une couche à part, fixée à l'écran (17/12/2026, Loïc : « quand on scrolle c'est pas
    fluide ») : déclarées en fond « fixed » sur body, elles obligeaient le navigateur à repeindre tout l'écran à chaque
-   cran de défilement. Ne jamais remettre un fond « fixed » sur la page. */
+   cran de défilement. Ne jamais remettre un fond « fixed » sur la page. La couche prend la plus grande hauteur
+   d'écran (lvh) : sur iPhone, elle continue ainsi sous la barre de Safari, sans bord coupé. */
 body {
   background: #f8f5ef;
   color: var(--color-text);
@@ -76,7 +77,9 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   pointer-events: none;
   background:
