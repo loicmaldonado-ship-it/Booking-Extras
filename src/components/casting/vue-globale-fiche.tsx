@@ -151,8 +151,6 @@ export function FicheProfil<P extends Voisin>({
   const [notes, setNotes] = useState("");
   const [notesEnregistrees, setNotesEnregistrees] = useState(false);
   const [modifie, setModifie] = useState(false);
-  // Une vidéo ou une photo passée en « Visible » / « Pas visible » : la page Casting le compte sur la carte.
-  const [visibiliteChangee, setVisibiliteChangee] = useState(false);
   // Passage à une autre personne avec les flèches : la fiche repart de zéro (chargement, note, message d'erreur).
   const [affiche, setAffiche] = useState(entryId);
   // « ↪ Envoyer ailleurs » ouvert, avec ce qui est coché au départ (la vidéo ou la photo cliquée ; rien = tout).
@@ -210,8 +208,8 @@ export function FicheProfil<P extends Voisin>({
   function fermer() {
     onClose();
     // Vue globale : ce qui a changé dans la fiche se voit dans la liste en la refermant. Page Casting : chaque action
-    // relit déjà la page, sauf « Visible / Pas visible » d'un média (compté sur la carte), relu une fois ici.
-    if (seulementMedias ? visibiliteChangee : modifie) router.refresh();
+    // fait déjà relire la page (cartes à jour pendant que la fenêtre est ouverte), pas de second rechargement.
+    if (!seulementMedias && modifie) router.refresh();
   }
 
   // `relire` : la fiche est relue après l'enregistrement (la vignette du lien réal peut avoir changé).
@@ -237,7 +235,6 @@ export function FicheProfil<P extends Voisin>({
   // 👁️ Visible / 🙈 Pas visible : ce média sur le lien réal ou pas (rien n'est supprimé).
   const montrerMedia = (m: MediaFiche, visible: boolean) => {
     if (m.surLienReel === visible) return;
-    setVisibiliteChangee(true);
     agir(
       () => basculerMediaReel(entryId, m.cle, !visible),
       (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, surLienReel: visible } : x)) }),

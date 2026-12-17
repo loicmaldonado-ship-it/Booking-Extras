@@ -56,6 +56,6 @@ test('fenêtre « medias » : visible / pas visible pour chaque vidéo et photo,
   assert.match(fiche, /<PhotoUploadSlot key=\{`\$\{entryId\}-\$\{label\}`\} entryId=\{entryId\} label=\{label\} onAjout=\{apresAjout\} \/>/);
   assert.match(fiche, /<ReprisePhoto[\s\S]{0,400}onAjout=\{apresAjout\}/);
   assert.match(lire('../src/lib/casting/fiche-rapide.ts'), /photoLabels: e\.casting_roles\?\.photo_labels \?\? \[\]/);
-  // Page Casting : les actions relisent déjà la page ; seul « Visible / Pas visible » attend la fermeture.
-  assert.match(fiche, /if \(seulementMedias \? visibiliteChangee : modifie\) router\.refresh\(\);/);
+  // Page Casting : chaque action fait déjà relire la page ; pas de second rechargement à la fermeture.
+  assert.match(fiche, /if \(!seulementMedias && modifie\) router\.refresh\(\);/);
 });
