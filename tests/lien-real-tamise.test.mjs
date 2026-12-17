@@ -14,8 +14,10 @@ test('lien réal : thème « Tamisé », plus de salle sombre', () => {
   assert.match(page, /--color-ink: #f4effb;/);
   assert.match(page, /--color-text: #180f26;/);
   // Fond à taches en lavande, qui ne bouge pas quand la page défile ; papier blanc à l'impression.
-  assert.match(page, /html body \{\s+background:\s+radial-gradient\(ellipse 34vw 30vh at 0% 100%, #c6b3e8 99\.5%, #0000 100%\) fixed,/);
-  assert.match(page, /#d9cdef;\s+\}\s+@media print \{ html body \{ background: white; \} \}/);
+  // (Formes sur la couche fixée à l'écran du site, pas en fond « fixed » : le défilement reste fluide.)
+  assert.match(page, /html body \{ background: #d9cdef; \}\s+html body::before \{\s+background:\s+radial-gradient\(ellipse 34vw 30vh at 0% 100%, #c6b3e8 99\.5%, #0000 100%\),/);
+  assert.doesNotMatch(page, /\) fixed[,;]/);
+  assert.match(page, /@media print \{ html body \{ background: white; \} \}/);
 });
 
 test('lien réal : le texte reste lisible sur les cadres et sur le fond (contraste AA)', () => {

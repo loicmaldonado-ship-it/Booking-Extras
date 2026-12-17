@@ -49,14 +49,14 @@ const THEME_VISIONNAGE = `
   --color-danger: #c81e1e;
   --color-danger-hover: #a51616;
 }
-html body {
+html body { background: #d9cdef; }
+html body::before {
   background:
-    radial-gradient(ellipse 34vw 30vh at 0% 100%, #c6b3e8 99.5%, #0000 100%) fixed,
-    radial-gradient(ellipse 22vw 34vh at 9% 96%, #c6b3e8 99.5%, #0000 100%) fixed,
-    radial-gradient(ellipse 26vw 46vh at 100% 30%, #bccbb3 99.5%, #0000 100%) fixed,
-    radial-gradient(ellipse 18vw 28vh at 96% 58%, #bccbb3 99.5%, #0000 100%) fixed,
-    radial-gradient(ellipse 30vw 16vh at 62% 0%, #cfbfec 99.5%, #0000 100%) fixed,
-    #d9cdef;
+    radial-gradient(ellipse 34vw 30vh at 0% 100%, #c6b3e8 99.5%, #0000 100%),
+    radial-gradient(ellipse 22vw 34vh at 9% 96%, #c6b3e8 99.5%, #0000 100%),
+    radial-gradient(ellipse 26vw 46vh at 100% 30%, #bccbb3 99.5%, #0000 100%),
+    radial-gradient(ellipse 18vw 28vh at 96% 58%, #bccbb3 99.5%, #0000 100%),
+    radial-gradient(ellipse 30vw 16vh at 62% 0%, #cfbfec 99.5%, #0000 100%);
 }
 @media print { html body { background: white; } }
 `;
