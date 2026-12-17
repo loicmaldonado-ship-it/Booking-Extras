@@ -76,6 +76,29 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
 }
+/* Défilement fluide sur ordinateur (17/12/2026, Loïc : « quand on scrolle c'est pas fluide ») : un fond « fixed »
+   oblige le navigateur à repeindre tout l'écran à chaque cran de défilement. Avec une souris ou un pavé tactile, les
+   mêmes formes sont donc posées sur une couche à part, fixée à l'écran, et la page défile par-dessus sans rien
+   repeindre. Le téléphone garde le fond d'origine : là, une couche fixe serait coupée net au-dessus de la barre de
+   Safari (vérifié dans le simulateur). */
+@media (hover: hover) and (pointer: fine) {
+  body {
+    background: #f8f5ef;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 34vw 30vh at 0% 100%, #e2d2f5 99.5%, #0000 100%),
+      radial-gradient(ellipse 22vw 34vh at 9% 96%, #e2d2f5 99.5%, #0000 100%),
+      radial-gradient(ellipse 26vw 46vh at 100% 30%, #dbe5d3 99.5%, #0000 100%),
+      radial-gradient(ellipse 18vw 28vh at 96% 58%, #dbe5d3 99.5%, #0000 100%),
+      radial-gradient(ellipse 30vw 16vh at 62% 0%, #ebe1f7 99.5%, #0000 100%);
+  }
+}
 
 /* Cadres « Collage » (13/12/2026, choix de Loïc : « moins fait par une IA ») : les cadres du site sont des feuilles —
    deux grands coins et deux petits, en diagonale —, sans contour, les grands posés sur une ombre longue et douce.
@@ -130,6 +153,9 @@ h3:not([data-titres="libres"] *) { font-size: 1.15rem; line-height: 1.2; }
   body {
     background: white;
     color: black;
+  }
+  body::before {
+    display: none;
   }
   .print-hide {
     display: none !important;
