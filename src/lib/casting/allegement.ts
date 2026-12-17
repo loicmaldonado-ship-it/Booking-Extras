@@ -1,6 +1,6 @@
 import "server-only";
 import { spawn } from "node:child_process";
-import { copyFile, chmod, mkdir, open, readFile, rm, stat } from "node:fs/promises";
+import { copyFile, chmod, mkdir, open, readdir, readFile, rm, stat } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -24,6 +24,8 @@ const DEJA_LEGERE_KBPS = 3500;
 const GAIN_MINIMUM = 0.85; // le résultat doit faire ≤ 85 % de l'original
 const ESSAIS_MAX = 3;
 const ENCODAGE_MAX_MS = 230_000;
+// Nombre de chemins par demande d'état (un chemin fait ~120 caractères : 40 tiennent largement dans une adresse).
+const LOT_ETATS = 40;
 const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}-video-[\w-]+\.mp4$/i;
 
 export const cheminVideoValide = (path: string) => PATH_RE.test(path);
@@ -127,8 +129,33 @@ async function noter(path: string, patch: Record<string, unknown>) {
     .eq("path", path);
 }
 
+// Un seul allègement à la fois par serveur (17/12/2026) : /tmp ne fait que 512 Mo et plusieurs vidéos arrivées en même
+// temps le remplissaient (« no space left on device », 31 échecs sur le vrai site), ou copiaient le binaire ffmpeg
+// pendant qu'un autre l'exécutait (« ETXTBSY »). La vidéo refusée ici n'est pas réservée : la tâche planifiée la prend
+// au passage suivant.
+let allegementEnCours = false;
+
+// Dossiers de travail laissés par un allègement coupé net (délai de la fonction) : ils resteraient dans /tmp tant
+// que le serveur vit, et finiraient par le remplir.
+async function viderRestes(): Promise<void> {
+  const noms = await readdir(tmpdir()).catch(() => [] as string[]);
+  await Promise.all(
+    noms.filter((n) => n.startsWith("allegement-")).map((n) => rm(join(tmpdir(), n), { recursive: true, force: true }).catch(() => {}))
+  );
+}
+
 export async function alleger(path: string): Promise<Resultat> {
   if (!cheminVideoValide(path)) return { statut: "absent", message: "Chemin invalide." };
+  if (allegementEnCours) return { statut: "occupe" };
+  allegementEnCours = true;
+  try {
+    return await allegerSeule(path);
+  } finally {
+    allegementEnCours = false;
+  }
+}
+
+async function allegerSeule(path: string): Promise<Resultat> {
   const supabase = createAdminClient();
 
   // La vidéo doit être rattachée à un profil du casting.
@@ -143,6 +170,7 @@ export async function alleger(path: string): Promise<Resultat> {
 
   const dossier = join(tmpdir(), `allegement-${crypto.randomUUID()}`);
   try {
+    await viderRestes();
     await mkdir(dossier, { recursive: true });
     const entree = join(dossier, "entree");
     const sortie = join(dossier, "sortie.mp4");
@@ -246,8 +274,19 @@ export async function prochainesAAlleger(limite = 1): Promise<string[]> {
     .returns<{ video_storage_paths: string[] }[]>();
   const chemins = Array.from(new Set((entrees ?? []).flatMap((e) => e.video_storage_paths))).filter(cheminVideoValide);
   if (chemins.length === 0) return [];
-  const { data: faits } = await supabase.from("casting_videos_allegees").select("path, statut, essais, updated_at").in("path", chemins);
-  const etat = new Map((faits ?? []).map((f) => [f.path, f]));
+  // État de chaque vidéo, demandé par lots (17/12/2026) : avec plusieurs centaines de chemins dans une seule adresse
+  // (plus de 100 000 caractères), la demande échouait et toutes les vidéos passaient pour « jamais traitées » — la
+  // tâche reprenait alors toujours la première, déjà faite, et ne rattrapait plus rien (511 échecs jamais réessayés).
+  // Si un lot ne répond pas, on ne traite rien à ce passage plutôt que de se tromper de vidéo.
+  const etat = new Map<string, { path: string; statut: string; essais: number; updated_at: string }>();
+  for (let i = 0; i < chemins.length; i += LOT_ETATS) {
+    const { data: faits, error } = await supabase
+      .from("casting_videos_allegees")
+      .select("path, statut, essais, updated_at")
+      .in("path", chemins.slice(i, i + LOT_ETATS));
+    if (error || !faits) return [];
+    for (const f of faits) etat.set(f.path, f);
+  }
   const maintenant = Date.now();
   return chemins
     .filter((p) => {
