@@ -26,7 +26,8 @@ export type FicheRapide = {
   entryId: string;
   figurantId: string;
   nom: string;
-  role: { id: string; nom: string; dateLimite: string | null; visibleReel: boolean };
+  // `photoLabels` : les photos que le rôle demande (« Portrait », « En pied »…), pour proposer les cases encore vides.
+  role: { id: string; nom: string; dateLimite: string | null; visibleReel: boolean; photoLabels: string[] };
   statut: BookingStatut;
   mode: "selftape" | "presentiel";
   recueLe: string | null;
@@ -70,7 +71,7 @@ type Ligne = {
     est_comedien: boolean | null;
     comedien_pool_id: string | null;
   } | null;
-  casting_roles: { nom: string; date_limite_envoi: string | null; visible_partage: boolean | null } | null;
+  casting_roles: { nom: string; date_limite_envoi: string | null; visible_partage: boolean | null; photo_labels: string[] | null } | null;
 };
 
 export async function chargerFicheRapide(entryId: string): Promise<{ error?: string; fiche?: FicheRapide }> {
@@ -79,7 +80,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
   const { data: e } = await supabase
     .from("casting_entries")
     .select(
-      "id, projet_id, role_id, figurant_id, statut, mode, submitted_at, date_limite_perso, rappel_selftape_le, rappels_selftape, notes, visible_partage, photo_vignette_id, medias_masques, ordre_photos, video_storage_paths, video_labels, figurants(prenom, nom, email, agent_email, est_comedien, comedien_pool_id), casting_roles(nom, date_limite_envoi, visible_partage)"
+      "id, projet_id, role_id, figurant_id, statut, mode, submitted_at, date_limite_perso, rappel_selftape_le, rappels_selftape, notes, visible_partage, photo_vignette_id, medias_masques, ordre_photos, video_storage_paths, video_labels, figurants(prenom, nom, email, agent_email, est_comedien, comedien_pool_id), casting_roles(nom, date_limite_envoi, visible_partage, photo_labels)"
     )
     .eq("id", entryId)
     .maybeSingle<Ligne>();
@@ -120,6 +121,7 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
         nom: e.casting_roles?.nom ?? "",
         dateLimite: e.casting_roles?.date_limite_envoi ?? null,
         visibleReel: e.casting_roles?.visible_partage !== false,
+        photoLabels: e.casting_roles?.photo_labels ?? [],
       },
       statut: e.statut,
       mode: e.mode === "presentiel" ? "presentiel" : "selftape",

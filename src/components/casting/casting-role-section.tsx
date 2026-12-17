@@ -15,6 +15,8 @@ import {
 import { cn } from "@/lib/cn";
 import { formatDateLong } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
+import { FicheProfil } from "@/components/casting/vue-globale-fiche";
+import { nomComplet } from "@/lib/noms";
 import type { AvisReel } from "@/lib/casting/avis";
 import type { PreviewItem } from "@/components/figurants/figurant-preview-modal";
 import { CastingRoleForm } from "@/components/casting/casting-role-form";
@@ -108,6 +110,9 @@ export function CastingRoleSection({
   const [calibrateOpen, setCalibrateOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Fenêtre « 🎬 Vidéos / photos » ouverte depuis une carte (17/12/2026) : tenue ici plutôt que dans la carte, pour
+  // rester ouverte quand la carte change de partie (montrée au réal, selftape reçue…).
+  const [medias, setMedias] = useState<{ entryId: string; nom: string } | null>(null);
   // La barre de sélection (messages, statut, booking…) : ActionsSelectionRole, partagée avec la vue globale.
   const actions = useRef<PoigneeActionsSelection>(null);
   // Rangement des profils : par statut (défaut, du plus urgent au plus avancé) ou par ordre alphabétique, avec un filtre
@@ -165,6 +170,9 @@ export function CastingRoleSection({
         ? grouperParMode(visibles, (e) => presentielAssignments.get(e.figurant_id) ?? null)
         : null;
   const ordreAffiche = groupes ? groupes.flatMap((g) => g.entries) : visibles;
+  // Les flèches de la fenêtre « 🎬 Vidéos / photos » suivent l'ordre des cartes affichées.
+  const personnesMedias = ordreAffiche.map((e) => ({ entryId: e.id, nom: nomComplet(e.figurants) || "—" }));
+  const rangMedias = medias ? personnesMedias.findIndex((p) => p.entryId === medias.entryId) : -1;
 
   // Aperçu popup (bookings + échanges) — un item par profil affiché.
   const previewItems: PreviewItem[] = ordreAffiche.map((e) => ({
@@ -208,7 +216,6 @@ export function CastingRoleSection({
       photosVignette={photosVignetteByEntry.get(entry.id) ?? []}
       photosPartenaire={photosPartenaireByEntry?.get(entry.id) ?? []}
       videoUrls={videoUrlsByEntry.get(entry.id) ?? []}
-      photoLabels={role.photo_labels}
       photos={ordonnerPhotos(entryPhotosByEntry.get(entry.id) ?? [], entry.ordre_photos)}
       selected={selected.has(entry.id)}
       onToggleSelect={() => toggleSelect(entry.id)}
@@ -223,6 +230,7 @@ export function CastingRoleSection({
       origine={origineByEntry?.[entry.id] ?? null}
       homonymes={homonymesByEntry?.[entry.id] ?? null}
       presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
+      onOuvrirMedias={() => setMedias({ entryId: entry.id, nom: nomComplet(entry.figurants) || "—" })}
     />
     </div>
   );
@@ -557,6 +565,18 @@ export function CastingRoleSection({
         presentielAssignments={presentielAssignments}
         poignee={actions}
       />
+      {medias && (
+        <FicheProfil
+          variante="medias"
+          entryId={medias.entryId}
+          nom={medias.nom}
+          onClose={() => setMedias(null)}
+          position={rangMedias >= 0 ? { rang: rangMedias + 1, total: personnesMedias.length } : null}
+          precedent={rangMedias > 0 ? personnesMedias[rangMedias - 1] : null}
+          suivant={rangMedias >= 0 && rangMedias < personnesMedias.length - 1 ? personnesMedias[rangMedias + 1] : null}
+          aller={setMedias}
+        />
+      )}
         </>
       )}
     </Card>

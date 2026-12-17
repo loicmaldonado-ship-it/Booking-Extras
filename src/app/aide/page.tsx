@@ -958,13 +958,13 @@ export default function AidePage() {
           <strong className="text-text">Un clic sur une ligne
           ouvre la fiche rapide</strong> de la personne : son statut (à changer directement), où en est sa selftape et son
           lien d&apos;envoi, ses vidéos et ses photos (avec <UI>＋ Ajouter des vidéos</UI> et{" "}
-          <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; <UI>✏️ Renommer</UI> change le nom
-          d&apos;une vidéo, <UI>← Avant</UI> / <UI>Après →</UI> son ordre, le même sur la carte et sur le lien réal ; pour les photos, <UI>← Avant</UI> / <UI>Après →</UI> changent aussi leur ordre
-          partout, un clic ou la loupe 🔍 les ouvre en grand sur la page (← → pour les autres, Échap pour revenir), la pastille{" "}
+          <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; le nom d&apos;une vidéo se
+          change directement dans son champ (Entrée pour valider, Échap pour garder l&apos;ancien), et le numéro devant la vidéo
+          ou la photo change sa place (tape la place voulue : les autres se décalent), la même sur le lien réal ; pour les photos, un clic ou la loupe 🔍 les ouvre en grand sur la page (← → pour les autres, Échap pour revenir), la pastille{" "}
           <UI>⭐ Vignette du lien réal</UI> montre la photo de sa vignette sur le lien réal et <UI>⭐ En vignette</UI> en choisit
           une autre), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
-          <UI>🚫 Pas montré</UI>, et pour chaque vidéo ou photo <UI>Sur le lien · retirer</UI> / <UI>Retiré du lien ·
-          remettre</UI>, rien n&apos;est supprimé), les notes de l&apos;équipe, <UI>🔔 Le relancer pour sa selftape</UI> si
+          <UI>🚫 Pas montré</UI>, et pour chaque vidéo ou photo <UI>👁️ Visible</UI> / <UI>🙈 Pas visible</UI>, rien
+          n&apos;est supprimé ; <UI>🗑 Supprimer</UI> efface une vidéo ou une photo envoyée pour le rôle, après confirmation), les notes de l&apos;équipe, <UI>🔔 Le relancer pour sa selftape</UI> si
           elle n&apos;a rien envoyé, <UI>↪ Envoyer des vidéos / photos vers une autre carte</UI> (voir ci-dessous) et{" "}
           <UI>Sa carte complète dans le Casting →</UI> pour tout le reste. En haut de la fiche,{" "}
           <UI>← Prénom NOM</UI> / <UI>Prénom NOM →</UI> (ou les flèches ← → du clavier) passent à la personne d&apos;avant ou
@@ -977,9 +977,25 @@ export default function AidePage() {
           lien rouvert s&apos;affiche en <UI>🔔 Lien rouvert jusqu&apos;au …</UI>.
         </Callout>
         <Callout>
+          <strong className="text-text">🎬 Vidéos / photos : ce que le·la réal voit, profil par profil.</strong> Sur la
+          carte d&apos;un profil, <UI>🎬 Vidéos / photos</UI> (ou un clic sur son nom) ouvre une fenêtre avec ses vidéos et ses
+          photos : celles envoyées pour le rôle et celles de sa fiche (marquées « de sa fiche »). Sous chacune,{" "}
+          <UI>👁️ Visible</UI> (le·la réal la voit sur le lien) ou <UI>🙈 Pas visible</UI> (elle reste ici, grisée, sans lui être
+          montrée : rien n&apos;est supprimé). En haut, <UI>👁️ Montré au réal</UI> / <UI>🚫 Pas montré</UI> pour le profil
+          entier. Dans la même fenêtre : le nom d&apos;une vidéo se change directement dans son champ, le numéro devant une
+          vidéo ou une photo change sa place (comme avant sur la carte), <UI>⭐ En vignette</UI>, la loupe 🔍,{" "}
+          <UI>＋ Ajouter des vidéos</UI>, <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, les cases des photos que le rôle
+          demande et qui manquent, <UI>📂 Ajouter une photo de son profil ou de sa candidature</UI>,{" "}
+          <UI>↪ Envoyer ailleurs</UI> et <UI>🗑 Supprimer</UI> (avec confirmation ; les photos de sa fiche ne se suppriment pas
+          d&apos;ici). <UI>← Prénom NOM</UI> / <UI>Prénom NOM →</UI> (ou les flèches ← → du clavier) passent au profil
+          d&apos;avant ou d&apos;après du rôle, dans l&apos;ordre des cartes, sans refermer la fenêtre. Quand des vidéos ou des
+          photos sont en <UI>🙈 Pas visible</UI>, la carte l&apos;écrit sous <UI>👁️ Visible</UI> / <UI>🙈 Invisible</UI> :{" "}
+          <UI>🙈 Pas visibles au réal : 2 vidéos, 1 photo</UI> (un clic rouvre la fenêtre).
+        </Callout>
+        <Callout>
           <strong className="text-text">↪ Vidéos ou photos sur la mauvaise carte ? Envoie-les ailleurs.</strong> Une personne
-          qui passe plusieurs rôles a tout mis sur un seul, ou une vidéo est arrivée sur le mauvais profil : dans la carte
-          ouverte (<UI>▸ Vidéos / photos</UI>), <UI>↪ Envoyer ailleurs</UI> sous une vidéo ou une photo, ou{" "}
+          qui passe plusieurs rôles a tout mis sur un seul, ou une vidéo est arrivée sur le mauvais profil : dans la fenêtre{" "}
+          <UI>🎬 Vidéos / photos</UI> de sa carte, <UI>↪ Envoyer ailleurs</UI> sous une vidéo ou une photo, ou{" "}
           <UI>↪ Envoyer des vidéos / photos vers une autre carte</UI> pour en choisir plusieurs (le même bouton est dans la
           fiche rapide de la vue globale). Dans la fenêtre : coche ce qui part, choisis la carte (<UI>Ses autres rôles</UI>,
           ou cherche un autre profil du projet par son nom ou son rôle), puis <UI>↪ Déplacer</UI> (retirées de cette carte)
@@ -988,8 +1004,8 @@ export default function AidePage() {
           <UI>Incomplet</UI> en <UI>À traiter</UI>, comme un envoi fait par elle ; décoche-le si tu préfères.
         </Callout>
         <Callout>
-          <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la carte d&apos;un profil
-          ouverte, <UI>＋ Ajouter des photos depuis mon ordinateur</UI> te laisse choisir ou glisser plusieurs photos d&apos;un
+          <strong className="text-text">＋ Ajouter des photos depuis ton ordinateur.</strong> Dans la fenêtre{" "}
+          <UI>🎬 Vidéos / photos</UI> d&apos;un profil, <UI>＋ Ajouter des photos depuis mon ordinateur</UI> te laisse choisir ou glisser plusieurs photos d&apos;un
           coup (elles sont réduites avant l&apos;envoi), même quand toutes les cases du rôle sont déjà remplies ou que le rôle
           n&apos;en demande aucune. Elles apparaissent sous le nom « Photo ajoutée ». Si une personne a envoyé plusieurs photos
           pour la même case, la première remplit la case et les autres s&apos;affichent à côté : aucune n&apos;est cachée.
@@ -1137,7 +1153,7 @@ export default function AidePage() {
                 Sélectionne les profils ajoutés, clique <UI>Invitation (avec le lien)</UI> puis{" "}
                 <UI>Envoyer</UI> — l&apos;envoi est toujours manuel.
               </>,
-              "Une fois la vidéo reçue, clique sur le profil pour la visionner et zoomer les photos, directement dans la page.",
+              "Une fois la vidéo reçue, clique sur 🎬 Vidéos / photos de sa carte pour la visionner et zoomer les photos, dans une fenêtre sur la page.",
             ]}
           />
         </div>
@@ -1149,7 +1165,7 @@ export default function AidePage() {
           <UI>Envoyer</UI> s&apos;active dès que la vidéo est arrivée.{" "}
           <strong className="text-text">Tout ce que le rôle demande est obligatoire</strong> : toutes les vidéos
           et toutes les photos (marquées d&apos;une *). S&apos;il manque quelque chose, la page dit quoi (« Il manque
-          la vidéo 2 et la photo Profil ») et rien ne part ; seul le lien de bande démo est facultatif. Côté équipe, sur la carte d&apos;un profil,{" "}
+          la vidéo 2 et la photo Profil ») et rien ne part ; seul le lien de bande démo est facultatif. Côté équipe, dans la fenêtre <UI>🎬 Vidéos / photos</UI> d&apos;un profil,{" "}
           <UI>＋ Ajouter des vidéos</UI> (ou glisse plusieurs fichiers) : elles partent l&apos;une après
           l&apos;autre dans l&apos;ordre choisi et s&apos;ajoutent toutes seules au profil, avec le nom du
           fichier (à changer ensuite sur la vidéo). Taille maximale : 2 Go par vidéo. Une fois la vidéo ajoutée au profil, le

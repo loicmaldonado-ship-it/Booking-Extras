@@ -87,7 +87,8 @@ export function EnvoyerMedias({
         videos: [...videosCochees],
         photos: [...photosCochees],
         mode,
-        marquerRecue: marquerRecue && !cible.selftapeRecue,
+        // Seulement avec des vidéos (la case n'est proposée qu'alors) : des photos seules ne font pas une selftape reçue.
+        marquerRecue: marquerRecue && !cible.selftapeRecue && videosCochees.size > 0,
       });
       if (r.error) {
         setErreur(r.error);

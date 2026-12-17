@@ -13,7 +13,9 @@ const charger = (chemin, require) => {
 // Même règle que pickPortrait du site : essayage du projet, sinon portrait.
 const pickPortrait = (photos, projetId) => photos?.find((p) => p.type === 'tenue' && p.projet_id === projetId) ?? photos?.find((p) => p.type === 'portrait') ?? null;
 const vignette = charger('../src/lib/casting/vignette.ts', () => ({ pickPortrait }));
-const reel = charger('../src/lib/casting/reel-affichage.ts', () => vignette);
+// Les clés « p:… » / « v:… » des médias retirés du lien viennent de medias-masques.ts (sans import).
+const masques = charger('../src/lib/casting/medias-masques.ts', () => ({}));
+const reel = charger('../src/lib/casting/reel-affichage.ts', (m) => (m === './medias-masques' ? masques : vignette));
 
 const A1 = 'f1/casting-11111111-1111-4111-8111-111111111111.jpg';
 const A2 = 'f1/casting-22222222-2222-4222-8222-222222222222.jpg';
