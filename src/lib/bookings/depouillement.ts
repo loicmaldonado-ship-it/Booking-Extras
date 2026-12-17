@@ -229,7 +229,7 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
       const duJour = besoins.get(b.date) ?? new Map();
       for (const [cle, e] of dansLaSequence) {
         const deja = duJour.get(cle);
-        duJour.set(cle, { quantite: Math.max(deja?.quantite ?? 0, e.quantite), nom: deja?.nom ?? e.nom });
+        duJour.set(cle, { quantite: Math.max(deja?.quantite ?? 0, e.quantite), nom: deja && deja.nom.length <= e.nom.length ? deja.nom : e.nom });
       }
       besoins.set(b.date, duJour);
     } else if (b.type === "sil") {
@@ -252,13 +252,24 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
     }
   }
 
+  // Une fonction s'écrit d'une seule façon dans tout le projet : au singulier, et la plus courte des écritures du
+  // document (« Voiture avec chauffeur » plutôt que « Voiture avec chauffeurs »).
+  const ecritures = new Map<string, string>();
+  for (const duJour of besoins.values()) {
+    for (const [cle, e] of duJour) {
+      const nom = fonctionAuSingulier(e.nom);
+      const deja = ecritures.get(cle);
+      if (!deja || nom.length < deja.length) ecritures.set(cle, nom);
+    }
+  }
+
   return {
     jours: [...jours.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([d, j]) => ({
         date: d,
         totalAnnonce: j.totalAnnonce,
-        besoins: [...(besoins.get(d)?.values() ?? [])].map((e) => ({ fonction: fonctionAuSingulier(e.nom), quantite: e.quantite })),
+        besoins: [...(besoins.get(d)?.entries() ?? [])].map(([cle, e]) => ({ fonction: ecritures.get(cle) ?? fonctionAuSingulier(e.nom), quantite: e.quantite })),
       })),
     lignes: [...lignes.entries()]
       .map(([cle, l]) => ({
@@ -349,6 +360,7 @@ function proximite(a: string, b: string): number {
 function ressemblance(site: string[], doc: string[]): number {
   if (site.length === 0 || doc.length === 0) return 0;
   let commun = 0;
+  let motsCommuns = 0;
   const pris = new Set<number>();
   for (const s of site) {
     let meilleur = 0;
@@ -364,8 +376,11 @@ function ressemblance(site: string[], doc: string[]): number {
     if (ou >= 0) {
       pris.add(ou);
       commun += meilleur;
+      if (!/^\d+$/.test(s)) motsCommuns++;
     }
   }
+  // « Enfant 1 » et « Invité 1 » n'ont que le numéro en commun : ce n'est pas une piste.
+  if (motsCommuns === 0) return 0;
   const precision = commun / doc.length;
   const rappel = commun / site.length;
   return precision + rappel === 0 ? 0 : (2 * precision * rappel) / (precision + rappel);

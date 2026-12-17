@@ -1493,6 +1493,22 @@ export default function AidePage() {
               directement à l&apos;ouverture de Bookings.
             </>,
             <>
+              <strong className="text-text">Partir du dépouillement :</strong> dans ce même calendrier,{" "}
+              <UI>📄 Importer un dépouillement (PDF)</UI> lit le dépouillement du plan de travail (rôles, silhouettes,
+              figuration, jour par jour). Le PDF est lu sur ton ordinateur, il n&apos;est pas envoyé sur le site. Une
+              fenêtre montre ensuite ce qui serait écrit, et rien ne l&apos;est avant <UI>Appliquer</UI> :{" "}
+              <strong className="text-text">1.</strong> les journées de figuration avec leurs besoins par fonction (le
+              plus grand nombre demandé dans une séquence du jour, fonctions au singulier) ;{" "}
+              <strong className="text-text">2.</strong> les dates de tournage des fiches du Casting, chacune face à sa
+              ligne du document. Les correspondances sûres sont cochées ; celles « à vérifier » ne le sont pas : choisis
+              la bonne ligne dans le déroulant, ou laisse la fiche sans date. Un rôle qui tourne en pointillé reçoit son
+              premier et son dernier jour. Au plan de travail suivant, réimporte le nouveau dépouillement : seules les
+              journées qui ont changé sont proposées (« 5 × Badaud (au lieu de 3) »), les autres sont dites déjà à
+              jour. Rien n&apos;est jamais effacé : un besoin que le document ne demande plus est signalé et laissé en
+              place, à retirer toi-même si personne n&apos;y est booké. Un PDF scanné (une image, sans texte) ne peut
+              pas être lu.
+            </>,
+            <>
               Quelqu&apos;un qui n&apos;est pas dans la base ? Dans la journée, <UI>⚡ Ajout rapide</UI> : choisis une
               fois la <strong className="text-text">fonction</strong> et le{" "}
               <strong className="text-text">cachet</strong> (obligatoires, gardés pour toute la série), puis une

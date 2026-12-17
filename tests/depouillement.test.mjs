@@ -1,0 +1,244 @@
+// 17/12/2026 — Loïc : « des outils à intégrer au site pour mettre des docs comme scénarios et dépouillement, et que ça
+// fasse ce qu'on vient de faire ». Import d'un dépouillement en PDF dans Bookings : le document est lu dans le
+// navigateur, le site montre les journées de figuration (besoins par fonction) et les dates de tournage des fiches du
+// Casting, et n'écrit qu'après validation. Le document d'essai ci-dessous est inventé.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  cleFonction,
+  dateDeJour,
+  decouperNomSite,
+  episodesDuProjet,
+  fonctionAuSingulier,
+  lireDepouillement,
+  periode,
+  preparerImport,
+} from "../src/lib/bookings/depouillement.ts";
+
+const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
+
+// Construit une page : chaque ligne est [x, texte], posée de haut en bas (10 points d'écart, ou l'écart donné).
+function page(lignes) {
+  let y = 800;
+  return lignes.map(([x, t, saut = 10]) => {
+    y -= saut;
+    return { x, y, t, h: 7 };
+  });
+}
+const G = 25; // marge (dates)
+const R = 241; // colonne des rôles et des silhouettes
+const F = 398; // colonne des figurants
+
+const DOCUMENT = [
+  page([
+    [200, "LA GRANDE VADROUILLE BIS"],
+    [G, "Issu du PDT 2 - 03/01/27"],
+    [520, "date: 03/01/2027", 0],
+    [G, "lun. 1/03/2027 - 1er jour de tournage", 30],
+    [520, "Figurants: 0", 0],
+    [R, "Rôles: 1 - ALICE, 2 - BOB"],
+    [G, "lun. 1/03/2027 - Fin 1er jour de tournage", 20],
+    [G, "mar. 2/03/2027 - 2ème jour de tournage"],
+    [520, "Figurants: 14", 0],
+    [230, "*** LE MARCHÉ ***"],
+    [R, "Rôles: 1 - ALICE, 7 - MARCHANDE DE"],
+    [R, "FLEURS, 8 - HABITUÉ 1, 9 - HABITUÉ 2"],
+    [R, "Silhouettes:"],
+    [R, "PASSANTE"],
+    [R, "VIEIL HOMME"],
+    [F, "8 Figurants:", -20],
+    [F, "5xBadauds"],
+    [F, "2xJournalistes"],
+    [F, "Livreur"],
+    // un titre centré, puis une deuxième séquence le même jour
+    [230, "DEPLACEMENT", 30],
+    [R, "Rôles: 1 - ALICE"],
+    [F, "9 Figurants:"],
+    [F, "3xBadauds"],
+    [F, "4xClients café"],
+    [F, "2xJournaliste"],
+    [G, "mar. 2/03/2027 - Fin 2ème jour de tournage", 20],
+    [G, "mer. 3/03/2027 - Jour Off"],
+  ]),
+  page([
+    [G, "jeu. 4/03/2027 - 3ème jour de tournage"],
+    [520, "Figurants: 3", 0],
+    [230, "*** LA GARE ***"],
+    [R, "Rôles: 2 - BOB, 12 - HABITUÉ 1"],
+    [R, "Silhouettes:"],
+    [R, "CONTRÔLEUR"],
+    [F, "4 Figurants:", -10],
+    [F, "3xVoyageurs"],
+    // trop loin sous la liste : ce n'est plus elle
+    [F, "Note de régie", 60],
+  ]),
+];
+
+test("un jour de tournage est une ligne qui commence par une date", () => {
+  assert.equal(dateDeJour("lun. 15/02/2027 - 1er jour de tournage"), "2027-02-15");
+  assert.equal(dateDeJour("15/02/27"), "2027-02-15");
+  assert.equal(dateDeJour("Lundi 15 février 2027"), "2027-02-15");
+  assert.equal(dateDeJour("1er mars 2027 - Jour 12"), "2027-03-01");
+  // l'en-tête du document n'est pas un jour de tournage
+  assert.equal(dateDeJour("Issu du PDT 4 - 15/12/26"), null);
+  assert.equal(dateDeJour("date: 15/12/2026"), null);
+  assert.equal(dateDeJour("31/02/2027"), null);
+  assert.equal(dateDeJour("PLATEAU JT 20H"), null);
+});
+
+test("fonctions : au singulier, et deux écritures d'une même fonction ont la même clé", () => {
+  assert.equal(fonctionAuSingulier("Badauds"), "Badaud");
+  assert.equal(fonctionAuSingulier("Hommes masqués"), "Homme masqué");
+  assert.equal(fonctionAuSingulier("Clients café village"), "Client café village");
+  assert.equal(fonctionAuSingulier("CRS"), "CRS");
+  assert.equal(fonctionAuSingulier("Fils de Samuel"), "Fils de Samuel");
+  assert.equal(cleFonction("Journalistes"), cleFonction("Journaliste"));
+  assert.equal(cleFonction("Voitures avec chauffeurs"), cleFonction("Voiture avec chauffeur"));
+  assert.equal(cleFonction("Maquileuse plateau"), cleFonction("Maquilleuse plateau"));
+  assert.equal(cleFonction("Influenceuse célébre"), cleFonction("Influenceuse célèbre"));
+  // le genre reste distinct : ce ne sont pas les mêmes personnes
+  assert.notEqual(cleFonction("Passant"), cleFonction("Passante"));
+});
+
+const dep = lireDepouillement(DOCUMENT, { episodes: ["Le Marché", "La Gare"] });
+
+test("lecture : par fonction, le plus grand nombre demandé dans une séquence du jour (pas la somme)", () => {
+  assert.deepEqual(dep.jours.map((j) => j.date), ["2027-03-01", "2027-03-02", "2027-03-03", "2027-03-04"]);
+  const j2 = dep.jours[1];
+  assert.equal(j2.totalAnnonce, 14);
+  assert.deepEqual(
+    Object.fromEntries(j2.besoins.map((b) => [b.fonction, b.quantite])),
+    { Badaud: 5, Journaliste: 2, Livreur: 1, "Client café": 4 }
+  );
+  // « Journalistes » et « Journaliste » : une seule fonction, comptée une fois → 12, là où le document annonce 14
+  assert.equal(j2.besoins.reduce((s, b) => s + b.quantite, 0), 12);
+  assert.deepEqual(dep.jours[0].besoins, []);
+  assert.deepEqual(dep.jours[2].besoins, []);
+});
+
+test("lecture : une liste s'arrête quand le texte n'est plus juste en dessous, et l'écart avec l'annonce est signalé", () => {
+  assert.deepEqual(dep.jours[3].besoins, [{ fonction: "Voyageur", quantite: 3 }]);
+  assert.equal(dep.avertissements.length, 1);
+  assert.match(dep.avertissements[0], /04\/03\/2027.*annonce 4.*compte 3/);
+});
+
+test("lecture : rôles (nom coupé sur deux lignes, numéro), silhouettes, jours et épisode", () => {
+  const parCle = Object.fromEntries(dep.lignes.map((l) => [l.cle, l]));
+  assert.deepEqual(parCle["r:1"].jours, ["2027-03-01", "2027-03-02"]);
+  assert.equal(parCle["r:7"].nom, "MARCHANDE DE FLEURS");
+  assert.deepEqual(parCle["r:8"], { cle: "r:8", nom: "HABITUÉ 1", numero: 8, type: "role", jours: ["2027-03-02"], episodes: ["Le Marché"] });
+  assert.deepEqual(parCle["r:12"].episodes, ["La Gare"]);
+  assert.deepEqual(parCle["s:passante"].jours, ["2027-03-02"]);
+  assert.equal(parCle["s:controleur"].type, "silhouette");
+  // un titre centré (« DEPLACEMENT ») n'est ni un rôle ni une silhouette
+  assert.ok(!dep.lignes.some((l) => /deplacement/i.test(l.nom)));
+  assert.deepEqual(periode(["2027-03-04", "2027-03-01"]), { debut: "2027-03-01", fin: "2027-03-04" });
+  assert.deepEqual(periode(["2027-03-04"]), { debut: "2027-03-04", fin: null });
+});
+
+const role = (id, nom, categorie = "role", debut = null, fin = null) => ({ id, nom, categorie, date_tournage: debut, date_tournage_fin: fin });
+
+test("comparaison : journée nouvelle, déjà à jour, ou modifiée ; rien n'est retiré", () => {
+  const etat = {
+    fonctions: ["Badaud", "Journaliste", "Voyageuse"],
+    journees: [
+      // le 2 : Badaud passe de 3 à 5, « Cascadeur » n'est plus demandé
+      { date: "2027-03-02", total_requis: 10, besoins: [{ fonction: "Badaud", quantite: 3 }, { fonction: "Journaliste", quantite: 2 }, { fonction: "Cascadeur", quantite: 5 }] },
+      // le 3 : des besoins sur le site, plus de figuration dans le document
+      { date: "2027-03-03", total_requis: 4, besoins: [{ fonction: "Badaud", quantite: 4 }] },
+      // le 4 : pareil, à l'accord près (« Voyageuse » sur le site, « Voyageurs » dans le document)
+      { date: "2027-03-04", total_requis: 3, besoins: [{ fonction: "Voyageur", quantite: 3 }] },
+    ],
+    roles: [],
+  };
+  const plan = preparerImport(dep, etat);
+  assert.deepEqual(plan.journees.map((j) => [j.date, j.etat]), [["2027-03-02", "changee"], ["2027-03-04", "identique"]]);
+  const j2 = plan.journees[0];
+  assert.deepEqual(j2.besoins.find((b) => b.fonction === "Badaud"), { fonction: "Badaud", quantite: 5, avant: 3 });
+  assert.equal(j2.besoins.find((b) => b.fonction === "Journaliste").avant, 2);
+  assert.equal(j2.besoins.find((b) => b.fonction === "Livreur").avant, null);
+  assert.deepEqual(j2.disparus, [{ fonction: "Cascadeur", quantite: 5 }]);
+  assert.deepEqual(plan.journeesAbsentes, ["2027-03-03"]);
+
+  const vide = preparerImport(dep, { fonctions: ["badaud"], journees: [{ date: "2027-03-02", total_requis: null, besoins: [] }], roles: [] });
+  assert.deepEqual(vide.journees.map((j) => j.etat), ["nouvelle", "nouvelle"]);
+  // l'orthographe déjà enregistrée dans le projet est reprise
+  assert.ok(vide.journees[0].besoins.some((b) => b.fonction === "badaud" && b.quantite === 5));
+});
+
+test("fiches du Casting : épisode, nom entre parenthèses, plusieurs personnes", () => {
+  assert.deepEqual(decouperNomSite("Le Marché · Habitués du café (2)"), { episode: "Le Marché", coeur: "Habitués du café", parentheses: " ", plusieurs: true });
+  assert.equal(decouperNomSite("Le Marché · Ado SEQ 6").coeur, "Ado");
+  assert.deepEqual(episodesDuProjet(["Le Marché · Passante", "La Gare · Contrôleur", "Sommelier"]), ["Le Marché", "La Gare"]);
+});
+
+test("correspondances : sûres quand le nom est le même, simples pistes sinon, jamais sur un seul numéro", () => {
+  const plan = preparerImport(dep, {
+    fonctions: [],
+    journees: [],
+    roles: [
+      role("a", "Le Marché · Marchande de fleurs"),
+      role("b", "Le Marché · Passante", "silhouette"),
+      role("c", "La Gare · Habitué 1"),
+      role("d", "Le Marché · Habitué 1"),
+      role("e", "Le Marché · Enfant 1"),
+      role("f", "La Gare · Contrôleur", "silhouette", "2027-03-04"),
+      role("g", "Le Marché · Habitués (2)"),
+      role("h", "Le Marché · Un monsieur âgé", "silhouette"),
+      role("i", "Voix du répondeur"),
+    ],
+  });
+  const p = Object.fromEntries(plan.roles.map((r) => [r.id, r]));
+  assert.deepEqual([p.a.propose, p.a.sur], ["r:7", true]);
+  assert.deepEqual([p.b.propose, p.b.sur], ["s:passante", true]);
+  // deux « Habitué 1 » dans le document : l'épisode départage
+  assert.deepEqual([p.c.propose, p.c.sur], ["r:12", true]);
+  assert.deepEqual([p.d.propose, p.d.sur], ["r:8", true]);
+  // « Enfant 1 » n'a que le numéro en commun avec « Habitué 1 » : aucune piste
+  assert.equal(p.e.propose, null);
+  assert.deepEqual([p.f.propose, p.f.sur, p.f.avant], ["s:controleur", true, { debut: "2027-03-04", fin: null }]);
+  // une fiche « (2) » : l'ensemble « HABITUÉ (les 2) » du même épisode
+  const ensemble = plan.candidats.find((c) => c.cle === p.g.propose);
+  assert.match(ensemble.libelle, /^HABITUÉ \(les \d\)$/);
+  assert.equal(p.h.sur, false);
+  assert.equal(p.i.propose, null);
+  // une ligne du document ne sert pas deux fois de correspondance sûre
+  const sures = plan.roles.filter((r) => r.sur).map((r) => r.propose);
+  assert.equal(new Set(sures).size, sures.length);
+});
+
+test("le serveur vérifie l'accès au projet, valide tout, et n'efface jamais rien", () => {
+  const actions = lire("src/lib/bookings/depouillement-actions.ts");
+  assert.match(actions, /^"use server";/);
+  assert.equal((actions.match(/await checkProjetAccess\(projetId\)/g) ?? []).length, 2);
+  assert.ok(!/\.delete\(/.test(actions), "l'import ne supprime rien");
+  assert.match(actions, /isValidBookingDate\(j\.date\)/);
+  assert.match(actions, /Number\.isInteger\(b\.quantite\)/);
+  // une fiche d'un autre projet est refusée
+  assert.match(actions, /n'appartient pas à ce projet/);
+  assert.match(actions, /\.eq\("id", r\.id\)\.eq\("projet_id", projetId\)/);
+  // l'accès est vérifié avant la première écriture
+  assert.ok(actions.indexOf("await checkProjetAccess(projetId)", actions.indexOf("export async function appliquerDepouillement")) < actions.indexOf(".upsert("));
+});
+
+test("la fenêtre : PDF lu dans le navigateur, rien d'écrit avant « Appliquer », pistes non cochées", () => {
+  const fenetre = lire("src/components/bookings/import-depouillement.tsx");
+  assert.match(fenetre, /import\("pdfjs-dist"\)/);
+  assert.match(fenetre, /getTextContent\(\)/);
+  // le document ne part pas sur le site : ni dépôt dans le stockage, ni envoi du fichier à une action
+  assert.ok(!/storage|upload|FormData/i.test(fenetre.replace(/\/\/.*$/gm, "")));
+  assert.equal((fenetre.match(/appliquerDepouillement\(/g) ?? []).length, 1);
+  assert.match(fenetre, /Tu vas \$\{/);
+  assert.match(fenetre, /if \(!r\.sur \|\| !r\.propose\) return false;/);
+  assert.match(fenetre, /<MenuChoix/);
+  assert.ok(!/<select\b/.test(fenetre), "pas de menu natif");
+  assert.match(fenetre, /image scannée/);
+  assert.match(lire("src/components/bookings/calendrier-journees.tsx"), /<ImportDepouillement projetId=\{projetId\} \/>/);
+});
+
+test("le guide explique l'import", () => {
+  const aide = lire("src/app/aide/page.tsx");
+  assert.match(aide, /📄 Importer un dépouillement \(PDF\)/);
+  assert.match(aide, /Rien n&apos;est jamais effacé/);
+});

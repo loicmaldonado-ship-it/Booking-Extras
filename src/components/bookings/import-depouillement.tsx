@@ -271,8 +271,8 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
           {etape === "verification" && plan && dep && (
             <div className="flex flex-col gap-6">
               <p className="text-sm">
-                Lu : {pluriel(dep.jours.length, "jour")} du {formatDayMonth(dep.jours[0].date)} au {formatDayMonth(dep.jours[dep.jours.length - 1].date)}, dont{" "}
-                {plan.journees.length} avec de la figuration ; {pluriel(dep.lignes.filter((l) => l.type === "role").length, "rôle")} et{" "}
+                Lu : du {formatDayMonth(dep.jours[0].date)} au {formatDayMonth(dep.jours[dep.jours.length - 1].date)},{" "}
+                {pluriel(plan.journees.length, "journée")} avec de la figuration ; {pluriel(dep.lignes.filter((l) => l.type === "role").length, "rôle")} et{" "}
                 {pluriel(dep.lignes.filter((l) => l.type === "silhouette").length, "silhouette")}.
               </p>
               {dep.avertissements.length > 0 && (
@@ -402,7 +402,7 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
                 ))}
               </section>
 
-              <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-text bg-ink-raised px-5 py-3">
+              <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-text bg-ink-raised px-5 py-3">
                 <p className="text-sm font-semibold">
                   {journeesChoisies.length === 0 && fichesChoisies.length === 0
                     ? "Rien n'est coché."
