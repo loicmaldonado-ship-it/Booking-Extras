@@ -146,9 +146,14 @@ test('fiche rapide : renommer une vidéo et changer son ordre, avec les actions 
   const fiche = lire('../src/components/casting/vue-globale-fiche.tsx');
   assert.match(fiche, /updateCastingVideoLabel\(entryId, m\.path!, label\)/);
   assert.match(fiche, /setCastingVideoPosition\(entryId, m\.path!, vers \+ 1\)/);
-  assert.match(fiche, /✏️ Renommer/);
-  assert.match(fiche, /← Avant/);
-  assert.match(fiche, /Après →/);
+  // Nom modifiable directement dans son champ et numéro d'ordre à taper (17/12/2026, demande de Loïc, comme sur la carte
+  // d'avant) : plus de « ✏️ Renommer » ni d'Avant / Après.
+  assert.doesNotMatch(fiche, /✏️ Renommer/);
+  assert.doesNotMatch(fiche, /← Avant|Après →/);
+  assert.match(fiche, /aria-label=\{`Nom de la vidéo \(modifiable\)/);
+  assert.match(fiche, /title=\{`N° d'ordre : change ce chiffre pour déplacer \$\{quoi\}`\}/);
+  assert.match(fiche, /onPlacer=\{\(n\) => placerVideo\(v, n\)\}/);
+  assert.match(fiche, /onPlacer=\{\(n\) => placerPhoto\(p, n\)\}/);
   // Échap dans le champ du nom annule le nom sans refermer la fiche.
   assert.match(fiche, /e\.key === "Escape"[\s\S]{0,200}stopImmediatePropagation/);
   assert.match(lire('../src/lib/casting/fiche-rapide.ts'), /path: v\.path,/);

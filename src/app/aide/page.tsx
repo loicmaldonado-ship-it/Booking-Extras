@@ -958,9 +958,9 @@ export default function AidePage() {
           <strong className="text-text">Un clic sur une ligne
           ouvre la fiche rapide</strong> de la personne : son statut (à changer directement), où en est sa selftape et son
           lien d&apos;envoi, ses vidéos et ses photos (avec <UI>＋ Ajouter des vidéos</UI> et{" "}
-          <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; <UI>✏️ Renommer</UI> change le nom
-          d&apos;une vidéo, <UI>← Avant</UI> / <UI>Après →</UI> son ordre, le même sur la carte et sur le lien réal ; pour les photos, <UI>← Avant</UI> / <UI>Après →</UI> changent aussi leur ordre
-          partout, un clic ou la loupe 🔍 les ouvre en grand sur la page (← → pour les autres, Échap pour revenir), la pastille{" "}
+          <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, comme sur la carte du Casting ; le nom d&apos;une vidéo se
+          change directement dans son champ (Entrée pour valider, Échap pour garder l&apos;ancien), et le numéro devant la vidéo
+          ou la photo change sa place (tape la place voulue : les autres se décalent), la même sur le lien réal ; pour les photos, un clic ou la loupe 🔍 les ouvre en grand sur la page (← → pour les autres, Échap pour revenir), la pastille{" "}
           <UI>⭐ Vignette du lien réal</UI> montre la photo de sa vignette sur le lien réal et <UI>⭐ En vignette</UI> en choisit
           une autre), ce qui va sur le lien réal (<UI>👁️ Montré au réal</UI> ou{" "}
           <UI>🚫 Pas montré</UI>, et pour chaque vidéo ou photo <UI>👁️ Visible</UI> / <UI>🙈 Pas visible</UI>, rien
@@ -982,8 +982,8 @@ export default function AidePage() {
           photos : celles envoyées pour le rôle et celles de sa fiche (marquées « de sa fiche »). Sous chacune,{" "}
           <UI>👁️ Visible</UI> (le·la réal la voit sur le lien) ou <UI>🙈 Pas visible</UI> (elle reste ici, grisée, sans lui être
           montrée : rien n&apos;est supprimé). En haut, <UI>👁️ Montré au réal</UI> / <UI>🚫 Pas montré</UI> pour le profil
-          entier. Dans la même fenêtre : <UI>✏️ Renommer</UI> et <UI>← Avant</UI> / <UI>Après →</UI> pour le nom et
-          l&apos;ordre des vidéos, l&apos;ordre des photos, <UI>⭐ En vignette</UI>, la loupe 🔍,{" "}
+          entier. Dans la même fenêtre : le nom d&apos;une vidéo se change directement dans son champ, le numéro devant une
+          vidéo ou une photo change sa place (comme avant sur la carte), <UI>⭐ En vignette</UI>, la loupe 🔍,{" "}
           <UI>＋ Ajouter des vidéos</UI>, <UI>＋ Ajouter des photos depuis mon ordinateur</UI>, les cases des photos que le rôle
           demande et qui manquent, <UI>📂 Ajouter une photo de son profil ou de sa candidature</UI>,{" "}
           <UI>↪ Envoyer ailleurs</UI> et <UI>🗑 Supprimer</UI> (avec confirmation ; les photos de sa fiche ne se suppriment pas

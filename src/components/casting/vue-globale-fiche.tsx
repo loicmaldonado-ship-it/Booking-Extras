@@ -247,12 +247,13 @@ export function FicheProfil<P extends Voisin>({
       () => updateCastingVideoLabel(entryId, m.path!, label),
       (f) => ({ ...f, medias: f.medias.map((x) => (x.cle === m.cle ? { ...x, label: label.trim() || x.label } : x)) })
     );
-  // Ordre des vidéos (le même sur la carte du Casting et sur le lien réal) : une place avant ou après.
-  const deplacerVideo = (m: MediaFiche, sens: -1 | 1) => {
+  // N° d'ordre d'une vidéo (le même sur le lien réal) : elle va à cette place, les autres se décalent. Faux quand rien
+  // ne bouge (même place, chiffre vide), pour que le champ reprenne son numéro.
+  const placerVideo = (m: MediaFiche, n: number) => {
     const liste = fiche?.medias.filter((x) => x.type === "video") ?? [];
     const de = liste.findIndex((x) => x.cle === m.cle);
-    const vers = de + sens;
-    if (de === -1 || vers < 0 || vers >= liste.length) return;
+    const vers = placeVoulue(n, liste.length);
+    if (de === -1 || vers === null || vers === de) return false;
     agir(
       () => setCastingVideoPosition(entryId, m.path!, vers + 1),
       (f) => {
@@ -262,13 +263,14 @@ export function FicheProfil<P extends Voisin>({
         return { ...f, medias: [...videos, ...f.medias.filter((x) => x.type !== "video")] };
       }
     );
+    return true;
   };
-  // Ordre des photos (le même sur la carte, dans l'aperçu et sur le lien réal) : une place avant ou après.
-  const deplacerPhoto = (m: MediaFiche, sens: -1 | 1) => {
+  // N° d'ordre d'une photo (le même dans l'aperçu et sur le lien réal), comme pour les vidéos.
+  const placerPhoto = (m: MediaFiche, n: number) => {
     const liste = fiche?.medias.filter((x) => x.type === "photo") ?? [];
     const de = liste.findIndex((x) => x.cle === m.cle);
-    const vers = de + sens;
-    if (de === -1 || vers < 0 || vers >= liste.length) return;
+    const vers = placeVoulue(n, liste.length);
+    if (de === -1 || vers === null || vers === de) return false;
     const nouvelle = [...liste];
     const [bouge] = nouvelle.splice(de, 1);
     nouvelle.splice(vers, 0, bouge);
@@ -276,6 +278,7 @@ export function FicheProfil<P extends Voisin>({
       () => ordonnerPhotosCasting(entryId, nouvelle.flatMap((x) => (x.photoId ? [x.photoId] : []))),
       (f) => ({ ...f, medias: [...f.medias.filter((x) => x.type === "video"), ...nouvelle] })
     );
+    return true;
   };
   // 🗑 Supprimer une vidéo, ou une photo envoyée pour le rôle, après confirmation : effacée pour de bon, comme depuis la
   // carte dépliée d'avant. Les photos de sa fiche ne se suppriment pas d'ici (seulement « Pas visible »).
@@ -498,29 +501,18 @@ export function FicheProfil<P extends Voisin>({
               <div className={cn("grid gap-3 sm:grid-cols-2", seulementMedias && "lg:grid-cols-3")}>
                 {videos.map((v, i) => (
                   <figure key={v.cle} className="flex flex-col gap-1.5">
-                    {videos.length > 1 && v.path && (
-                      <span className="flex flex-wrap items-center gap-2 text-xs">
-                        <strong>
-                          Place {i + 1} / {videos.length}
-                        </strong>
-                        <button
-                          type="button"
-                          disabled={enCours || i === 0}
-                          onClick={() => deplacerVideo(v, -1)}
-                          aria-label={`Mettre « ${v.label} » avant`}
-                          className={PETIT_BOUTON}
-                        >
-                          ← Avant
-                        </button>
-                        <button
-                          type="button"
-                          disabled={enCours || i === videos.length - 1}
-                          onClick={() => deplacerVideo(v, 1)}
-                          aria-label={`Mettre « ${v.label} » après`}
-                          className={PETIT_BOUTON}
-                        >
-                          Après →
-                        </button>
+                    {v.path && (
+                      <span className="flex items-center gap-1.5">
+                        {videos.length > 1 && (
+                          <NumeroOrdre
+                            key={`${v.cle}-${i}`}
+                            rang={i + 1}
+                            total={videos.length}
+                            quoi={`la vidéo « ${v.label} »`}
+                            onPlacer={(n) => placerVideo(v, n)}
+                          />
+                        )}
+                        <NomVideo key={v.label} media={v} onRenommer={(label) => renommerVideo(v, label)} />
                       </span>
                     )}
                     <video
@@ -531,7 +523,6 @@ export function FicheProfil<P extends Voisin>({
                       className={cn("aspect-video w-full rounded-xl bg-black", !v.surLienReel && "opacity-50")}
                     />
                     <figcaption className="flex flex-col gap-1.5 text-xs">
-                      <NomVideo key={v.label} media={v} disabled={enCours} onRenommer={(label) => renommerVideo(v, label)} />
                       <ChoixLien media={v} disabled={enCours} onChoisir={(visible) => montrerMedia(v, visible)} />
                       {v.path && (
                         <span className="flex flex-wrap gap-1.5">
@@ -612,9 +603,20 @@ export function FicheProfil<P extends Voisin>({
                       </span>
                     </div>
                     <figcaption className="flex flex-col gap-1 text-xs">
-                      <span className="truncate">
-                        {p.label}
-                        {!p.duRole && <span className="text-text-muted"> · de sa fiche</span>}
+                      <span className="flex items-center gap-1.5">
+                        {photos.length > 1 && p.photoId && (
+                          <NumeroOrdre
+                            key={`${p.cle}-${i}`}
+                            rang={i + 1}
+                            total={photos.length}
+                            quoi={`la photo « ${p.label} »`}
+                            onPlacer={(n) => placerPhoto(p, n)}
+                          />
+                        )}
+                        <span className="min-w-0 truncate">
+                          {p.label}
+                          {!p.duRole && <span className="text-text-muted"> · de sa fiche</span>}
+                        </span>
                       </span>
                       <ChoixLien media={p} disabled={enCours} onChoisir={(visible) => montrerMedia(p, visible)} />
                       {p.photoId && p.photoId !== fiche.vignetteReelId && (
@@ -627,28 +629,6 @@ export function FicheProfil<P extends Voisin>({
                         >
                           ⭐ En vignette
                         </button>
-                      )}
-                      {photos.length > 1 && p.photoId && (
-                        <span className="flex flex-wrap items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={enCours || i === 0}
-                            onClick={() => deplacerPhoto(p, -1)}
-                            aria-label={`Mettre la photo ${i + 1} avant`}
-                            className={PETIT_BOUTON}
-                          >
-                            ← Avant
-                          </button>
-                          <button
-                            type="button"
-                            disabled={enCours || i === photos.length - 1}
-                            onClick={() => deplacerPhoto(p, 1)}
-                            aria-label={`Mettre la photo ${i + 1} après`}
-                            className={PETIT_BOUTON}
-                          >
-                            Après →
-                          </button>
-                        </span>
                       )}
                       {p.duRole && p.photoId && (
                         <span className="flex flex-wrap items-center gap-1">
@@ -722,65 +702,62 @@ function ChoixBouton({ actif, disabled, onClick, children }: { actif: boolean; d
   );
 }
 
-// Nom d'une vidéo, avec « ✏️ Renommer » : un champ, Enregistrer (ou Entrée) et Annuler (ou Échap).
-function NomVideo({ media, disabled, onRenommer }: { media: MediaFiche; disabled?: boolean; onRenommer: (label: string) => void }) {
-  const [edition, setEdition] = useState(false);
-  const [valeur, setValeur] = useState(media.label);
-  if (!media.path) return <span className="font-medium">{media.label}</span>;
-  function valider() {
-    const nom = valeur.trim();
-    setEdition(false);
-    if (nom && nom !== media.label) onRenommer(nom);
-    else setValeur(media.label);
-  }
-  if (!edition)
-    return (
-      <span className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-words font-medium">{media.label}</span>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setEdition(true)}
-          className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
-        >
-          ✏️ Renommer
-        </button>
-      </span>
-    );
+// Place voulue (0 pour la première) d'après le numéro tapé, ramenée entre 1 et le total ; null si le champ est vide.
+function placeVoulue(n: number, total: number): number | null {
+  if (!Number.isFinite(n) || n <= 0 || total === 0) return null;
+  return Math.min(Math.round(n), total) - 1;
+}
+
+// N° d'ordre d'une vidéo ou d'une photo (17/12/2026, demande de Loïc : « des numéros qu'on change, pas d'avant /
+// après », comme sur la carte d'avant) : on tape la place voulue, Entrée ou un clic ailleurs la déplace, les autres se
+// décalent. Un numéro qui ne change rien reprend sa valeur.
+function NumeroOrdre({ rang, total, quoi, onPlacer }: { rang: number; total: number; quoi: string; onPlacer: (n: number) => boolean }) {
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      <input
-        autoFocus
-        value={valeur}
-        maxLength={200}
-        onChange={(e) => setValeur(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") valider();
-          if (e.key === "Escape") {
-            // Échap annule le nom sans refermer la fiche.
-            e.stopPropagation();
-            e.nativeEvent.stopImmediatePropagation();
-            setValeur(media.label);
-            setEdition(false);
-          }
-        }}
-        aria-label="Nouveau nom de la vidéo"
-        className="min-w-0 flex-1 rounded-lg border border-border-strong bg-ink px-2 py-1 text-sm max-sm:text-base"
-      />
-      <button type="button" onClick={valider} className="rounded-full border border-text bg-text px-2.5 py-0.5 font-semibold text-ink">
-        Enregistrer
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setValeur(media.label);
-          setEdition(false);
-        }}
-        className="rounded-full border border-border-strong px-2.5 py-0.5 font-semibold hover:border-text"
-      >
-        Annuler
-      </button>
-    </span>
+    <input
+      type="number"
+      min={1}
+      max={total}
+      defaultValue={rang}
+      onBlur={(e) => {
+        if (!onPlacer(Number(e.currentTarget.value))) e.currentTarget.value = String(rang);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      title={`N° d'ordre : change ce chiffre pour déplacer ${quoi}`}
+      aria-label={`N° d'ordre de ${quoi}, ${rang} sur ${total}`}
+      className="w-12 shrink-0 rounded-lg border border-border-strong bg-ink px-1 py-1 text-center text-sm font-semibold text-text outline-none hover:border-text focus:border-coral max-sm:text-base"
+    />
+  );
+}
+
+// Nom d'une vidéo, modifiable directement dans son champ (17/12/2026, demande de Loïc : « pas un bouton renommer,
+// juste on peut la renommer », comme sur la carte d'avant) : Entrée ou un clic ailleurs enregistre, Échap rend
+// l'ancien nom sans refermer la fenêtre.
+function NomVideo({ media, onRenommer }: { media: MediaFiche; onRenommer: (label: string) => void }) {
+  return (
+    <input
+      defaultValue={media.label}
+      maxLength={200}
+      onBlur={(e) => {
+        const nom = e.currentTarget.value.trim();
+        if (nom && nom !== media.label) onRenommer(nom);
+        else e.currentTarget.value = media.label;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          e.nativeEvent.stopImmediatePropagation();
+          e.currentTarget.value = media.label;
+          e.currentTarget.blur();
+        }
+      }}
+      placeholder="Nom de la vidéo"
+      title="Clique pour renommer la vidéo (Entrée pour valider)"
+      aria-label={`Nom de la vidéo (modifiable) : ${media.label}`}
+      className="min-w-0 flex-1 rounded-lg border border-border-strong bg-ink px-2 py-1 text-sm font-medium text-text outline-none hover:border-text focus:border-coral max-sm:text-base"
+    />
   );
 }
 
