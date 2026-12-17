@@ -1630,20 +1630,27 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">Onglet Messages.</strong> À gauche, tous les profils de la journée en{" "}
           <UI>🖼️ Trombi</UI> ou <UI>☰ Liste</UI> : statut modifiable directement, pastilles (Proposition,
-          Convoc, chaque message d&apos;info), filtres (proposition sans réponse, convocation sans BIEN REÇU,
-          sans nouvelles, ont répondu). Un tap sur une carte la coche. À droite, le panneau{" "}
-          <strong className="text-text">Envois de la journée</strong> avec deux sections séparées{" "}
+          Convoc, chaque message d&apos;info), filtres (<UI>💬 À traiter</UI>, proposition sans réponse, convocation
+          sans BIEN REÇU, sans nouvelles, ont répondu). Un tap sur une carte la coche.{" "}
+          <strong className="text-text">Quand quelqu&apos;un répond, une bulle 💬 se pose au-dessus de sa carte</strong>,
+          comme dans l&apos;onglet Bookings : un clic ouvre sa réponse, tu changes son statut, tu lui réponds si besoin,
+          puis <UI>✓ Traité</UI> retire la bulle et passe à la personne suivante (<UI>Les passer en revue</UI> ouvre
+          la première). Au-dessus des cartes, <strong className="text-text">chaque message envoyé a aussi sa bulle</strong>,
+          qui résume ce qu&apos;il a donné : réponses, sans nouvelles, bien reçu. Un clic ouvre le détail, rangé dans cet
+          ordre : <strong className="text-text">⏳ Sans nouvelles</strong> en premier, avec le bouton{" "}
+          <UI>🔁 Relancer</UI> (il demande confirmation, avec les noms, avant de renvoyer le message précédé de
+          « Rappel : ») et <UI>Marquer reçu</UI> ; puis <strong className="text-text">💬 Ont répondu</strong>, avec le
+          texte de chaque réponse ; puis ✓ Bien reçu. Un clic sur un nom ouvre tous ses messages. À droite, le panneau{" "}
+          <strong className="text-text">Envois de la journée</strong> sert à écrire, avec deux sections séparées{" "}
           <UI>✉️ Mail</UI> et <UI>📱 Texto</UI> : on écrit un message nommé (Parking, Horaire avancé…) pour les
-          profils cochés, on confirme dans le panneau, puis on suit qui l&apos;a bien reçu (lien{" "}
-          <UI>👍 Bien reçu</UI> en un clic), qui a répondu (réponse citée sous son nom) et qui est sans
-          nouvelles, avec <UI>🔁 Relancer</UI> et <UI>Marquer reçu</UI>. Les réponses par mail sont relevées
-          toutes seules dans la boîte d&apos;envoi du projet (sans les marquer lues dans Gmail) ; une fois
-          traitée, <UI>✓ Marquer comme lu dans Gmail</UI> la passe en lu dans la boîte. Les réponses par texto
-          remontent aussi toutes seules si le relais Mac est installé et autorisé à lire Messages (Mon compte →
-          Textos) ; sinon, à marquer à la main. <UI>Ouvrir ses messages</UI> / <UI>💬 Lire sa réponse</UI> ouvre la fiche du profil : statut,{" "}
-          <UI>Répondu booking</UI> (passe en CONFIRMÉ), <UI>Répondu convocation</UI> (carte en jaune), chaque
-          message d&apos;info, et toute la conversation, avec une réponse rapide par mail ou par texto. Sur iPad
-          debout et téléphone, le bouton <UI>✉️ Envois</UI> en bas à droite ouvre le panneau.
+          profils cochés, on confirme dans le panneau (lien <UI>👍 Bien reçu</UI> en un clic si tu le demandes).
+          Les réponses par mail sont relevées toutes seules dans la boîte d&apos;envoi du projet (sans les marquer
+          lues dans Gmail) ; une fois traitée, <UI>✓ Marquer comme lu dans Gmail</UI> la passe en lu dans la boîte.
+          Les réponses par texto remontent aussi toutes seules si le relais Mac est installé et autorisé à lire
+          Messages (Mon compte → Textos) ; sinon, à marquer à la main. <UI>Ouvrir ses messages</UI> ouvre la fiche
+          du profil : statut, <UI>Répondu booking</UI> (passe en CONFIRMÉ), <UI>Répondu convocation</UI> (carte en
+          jaune), chaque message d&apos;info, et toute la conversation, avec une réponse rapide par mail ou par texto.
+          Sur iPad debout et téléphone, le bouton <UI>✉️ Envois</UI> en bas à droite ouvre le panneau.
         </Callout>
       </GuideChapter>
 

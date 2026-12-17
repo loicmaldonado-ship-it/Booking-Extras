@@ -1195,7 +1195,10 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
         })),
         true
       );
-      setInfo(res.error ? `⚠ ${res.error}` : `🔁 ${res.envoyes} relance${res.envoyes > 1 ? "s" : ""} envoyée${res.envoyes > 1 ? "s" : ""}.`);
+      // On dit aussi ce qui n'est pas parti : « 0 relance envoyée » seul laissait croire que tout allait bien.
+      const partis = res.envoyes > 0 ? `🔁 ${res.envoyes} relance${res.envoyes > 1 ? "s" : ""} envoyée${res.envoyes > 1 ? "s" : ""}.` : "";
+      const rates = res.echecs > 0 ? `⚠ ${res.echecs} relance${res.echecs > 1 ? "s" : ""} pas partie${res.echecs > 1 ? "s" : ""} (adresse manquante ou envoi refusé).` : "";
+      setInfo(res.error ? `⚠ ${res.error}` : [partis, rates].filter(Boolean).join(" ") || "Aucune relance à envoyer.");
       router.refresh();
     });
   }

@@ -92,3 +92,31 @@ test("la fenêtre montre la photo à côté du nom, ou les initiales s'il n'y en
   assert.match(bulles, /titre=\{[\s\S]{0,200}\{photo \?\? \(/);
   assert.match(bulles, /initiales\(nom\)/);
 });
+
+test("onglet Messages : mêmes bulles par personne, filtre « À traiter », et une bulle par envoi", () => {
+  const messages = lire("src/components/messages/messages-journee.tsx");
+  assert.match(messages, /<BulleReponses/);
+  assert.match(messages, /<FenetreReponses/);
+  assert.match(messages, /cle: "a_traiter", label: `💬 À traiter \(\$\{nbATraiter\}\)`/);
+  assert.match(messages, /className="bulle-envoi /);
+  // Les réponses à traiter arrivent par la même liste que dans l'onglet Bookings.
+  assert.match(lire("src/components/bookings/journee-tabs.tsx"), /reponsesATraiter=\{initialReplies\}/);
+});
+
+test("suivi d'un envoi : « Sans nouvelles » en premier, relance confirmée avec les noms, suppression confirmée", () => {
+  const messages = lire("src/components/messages/messages-journee.tsx");
+  const suivi = messages.slice(messages.indexOf("function SuiviEnvoi("), messages.indexOf("function FicheProfil("));
+  assert.ok(suivi.indexOf("⏳ Sans nouvelles (") < suivi.indexOf("💬 Ont répondu ("), "sans nouvelles avant les réponses");
+  // Le bouton de relance passe par la fenêtre de confirmation, jamais directement par l'envoi.
+  assert.match(suivi, /onClick=\{relancer\}/);
+  assert.doesNotMatch(suivi, /onClick=\{envoi\.canal === "email" \? relancerMail : relancerTextosMac\}/);
+  const relancer = suivi.slice(suivi.indexOf("async function relancer()"), suivi.indexOf("async function supprimer()"));
+  assert.match(relancer, /await confirmer\(/);
+  assert.match(relancer, /aRelancer\.map\(nomDe\)/);
+  assert.ok(relancer.indexOf("if (!ok) return;") < relancer.indexOf("relancerMail()"));
+  const supprimer = suivi.slice(suivi.indexOf("async function supprimer()"), suivi.indexOf("function nomCliquable"));
+  assert.match(supprimer, /await confirmer\(/);
+  assert.ok(supprimer.indexOf("if (!ok) return;") < supprimer.indexOf("supprimerEnvoi(envoi.id)"));
+  // Le résultat dit aussi ce qui n'est pas parti.
+  assert.match(suivi, /res\.echecs > 0/);
+});
