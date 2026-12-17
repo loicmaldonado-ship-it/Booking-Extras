@@ -12,7 +12,12 @@ import { rowTokens, type Row, type MessageRow } from "@/components/bookings/book
 import { substituteTokens } from "@/lib/bookings/convocation";
 import { STATUTS, statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { bulkUpdateBookings, recordBookingMessage } from "@/lib/bookings/actions";
-import { marquerReponseLueGmail } from "@/lib/bookings/inbox-actions";
+import { clearUnreviewedReplies, marquerReponseLueGmail } from "@/lib/bookings/inbox-actions";
+import { BulleReponses, FenetreReponses } from "@/components/bookings/bulles-reponses";
+import { grouperReponses, personneSuivante, texteSansCitation } from "@/lib/bookings/reponses";
+import type { InboxReply } from "@/lib/email/inbox";
+import { Modale } from "@/components/ui/modale";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { releverMails } from "@/lib/releve-client";
 import { mettreEnFileTextos } from "@/lib/textos/actions";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
@@ -147,7 +152,10 @@ export function MessagesJournee({
   publicOrigin,
   piecesModeles,
   messagesByFigurant,
+  reponsesATraiter = [],
 }: {
+  // Réponses pas encore traitées des personnes de la journée : une bulle au-dessus de leur carte (comme dans Bookings).
+  reponsesATraiter?: InboxReply[];
   rows: Row[];
   envois: EnvoiJournee[];
   projetId: string;
@@ -178,6 +186,37 @@ export function MessagesJournee({
   const [panneauMobile, setPanneauMobile] = useState(false);
   const [pending, demarrer] = useTransition();
   const [erreurLigne, setErreurLigne] = useState<string | null>(null);
+  // Bulles : réponses marquées traitées ici (retirées tout de suite, sans attendre la relecture de la page).
+  const [traitees, setTraitees] = useState<Set<string>>(new Set());
+  const [reponsesDe, setReponsesDe] = useState<string | null>(null);
+  const [erreurReponse, setErreurReponse] = useState<string | null>(null);
+  const reponsesParFigurant = useMemo(
+    () => grouperReponses(reponsesATraiter.filter((x) => !traitees.has(x.messageId))),
+    [reponsesATraiter, traitees]
+  );
+
+  function ouvrirReponses(apres: string | null, restantes: Set<string> = new Set(reponsesParFigurant.keys())) {
+    setErreurReponse(null);
+    const ordre = actifs.map((r) => r.figurant_id).filter((id): id is string => !!id);
+    setReponsesDe(personneSuivante(ordre, restantes, apres));
+  }
+
+  // « ✓ Traité » : la bulle disparaît, la fenêtre passe à la personne suivante.
+  function marquerTraite(figurantId: string) {
+    const ids = (reponsesParFigurant.get(figurantId) ?? []).map((x) => x.messageId);
+    const restantes = new Set(reponsesParFigurant.keys());
+    restantes.delete(figurantId);
+    setTraitees((t) => new Set([...t, ...ids]));
+    ouvrirReponses(figurantId, restantes);
+    demarrer(async () => {
+      const res = await clearUnreviewedReplies(ids);
+      if (res?.error) {
+        setTraitees((t) => new Set([...t].filter((id) => !ids.includes(id))));
+        setReponsesDe(figurantId);
+        setErreurReponse(res.error);
+      }
+    });
+  }
 
   function changerVue(v: "trombi" | "liste") {
     setVue(v);
@@ -269,6 +308,18 @@ export function MessagesJournee({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-3">
+        {/* Une bulle par message envoyé : ce qu'il a donné (réponses, sans nouvelles, bien reçu) ; un clic ouvre le détail. */}
+        {envois.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-text">Messages envoyés pour cette journée</span>
+            <div className="flex flex-wrap items-start gap-2">
+              {envois.map((e) => (
+                <SuiviEnvoi key={e.id} {...panneauProps} onFiche={(id) => (id ? ouvrirFiche(id) : setFiche(null))} envoi={e} />
+              ))}
+            </div>
+          </div>
+        )}
         <ProfilsJournee
           actifs={actifs}
           cochés={cochés}
@@ -282,12 +333,59 @@ export function MessagesJournee({
           onStatut={(id, statut) => maj(id, { statut })}
           onFiche={ouvrirFiche}
           pending={pending}
+          reponsesParFigurant={reponsesParFigurant}
+          onReponses={(figurantId) => {
+            setErreurReponse(null);
+            setReponsesDe(figurantId);
+          }}
+          onRevue={() => ouvrirReponses(null)}
         />
+        </div>
         {/* Grand écran : panneau fixé à droite. */}
         <div className="hidden lg:sticky lg:top-4 lg:block">
           <Panneau {...panneauProps} />
         </div>
       </div>
+
+      {(() => {
+        const r = reponsesDe ? (rows.find((x) => x.figurant_id === reponsesDe) ?? null) : null;
+        const reponses = reponsesDe ? reponsesParFigurant.get(reponsesDe) : undefined;
+        if (!r || !reponses || !reponsesDe) return null;
+        return (
+          <FenetreReponses
+            key={reponsesDe}
+            nom={nomComplet(r.figurants)}
+            detail={[r.fonction, r.cachet, r.heure_convocation?.slice(0, 5)].filter(Boolean).join(" · ") || "Fonction et heure à préciser"}
+            photo={
+              r.portraitUrl ? (
+                <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-ink-raised-2">
+                  <Image src={r.portraitUrl} alt="" fill sizes="64px" className="object-cover" />
+                </span>
+              ) : undefined
+            }
+            reponses={reponses}
+            statut={r.statut}
+            onStatut={(statut) => maj(r.id, { statut })}
+            reponseBooking={!!r.reponse_booking}
+            onReponseBooking={(v) => maj(r.id, { reponse_booking: v })}
+            convocationEnvoyee={r.convocation_envoyee}
+            reponseRecue={r.reponse_recue}
+            onReponseRecue={(v) => maj(r.id, { reponse_recue: v })}
+            pending={pending}
+            autresPersonnes={reponsesParFigurant.size - 1}
+            onTraite={() => marquerTraite(reponsesDe)}
+            onSuivante={() => ouvrirReponses(reponsesDe)}
+            onRepondre={async (texte) => {
+              const dernier = reponses[reponses.length - 1];
+              const sujet = dernier?.sujet ? (/^re\s*:/i.test(dernier.sujet) ? dernier.sujet : `Re: ${dernier.sujet}`) : `Re : ${r.projets?.nom ?? "tournage"}`;
+              const res = await recordBookingMessage(reponsesDe, texte, r.figurants?.email ?? null, sujet, projetId, r.id);
+              return res?.error ?? null;
+            }}
+            erreur={erreurReponse ?? erreurLigne}
+            onClose={() => setReponsesDe(null)}
+          />
+        );
+      })()}
 
       {/* iPad debout / téléphone : le panneau glisse depuis la droite. */}
       {panneauMobile && (
@@ -321,7 +419,13 @@ function ProfilsJournee({
   onStatut,
   onFiche,
   pending,
+  reponsesParFigurant,
+  onReponses,
+  onRevue,
 }: {
+  reponsesParFigurant: Map<string, InboxReply[]>;
+  onReponses: (figurantId: string) => void;
+  onRevue: () => void;
   actifs: Row[];
   cochés: Set<string>;
   onCochés: (s: Set<string>) => void;
@@ -337,7 +441,15 @@ function ProfilsJournee({
 }) {
   const envoisDe = (r: Row) => envoisParFigurant.get(r.figurant_id ?? "") ?? [];
   const aRepondu = (r: Row) => envoisDe(r).some((x) => etatDe(x.d).etat === "repondu");
+  const aTraiter = (r: Row) => !!r.figurant_id && reponsesParFigurant.has(r.figurant_id);
+  const nbATraiter = actifs.filter(aTraiter).length;
+  const bulleDe = (r: Row, enLigne = false) => {
+    const reponses = r.figurant_id ? reponsesParFigurant.get(r.figurant_id) : undefined;
+    if (!reponses) return null;
+    return <BulleReponses nom={nomComplet(r.figurants)} reponses={reponses} enLigne={enLigne} onOuvrir={() => onReponses(r.figurant_id!)} />;
+  };
   const affiches = actifs.filter((r) => {
+    if (filtre === "a_traiter") return aTraiter(r);
     if (filtre === "sans_reponse_booking") return !r.reponse_booking;
     if (filtre === "sans_bien_recu") return r.convocation_envoyee && !r.reponse_recue;
     if (filtre === "attente") return envoisDe(r).some((x) => etatDe(x.d).etat === "attente");
@@ -407,8 +519,8 @@ function ProfilsJournee({
     );
   }
 
+  // La réponse à lire est dans la bulle au-dessus de la carte ; ce bouton ouvre tout l'historique de la personne.
   function boutonFiche(r: Row) {
-    const rep = aRepondu(r);
     return (
       <button
         type="button"
@@ -416,18 +528,16 @@ function ProfilsJournee({
           e.stopPropagation();
           onFiche(r.id);
         }}
-        className={cn(
-          "w-full rounded-full border-2 bg-ink px-2 py-1 text-xs font-semibold",
-          rep ? "border-coral text-coral" : "border-border-strong text-text hover:border-coral"
-        )}
+        className="w-full rounded-full border-2 border-border-strong bg-ink px-2 py-1 text-xs font-semibold text-text hover:border-coral"
       >
-        {rep ? "💬 Lire sa réponse" : "Ouvrir ses messages"}
+        Ouvrir ses messages
       </button>
     );
   }
 
   const filtres = [
     { cle: "tous", label: `Tous (${actifs.length})` },
+    { cle: "a_traiter", label: `💬 À traiter (${nbATraiter})` },
     { cle: "sans_reponse_booking", label: "Proposition sans réponse" },
     { cle: "sans_bien_recu", label: "Convocation sans BIEN REÇU" },
     { cle: "attente", label: "⏳ Sans nouvelles d'un message" },
@@ -482,15 +592,27 @@ function ProfilsJournee({
         </div>
       </div>
 
+      {nbATraiter > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-strong bg-ink-raised px-3 py-2">
+          <span className="text-sm font-semibold">
+            💬 {nbATraiter} personne{nbATraiter > 1 ? "s ont" : " a"} répondu : sa réponse est en bulle au-dessus de sa carte.
+          </span>
+          <Button type="button" taille="petit" onClick={onRevue}>
+            Les passer en revue
+          </Button>
+        </div>
+      )}
       {affiches.length === 0 ? (
         <p className="text-sm text-text-muted">Personne dans ce filtre.</p>
       ) : vue === "trombi" ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {affiches.map((r) => {
             const coche = cochés.has(r.id);
+            const bulle = bulleDe(r);
             return (
+              <div key={r.id} className={cn("flex flex-col", bulle && "gap-2.5")}>
+              {bulle}
               <div
-                key={r.id}
                 role="button"
                 tabIndex={0}
                 aria-pressed={coche}
@@ -528,6 +650,7 @@ function ProfilsJournee({
                 {pastilles(r)}
                 {boutonFiche(r)}
               </div>
+              </div>
             );
           })}
         </div>
@@ -562,6 +685,7 @@ function ProfilsJournee({
                         <span className="text-[11px] text-text-muted">{r.fonction ?? "Sans fonction"}</span>
                       </div>
                     </div>
+                    {bulleDe(r, true)}
                   </td>
                   <td className="w-40 px-2 py-2">{selectStatut(r)}</td>
                   <td className="px-2 py-2">
@@ -708,11 +832,11 @@ function Panneau(props: PanneauProps) {
               sinon, coche « Marquer reçu » à la main.
             </p>
           )}
-          {envoisCanal.length === 0 ? (
-            <p className="text-sm text-text-muted">Aucun {canal === "email" ? "mail" : "texto"} d&apos;info envoyé pour cette journée.</p>
-          ) : (
-            envoisCanal.map((e) => <SuiviEnvoi key={e.id} {...props} envoi={e} />)
-          )}
+          <p className="text-sm text-text-muted">
+            {envoisCanal.length === 0
+              ? `Aucun ${canal === "email" ? "mail" : "texto"} d'info envoyé pour cette journée.`
+              : `${envoisCanal.length} ${canal === "email" ? "mail" : "texto"}${envoisCanal.length > 1 ? "s" : ""} envoyé${envoisCanal.length > 1 ? "s" : ""} : le suivi de chacun est en bulle au-dessus des cartes.`}
+          </p>
         </>
       )}
     </div>
@@ -1009,16 +1133,53 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
   const [ouvert, setOuvert] = useState(false);
   const [pending, demarrer] = useTransition();
   const [info, setInfo] = useState<string | null>(null);
-  const [confirmerSuppression, setConfirmerSuppression] = useState(false);
+  const { confirmer, fenetre } = useConfirmation();
 
-  const ordre: Record<Etat, number> = { repondu: 0, attente: 1, echec: 2, non_envoye: 3, recu: 4 };
   const lignes = trierParNom(
     envoi.destinataires.map((d) => ({ d, r: rowParFigurant.get(d.figurant_id), ...etatDe(d) })),
     (l) => l.r?.figurants
-  ).sort((a, b) => ordre[a.etat] - ordre[b.etat]);
-  const compte = (e: Etat) => lignes.filter((l) => l.etat === e).length;
-  const total = lignes.length || 1;
+  );
+  const de = (e: Etat) => lignes.filter((l) => l.etat === e);
+  const compte = (e: Etat) => de(e).length;
   const aRelancer = lignes.filter((l) => l.etat === "attente" && l.r);
+  const icone = envoi.canal === "texto" ? "📱" : "✉️";
+  const nomDe = (l: (typeof lignes)[number]) => (l.r ? nomComplet(l.r.figurants) : "Profil retiré de la journée");
+
+  // Un envoi groupé ne repart jamais sans confirmation, avec les noms sous les yeux.
+  async function relancer() {
+    const n = aRelancer.length;
+    const ok = await confirmer({
+      titre: `Relancer ${n} personne${n > 1 ? "s" : ""} ${envoi.canal === "email" ? "par mail" : "par texto (depuis ton Mac)"} ?`,
+      detail: (
+        <>
+          Le même message repart, précédé de « Rappel : », à : <strong>{aRelancer.map(nomDe).join(", ")}</strong>.
+        </>
+      ),
+      bouton: `Oui, relancer ${n > 1 ? `les ${n}` : "cette personne"}`,
+      reversible: true,
+    });
+    if (!ok) return;
+    if (envoi.canal === "email") relancerMail();
+    else relancerTextosMac();
+  }
+
+  async function supprimer() {
+    const ok = await confirmer({
+      titre: `Supprimer le suivi de « ${envoi.titre} » ?`,
+      detail: "Les messages restent dans l'historique de chaque profil ; seul le suivi (qui a répondu, qui est sans nouvelles) disparaît.",
+      bouton: "Oui, supprimer le suivi",
+    });
+    if (!ok) return;
+    demarrer(async () => {
+      const res = await supprimerEnvoi(envoi.id);
+      if (res.error) {
+        setInfo(`⚠ ${res.error}`);
+        return;
+      }
+      setOuvert(false);
+      router.refresh();
+    });
+  }
 
   function relancerMail() {
     demarrer(async () => {
@@ -1071,119 +1232,180 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
     });
   }
 
+  // Lien vers la fiche de la personne (tout son historique) : la fenêtre se ferme pour la laisser voir.
+  function nomCliquable(l: (typeof lignes)[number]) {
+    return (
+      <button
+        type="button"
+        disabled={!l.r}
+        onClick={() => {
+          if (!l.r) return;
+          setOuvert(false);
+          onFiche(l.r.id);
+        }}
+        className="text-left text-sm font-semibold underline decoration-border-strong underline-offset-2 disabled:no-underline"
+      >
+        {nomDe(l)}
+      </button>
+    );
+  }
+
+  function boutonRecu(d: EnvoiDestinataire) {
+    return (
+      <button
+        type="button"
+        aria-pressed={!!d.accuse_le}
+        disabled={pending}
+        onClick={() => basculerRecu(d.id, !d.accuse_le)}
+        className={cn(
+          "rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold disabled:opacity-50",
+          d.accuse_le ? "border-turquoise bg-turquoise text-white" : "border-border-strong bg-ink text-text hover:border-text"
+        )}
+      >
+        {d.accuse_le ? "Reçu" : "Marquer reçu"}
+      </button>
+    );
+  }
+
+  const titreSection = "text-sm font-semibold";
+  const resume = [
+    `💬 ${compte("repondu")} réponse${compte("repondu") > 1 ? "s" : ""}`,
+    `⏳ ${compte("attente")} sans nouvelles`,
+    `✓ ${compte("recu")} bien reçu`,
+    ...(compte("echec") > 0 ? [`⚠ ${compte("echec")} échec${compte("echec") > 1 ? "s" : ""}`] : []),
+    ...(compte("non_envoye") > 0 ? [`${compte("non_envoye")} pas envoyé${compte("non_envoye") > 1 ? "s" : ""}`] : []),
+  ];
+
   return (
-    <div className="overflow-hidden rounded-xl border-2 border-border-strong bg-ink">
-      <button type="button" onClick={() => setOuvert((v) => !v)} className="flex w-full flex-col gap-1.5 px-3 py-2.5 text-left">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="font-semibold">
-            {envoi.titre} <span className="text-text-muted">{ouvert ? "▾" : "▸"}</span>
-          </span>
-          <span className="whitespace-nowrap text-[11px] text-text-muted">
-            {formatDateTime(envoi.created_at)}
-            {envoi.auteur ? ` · ${envoi.auteur}` : ""}
-          </span>
+    <>
+      {/* La bulle : le message et ce qu'il a donné, en une ligne. */}
+      <button
+        type="button"
+        onClick={() => setOuvert(true)}
+        aria-label={`Suivi de « ${envoi.titre} » : ${resume.join(", ")}. Ouvrir le détail`}
+        className="bulle-envoi flex w-full max-w-[17rem] flex-col gap-0.5 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2 text-left shadow-sm hover:border-text max-sm:max-w-none"
+      >
+        <span className="line-clamp-1 text-sm font-semibold">
+          {icone} {envoi.titre}
         </span>
-        <span className="flex h-2 overflow-hidden rounded-full bg-ink-raised-2">
-          <span className="bg-turquoise" style={{ width: `${(compte("recu") / total) * 100}%` }} />
-          <span className="bg-coral" style={{ width: `${(compte("repondu") / total) * 100}%` }} />
-          <span className="bg-yellow" style={{ width: `${(compte("attente") / total) * 100}%` }} />
-          <span className="bg-danger" style={{ width: `${(compte("echec") / total) * 100}%` }} />
+        <span className="text-[11px] text-text-muted">
+          {formatDateTime(envoi.created_at)}
+          {envoi.auteur ? ` · ${envoi.auteur}` : ""}
         </span>
-        <span className="flex flex-wrap gap-x-3 text-[11px] font-medium">
-          <span className="text-turquoise">✓ {compte("recu")} bien reçu</span>
-          <span className="text-coral">
-            💬 {compte("repondu")} réponse{compte("repondu") > 1 ? "s" : ""}
-          </span>
-          <span className="text-yellow">⏳ {compte("attente")} sans nouvelles</span>
-          {compte("echec") > 0 && <span className="text-danger">⚠ {compte("echec")} échec</span>}
+        <span className="flex flex-wrap gap-x-2 text-[11px] font-semibold">
+          {resume.map((x) => (
+            <span key={x} className="whitespace-nowrap">
+              {x}
+            </span>
+          ))}
         </span>
       </button>
 
       {ouvert && (
-        <div className="flex flex-col gap-2 border-t border-border px-3 pb-3 pt-2">
-          {lignes.map(({ d, r, etat, reponse }) => (
-            <div key={d.id} className="flex flex-col gap-1 border-b border-dashed border-border py-1.5 last:border-b-0">
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => r && onFiche(r.id)}
-                  className="text-left text-sm font-medium underline decoration-border-strong underline-offset-2"
-                >
-                  {r ? nomComplet(r.figurants) : "Profil retiré de la journée"}
-                </button>
-                <span className="flex items-center gap-1.5">
-                  <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", ETATS[etat].classe)}>{ETATS[etat].label}</span>
-                  {(etat === "attente" || etat === "recu") && (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => basculerRecu(d.id, !d.accuse_le)}
-                      className={cn(
-                        "rounded-full border-2 border-turquoise px-2 py-0.5 text-[11px] font-semibold disabled:opacity-50",
-                        d.accuse_le ? "bg-turquoise text-white" : "bg-ink text-turquoise"
-                      )}
-                    >
-                      {d.accuse_le ? "✓ Reçu" : "Marquer reçu"}
-                    </button>
-                  )}
-                </span>
-              </div>
-              {reponse && (
-                <div className="flex flex-col gap-1 rounded-lg border-l-4 border-coral bg-ink-raised px-2 py-1">
-                  <p className="text-xs italic">
-                    « {reponse.corps.length > 220 ? `${reponse.corps.slice(0, 220)}…` : reponse.corps} »{" "}
-                    <span className="not-italic text-text-muted">— {formatDateTime(reponse.created_at)}</span>
-                  </p>
-                  <BoutonLuGmail m={reponse} />
-                </div>
-              )}
-              {etat === "echec" && d.erreur && <span className="text-[11px] text-danger">{d.erreur}</span>}
-            </div>
-          ))}
+        <Modale
+          titre={`${icone} ${envoi.titre}`}
+          sousTitre={`Envoyé le ${formatDateTime(envoi.created_at)}${envoi.auteur ? ` par ${envoi.auteur}` : ""} · ${lignes.length} destinataire${lignes.length > 1 ? "s" : ""}`}
+          onClose={() => setOuvert(false)}
+          bloquee={pending}
+          large
+        >
+          <div className="flex flex-col gap-4">
+            {info && <p role="status" className="text-sm font-semibold">{info}</p>}
 
-          {aRelancer.length > 0 && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={envoi.canal === "email" ? relancerMail : relancerTextosMac}
-              className="rounded-xl border-2 border-yellow bg-ink py-2 text-sm font-semibold text-yellow disabled:opacity-50"
-            >
-              🔁 Relancer les {aRelancer.length} sans nouvelles{envoi.canal === "texto" ? " (Mac)" : ""}
-            </button>
-          )}
-          {info && <p className="text-xs font-medium text-text">{info}</p>}
-          <details className="text-sm">
-            <summary className="cursor-pointer text-xs font-semibold text-text">Voir le message envoyé</summary>
-            <p className="mt-2 whitespace-pre-line rounded-lg bg-ink-raised p-2 text-xs">{envoi.corps}</p>
-          </details>
-          {confirmerSuppression ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span>Supprimer ce suivi ? Les messages restent dans l&apos;historique des profils.</span>
-              <Button variant="ghost" taille="petit" type="button" onClick={() => setConfirmerSuppression(false)}>
-                Non
+            {/* D'abord celles et ceux dont on est sans nouvelles : la relance est là, visible. */}
+            <section className="flex flex-col gap-2 rounded-2xl border border-border-strong bg-ink-raised px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className={titreSection}>⏳ Sans nouvelles ({compte("attente")})</h4>
+                {aRelancer.length > 0 && (
+                  <Button type="button" taille="petit" disabled={pending} onClick={relancer}>
+                    🔁 Relancer {aRelancer.length > 1 ? `les ${aRelancer.length}` : "cette personne"}
+                    {envoi.canal === "texto" ? " (Mac)" : ""}
+                  </Button>
+                )}
+              </div>
+              {compte("attente") === 0 ? (
+                <p className="text-sm text-text-muted">Tout le monde a donné signe de vie.</p>
+              ) : (
+                de("attente").map((l) => (
+                  <div key={l.d.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      {nomCliquable(l)}
+                      {l.d.relances > 0 && (
+                        <span className="text-xs text-text-muted">
+                          déjà relancé·e {l.d.relances} fois
+                          {l.d.derniere_relance_le ? `, le ${formatDateTime(l.d.derniere_relance_le)}` : ""}
+                        </span>
+                      )}
+                    </span>
+                    {boutonRecu(l.d)}
+                  </div>
+                ))
+              )}
+            </section>
+
+            <section className="flex flex-col gap-2">
+              <h4 className={titreSection}>💬 Ont répondu ({compte("repondu")})</h4>
+              {compte("repondu") === 0 ? (
+                <p className="text-sm text-text-muted">Pas encore de réponse écrite.</p>
+              ) : (
+                de("repondu").map((l) => (
+                  <div key={l.d.id} className="flex flex-col gap-1 rounded-2xl border-2 border-border-strong bg-ink px-4 py-2.5">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      {nomCliquable(l)}
+                      {l.reponse && <span className="text-[11px] text-text-muted">{formatDateTime(l.reponse.created_at)}</span>}
+                    </span>
+                    {l.reponse && (
+                      <>
+                        <p className="whitespace-pre-wrap break-words text-sm">{texteSansCitation(l.reponse.corps)}</p>
+                        <BoutonLuGmail m={l.reponse} />
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
+            </section>
+
+            {compte("recu") > 0 && (
+              <section className="flex flex-col gap-2">
+                <h4 className={titreSection}>✓ Bien reçu ({compte("recu")})</h4>
+                {de("recu").map((l) => (
+                  <div key={l.d.id} className="flex flex-wrap items-center justify-between gap-2">
+                    {nomCliquable(l)}
+                    {boutonRecu(l.d)}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {compte("echec") + compte("non_envoye") > 0 && (
+              <section className="flex flex-col gap-2">
+                <h4 className={titreSection}>⚠ Pas parti ({compte("echec") + compte("non_envoye")})</h4>
+                {[...de("echec"), ...de("non_envoye")].map((l) => (
+                  <div key={l.d.id} className="flex flex-wrap items-baseline gap-x-2">
+                    {nomCliquable(l)}
+                    <span className="text-xs text-danger">{l.d.erreur ?? "Pas envoyé"}</span>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            <details className="text-sm">
+              <summary className="cursor-pointer text-sm font-semibold">Voir le message envoyé</summary>
+              <p className="mt-2 whitespace-pre-line rounded-xl bg-ink-raised p-3 text-sm">{envoi.corps}</p>
+            </details>
+            <div className="flex justify-between gap-2 border-t border-border pt-3">
+              <Button variant="ghostDanger" taille="petit" type="button" disabled={pending} onClick={supprimer}>
+                Supprimer ce suivi
               </Button>
-              <button
-                type="button"
-                onClick={() =>
-                  demarrer(async () => {
-                    const res = await supprimerEnvoi(envoi.id);
-                    if (res.error) { setInfo(`⚠ ${res.error}`); return; }
-                    router.refresh();
-                  })
-                }
-                className="font-semibold text-danger underline"
-              >
-                Oui, supprimer
-              </button>
+              <Button variant="ghost" type="button" onClick={() => setOuvert(false)}>
+                Fermer
+              </Button>
             </div>
-          ) : (
-            <Button variant="ghostDanger" taille="petit" className="self-start" type="button" onClick={() => setConfirmerSuppression(true)}>
-              Supprimer ce suivi
-            </Button>
-          )}
-        </div>
+          </div>
+        </Modale>
       )}
-    </div>
+      {fenetre}
+    </>
   );
 }
 
