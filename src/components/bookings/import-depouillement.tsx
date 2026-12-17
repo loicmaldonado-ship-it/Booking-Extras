@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { MenuChoix, type OptionMenu } from "@/components/ui/menu-choix";
@@ -105,7 +104,6 @@ function LigneJournee({ j, cochee, onToggle }: { j: JourneePlan; cochee: boolean
 type Etape = "choix" | "lecture" | "verification" | "fait";
 
 export function ImportDepouillement({ projetId }: { projetId: string }) {
-  const router = useRouter();
   const champ = useRef<HTMLInputElement>(null);
   const [ouverte, setOuverte] = useState(false);
   const [etape, setEtape] = useState<Etape>("choix");
@@ -205,8 +203,8 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
       });
       if (res.error) return setErreur(res.error);
       setResultat(res);
+      // L'action fait relire la page (journées, compteurs) : pas de router.refresh() en plus.
       setEtape("fait");
-      router.refresh();
     });
   }
 
