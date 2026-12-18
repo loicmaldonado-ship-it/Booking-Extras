@@ -225,6 +225,7 @@ export default async function PartageCastingPage({
     photos: photosDeLEntree(entry, lang).filter((p) => !masquesDe.get(entry.id)!.has(clePhotoReel(p.id))),
     age: options.age ? computeAge(entry.figurants?.date_naissance ?? null) : null,
     ville: options.ville ? (entry.figurants?.ville?.trim() || null) : null,
+    langues: options.langues ? (entry.figurants?.langues ?? []).map((l) => l.trim()).filter(Boolean) : [],
     mensurations: mensurationsDe(entry.figurants, options),
     reponses: options.reponses ? (entry.reponses ?? []) : [],
   });

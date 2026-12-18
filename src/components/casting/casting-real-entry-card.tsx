@@ -36,6 +36,8 @@ export type CastingRealEntryItem = {
   // serveur : une info masquée n'arrive jamais jusqu'ici).
   age: number | null;
   ville: string | null;
+  // Langues parlées (vide si la case du lien n'est pas cochée).
+  langues?: string[];
   mensurations: { cle: "mens_taille" | "mens_poids" | "mens_pointure" | "mens_veste" | "mens_pantalon"; valeur: string }[];
   reponses: ReponseCasting[];
 };
@@ -312,6 +314,7 @@ function CastingRealMediaModal({
   const infos: { cle: string; valeur: string }[] = [
     ...(item.age !== null ? [{ cle: "", valeur: t(lang, "age_ans", { n: String(item.age) }) }] : []),
     ...(item.ville ? [{ cle: t(lang, "ville_label"), valeur: item.ville }] : []),
+    ...((item.langues ?? []).length > 0 ? [{ cle: t(lang, "langues_label"), valeur: item.langues!.join(", ") }] : []),
     ...item.mensurations.map((m) => ({ cle: t(lang, m.cle), valeur: m.valeur })),
   ];
   // Un profil déjà validé n'a plus besoin d'avis Oui / Peut-être / Non.
@@ -569,7 +572,7 @@ export function CastingRealEntryCard({
   const hasMedia = item.videoUrls.length > 0 || item.photos.length > 0 || (item.partenairePhotos ?? []).length > 0;
   const duo = !!item.partenaire && !!item.partenairePortraitUrl && !!item.portraitUrl;
   // La fiche s'ouvre aussi sans vidéo/photo dès qu'il y a des infos à lire.
-  const peutOuvrir = hasMedia || item.reponses.length > 0 || item.age !== null || item.mensurations.length > 0 || !!item.ville;
+  const peutOuvrir = hasMedia || item.reponses.length > 0 || item.age !== null || item.mensurations.length > 0 || !!item.ville || (item.langues ?? []).length > 0;
   const monAvis = reel?.mesAvis[item.id] ?? null;
   const taille = item.mensurations.find((m) => m.cle === "mens_taille")?.valeur ?? null;
   const ligneInfos = [item.age !== null ? t(lang, "age_ans", { n: String(item.age) }) : null, item.ville, taille].filter(Boolean).join(" · ");
@@ -636,6 +639,11 @@ export function CastingRealEntryCard({
             </span>
           )}
           {ligneInfos && <span className="-mt-1 text-sm text-text-muted sm:truncate sm:text-xs">{ligneInfos}</span>}
+          {(item.langues ?? []).length > 0 && (
+            <span className="-mt-1 text-sm text-text-muted sm:truncate sm:text-xs">
+              {t(lang, "langues_label")} : {item.langues!.join(", ")}
+            </span>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {!masquerRole && (item.role ?? roleLabel) && <Badge>{item.role ?? roleLabel}</Badge>}
             {afficherStatut && (

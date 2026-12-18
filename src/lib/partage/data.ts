@@ -127,6 +127,8 @@ export async function getCastingDocsVisibilityByToken(token: string): Promise<Ca
 export type OptionsReel = {
   age: boolean;
   ville: boolean;
+  // Langues parlées du profil (18/12/2026).
+  langues: boolean;
   taille: boolean;
   mensurations: boolean;
   reponses: boolean;
@@ -137,6 +139,7 @@ export type OptionsReel = {
 export const OPTIONS_REEL_PAR_DEFAUT: OptionsReel = {
   age: true,
   ville: false,
+  langues: false,
   taille: true,
   mensurations: true,
   reponses: true,
@@ -147,6 +150,7 @@ export const OPTIONS_REEL_PAR_DEFAUT: OptionsReel = {
 export const COLONNES_OPTIONS_REEL: Record<keyof OptionsReel, string> = {
   age: "reel_afficher_age",
   ville: "reel_afficher_ville",
+  langues: "reel_afficher_langues",
   taille: "reel_afficher_taille",
   mensurations: "reel_afficher_mensurations",
   reponses: "reel_afficher_reponses",

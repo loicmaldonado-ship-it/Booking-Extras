@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 const INFOS: { cle: keyof OptionsReel; libelle: string }[] = [
   { cle: "age", libelle: "Âge" },
   { cle: "ville", libelle: "Ville" },
+  { cle: "langues", libelle: "Langues parlées" },
   { cle: "taille", libelle: "Taille" },
   { cle: "mensurations", libelle: "Autres mensurations" },
   { cle: "reponses", libelle: "Réponses aux questions du rôle" },

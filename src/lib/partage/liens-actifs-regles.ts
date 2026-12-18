@@ -66,7 +66,7 @@ export const GENRES: Record<GenreLien, { icone: string; nom: string; pluriel: st
 };
 
 export type OptionsDocRegles = { contacts: boolean; age: boolean; ville: boolean; autresDates: boolean; notes: boolean; commentairesProfil: boolean };
-export type OptionsReelRegles = { age: boolean; ville: boolean; taille: boolean; mensurations: boolean; reponses: boolean; avis: boolean; commentairesProfil: boolean };
+export type OptionsReelRegles = { age: boolean; ville: boolean; langues: boolean; taille: boolean; mensurations: boolean; reponses: boolean; avis: boolean; commentairesProfil: boolean };
 
 export type LienActif = {
   cle: string;
@@ -118,6 +118,7 @@ export function resumeReel(o: OptionsReelRegles): { montre: string[]; masque: st
   const lignes: [boolean, string][] = [
     [o.age, "âge"],
     [o.ville, "ville"],
+    [o.langues, "langues parlées"],
     [o.taille, "taille"],
     [o.mensurations, "mensurations"],
     [o.reponses, "réponses aux questions"],
