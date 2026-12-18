@@ -8,6 +8,8 @@ import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import type { FigurantMessageCategorie } from "./types";
 import { equipeAgents } from "@/lib/agents/equipe";
 import { contactsReserves, voitProfilsSensibles } from "@/lib/figurants/sensibles";
+import { citationMail, identifiantMailValide, sujetDeReponse } from "@/lib/email/reponse";
+import { nomComplet } from "@/lib/noms";
 
 // Si un email est fourni, le message part réellement (Gmail SMTP, boîte
 // partagée) au lieu d'ouvrir le client mail de la personne qui clique — ainsi
@@ -31,6 +33,9 @@ export async function recordFigurantMessage(params: {
   html?: string;
   // Pièces jointes (PDF, photos) d'un modèle ou de la convocation : jointes au mail, en liens dans l'espace de la personne.
   pieceIds?: string[];
+  // Réponse à un message reçu (son identifiant dans figurant_messages) : s'il est arrivé par mail, le nôtre part en
+  // réponse à ce mail (même conversation), avec le sien recopié dessous. Arrivé autrement : mail ordinaire.
+  enReponseA?: string | null;
 }) {
   const actor = await getCurrentProfile();
   if (!actor) return { error: "Non autorisé." };
@@ -47,7 +52,7 @@ export async function recordFigurantMessage(params: {
     if (denied) return { error: denied };
   }
   const scoped = await createServerSupabaseClient();
-  const { data: person, error: personError } = await scoped.from("figurants").select("id, email, agent_email, sensible").eq("id", params.figurantId).maybeSingle();
+  const { data: person, error: personError } = await scoped.from("figurants").select("id, prenom, nom, email, agent_email, sensible").eq("id", params.figurantId).maybeSingle();
   if (personError) return { error: "Profil introuvable." };
   if (!person) {
     // Fiche cachée par les règles d'accès : le plus souvent un·e comédien·ne privé·e à une autre équipe (projet partagé).
@@ -88,6 +93,19 @@ export async function recordFigurantMessage(params: {
       : { data: [] as { assistant_email: string | null }[] };
     assistants = Array.from(new Set((fiches ?? []).map((a) => a.assistant_email?.trim().toLowerCase()).filter((x): x is string => !!x && !targets.includes(x))));
   }
+  // Le mail auquel on répond : celui de cette personne seulement, reçu par mail, et pas d'un autre projet.
+  let mailRecu: { id: string; sujet: string | null; corps: string; recuLe: string } | null = null;
+  if (params.enReponseA) {
+    const { data: recu } = await supabase
+      .from("figurant_messages")
+      .select("figurant_id, sender, sujet, corps, created_at, mail_message_id, projet_id")
+      .eq("id", params.enReponseA)
+      .maybeSingle();
+    const memeProjet = !recu?.projet_id || !projetId || recu.projet_id === projetId;
+    if (recu && recu.figurant_id === params.figurantId && recu.sender === "figurant" && memeProjet && identifiantMailValide(recu.mail_message_id)) {
+      mailRecu = { id: recu.mail_message_id, sujet: recu.sujet, corps: recu.corps, recuLe: recu.created_at };
+    }
+  }
   // Modules chargés seulement s'il y a des fichiers à joindre (la plupart des messages n'en ont pas).
   const pieceIds = Array.from(new Set(params.pieceIds ?? []));
   const outilsPieces = pieceIds.length ? await Promise.all([import("@/lib/pieces/data"), import("@/lib/pieces/types"), import("@/lib/partage/data")]) : null;
@@ -97,10 +115,14 @@ export async function recordFigurantMessage(params: {
   const corpsEnregistre = outilsPieces ? outilsPieces[1].texteAvecLiens(params.corps, demandees.pieces, await outilsPieces[2].getSiteOrigin()) : params.corps;
   // Le message existe avant tout envoi : une panne DB ne déclenche pas d'email,
   // une panne SMTP ne détruit pas le message de l'espace candidat.
+  // Identifiant du mail, gardé sur le message : une réponse envoyée depuis une autre adresse de la personne le cite
+  // (« en réponse à »), et la relève la rattache quand même à elle.
+  const idMail = emailDemande || params.cc ? `<${crypto.randomUUID()}@bookingextras.fr>` : null;
   const { error: insertError } = await supabase.from("figurant_messages").insert({
     figurant_id: params.figurantId, booking_id: params.bookingId ?? null,
     projet_id: projetId, sender: "staff", envoye_par: actor.id,
     corps: corpsEnregistre, categorie: params.categorie,
+    mail_message_id: idMail,
   });
   if (insertError) return { error: "Enregistrement du message impossible. Aucun envoi effectué." };
   try {
@@ -125,8 +147,12 @@ export async function recordFigurantMessage(params: {
       // Mail : fichiers joints directement ; trop lourds ensemble, ils partent en liens.
       const jointes = outilsPieces ? await outilsPieces[0].chargerPourEmail(demandees.pieces) : {};
       if (jointes.error) return { error: "Message enregistré ; " + jointes.error + " Aucun email envoyé.", messageEnregistre: true };
-      const corpsMail = jointes.enLiens ? corpsEnregistre : params.corps;
-      sent = await sendEmail(to, params.subject ?? "Booking Extras", corpsMail, credentials.credentials, {
+      const corpsSeul = jointes.enLiens ? corpsEnregistre : params.corps;
+      const corpsMail = mailRecu ? `${corpsSeul}\n\n${citationMail(mailRecu.corps, nomComplet(person), mailRecu.recuLe)}` : corpsSeul;
+      const sujet = mailRecu ? sujetDeReponse(mailRecu.sujet, params.subject ?? "Booking Extras") : (params.subject ?? "Booking Extras");
+      sent = await sendEmail(to, sujet, corpsMail, credentials.credentials, {
+        inReplyTo: mailRecu?.id,
+        messageId: idMail ?? undefined,
         cc: [emailDemande ? params.cc : null, ...assistants].filter(Boolean).join(", ") || undefined,
         attachments: [...(params.attachments ?? []), ...(jointes.attachments ?? [])],
         html: params.html,

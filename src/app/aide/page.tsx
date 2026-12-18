@@ -1539,8 +1539,23 @@ export default function AidePage() {
               Sur chaque carte, coche <UI>Répondu booking</UI> quand la personne accepte la proposition : elle
               passe en <strong className="text-text">CONFIRMÉ</strong>. Envoie ensuite les convocations
               (individuellement ou en masse) ; <UI>Répondu convocation</UI> se coche quand elle répond BIEN REÇU.{" "}
-              <UI>Vérifier les réponses</UI> liste les réponses mail des seules personnes bookées dans la journée
-              affichée (les 5 premières, <UI>Voir les N réponses</UI> pour tout dérouler) ; <UI>Effacer la liste</UI> n&apos;efface que celles-là.
+            </>,
+            <>
+              <strong className="text-text">Les réponses arrivent en bulles.</strong> Quand une personne de la journée
+              répond à un message (convocation, proposition, message libre), une <strong className="text-text">bulle 💬</strong>{" "}
+              se pose au-dessus de sa carte, avec le début de sa réponse. Clique dessus : une fenêtre montre ce qu&apos;elle a
+              écrit en entier (le message d&apos;origine recopié par sa messagerie est replié), et tu fais tout au même
+              endroit : changer son <strong className="text-text">statut</strong>, cocher <UI>Répondu booking</UI> ou{" "}
+              <UI>Répondu convocation</UI>, <UI>✉️ Envoyer ma réponse</UI> si besoin, puis <UI>✓ Traité</UI> : la bulle
+              disparaît et la fenêtre passe à la personne suivante (<UI>Plus tard, personne suivante →</UI> la laisse en
+              place). En haut de la journée, une ligne compte les réponses à traiter : <UI>Les passer en revue</UI> ouvre la
+              première, <UI>Voir seulement ces profils</UI> ne garde à l&apos;écran que les personnes qui ont répondu, et{" "}
+              <UI>Tout marquer traité</UI> retire toutes les bulles d&apos;un coup (les messages restent dans l&apos;historique de
+              chaque profil). <UI>Vérifier les réponses</UI> va relever la boîte mail tout de suite.{" "}
+              <strong className="text-text">Répondre à un mail, c&apos;est comme depuis ta messagerie</strong> : si sa réponse
+              est arrivée par mail, la tienne part dans la même conversation, avec le même objet et son message recopié
+              dessous. Si elle a répondu depuis une autre adresse que celle de sa fiche, sa réponse arrive quand même dans sa
+              bulle, avec l&apos;adresse utilisée signalée en haut ; ta réponse, elle, part à l&apos;adresse de sa fiche.
             </>,
             <>
               Dès que tu coches quelqu&apos;un, une <strong className="text-text">barre reste en bas de l&apos;écran</strong>, où que tu
@@ -1619,20 +1634,36 @@ export default function AidePage() {
         <Callout>
           <strong className="text-text">Onglet Messages.</strong> À gauche, tous les profils de la journée en{" "}
           <UI>🖼️ Trombi</UI> ou <UI>☰ Liste</UI> : statut modifiable directement, pastilles (Proposition,
-          Convoc, chaque message d&apos;info), filtres (proposition sans réponse, convocation sans BIEN REÇU,
-          sans nouvelles, ont répondu). Un tap sur une carte la coche. À droite, le panneau{" "}
-          <strong className="text-text">Envois de la journée</strong> avec deux sections séparées{" "}
-          <UI>✉️ Mail</UI> et <UI>📱 Texto</UI> : on écrit un message nommé (Parking, Horaire avancé…) pour les
-          profils cochés, on confirme dans le panneau, puis on suit qui l&apos;a bien reçu (lien{" "}
-          <UI>👍 Bien reçu</UI> en un clic), qui a répondu (réponse citée sous son nom) et qui est sans
-          nouvelles, avec <UI>🔁 Relancer</UI> et <UI>Marquer reçu</UI>. Les réponses par mail sont relevées
-          toutes seules dans la boîte d&apos;envoi du projet (sans les marquer lues dans Gmail) ; une fois
-          traitée, <UI>✓ Marquer comme lu dans Gmail</UI> la passe en lu dans la boîte. Les réponses par texto
-          remontent aussi toutes seules si le relais Mac est installé et autorisé à lire Messages (Mon compte →
-          Textos) ; sinon, à marquer à la main. <UI>Ouvrir ses messages</UI> / <UI>💬 Lire sa réponse</UI> ouvre la fiche du profil : statut,{" "}
-          <UI>Répondu booking</UI> (passe en CONFIRMÉ), <UI>Répondu convocation</UI> (carte en jaune), chaque
-          message d&apos;info, et toute la conversation, avec une réponse rapide par mail ou par texto. Sur iPad
-          debout et téléphone, le bouton <UI>✉️ Envois</UI> en bas à droite ouvre le panneau.
+          Convoc, chaque message d&apos;info), filtres (<UI>💬 À traiter</UI>, proposition sans réponse, convocation
+          sans BIEN REÇU, sans nouvelles, ont répondu). Un tap sur une carte la coche.{" "}
+          <strong className="text-text">Quand quelqu&apos;un répond, une bulle 💬 se pose au-dessus de sa carte</strong>,
+          comme dans l&apos;onglet Bookings : un clic ouvre sa réponse, tu changes son statut, tu lui réponds si besoin,
+          puis <UI>✓ Traité</UI> retire la bulle et passe à la personne suivante (<UI>Les passer en revue</UI> ouvre
+          la première). Au-dessus des cartes, <strong className="text-text">chaque message envoyé a aussi sa bulle</strong>,
+          qui résume ce qu&apos;il a donné : réponses, sans nouvelles, bien reçu. Un clic ouvre le détail, rangé dans cet
+          ordre : <strong className="text-text">⏳ Sans nouvelles</strong> en premier, avec le bouton{" "}
+          <UI>🔁 Relancer</UI> (il demande confirmation, avec les noms, avant de renvoyer le message précédé de
+          « Rappel : ») et <UI>Marquer reçu</UI> ; puis <strong className="text-text">💬 Ont répondu</strong>, avec le
+          texte de chaque réponse ; puis ✓ Bien reçu. Un clic sur un nom ouvre tous ses messages. À droite, le panneau{" "}
+          <strong className="text-text">Envois de la journée</strong> sert à écrire : coche des profils, puis{" "}
+          <UI>✉️ Écrire un mail</UI> ou <UI>📱 Écrire un texto</UI>. Une{" "}
+          <strong className="text-text">grande fenêtre</strong> s&apos;ouvre : à gauche le message (modèle, nom du
+          message comme Parking ou Horaire avancé, objet, texte, lien <UI>👍 Bien reçu</UI> si tu le demandes) ; à
+          droite la liste des destinataires (celles et ceux sans email ou sans numéro sont signalés : ils ne recevront
+          rien) et l&apos;<strong className="text-text">aperçu</strong> du message tel que le lira la personne choisie dans{" "}
+          <UI>Aperçu pour</UI>, prénom, date et lieu déjà remplacés. <UI>Envoyer à N personnes</UI> demande toujours
+          une confirmation. Si tu fermes la fenêtre pour cocher d&apos;autres profils, ton texte est gardé. Les
+          personnes en <strong className="text-text">À REBOOKER</strong> sont aussi dans l&apos;onglet : après un
+          changement de date, c&apos;est à elles qu&apos;il faut écrire.
+          Les réponses par mail sont relevées toutes seules dans la boîte d&apos;envoi du projet (sans les marquer
+          lues dans Gmail) ; une fois traitée, <UI>✓ Marquer comme lu dans Gmail</UI> la passe en lu dans la boîte.
+          Les réponses par texto remontent aussi toutes seules si le relais Mac est installé et autorisé à lire
+          Messages (Mon compte → Textos) ; sinon, à marquer à la main. <UI>Ouvrir ses messages</UI> ouvre la fiche
+          du profil : statut, <UI>Répondu booking</UI> (passe en CONFIRMÉ), <UI>Répondu convocation</UI> (carte en
+          jaune), chaque message d&apos;info, et l&apos;<strong className="text-text">historique des messages</strong> rangé par journée
+          (celle que tu regardes d&apos;abord, puis les autres), chaque message envoyé avec les réponses qu&apos;il a
+          reçues en dessous ; un clic sur un message le déplie. En bas, une réponse rapide par mail ou par texto.
+          Sur iPad debout et téléphone, le bouton <UI>✉️ Envois</UI> en bas à droite ouvre le panneau.
         </Callout>
       </GuideChapter>
 

@@ -58,8 +58,20 @@ export async function sendEmail(
     cc?: string | null;
     attachments?: { filename: string; content: Buffer }[];
     html?: string;
+    // Réponse à un mail reçu : son identifiant, pour que la messagerie range les deux dans la même conversation.
+    inReplyTo?: string;
+    // Identifiant choisi par le site (gardé sur le message) : une réponse depuis une autre adresse le cite, ce qui
+    // permet de la rattacher quand même à la bonne personne.
+    messageId?: string;
   }
 ): Promise<{ error?: string }> {
+  // Essai local avec une vraie boîte : BOOKING_MAIL_SEULEMENT_A limite les envois à ces adresses (séparées par des
+  // virgules). Tout autre destinataire est refusé avant même de contacter le serveur de messagerie.
+  const seulement = (process.env.BOOKING_MAIL_SEULEMENT_A ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (seulement.length) {
+    const tous = [to, options?.cc ?? ""].join(",").split(/[,;]/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+    if (tous.some((x) => !seulement.includes(x))) return { error: "Envoi bloqué : ce site d'essai n'écrit qu'à l'adresse de test." };
+  }
   const resolved = getTransporter(credentials?.user, credentials?.pass, credentials?.host, credentials?.port);
   if (!resolved) return { error: "Envoi automatique non configuré." };
 
@@ -72,6 +84,8 @@ export async function sendEmail(
       text,
       html: options?.html,
       attachments: options?.attachments,
+      ...(options?.inReplyTo ? { inReplyTo: options.inReplyTo, references: [options.inReplyTo] } : {}),
+      ...(options?.messageId ? { messageId: options.messageId } : {}),
     });
     // Journal des envois (sans adresse de destinataire) : la réponse du serveur de messagerie permet de savoir si le
     // message a vraiment été accepté, et par quelle boîte.

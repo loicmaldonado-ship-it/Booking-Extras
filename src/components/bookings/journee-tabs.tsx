@@ -215,6 +215,7 @@ export function JourneeTabs({
           publicOrigin={publicOrigin}
           piecesModeles={piecesModeles}
           messagesByFigurant={messagesByFigurant}
+          reponsesATraiter={initialReplies}
         />
       )}
 

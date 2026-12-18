@@ -3,6 +3,7 @@ import { lireParLots } from "@/lib/supabase/par-lots";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AVERTISSEMENT_EXPEDITEUR } from "@/lib/email/authentification";
+import { identifiantMailValide } from "@/lib/email/reponse";
 
 // Heuristique par mots-clés uniquement — un simple indice affiché à l'écran,
 // jamais utilisé pour changer automatiquement un statut de booking.
@@ -63,6 +64,10 @@ export type InboxReply = {
   email: string;
   sujet: string | null;
   corps: string;
+  // Heure d'arrivée de la réponse (affichée dans la fenêtre de la bulle).
+  recuLe: string;
+  // Arrivée par mail : la réponse écrite sur le site partira rattachée à ce mail (même conversation).
+  parMail: boolean;
   sentiment: Sentiment;
 };
 
@@ -73,11 +78,11 @@ export type InboxReply = {
 export async function getUnreviewedReplies(projetId?: string | null, figurantIds?: string[]): Promise<InboxReply[]> {
   if (figurantIds && figurantIds.length === 0) return [];
   const supabase = createAdminClient();
-  type Ligne = { id: string; corps: string; sujet: string | null; figurant_id: string; created_at: string; figurants: { id: string; prenom: string; nom: string; email: string | null } | null };
+  type Ligne = { id: string; corps: string; sujet: string | null; figurant_id: string; created_at: string; mail_message_id: string | null; figurants: { id: string; prenom: string; nom: string; email: string | null } | null };
   const lire = (lot: string[] | null, from: number, to: number) => {
     let query = supabase
       .from("figurant_messages")
-      .select("id, corps, sujet, figurant_id, created_at, figurants(id, prenom, nom, email)")
+      .select("id, corps, sujet, figurant_id, created_at, mail_message_id, figurants(id, prenom, nom, email)")
       .eq("sender", "figurant")
       .is("reviewed_at", null);
     // Une réponse sans projet (héritage impossible, ex. mail hors-sujet capté
@@ -103,6 +108,8 @@ export async function getUnreviewedReplies(projetId?: string | null, figurantIds
       email: m.figurants!.email ?? "",
       sujet: m.sujet,
       corps: m.corps,
+      recuLe: m.created_at,
+      parMail: identifiantMailValide(m.mail_message_id),
       sentiment: guessSentiment(m.corps),
     }));
 }

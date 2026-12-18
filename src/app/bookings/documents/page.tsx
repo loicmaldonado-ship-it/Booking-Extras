@@ -147,7 +147,7 @@ export default async function JourneeDashboardPage({
   // Dernier avis de la MES (lien de validation Bookings) par figurant·e.
   const avisMes = dernierVoteParProfil(liensMes.votes);
 
-  type MessageBrut = Omit<MessageRow, "auteur"> & { figurant_id: string; auteur: { prenom: string | null; nom: string | null } | null };
+  type MessageBrut = Omit<MessageRow, "auteur" | "journee"> & { figurant_id: string; booking_id: string | null; auteur: { prenom: string | null; nom: string | null } | null };
   type IndemniteLiee = { booking_id: string; projet_indemnites: { id: string; label: string; montant: number } | null };
   type MajorationLiee = { booking_id: string; bareme_majorations: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null } | null };
 
@@ -190,7 +190,7 @@ export default async function JourneeDashboardPage({
     lireParLots<MessageBrut>(figurantIds, (lot, from, to) =>
       supabase
         .from("figurant_messages")
-        .select("id, figurant_id, sender, categorie, sujet, corps, created_at, repondu, mail_message_id, lu_gmail_le, auteur:profiles!figurant_messages_envoye_par_fkey(prenom, nom)")
+        .select("id, figurant_id, booking_id, sender, categorie, sujet, corps, created_at, repondu, mail_message_id, lu_gmail_le, auteur:profiles!figurant_messages_envoye_par_fkey(prenom, nom)")
         .in("figurant_id", lot)
         .neq("categorie", "espace_perso")
         .or(`projet_id.is.null,projet_id.eq.${projet_id}`)
@@ -215,10 +215,10 @@ export default async function JourneeDashboardPage({
     // autre journée du même projet (badge R, dates déroulables), même si elle
     // est indispo ou annulée sur d'autres jours. Sur une journée où elle
     // n'est pas confirmée, pas de R.
-    lireParLots<{ figurant_id: string; date: string; statut: string }>(figurantIds, (lot, from, to) =>
+    lireParLots<{ id: string; figurant_id: string; date: string; statut: string }>(figurantIds, (lot, from, to) =>
       supabase
         .from("bookings")
-        .select("figurant_id, date, statut")
+        .select("id, figurant_id, date, statut")
         .eq("projet_id", projet_id)
         .in("figurant_id", lot)
         .order("date", { ascending: true })
@@ -272,9 +272,19 @@ export default async function JourneeDashboardPage({
   const unresolvedAgeAlerts = ageAlerts.filter((message): message is string => message !== null);
   const rebookEnAttente = rebookRaw.length;
 
+  const dateParBooking = new Map<string, string>([
+    ...allProjetBookingsRaw.map((b) => [b.id, b.date] as [string, string]),
+    ...rawBookings.map((b) => [b.id, b.date] as [string, string]),
+  ]);
   const messagesByFigurant: Record<string, MessageRow[]> = {};
   for (const m of messagesRaw.sort((x, y) => y.created_at.localeCompare(x.created_at))) {
-    (messagesByFigurant[m.figurant_id] ??= []).push({ ...m, auteur: m.auteur ? nomComplet(m.auteur) : null });
+    const { booking_id, ...message } = m;
+    // La journée du booking auquel le message est rattaché : l'historique d'un profil se range par journée.
+    (messagesByFigurant[m.figurant_id] ??= []).push({
+      ...message,
+      auteur: m.auteur ? nomComplet(m.auteur) : null,
+      journee: booking_id ? (dateParBooking.get(booking_id) ?? null) : null,
+    });
   }
 
   const essaiOkFigurantIds = new Set(essayagesRaw.filter((e) => e.statut === "fait").map((e) => e.figurant_id));

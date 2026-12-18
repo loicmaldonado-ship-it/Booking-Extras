@@ -12,7 +12,12 @@ import { rowTokens, type Row, type MessageRow } from "@/components/bookings/book
 import { substituteTokens } from "@/lib/bookings/convocation";
 import { STATUTS, statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { bulkUpdateBookings, recordBookingMessage } from "@/lib/bookings/actions";
-import { marquerReponseLueGmail } from "@/lib/bookings/inbox-actions";
+import { clearUnreviewedReplies, marquerReponseLueGmail } from "@/lib/bookings/inbox-actions";
+import { BulleReponses, FenetreReponses } from "@/components/bookings/bulles-reponses";
+import { grouperReponses, personneSuivante, texteSansCitation } from "@/lib/bookings/reponses";
+import type { InboxReply } from "@/lib/email/inbox";
+import { Modale } from "@/components/ui/modale";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { releverMails } from "@/lib/releve-client";
 import { mettreEnFileTextos } from "@/lib/textos/actions";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
@@ -23,7 +28,7 @@ import { FIGURANT_MESSAGE_CATEGORIES } from "@/lib/candidats/types";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { formatPrenom, nomComplet, trierParNom } from "@/lib/noms";
 import { telephoneInternational } from "@/lib/textos/telephone";
-import { formatDateTime } from "@/lib/format-date";
+import { formatDateLong, formatDateTime } from "@/lib/format-date";
 import { cn } from "@/lib/cn";
 import {
   creerEnvoi,
@@ -33,8 +38,11 @@ import {
   supprimerEnvoi,
 } from "@/lib/messages/envois-actions";
 import type { EnvoiDestinataire, EnvoiJournee } from "@/lib/messages/envois";
+import { rangerHistorique } from "@/lib/messages/historique";
+import { variablesVides } from "@/lib/messages/apercu";
 
-const EXCLUS = new Set(["annulé", "indisponible", "a_rebooker"]);
+// Les À REBOOKER restent dans l'onglet : après un changement de date, ce sont justement eux qu'il faut prévenir.
+const EXCLUS = new Set(["annulé", "indisponible"]);
 const PAQUET = 10;
 
 type Canal = "email" | "texto";
@@ -147,7 +155,10 @@ export function MessagesJournee({
   publicOrigin,
   piecesModeles,
   messagesByFigurant,
+  reponsesATraiter = [],
 }: {
+  // Réponses pas encore traitées des personnes de la journée : une bulle au-dessus de leur carte (comme dans Bookings).
+  reponsesATraiter?: InboxReply[];
   rows: Row[];
   envois: EnvoiJournee[];
   projetId: string;
@@ -174,10 +185,43 @@ export function MessagesJournee({
     }
   });
   const [canal, setCanal] = useState<Canal>("email");
+  // Fenêtre « Écrire » : fermée, elle garde ce qui a été tapé.
+  const [ecrire, setEcrire] = useState(false);
   const [fiche, setFiche] = useState<string | null>(null);
   const [panneauMobile, setPanneauMobile] = useState(false);
   const [pending, demarrer] = useTransition();
   const [erreurLigne, setErreurLigne] = useState<string | null>(null);
+  // Bulles : réponses marquées traitées ici (retirées tout de suite, sans attendre la relecture de la page).
+  const [traitees, setTraitees] = useState<Set<string>>(new Set());
+  const [reponsesDe, setReponsesDe] = useState<string | null>(null);
+  const [erreurReponse, setErreurReponse] = useState<string | null>(null);
+  const reponsesParFigurant = useMemo(
+    () => grouperReponses(reponsesATraiter.filter((x) => !traitees.has(x.messageId))),
+    [reponsesATraiter, traitees]
+  );
+
+  function ouvrirReponses(apres: string | null, restantes: Set<string> = new Set(reponsesParFigurant.keys())) {
+    setErreurReponse(null);
+    const ordre = actifs.map((r) => r.figurant_id).filter((id): id is string => !!id);
+    setReponsesDe(personneSuivante(ordre, restantes, apres));
+  }
+
+  // « ✓ Traité » : la bulle disparaît, la fenêtre passe à la personne suivante.
+  function marquerTraite(figurantId: string) {
+    const ids = (reponsesParFigurant.get(figurantId) ?? []).map((x) => x.messageId);
+    const restantes = new Set(reponsesParFigurant.keys());
+    restantes.delete(figurantId);
+    setTraitees((t) => new Set([...t, ...ids]));
+    ouvrirReponses(figurantId, restantes);
+    demarrer(async () => {
+      const res = await clearUnreviewedReplies(ids);
+      if (res?.error) {
+        setTraitees((t) => new Set([...t].filter((id) => !ids.includes(id))));
+        setReponsesDe(figurantId);
+        setErreurReponse(res.error);
+      }
+    });
+  }
 
   function changerVue(v: "trombi" | "liste") {
     setVue(v);
@@ -235,6 +279,10 @@ export function MessagesJournee({
     onCochés: setCochés,
     canal,
     onCanal: setCanal,
+    onEcrire: (c) => {
+      setCanal(c);
+      setEcrire(true);
+    },
     envois,
     etatDe,
     rowParFigurant,
@@ -269,6 +317,18 @@ export function MessagesJournee({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-3">
+        {/* Une bulle par message envoyé : ce qu'il a donné (réponses, sans nouvelles, bien reçu) ; un clic ouvre le détail. */}
+        {envois.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-text">Messages envoyés pour cette journée</span>
+            <div className="flex flex-wrap items-start gap-2">
+              {envois.map((e) => (
+                <SuiviEnvoi key={e.id} {...panneauProps} onFiche={(id) => (id ? ouvrirFiche(id) : setFiche(null))} envoi={e} />
+              ))}
+            </div>
+          </div>
+        )}
         <ProfilsJournee
           actifs={actifs}
           cochés={cochés}
@@ -282,12 +342,63 @@ export function MessagesJournee({
           onStatut={(id, statut) => maj(id, { statut })}
           onFiche={ouvrirFiche}
           pending={pending}
+          reponsesParFigurant={reponsesParFigurant}
+          onReponses={(figurantId) => {
+            setErreurReponse(null);
+            setReponsesDe(figurantId);
+          }}
+          onRevue={() => ouvrirReponses(null)}
         />
+        </div>
         {/* Grand écran : panneau fixé à droite. */}
         <div className="hidden lg:sticky lg:top-4 lg:block">
           <Panneau {...panneauProps} />
         </div>
       </div>
+
+      {(() => {
+        const r = reponsesDe ? (rows.find((x) => x.figurant_id === reponsesDe) ?? null) : null;
+        const reponses = reponsesDe ? reponsesParFigurant.get(reponsesDe) : undefined;
+        if (!r || !reponses || !reponsesDe) return null;
+        return (
+          <FenetreReponses
+            key={reponsesDe}
+            nom={nomComplet(r.figurants)}
+            detail={[r.fonction, r.cachet, r.heure_convocation?.slice(0, 5)].filter(Boolean).join(" · ") || "Fonction et heure à préciser"}
+            photo={
+              r.portraitUrl ? (
+                <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-ink-raised-2">
+                  <Image src={r.portraitUrl} alt="" fill sizes="64px" className="object-cover" />
+                </span>
+              ) : undefined
+            }
+            reponses={reponses}
+            statut={r.statut}
+            onStatut={(statut) => maj(r.id, { statut })}
+            reponseBooking={!!r.reponse_booking}
+            onReponseBooking={(v) => maj(r.id, { reponse_booking: v })}
+            convocationEnvoyee={r.convocation_envoyee}
+            reponseRecue={r.reponse_recue}
+            onReponseRecue={(v) => maj(r.id, { reponse_recue: v })}
+            pending={pending}
+            autresPersonnes={reponsesParFigurant.size - 1}
+            onTraite={() => marquerTraite(reponsesDe)}
+            onSuivante={() => ouvrirReponses(reponsesDe)}
+            onRepondre={async (texte) => {
+              const dernier = reponses[reponses.length - 1];
+              const sujet = dernier?.sujet ? (/^re\s*:/i.test(dernier.sujet) ? dernier.sujet : `Re: ${dernier.sujet}`) : `Re : ${r.projets?.nom ?? "tournage"}`;
+              // Arrivée par mail : la réponse part dans la même conversation (le serveur reprend l'objet du mail).
+              const mailRecu = [...reponses].reverse().find((x) => x.parMail);
+              const res = await recordBookingMessage(reponsesDe, texte, r.figurants?.email ?? null, sujet, projetId, r.id, undefined, mailRecu?.messageId ?? null);
+              return res?.error ?? null;
+            }}
+            erreur={erreurReponse ?? erreurLigne}
+            onClose={() => setReponsesDe(null)}
+          />
+        );
+      })()}
+
+      <Ecrire {...panneauProps} choisis={actifs.filter((r) => cochés.has(r.id))} ouverte={ecrire} onFermer={() => setEcrire(false)} />
 
       {/* iPad debout / téléphone : le panneau glisse depuis la droite. */}
       {panneauMobile && (
@@ -321,7 +432,13 @@ function ProfilsJournee({
   onStatut,
   onFiche,
   pending,
+  reponsesParFigurant,
+  onReponses,
+  onRevue,
 }: {
+  reponsesParFigurant: Map<string, InboxReply[]>;
+  onReponses: (figurantId: string) => void;
+  onRevue: () => void;
   actifs: Row[];
   cochés: Set<string>;
   onCochés: (s: Set<string>) => void;
@@ -337,7 +454,15 @@ function ProfilsJournee({
 }) {
   const envoisDe = (r: Row) => envoisParFigurant.get(r.figurant_id ?? "") ?? [];
   const aRepondu = (r: Row) => envoisDe(r).some((x) => etatDe(x.d).etat === "repondu");
+  const aTraiter = (r: Row) => !!r.figurant_id && reponsesParFigurant.has(r.figurant_id);
+  const nbATraiter = actifs.filter(aTraiter).length;
+  const bulleDe = (r: Row, enLigne = false) => {
+    const reponses = r.figurant_id ? reponsesParFigurant.get(r.figurant_id) : undefined;
+    if (!reponses) return null;
+    return <BulleReponses nom={nomComplet(r.figurants)} reponses={reponses} enLigne={enLigne} onOuvrir={() => onReponses(r.figurant_id!)} />;
+  };
   const affiches = actifs.filter((r) => {
+    if (filtre === "a_traiter") return aTraiter(r);
     if (filtre === "sans_reponse_booking") return !r.reponse_booking;
     if (filtre === "sans_bien_recu") return r.convocation_envoyee && !r.reponse_recue;
     if (filtre === "attente") return envoisDe(r).some((x) => etatDe(x.d).etat === "attente");
@@ -407,8 +532,8 @@ function ProfilsJournee({
     );
   }
 
+  // La réponse à lire est dans la bulle au-dessus de la carte ; ce bouton ouvre tout l'historique de la personne.
   function boutonFiche(r: Row) {
-    const rep = aRepondu(r);
     return (
       <button
         type="button"
@@ -416,18 +541,16 @@ function ProfilsJournee({
           e.stopPropagation();
           onFiche(r.id);
         }}
-        className={cn(
-          "w-full rounded-full border-2 bg-ink px-2 py-1 text-xs font-semibold",
-          rep ? "border-coral text-coral" : "border-border-strong text-text hover:border-coral"
-        )}
+        className="w-full rounded-full border-2 border-border-strong bg-ink px-2 py-1 text-xs font-semibold text-text hover:border-coral"
       >
-        {rep ? "💬 Lire sa réponse" : "Ouvrir ses messages"}
+        Ouvrir ses messages
       </button>
     );
   }
 
   const filtres = [
     { cle: "tous", label: `Tous (${actifs.length})` },
+    { cle: "a_traiter", label: `💬 À traiter (${nbATraiter})` },
     { cle: "sans_reponse_booking", label: "Proposition sans réponse" },
     { cle: "sans_bien_recu", label: "Convocation sans BIEN REÇU" },
     { cle: "attente", label: "⏳ Sans nouvelles d'un message" },
@@ -482,15 +605,27 @@ function ProfilsJournee({
         </div>
       </div>
 
+      {nbATraiter > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-strong bg-ink-raised px-3 py-2">
+          <span className="text-sm font-semibold">
+            💬 {nbATraiter} personne{nbATraiter > 1 ? "s ont" : " a"} répondu : sa réponse est en bulle au-dessus de sa carte.
+          </span>
+          <Button type="button" taille="petit" onClick={onRevue}>
+            Les passer en revue
+          </Button>
+        </div>
+      )}
       {affiches.length === 0 ? (
         <p className="text-sm text-text-muted">Personne dans ce filtre.</p>
       ) : vue === "trombi" ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {affiches.map((r) => {
             const coche = cochés.has(r.id);
+            const bulle = bulleDe(r);
             return (
+              <div key={r.id} className={cn("flex flex-col", bulle && "gap-2.5")}>
+              {bulle}
               <div
-                key={r.id}
                 role="button"
                 tabIndex={0}
                 aria-pressed={coche}
@@ -528,6 +663,7 @@ function ProfilsJournee({
                 {pastilles(r)}
                 {boutonFiche(r)}
               </div>
+              </div>
             );
           })}
         </div>
@@ -562,6 +698,7 @@ function ProfilsJournee({
                         <span className="text-[11px] text-text-muted">{r.fonction ?? "Sans fonction"}</span>
                       </div>
                     </div>
+                    {bulleDe(r, true)}
                   </td>
                   <td className="w-40 px-2 py-2">{selectStatut(r)}</td>
                   <td className="px-2 py-2">
@@ -584,6 +721,7 @@ type PanneauProps = {
   onCochés: (s: Set<string>) => void;
   canal: Canal;
   onCanal: (c: Canal) => void;
+  onEcrire: (c: Canal) => void;
   envois: EnvoiJournee[];
   etatDe: (d: EnvoiDestinataire) => EtatComplet;
   rowParFigurant: Map<string, Row>;
@@ -605,10 +743,9 @@ type PanneauProps = {
 
 function Panneau(props: PanneauProps) {
   const router = useRouter();
-  const { actifs, cochés, onCochés, canal, onCanal, envois, ficheRow, onFiche, onFermer } = props;
+  const { actifs, cochés, onCochés, onEcrire, envois, ficheRow, onFiche, onFermer } = props;
   const [releve, setReleve] = useState<{ le: string | null; erreur?: string; enCours: boolean }>({ le: null, enCours: false });
   const choisis = actifs.filter((r) => cochés.has(r.id));
-  const envoisCanal = envois.filter((e) => e.canal === canal);
   const projetId = props.projetId;
 
   // Relève automatique des réponses par mail (boîte d'envoi du projet) :
@@ -666,60 +803,62 @@ function Panneau(props: PanneauProps) {
                 </Button>
               </>
             ) : (
-              <span className="text-text-muted">Coche des profils pour leur écrire.</span>
+              <span className="font-medium">Coche des profils, puis écris-leur.</span>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-ink-raised p-1" role="tablist">
-            {(["email", "texto"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={canal === c}
-                onClick={() => onCanal(c)}
-                className={cn(
-                  "rounded-lg py-2 text-sm font-semibold",
-                  canal === c ? (c === "email" ? "bg-coral text-ink" : BLEU_TEXTO) : "text-text hover:bg-ink"
-                )}
-              >
-                {c === "email" ? "✉️ Mail" : "📱 Texto"}{" "}
-                <span className="text-xs font-medium opacity-80">· {envois.filter((e) => e.canal === c).length}</span>
-              </button>
-            ))}
+          {/* Le message s'écrit dans une grande fenêtre, avec l'aperçu de ce que chaque personne recevra. */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={choisis.length === 0}
+              onClick={() => onEcrire("email")}
+              className="rounded-xl bg-coral py-2.5 text-sm font-semibold text-ink disabled:opacity-40"
+            >
+              ✉️ Écrire un mail
+            </button>
+            <button
+              type="button"
+              disabled={choisis.length === 0}
+              onClick={() => onEcrire("texto")}
+              className={cn("rounded-xl py-2.5 text-sm font-semibold disabled:opacity-40", BLEU_TEXTO)}
+            >
+              📱 Écrire un texto
+            </button>
           </div>
 
-          <Ecrire key={canal} {...props} choisis={choisis} />
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-              Suivi des {canal === "email" ? "mails" : "textos"}
-            </span>
-            {canal === "email" && (
-              <span className="text-[11px] text-text-muted" title="Les réponses par mail sont relevées automatiquement dans la boîte d'envoi du projet.">
-                {releve.enCours ? "📥 Relève des réponses…" : heureReleve ? `📥 Réponses relevées à ${heureReleve} (auto)` : "📥 Relève automatique"}
-              </span>
-            )}
-          </div>
-          {canal === "email" && releve.erreur && <p className="text-xs text-danger">Boîte mail du projet : {releve.erreur}</p>}
-          {canal === "texto" && (
-            <p className="text-[11px] text-text-muted">
-              Les réponses texto remontent toutes seules si le relais Mac est installé et autorisé (Mon compte → Textos) ;
-              sinon, coche « Marquer reçu » à la main.
-            </p>
-          )}
-          {envoisCanal.length === 0 ? (
-            <p className="text-sm text-text-muted">Aucun {canal === "email" ? "mail" : "texto"} d&apos;info envoyé pour cette journée.</p>
-          ) : (
-            envoisCanal.map((e) => <SuiviEnvoi key={e.id} {...props} envoi={e} />)
-          )}
+          <p className="text-sm">
+            {envois.length === 0
+              ? "Aucun message d'info envoyé pour cette journée."
+              : `${envois.length} message${envois.length > 1 ? "s" : ""} envoyé${envois.length > 1 ? "s" : ""} : le suivi de chacun est en bulle au-dessus des cartes.`}
+          </p>
+          <p className="text-[11px] text-text-muted" title="Les réponses par mail sont relevées automatiquement dans la boîte d'envoi du projet.">
+            {releve.enCours ? "📥 Relève des réponses par mail…" : heureReleve ? `📥 Réponses par mail relevées à ${heureReleve} (auto)` : "📥 Relève automatique des réponses par mail"}
+          </p>
+          {releve.erreur && <p className="text-xs text-danger">Boîte mail du projet : {releve.erreur}</p>}
+          <p className="text-[11px] text-text-muted">
+            Les réponses texto remontent toutes seules si le relais Mac est installé et autorisé (Mon compte → Textos) ;
+            sinon, coche « Marquer reçu » à la main.
+          </p>
         </>
       )}
     </div>
   );
 }
 
-function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, publicOrigin, piecesModeles }: PanneauProps & { choisis: Row[] }) {
+function Ecrire({
+  canal,
+  onCanal,
+  choisis,
+  templates,
+  projetId,
+  date,
+  journeeLieu,
+  publicOrigin,
+  piecesModeles,
+  ouverte,
+  onFermer,
+}: PanneauProps & { choisis: Row[]; ouverte: boolean; onFermer: () => void }) {
   const router = useRouter();
   const [titre, setTitre] = useState("");
   const [sujet, setSujet] = useState(`Infos – ${date}`);
@@ -742,6 +881,12 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
     : choisis.filter((r) => !r.figurants?.email).length;
   const couleur = texto ? BLEU_TEXTO : "bg-coral text-ink";
   const verrouille = etape !== "ecrire";
+  // Aperçu : le message tel que le recevra la personne choisie (variables remplacées).
+  const [apercuId, setApercuId] = useState<string | null>(null);
+  const apercu = choisis.find((r) => r.id === apercuId) ?? choisis[0] ?? null;
+  const contactDe = (r: Row) => (texto ? telephoneInternational(r.figurants?.telephone ?? null) : (r.figurants?.email ?? null));
+  // Variables qui resteraient vides ({lieu} sans lieu de journée, {cachet} non renseigné…) : dit avant l'envoi.
+  const vides = variablesVides(`${texto ? "" : sujet}\n${corps}`, choisis.map((r) => rowTokens(r, journeeLieu)));
 
   async function preparer() {
     const res = await creerEnvoi({
@@ -790,8 +935,11 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
         }
       }
       setProgression(null);
+      const pasPartis = echecs ? `⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : ouvre sa bulle pour voir pourquoi` : "";
       setBilan(
-        `✓ Parti à ${envoyes} personne${envoyes > 1 ? "s" : ""}${echecs ? ` · ⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : vérifie le suivi` : ""}. Le suivi est juste en dessous.`
+        envoyes === 0
+          ? `⚠ Rien n'est parti (${echecs} échec${echecs > 1 ? "s" : ""}) : ouvre la bulle du message, au-dessus des cartes, pour voir pourquoi.`
+          : `✓ Parti à ${envoyes} personne${envoyes > 1 ? "s" : ""}${pasPartis ? ` · ${pasPartis}` : ""}. Son suivi est en bulle au-dessus des cartes.`
       );
       setEtape("fait");
       router.refresh();
@@ -825,7 +973,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
           liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été mis en file, mais ${suivi.error} Vérifie avant de réessayer.`);
-        setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Le suivi est juste en dessous.`);
+        setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");
         router.refresh();
       } else {
@@ -844,7 +992,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
           prets.liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été passés au raccourci, mais ${suivi.error} Vérifie avant de réessayer.`);
-        setBilan(`✓ ${nb} texto${nb > 1 ? "s" : ""} passé${nb > 1 ? "s" : ""} au raccourci iPhone. Le suivi est juste en dessous.`);
+        setBilan(`✓ ${nb} texto${nb > 1 ? "s" : ""} passé${nb > 1 ? "s" : ""} au raccourci iPhone. Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");
         router.refresh();
       })
@@ -864,143 +1012,263 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
   }
 
   return (
-    <section className={cn("flex flex-col gap-2 rounded-xl border-t-4 bg-ink-raised p-3", texto ? "border-t-[#2563eb]" : "border-t-coral")}>
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{texto ? "Écrire un texto" : "Écrire un mail"}</span>
-      {templates.length > 0 && !verrouille && (
-        <SelectMenu
-          value=""
-          onChange={(e) => {
-            const t = templates.find((x) => x.id === e.target.value);
-            if (!t) return;
-            setSujet(t.sujet);
-            setCorps(t.corps);
-            setModeleId(t.id);
-            setRetirees([]);
-            if (!titre.trim()) setTitre(t.nom.replace(/^.*·\s*/, ""));
-          }}
-          aria-label="Partir d'un modèle"
-          className="w-full rounded-lg border-2 border-border-strong bg-ink px-3 py-1.5 text-xs font-semibold text-text"
-        >
-          <option value="">📄 Partir d&apos;un modèle…</option>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {nomModele(t)}
-            </option>
-          ))}
-        </SelectMenu>
-      )}
-      <PiecesDuMessage pieces={pieces} onRetirer={verrouille ? undefined : (id) => setRetirees((r) => [...r, id])} />
-      <label className="flex flex-col gap-1 text-xs font-medium">
-        Nom du message (pour le suivi)
-        <Input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Parking, Horaire avancé, Tenue…" maxLength={80} disabled={verrouille} />
-      </label>
-      {!texto && (
-        <label className="flex flex-col gap-1 text-xs font-medium">
-          Objet
-          <Input value={sujet} onChange={(e) => setSujet(e.target.value)} disabled={verrouille} />
-        </label>
-      )}
-      <label className="flex flex-col gap-1 text-xs font-medium">
-        {texto ? "Texto" : "Message"}
-        <Textarea rows={texto ? 4 : 6} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
-        <span className="font-normal text-text-muted">
-          {"{prenom} {date} {lieu} {fonction} {cachet} {signature}"} remplacés pour chacun
-          {texto ? ` · ${corps.length} caractères` : ""}
-        </span>
-      </label>
-      <label className="flex items-center gap-2 text-xs">
-        <input type="checkbox" checked={avecAccuse} onChange={(e) => setAvecAccuse(e.target.checked)} disabled={verrouille} />
-        Demander un « 👍 Bien reçu » (lien en un clic)
-      </label>
-
-      {erreur && <p className="text-xs text-danger">{erreur}</p>}
-
-      {etape === "ecrire" && (
-        <button
-          type="button"
-          disabled={!pret}
-          onClick={() => setEtape("confirmer")}
-          className={cn("rounded-xl py-2.5 text-sm font-semibold disabled:opacity-40", couleur)}
-        >
-          {texto ? "📱" : "✉️"} Envoyer à {n} personne{n > 1 ? "s" : ""}
-        </button>
-      )}
-      {etape === "confirmer" && (
-        <div className={cn("flex flex-col gap-2 rounded-xl border-2 bg-ink p-3 text-sm", texto ? "border-[#2563eb]" : "border-coral")}>
-          <p>
-            Envoyer <strong>« {titre} »</strong> {texto ? "en texto" : "par mail"} à <strong>{n}</strong> personne{n > 1 ? "s" : ""} ?
-            {sansContact > 0 && (
-              <span className="block text-xs text-danger">
-                {sansContact} sans {texto ? "numéro de portable" : "email"} : pas envoyé{sansContact > 1 ? "s" : ""}.
-              </span>
-            )}
-          </p>
-          {progression && <p className="text-xs text-text-muted">{progression}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="ghost" disabled={pending} onClick={() => setEtape("ecrire")} className="flex-1">
-              Modifier
-            </Button>
-            {texto ? (
-              <>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => confirmerTexto("iphone")}
-                  className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
-                >
-                  📱 Depuis l&apos;iPhone
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => confirmerTexto("mac")}
-                  className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
-                >
-                  💻 Depuis le Mac
-                </button>
-              </>
-            ) : (
+    <Modale
+      titre={texto ? "📱 Écrire un texto" : "✉️ Écrire un mail"}
+      sousTitre={`${n} personne${n > 1 ? "s" : ""} cochée${n > 1 ? "s" : ""} · journée du ${formatDateLong(date)}`}
+      onClose={onFermer}
+      masquee={!ouverte}
+      bloquee={pending}
+      tresLarge
+    >
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        {/* À gauche : le message. */}
+        <section className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-ink p-1" role="tablist" aria-label="Mail ou texto">
+            {(["email", "texto"] as const).map((c) => (
               <button
+                key={c}
                 type="button"
-                disabled={pending}
-                onClick={confirmerMail}
-                className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                role="tab"
+                aria-selected={canal === c}
+                disabled={verrouille}
+                onClick={() => onCanal(c)}
+                className={cn(
+                  "rounded-lg py-2 text-sm font-semibold disabled:opacity-60",
+                  canal === c ? (c === "email" ? "bg-coral text-ink" : BLEU_TEXTO) : "text-text hover:bg-ink-raised"
+                )}
               >
-                {pending ? "Envoi…" : "Confirmer l'envoi"}
+                {c === "email" ? "✉️ Mail" : "📱 Texto"}
               </button>
+            ))}
+          </div>
+          {templates.length > 0 && !verrouille && (
+            <SelectMenu
+              value=""
+              onChange={(e) => {
+                const t = templates.find((x) => x.id === e.target.value);
+                if (!t) return;
+                setSujet(t.sujet);
+                setCorps(t.corps);
+                setModeleId(t.id);
+                setRetirees([]);
+                if (!titre.trim()) setTitre(t.nom.replace(/^.*·\s*/, ""));
+              }}
+              aria-label="Partir d'un modèle"
+              className="w-full rounded-lg border-2 border-border-strong bg-ink px-3 py-2 text-sm font-semibold text-text"
+            >
+              <option value="">📄 Partir d&apos;un modèle…</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {nomModele(t)}
+                </option>
+              ))}
+            </SelectMenu>
+          )}
+          <PiecesDuMessage pieces={pieces} onRetirer={verrouille ? undefined : (id) => setRetirees((r) => [...r, id])} />
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Nom du message (pour le retrouver dans le suivi)
+            <Input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Parking, Horaire avancé, Tenue…" maxLength={80} disabled={verrouille} />
+          </label>
+          {!texto && (
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Objet
+              <Input value={sujet} onChange={(e) => setSujet(e.target.value)} disabled={verrouille} />
+            </label>
+          )}
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {texto ? "Texto" : "Message"}
+            <Textarea rows={texto ? 6 : 12} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
+            <span className="text-xs font-normal text-text-muted">
+              {"{prenom} {date} {lieu} {fonction} {cachet} {signature}"} sont remplacés pour chaque personne
+              {texto ? ` · ${corps.length} caractères` : ""}
+            </span>
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={avecAccuse} onChange={(e) => setAvecAccuse(e.target.checked)} disabled={verrouille} />
+            Demander un « 👍 Bien reçu » (lien en un clic)
+          </label>
+        </section>
+
+        {/* À droite : qui le reçoit, et ce que chacun·e lira vraiment. */}
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">
+              Destinataires ({n}){sansContact > 0 ? ` · ⚠ ${sansContact} sans ${texto ? "numéro de portable" : "email"}` : ""}
+            </span>
+            {n === 0 ? (
+              <p className="text-sm">Personne n&apos;est coché : ferme cette fenêtre et coche des profils (ton message est gardé).</p>
+            ) : (
+              <p className="max-h-28 overflow-y-auto text-sm leading-relaxed">
+                {choisis.map((r, i) => (
+                  <span key={r.id}>
+                    {i > 0 && ", "}
+                    {contactDe(r) ? (
+                      nomComplet(r.figurants)
+                    ) : (
+                      <strong className="text-danger">
+                        ⚠ {nomComplet(r.figurants)} (sans {texto ? "numéro" : "email"}, ne recevra rien)
+                      </strong>
+                    )}
+                  </span>
+                ))}
+              </p>
             )}
           </div>
-        </div>
-      )}
-      {etape === "iphone" && (
-        <div className="flex flex-col gap-2 rounded-xl border-2 border-[#2563eb] bg-ink p-3 text-sm">
-          <p>Textes prêts. Appuie pour copier la liste et lancer le raccourci « {NOM_RACCOURCI} » (site ouvert sur l&apos;iPhone).</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={annulerIphone} className="flex-1">
-              Annuler
-            </Button>
-            <button type="button" onClick={lancerIphone} className={cn("flex-1 rounded-full py-2 text-sm font-semibold", couleur)}>
-              📱 Lancer le raccourci
+
+          {apercu && (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                Aperçu pour
+                <SelectMenu
+                  value={apercu.id}
+                  onChange={(e) => setApercuId(e.target.value)}
+                  aria-label="Voir le message tel que le recevra cette personne"
+                  className="rounded-lg border-2 border-border-strong bg-ink px-3 py-1.5 text-sm font-semibold text-text"
+                >
+                  {choisis.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {nomComplet(r.figurants)}
+                    </option>
+                  ))}
+                </SelectMenu>
+              </label>
+              <div className="apercu-message flex flex-col gap-2 rounded-2xl border-2 border-border-strong bg-ink px-4 py-3 text-sm">
+                <span className="text-xs">
+                  <strong>À :</strong> {contactDe(apercu) ?? `⚠ pas ${texto ? "de numéro de portable" : "d'email"}`}
+                </span>
+                {!texto && (
+                  <span className="text-xs">
+                    <strong>Objet :</strong> {substituteTokens(sujet, rowTokens(apercu, journeeLieu))}
+                  </span>
+                )}
+                <p className="whitespace-pre-wrap break-words border-t border-border pt-2">
+                  {texteFinal(corps, apercu, journeeLieu, avecAccuse, "(son lien personnel)")}
+                </p>
+                {pieces.length > 0 && (
+                  <span className="text-xs text-text-muted">
+                    + {pieces.length} pièce{pieces.length > 1 ? "s" : ""} jointe{pieces.length > 1 ? "s" : ""}
+                  </span>
+                )}
+              </div>
+              {vides.map((v) => (
+                <p key={v.variable} role="status" className="text-sm font-semibold text-danger">
+                  ⚠ {`{${v.variable}}`} est vide pour {v.nb === n ? "tout le monde" : `${v.nb} personne${v.nb > 1 ? "s" : ""}`} : le message
+                  partira avec un blanc à cet endroit.
+                </p>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
+        {erreur && <p role="alert" className="text-sm text-danger">{erreur}</p>}
+        {etape === "ecrire" && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm">
+              {pret ? "Relis l'aperçu, puis envoie : une confirmation est demandée." : n === 0 ? "Coche d'abord des profils." : "Donne un nom au message et écris-le pour pouvoir l'envoyer."}
+            </span>
+            <button
+              type="button"
+              disabled={!pret}
+              onClick={() => setEtape("confirmer")}
+              className={cn("rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-40", couleur)}
+            >
+              {texto ? "📱" : "✉️"} Envoyer à {n} personne{n > 1 ? "s" : ""}
             </button>
           </div>
-        </div>
-      )}
-      {etape === "fait" && (
-        <div className="flex flex-col gap-2 text-sm">
-          <p className="font-medium text-turquoise">{bilan}</p>
-          <Button variant="ghost" taille="petit" className="self-start"
-            type="button"
-            onClick={() => {
-              setEtape("ecrire");
-              setTitre("");
-              setBilan(null);
-            }}
-          >
-            Écrire un autre message
-          </Button>
-        </div>
-      )}
-    </section>
+        )}
+        {etape === "confirmer" && (
+          <div className={cn("flex flex-col gap-2 rounded-xl border-2 bg-ink p-3 text-sm", texto ? "border-[#2563eb]" : "border-coral")}>
+            <p>
+              Envoyer <strong>« {titre} »</strong> {texto ? "en texto" : "par mail"} à <strong>{n}</strong> personne{n > 1 ? "s" : ""} ?
+              {sansContact > 0 && (
+                <span className="block text-xs text-danger">
+                  {sansContact} sans {texto ? "numéro de portable" : "email"} : pas envoyé{sansContact > 1 ? "s" : ""}.
+                </span>
+              )}
+            </p>
+            {progression && <p className="text-xs text-text-muted">{progression}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="ghost" disabled={pending} onClick={() => setEtape("ecrire")} className="flex-1">
+                Modifier
+              </Button>
+              {texto ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => confirmerTexto("iphone")}
+                    className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                  >
+                    📱 Depuis l&apos;iPhone
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => confirmerTexto("mac")}
+                    className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                  >
+                    💻 Depuis le Mac
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={confirmerMail}
+                  className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                >
+                  {pending ? "Envoi…" : "Confirmer l'envoi"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {etape === "iphone" && (
+          <div className="flex flex-col gap-2 rounded-xl border-2 border-[#2563eb] bg-ink p-3 text-sm">
+            <p>Textes prêts. Appuie pour copier la liste et lancer le raccourci « {NOM_RACCOURCI} » (site ouvert sur l&apos;iPhone).</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={annulerIphone} className="flex-1">
+                Annuler
+              </Button>
+              <button type="button" onClick={lancerIphone} className={cn("flex-1 rounded-full py-2 text-sm font-semibold", couleur)}>
+                📱 Lancer le raccourci
+              </button>
+            </div>
+          </div>
+        )}
+        {etape === "fait" && (
+          <div className="flex flex-col gap-2 text-sm">
+            <p role="status" className="font-semibold">{bilan}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  setEtape("ecrire");
+                  setTitre("");
+                  setBilan(null);
+                }}
+              >
+                Écrire un autre message
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setEtape("ecrire");
+                  setTitre("");
+                  setBilan(null);
+                  onFermer();
+                }}
+              >
+                Fermer
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Modale>
   );
 }
 
@@ -1009,16 +1277,53 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
   const [ouvert, setOuvert] = useState(false);
   const [pending, demarrer] = useTransition();
   const [info, setInfo] = useState<string | null>(null);
-  const [confirmerSuppression, setConfirmerSuppression] = useState(false);
+  const { confirmer, fenetre } = useConfirmation();
 
-  const ordre: Record<Etat, number> = { repondu: 0, attente: 1, echec: 2, non_envoye: 3, recu: 4 };
   const lignes = trierParNom(
     envoi.destinataires.map((d) => ({ d, r: rowParFigurant.get(d.figurant_id), ...etatDe(d) })),
     (l) => l.r?.figurants
-  ).sort((a, b) => ordre[a.etat] - ordre[b.etat]);
-  const compte = (e: Etat) => lignes.filter((l) => l.etat === e).length;
-  const total = lignes.length || 1;
+  );
+  const de = (e: Etat) => lignes.filter((l) => l.etat === e);
+  const compte = (e: Etat) => de(e).length;
   const aRelancer = lignes.filter((l) => l.etat === "attente" && l.r);
+  const icone = envoi.canal === "texto" ? "📱" : "✉️";
+  const nomDe = (l: (typeof lignes)[number]) => (l.r ? nomComplet(l.r.figurants) : "Profil retiré de la journée");
+
+  // Un envoi groupé ne repart jamais sans confirmation, avec les noms sous les yeux.
+  async function relancer() {
+    const n = aRelancer.length;
+    const ok = await confirmer({
+      titre: `Relancer ${n} personne${n > 1 ? "s" : ""} ${envoi.canal === "email" ? "par mail" : "par texto (depuis ton Mac)"} ?`,
+      detail: (
+        <>
+          Le même message repart, précédé de « Rappel : », à : <strong>{aRelancer.map(nomDe).join(", ")}</strong>.
+        </>
+      ),
+      bouton: `Oui, relancer ${n > 1 ? `les ${n}` : "cette personne"}`,
+      reversible: true,
+    });
+    if (!ok) return;
+    if (envoi.canal === "email") relancerMail();
+    else relancerTextosMac();
+  }
+
+  async function supprimer() {
+    const ok = await confirmer({
+      titre: `Supprimer le suivi de « ${envoi.titre} » ?`,
+      detail: "Les messages restent dans l'historique de chaque profil ; seul le suivi (qui a répondu, qui est sans nouvelles) disparaît.",
+      bouton: "Oui, supprimer le suivi",
+    });
+    if (!ok) return;
+    demarrer(async () => {
+      const res = await supprimerEnvoi(envoi.id);
+      if (res.error) {
+        setInfo(`⚠ ${res.error}`);
+        return;
+      }
+      setOuvert(false);
+      router.refresh();
+    });
+  }
 
   function relancerMail() {
     demarrer(async () => {
@@ -1034,7 +1339,10 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
         })),
         true
       );
-      setInfo(res.error ? `⚠ ${res.error}` : `🔁 ${res.envoyes} relance${res.envoyes > 1 ? "s" : ""} envoyée${res.envoyes > 1 ? "s" : ""}.`);
+      // On dit aussi ce qui n'est pas parti : « 0 relance envoyée » seul laissait croire que tout allait bien.
+      const partis = res.envoyes > 0 ? `🔁 ${res.envoyes} relance${res.envoyes > 1 ? "s" : ""} envoyée${res.envoyes > 1 ? "s" : ""}.` : "";
+      const rates = res.echecs > 0 ? `⚠ ${res.echecs} relance${res.echecs > 1 ? "s" : ""} pas partie${res.echecs > 1 ? "s" : ""} (adresse manquante ou envoi refusé).` : "";
+      setInfo(res.error ? `⚠ ${res.error}` : [partis, rates].filter(Boolean).join(" ") || "Aucune relance à envoyer.");
       router.refresh();
     });
   }
@@ -1071,119 +1379,180 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
     });
   }
 
+  // Lien vers la fiche de la personne (tout son historique) : la fenêtre se ferme pour la laisser voir.
+  function nomCliquable(l: (typeof lignes)[number]) {
+    return (
+      <button
+        type="button"
+        disabled={!l.r}
+        onClick={() => {
+          if (!l.r) return;
+          setOuvert(false);
+          onFiche(l.r.id);
+        }}
+        className="text-left text-sm font-semibold underline decoration-border-strong underline-offset-2 disabled:no-underline"
+      >
+        {nomDe(l)}
+      </button>
+    );
+  }
+
+  function boutonRecu(d: EnvoiDestinataire) {
+    return (
+      <button
+        type="button"
+        aria-pressed={!!d.accuse_le}
+        disabled={pending}
+        onClick={() => basculerRecu(d.id, !d.accuse_le)}
+        className={cn(
+          "rounded-full border-2 px-2.5 py-0.5 text-xs font-semibold disabled:opacity-50",
+          d.accuse_le ? "border-turquoise bg-turquoise text-white" : "border-border-strong bg-ink text-text hover:border-text"
+        )}
+      >
+        {d.accuse_le ? "Reçu" : "Marquer reçu"}
+      </button>
+    );
+  }
+
+  const titreSection = "text-sm font-semibold";
+  const resume = [
+    `💬 ${compte("repondu")} réponse${compte("repondu") > 1 ? "s" : ""}`,
+    `⏳ ${compte("attente")} sans nouvelles`,
+    `✓ ${compte("recu")} bien reçu`,
+    ...(compte("echec") > 0 ? [`⚠ ${compte("echec")} échec${compte("echec") > 1 ? "s" : ""}`] : []),
+    ...(compte("non_envoye") > 0 ? [`${compte("non_envoye")} pas envoyé${compte("non_envoye") > 1 ? "s" : ""}`] : []),
+  ];
+
   return (
-    <div className="overflow-hidden rounded-xl border-2 border-border-strong bg-ink">
-      <button type="button" onClick={() => setOuvert((v) => !v)} className="flex w-full flex-col gap-1.5 px-3 py-2.5 text-left">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="font-semibold">
-            {envoi.titre} <span className="text-text-muted">{ouvert ? "▾" : "▸"}</span>
-          </span>
-          <span className="whitespace-nowrap text-[11px] text-text-muted">
-            {formatDateTime(envoi.created_at)}
-            {envoi.auteur ? ` · ${envoi.auteur}` : ""}
-          </span>
+    <>
+      {/* La bulle : le message et ce qu'il a donné, en une ligne. */}
+      <button
+        type="button"
+        onClick={() => setOuvert(true)}
+        aria-label={`Suivi de « ${envoi.titre} » : ${resume.join(", ")}. Ouvrir le détail`}
+        className="bulle-envoi flex w-full max-w-[17rem] flex-col gap-0.5 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2 text-left shadow-sm hover:border-text max-sm:max-w-none"
+      >
+        <span className="line-clamp-1 text-sm font-semibold">
+          {icone} {envoi.titre}
         </span>
-        <span className="flex h-2 overflow-hidden rounded-full bg-ink-raised-2">
-          <span className="bg-turquoise" style={{ width: `${(compte("recu") / total) * 100}%` }} />
-          <span className="bg-coral" style={{ width: `${(compte("repondu") / total) * 100}%` }} />
-          <span className="bg-yellow" style={{ width: `${(compte("attente") / total) * 100}%` }} />
-          <span className="bg-danger" style={{ width: `${(compte("echec") / total) * 100}%` }} />
+        <span className="text-[11px] text-text-muted">
+          {formatDateTime(envoi.created_at)}
+          {envoi.auteur ? ` · ${envoi.auteur}` : ""}
         </span>
-        <span className="flex flex-wrap gap-x-3 text-[11px] font-medium">
-          <span className="text-turquoise">✓ {compte("recu")} bien reçu</span>
-          <span className="text-coral">
-            💬 {compte("repondu")} réponse{compte("repondu") > 1 ? "s" : ""}
-          </span>
-          <span className="text-yellow">⏳ {compte("attente")} sans nouvelles</span>
-          {compte("echec") > 0 && <span className="text-danger">⚠ {compte("echec")} échec</span>}
+        <span className="flex flex-wrap gap-x-2 text-[11px] font-semibold">
+          {resume.map((x) => (
+            <span key={x} className="whitespace-nowrap">
+              {x}
+            </span>
+          ))}
         </span>
       </button>
 
       {ouvert && (
-        <div className="flex flex-col gap-2 border-t border-border px-3 pb-3 pt-2">
-          {lignes.map(({ d, r, etat, reponse }) => (
-            <div key={d.id} className="flex flex-col gap-1 border-b border-dashed border-border py-1.5 last:border-b-0">
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => r && onFiche(r.id)}
-                  className="text-left text-sm font-medium underline decoration-border-strong underline-offset-2"
-                >
-                  {r ? nomComplet(r.figurants) : "Profil retiré de la journée"}
-                </button>
-                <span className="flex items-center gap-1.5">
-                  <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", ETATS[etat].classe)}>{ETATS[etat].label}</span>
-                  {(etat === "attente" || etat === "recu") && (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => basculerRecu(d.id, !d.accuse_le)}
-                      className={cn(
-                        "rounded-full border-2 border-turquoise px-2 py-0.5 text-[11px] font-semibold disabled:opacity-50",
-                        d.accuse_le ? "bg-turquoise text-white" : "bg-ink text-turquoise"
-                      )}
-                    >
-                      {d.accuse_le ? "✓ Reçu" : "Marquer reçu"}
-                    </button>
-                  )}
-                </span>
-              </div>
-              {reponse && (
-                <div className="flex flex-col gap-1 rounded-lg border-l-4 border-coral bg-ink-raised px-2 py-1">
-                  <p className="text-xs italic">
-                    « {reponse.corps.length > 220 ? `${reponse.corps.slice(0, 220)}…` : reponse.corps} »{" "}
-                    <span className="not-italic text-text-muted">— {formatDateTime(reponse.created_at)}</span>
-                  </p>
-                  <BoutonLuGmail m={reponse} />
-                </div>
-              )}
-              {etat === "echec" && d.erreur && <span className="text-[11px] text-danger">{d.erreur}</span>}
-            </div>
-          ))}
+        <Modale
+          titre={`${icone} ${envoi.titre}`}
+          sousTitre={`Envoyé le ${formatDateTime(envoi.created_at)}${envoi.auteur ? ` par ${envoi.auteur}` : ""} · ${lignes.length} destinataire${lignes.length > 1 ? "s" : ""}`}
+          onClose={() => setOuvert(false)}
+          bloquee={pending}
+          large
+        >
+          <div className="flex flex-col gap-4">
+            {info && <p role="status" className="text-sm font-semibold">{info}</p>}
 
-          {aRelancer.length > 0 && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={envoi.canal === "email" ? relancerMail : relancerTextosMac}
-              className="rounded-xl border-2 border-yellow bg-ink py-2 text-sm font-semibold text-yellow disabled:opacity-50"
-            >
-              🔁 Relancer les {aRelancer.length} sans nouvelles{envoi.canal === "texto" ? " (Mac)" : ""}
-            </button>
-          )}
-          {info && <p className="text-xs font-medium text-text">{info}</p>}
-          <details className="text-sm">
-            <summary className="cursor-pointer text-xs font-semibold text-text">Voir le message envoyé</summary>
-            <p className="mt-2 whitespace-pre-line rounded-lg bg-ink-raised p-2 text-xs">{envoi.corps}</p>
-          </details>
-          {confirmerSuppression ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span>Supprimer ce suivi ? Les messages restent dans l&apos;historique des profils.</span>
-              <Button variant="ghost" taille="petit" type="button" onClick={() => setConfirmerSuppression(false)}>
-                Non
+            {/* D'abord celles et ceux dont on est sans nouvelles : la relance est là, visible. */}
+            <section className="flex flex-col gap-2 rounded-2xl border border-border-strong bg-ink-raised px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className={titreSection}>⏳ Sans nouvelles ({compte("attente")})</h4>
+                {aRelancer.length > 0 && (
+                  <Button type="button" taille="petit" disabled={pending} onClick={relancer}>
+                    🔁 Relancer {aRelancer.length > 1 ? `les ${aRelancer.length}` : "cette personne"}
+                    {envoi.canal === "texto" ? " (Mac)" : ""}
+                  </Button>
+                )}
+              </div>
+              {compte("attente") === 0 ? (
+                <p className="text-sm text-text-muted">Tout le monde a donné signe de vie.</p>
+              ) : (
+                de("attente").map((l) => (
+                  <div key={l.d.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      {nomCliquable(l)}
+                      {l.d.relances > 0 && (
+                        <span className="text-xs text-text-muted">
+                          déjà relancé·e {l.d.relances} fois
+                          {l.d.derniere_relance_le ? `, le ${formatDateTime(l.d.derniere_relance_le)}` : ""}
+                        </span>
+                      )}
+                    </span>
+                    {boutonRecu(l.d)}
+                  </div>
+                ))
+              )}
+            </section>
+
+            <section className="flex flex-col gap-2">
+              <h4 className={titreSection}>💬 Ont répondu ({compte("repondu")})</h4>
+              {compte("repondu") === 0 ? (
+                <p className="text-sm text-text-muted">Pas encore de réponse écrite.</p>
+              ) : (
+                de("repondu").map((l) => (
+                  <div key={l.d.id} className="flex flex-col gap-1 rounded-2xl border-2 border-border-strong bg-ink px-4 py-2.5">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      {nomCliquable(l)}
+                      {l.reponse && <span className="text-[11px] text-text-muted">{formatDateTime(l.reponse.created_at)}</span>}
+                    </span>
+                    {l.reponse && (
+                      <>
+                        <p className="whitespace-pre-wrap break-words text-sm">{texteSansCitation(l.reponse.corps)}</p>
+                        <BoutonLuGmail m={l.reponse} />
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
+            </section>
+
+            {compte("recu") > 0 && (
+              <section className="flex flex-col gap-2">
+                <h4 className={titreSection}>✓ Bien reçu ({compte("recu")})</h4>
+                {de("recu").map((l) => (
+                  <div key={l.d.id} className="flex flex-wrap items-center justify-between gap-2">
+                    {nomCliquable(l)}
+                    {boutonRecu(l.d)}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {compte("echec") + compte("non_envoye") > 0 && (
+              <section className="flex flex-col gap-2">
+                <h4 className={titreSection}>⚠ Pas parti ({compte("echec") + compte("non_envoye")})</h4>
+                {[...de("echec"), ...de("non_envoye")].map((l) => (
+                  <div key={l.d.id} className="flex flex-wrap items-baseline gap-x-2">
+                    {nomCliquable(l)}
+                    <span className="text-xs text-danger">{l.d.erreur ?? "Pas envoyé"}</span>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            <details className="text-sm">
+              <summary className="cursor-pointer text-sm font-semibold">Voir le message envoyé</summary>
+              <p className="mt-2 whitespace-pre-line rounded-xl bg-ink-raised p-3 text-sm">{envoi.corps}</p>
+            </details>
+            <div className="flex justify-between gap-2 border-t border-border pt-3">
+              <Button variant="ghostDanger" taille="petit" type="button" disabled={pending} onClick={supprimer}>
+                Supprimer ce suivi
               </Button>
-              <button
-                type="button"
-                onClick={() =>
-                  demarrer(async () => {
-                    const res = await supprimerEnvoi(envoi.id);
-                    if (res.error) { setInfo(`⚠ ${res.error}`); return; }
-                    router.refresh();
-                  })
-                }
-                className="font-semibold text-danger underline"
-              >
-                Oui, supprimer
-              </button>
+              <Button variant="ghost" type="button" onClick={() => setOuvert(false)}>
+                Fermer
+              </Button>
             </div>
-          ) : (
-            <Button variant="ghostDanger" taille="petit" className="self-start" type="button" onClick={() => setConfirmerSuppression(true)}>
-              Supprimer ce suivi
-            </Button>
-          )}
-        </div>
+          </div>
+        </Modale>
       )}
-    </div>
+      {fenetre}
+    </>
   );
 }
 
@@ -1197,6 +1566,8 @@ function FicheProfil({
   etatDe,
   messagesByFigurant,
   projetId,
+  date,
+  journeeLieu,
 }: PanneauProps & { r: Row; onRetour: () => void }) {
   const router = useRouter();
   const [reponse, setReponse] = useState("");
@@ -1204,12 +1575,27 @@ function FicheProfil({
   const [envoiPending, demarrer] = useTransition();
   const [recuPending, demarrerRecu] = useTransition();
   const [erreurRecu, setErreurRecu] = useState<string | null>(null);
-  // Du plus récent au plus ancien.
-  const fil = [...(messagesByFigurant[r.figurant_id ?? ""] ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const envoisProfil = envoisParFigurant.get(r.figurant_id ?? "") ?? [];
+  // Historique rangé : par journée, puis par message envoyé, chacun avec les réponses qu'il a reçues.
+  const historique = rangerHistorique(
+    messagesByFigurant[r.figurant_id ?? ""] ?? [],
+    date,
+    envoisProfil.map(({ envoi, d }) => ({
+      titre: envoi.titre,
+      envoyeLe: d.envoye_le,
+      relanceLe: d.derniere_relance_le,
+      texte: substituteTokens(envoi.corps, rowTokens(r, journeeLieu)),
+      creeLe: envoi.created_at,
+    }))
+  );
   const tone = statutTone(r.statut);
   const prenom = formatPrenom(r.figurants?.prenom);
   const tel = telephoneInternational(r.figurants?.telephone ?? null);
+
+  // Son dernier mail reçu : notre réponse part dans la même conversation, comme depuis la messagerie.
+  const dernierMailRecu = [...(messagesByFigurant[r.figurant_id ?? ""] ?? [])]
+    .filter((m) => m.sender === "figurant" && !!m.mail_message_id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
 
   function repondreMail() {
     if (!reponse.trim() || !r.figurants?.email) return;
@@ -1220,9 +1606,17 @@ function FicheProfil({
         r.figurants!.email,
         `Re : ${r.projets?.nom ?? "tournage"}`,
         projetId,
-        r.id
+        r.id,
+        undefined,
+        dernierMailRecu?.id ?? null
       );
-      setEtatEnvoi(res?.error ? `⚠ ${res.error}` : "✓ Mail envoyé, il apparaît dans la conversation.");
+      setEtatEnvoi(
+        res?.error
+          ? `⚠ ${res.error}`
+          : dernierMailRecu
+            ? "✓ Mail envoyé en réponse à son mail : il arrive dans la même conversation."
+            : "✓ Mail envoyé, il apparaît dans la conversation."
+      );
       if (!res?.error) setReponse("");
       router.refresh();
     });
@@ -1326,28 +1720,52 @@ function FicheProfil({
         })}
       </div>
 
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Conversation</span>
-      {fil.length === 0 ? (
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Historique des messages</span>
+      {historique.length === 0 ? (
         <p className="text-sm text-text-muted">Aucun message échangé pour l&apos;instant.</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {fil.map((m) => (
-            <div
-              key={m.id}
-              className={cn(
-                "flex max-w-[90%] flex-col gap-0.5 rounded-2xl px-3 py-2 text-sm",
-                m.sender === "staff" ? "self-end rounded-br-sm bg-coral text-ink" : "self-start rounded-bl-sm border-2 border-border-strong bg-ink"
-              )}
-            >
-              <span className="text-[10px] opacity-80">
-                {m.sender === "staff" ? `${categorieLabel(m.categorie)}${m.auteur ? ` · ${m.auteur}` : ""}` : prenom} · {formatDateTime(m.created_at)}
-              </span>
-              {m.sujet && <span className="text-xs font-semibold">{m.sujet}</span>}
-              <span className="whitespace-pre-line">{m.corps.length > 600 ? `${m.corps.slice(0, 600)}…` : m.corps}</span>
-              <BoutonLuGmail m={m} />
-            </div>
-          ))}
-        </div>
+        historique.map((g) => (
+          <section key={g.journee ?? "hors-journee"} className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">
+              {g.ici ? `📅 Cette journée · ${formatDateLong(date)}` : g.journee ? `📅 Journée du ${formatDateLong(g.journee)}` : "💬 Hors journée"}
+            </h3>
+            {g.fils.map((f) => (
+              <div key={f.cle} className="fil-historique flex flex-col gap-1.5 rounded-xl border border-border-strong bg-ink-raised p-2.5">
+                {f.message ? (
+                  <details>
+                    <summary className="cursor-pointer text-sm">
+                      <span className="font-semibold">
+                        {f.titreEnvoi ? `${f.titreEnvoi}${f.relance ? " (relance)" : ""}` : f.message.sujet || categorieLabel(f.message.categorie)}
+                      </span>
+                      <span className="block text-[11px] text-text-muted">
+                        {f.titreEnvoi ? "Message d'info" : categorieLabel(f.message.categorie)} · envoyé le {formatDateTime(f.message.created_at)}
+                        {f.message.auteur ? ` · ${f.message.auteur}` : ""}
+                      </span>
+                      {/* Le début du message, pour le reconnaître sans le déplier. */}
+                      <span className="line-clamp-1 text-xs">{f.message.corps.replace(/\s+/g, " ").trim()}</span>
+                    </summary>
+                    <p className="mt-1.5 whitespace-pre-line break-words rounded-lg bg-ink p-2 text-sm">{f.message.corps}</p>
+                  </details>
+                ) : (
+                  <span className="text-sm font-semibold">Message reçu sans envoi de notre part</span>
+                )}
+                {f.reponses.length === 0 ? (
+                  <span className="text-[11px] text-text-muted">Pas de réponse écrite.</span>
+                ) : (
+                  f.reponses.map((m) => (
+                    <div key={m.id} className="flex flex-col gap-0.5 rounded-2xl rounded-bl-sm border-2 border-border-strong bg-ink px-3 py-2 text-sm">
+                      <span className="text-[10px] text-text-muted">
+                        💬 {prenom} · {formatDateTime(m.created_at)}
+                      </span>
+                      <span className="whitespace-pre-wrap break-words">{texteSansCitation(m.corps)}</span>
+                      <BoutonLuGmail m={m} />
+                    </div>
+                  ))
+                )}
+              </div>
+            ))}
+          </section>
+        ))
       )}
 
       <div className="flex flex-col gap-2 rounded-xl bg-ink-raised p-3">
@@ -1369,6 +1787,13 @@ function FicheProfil({
             📱 Par texto
           </a>
         </div>
+        {r.figurants?.email && (
+          <p className="text-[11px] text-text-muted">
+            {dernierMailRecu
+              ? `Par mail, ta réponse part en réponse à son dernier mail (${formatDateTime(dernierMailRecu.created_at)}), avec son message recopié dessous.`
+              : "Par mail, ta réponse part en nouveau mail : rien de sa part n'est arrivé par mail."}
+          </p>
+        )}
         {etatEnvoi && <p className="text-xs font-medium">{etatEnvoi}</p>}
       </div>
     </div>
