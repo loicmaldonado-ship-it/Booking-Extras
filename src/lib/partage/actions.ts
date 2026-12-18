@@ -186,7 +186,7 @@ export async function revokeJourneePartageLien(projetId: string, date: string) {
 }
 
 // Réglage du lien réal du casting : ce qui est montré au·à la réal (âge,
-// ville, taille, autres mensurations, réponses aux questions) et ce qu'il·elle
+// ville, langues parlées, taille, autres mensurations, réponses aux questions) et ce qu'il·elle
 // peut faire (avis Oui / Peut-être / Non, commentaires par profil).
 export async function updateReelOption(projetId: string, cle: keyof OptionsReel, valeur: boolean, categorie: CategorieLien = null) {
   await requireAccessOrThrow(projetId);

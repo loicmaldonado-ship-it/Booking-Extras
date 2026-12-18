@@ -189,6 +189,8 @@ export type CastingEntry = {
     adresse: string | null;
     code_postal: string | null;
     ville: string | null;
+    // Langues parlées (sur le lien réal seulement si la case est cochée).
+    langues?: string[] | null;
     genre: Genre | null;
     date_naissance: string | null;
     a_vehicule: boolean | null;

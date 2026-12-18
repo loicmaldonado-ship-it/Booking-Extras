@@ -153,6 +153,7 @@ const DICT = {
   commentaires_profil: { fr: "Commentaires sur ce profil", en: "Comments on this profile" },
   aucun_commentaire_profil: { fr: "Pas encore de commentaire.", en: "No comment yet." },
   ville_label: { fr: "Ville", en: "City" },
+  langues_label: { fr: "Langues", en: "Languages" },
   apercu_avis: { fr: "Aperçu équipe : avis et commentaires désactivés.", en: "Team preview: opinions and comments are disabled." },
   lancer_video: { fr: "Lancer la vidéo", en: "Play video" },
   enchainer: { fr: "Enchaîner les vidéos", en: "Play videos in a row" },

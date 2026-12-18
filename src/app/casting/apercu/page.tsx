@@ -85,6 +85,7 @@ export default async function ApercuReelPage({ searchParams }: { searchParams: P
     const infos = [
       options.age ? (computeAge(entry.figurants?.date_naissance ?? null) ? `${computeAge(entry.figurants?.date_naissance ?? null)} ans` : null) : null,
       options.ville ? entry.figurants?.ville?.trim() || null : null,
+      options.langues && (entry.figurants?.langues ?? []).length > 0 ? `Langues : ${entry.figurants!.langues!.join(", ")}` : null,
       ...mensurationsDe(entry.figurants, options).map((m) => `${LIBELLES_MENSURATION[m.cle] ?? m.cle} ${m.valeur}`),
     ].filter((x): x is string => !!x);
     const portrait = vignetteReel(entry, photosByFigurant.get(entry.figurant_id), projetId);
@@ -192,6 +193,7 @@ function ReglagesLien({ options }: { options: OptionsReel }) {
   const lignes: [string, boolean][] = [
     ["Âge", options.age],
     ["Ville", options.ville],
+    ["Langues parlées", options.langues],
     ["Taille", options.taille],
     ["Autres mensurations", options.mensurations],
     ["Réponses aux questions", options.reponses],
