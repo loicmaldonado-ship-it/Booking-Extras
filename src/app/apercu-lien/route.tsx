@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
           padding: "72px 84px",
           backgroundColor: "#d9cdef",
           backgroundImage:
-            "radial-gradient(ellipse 420px 300px at 0% 100%, #c6b3e8 99%, transparent 100%), radial-gradient(ellipse 330px 300px at 100% 20%, #bccbb3 99%, transparent 100%)",
+            "radial-gradient(ellipse 420px 300px at 0% 100%, #c6b3e8 99%, #c6b3e800 100%), radial-gradient(ellipse 330px 300px at 100% 20%, #bccbb3 99%, #bccbb300 100%)",
           color: "#1d1a2b",
           fontFamily: "Space Grotesk",
         }}
