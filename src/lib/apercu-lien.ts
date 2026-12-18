@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAnnoncePhotoUrl } from "@/lib/projets/annonce-photo";
 import { projetNomPublic } from "@/lib/projets/types";
+import { urlCarteApercu } from "@/lib/apercu-carte";
 
 // Aperçu d'un lien partagé (WhatsApp, iMessage, mail…) : le projet plutôt que le site en général (demande de Loïc,
-// 06/12/2026). Titre = « <quoi> — <projet> », photo d'annonce du projet si elle existe (sinon le logo du site).
+// 06/12/2026). Titre = « <quoi> — <projet> », photo d'annonce du projet si elle existe, sinon une carte avec le
+// titre (src/lib/apercu-carte.ts) — jamais rien : sans image annoncée, Mail prenait la photo du premier profil.
 // Le nom du projet passe par projetNomPublic : un projet confidentiel n'apparaît que sous son nom de code.
 export async function apercuProjet(
   projetId: string | null | undefined,
@@ -18,10 +20,11 @@ export async function apercuProjet(
         .eq("id", projetId)
         .maybeSingle<{ nom: string; confidentiel: boolean; nom_code: string | null; annonce_photo_storage_path: string | null }>()
     : { data: null };
+  const nomPublic = projet ? projetNomPublic(projet) : null;
   return apercu({
-    titre: projet ? `${quoi} — ${projetNomPublic(projet)}` : quoi,
+    titre: nomPublic ? `${quoi} — ${nomPublic}` : quoi,
     description,
-    imageUrl: getAnnoncePhotoUrl(supabase, projet?.annonce_photo_storage_path),
+    imageUrl: getAnnoncePhotoUrl(supabase, projet?.annonce_photo_storage_path) ?? urlCarteApercu(quoi, nomPublic),
     robots,
   });
 }
@@ -37,6 +40,7 @@ export function apercu({
   imageUrl?: string | null;
   robots?: Metadata["robots"];
 }): Metadata {
+  imageUrl = imageUrl ?? urlCarteApercu(titre);
   return {
     title: titre,
     description,
