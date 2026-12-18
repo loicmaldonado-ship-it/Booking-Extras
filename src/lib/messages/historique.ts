@@ -6,11 +6,20 @@ export type MessageHistorique = {
   id: string;
   sender: "staff" | "figurant";
   created_at: string;
+  corps?: string;
   // Date de la journée du booking auquel le message est rattaché (null : message hors journée, ou réponse).
   journee?: string | null;
 };
 
-export type EnvoiHistorique = { titre: string; envoyeLe: string | null; relanceLe: string | null };
+export type EnvoiHistorique = {
+  titre: string;
+  envoyeLe: string | null;
+  relanceLe: string | null;
+  // Le texte du message d'info tel qu'il est parti à cette personne (variables remplacées) : le moyen le plus sûr de
+  // le reconnaître dans l'historique. Sans lui, ou si une variable a changé depuis, on rapproche par l'heure.
+  texte?: string;
+  creeLe?: string | null;
+};
 
 export type FilHistorique<M> = {
   cle: string;
@@ -40,16 +49,25 @@ export function rangerHistorique<M extends MessageHistorique>(
   const ordre = [...messages].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const fils: FilHistorique<M>[] = [];
   let courant: FilHistorique<M> | null = null;
+  const vus = new Map<EnvoiHistorique, number>();
   for (const m of ordre) {
     if (m.sender === "staff") {
-      const envoi = envois.find((e) => proche(m.created_at, e.envoyeLe)) ?? envois.find((e) => proche(m.created_at, e.relanceLe));
+      const corps = (m.corps ?? "").trim();
+      const envoi =
+        envois.find((e) => !!e.texte?.trim() && corps.startsWith(e.texte.trim())) ??
+        envois.find((e) => proche(m.created_at, e.envoyeLe)) ??
+        envois.find((e) => proche(m.created_at, e.relanceLe)) ??
+        envois.find((e) => proche(m.created_at, e.creeLe ?? null));
+      // Le même message d'info reparti plus tard à la même personne : c'est une relance.
+      const dejaVu = envoi ? (vus.get(envoi) ?? 0) : 0;
+      if (envoi) vus.set(envoi, dejaVu + 1);
       courant = {
         cle: m.id,
         message: m,
         reponses: [],
         journee: m.journee ?? null,
         titreEnvoi: envoi?.titre ?? null,
-        relance: !!envoi && !proche(m.created_at, envoi.envoyeLe),
+        relance: dejaVu > 0,
         dernierLe: m.created_at,
       };
       fils.push(courant);

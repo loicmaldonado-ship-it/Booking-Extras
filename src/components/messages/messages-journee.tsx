@@ -933,8 +933,11 @@ function Ecrire({
         }
       }
       setProgression(null);
+      const pasPartis = echecs ? `⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : ouvre sa bulle pour voir pourquoi` : "";
       setBilan(
-        `✓ Parti à ${envoyes} personne${envoyes > 1 ? "s" : ""}${echecs ? ` · ⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : vérifie le suivi` : ""}. Son suivi est en bulle au-dessus des cartes.`
+        envoyes === 0
+          ? `⚠ Rien n'est parti (${echecs} échec${echecs > 1 ? "s" : ""}) : ouvre la bulle du message, au-dessus des cartes, pour voir pourquoi.`
+          : `✓ Parti à ${envoyes} personne${envoyes > 1 ? "s" : ""}${pasPartis ? ` · ${pasPartis}` : ""}. Son suivi est en bulle au-dessus des cartes.`
       );
       setEtape("fait");
       router.refresh();
@@ -1235,7 +1238,7 @@ function Ecrire({
         )}
         {etape === "fait" && (
           <div className="flex flex-col gap-2 text-sm">
-            <p className="font-medium text-turquoise">{bilan}</p>
+            <p role="status" className="font-semibold">{bilan}</p>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="ghost"
@@ -1562,6 +1565,7 @@ function FicheProfil({
   messagesByFigurant,
   projetId,
   date,
+  journeeLieu,
 }: PanneauProps & { r: Row; onRetour: () => void }) {
   const router = useRouter();
   const [reponse, setReponse] = useState("");
@@ -1574,7 +1578,13 @@ function FicheProfil({
   const historique = rangerHistorique(
     messagesByFigurant[r.figurant_id ?? ""] ?? [],
     date,
-    envoisProfil.map(({ envoi, d }) => ({ titre: envoi.titre, envoyeLe: d.envoye_le, relanceLe: d.derniere_relance_le }))
+    envoisProfil.map(({ envoi, d }) => ({
+      titre: envoi.titre,
+      envoyeLe: d.envoye_le,
+      relanceLe: d.derniere_relance_le,
+      texte: substituteTokens(envoi.corps, rowTokens(r, journeeLieu)),
+      creeLe: envoi.created_at,
+    }))
   );
   const tone = statutTone(r.statut);
   const prenom = formatPrenom(r.figurants?.prenom);
@@ -1713,9 +1723,11 @@ function FicheProfil({
                         {f.titreEnvoi ? `${f.titreEnvoi}${f.relance ? " (relance)" : ""}` : f.message.sujet || categorieLabel(f.message.categorie)}
                       </span>
                       <span className="block text-[11px] text-text-muted">
-                        {categorieLabel(f.message.categorie)} · envoyé le {formatDateTime(f.message.created_at)}
-                        {f.message.auteur ? ` · ${f.message.auteur}` : ""} · voir le message
+                        {f.titreEnvoi ? "Message d'info" : categorieLabel(f.message.categorie)} · envoyé le {formatDateTime(f.message.created_at)}
+                        {f.message.auteur ? ` · ${f.message.auteur}` : ""}
                       </span>
+                      {/* Le début du message, pour le reconnaître sans le déplier. */}
+                      <span className="line-clamp-1 text-xs">{f.message.corps.replace(/\s+/g, " ").trim()}</span>
                     </summary>
                     <p className="mt-1.5 whitespace-pre-line break-words rounded-lg bg-ink p-2 text-sm">{f.message.corps}</p>
                   </details>

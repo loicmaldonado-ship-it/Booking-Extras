@@ -65,6 +65,25 @@ test("historique : le mail d'un message d'info reprend son nom, la relance est s
   assert.equal(par.autre.titreEnvoi, null);
 });
 
+test("historique : un message d'info se reconnaît d'abord à son texte, même si l'envoi a échoué (pas d'heure d'envoi)", () => {
+  const envois = [
+    { titre: "Parking", envoyeLe: null, relanceLe: null, texte: "Bonjour Ana,\n\nLe parking est derrière la gare." },
+    { titre: "Horaire avancé", envoyeLe: null, relanceLe: null, texte: "Bonjour Ana,\n\nRendez-vous à 7h." },
+  ];
+  const avec = (id, le, corps) => ({ ...m(id, "staff", le, "2027-02-26"), corps });
+  const [g] = rangerHistorique(
+    [
+      avec("p", "2026-12-10T08:00:00Z", "Bonjour Ana,\n\nLe parking est derrière la gare.\n\n👍 Merci de confirmer la bonne réception en un clic : https://x/recu/abc"),
+      avec("h", "2026-12-10T08:00:30Z", "Bonjour Ana,\n\nRendez-vous à 7h."),
+      avec("libre", "2026-12-10T08:01:00Z", "Oui, il y a un parking gratuit."),
+    ],
+    "2027-02-26",
+    envois
+  );
+  const par = Object.fromEntries(g.fils.map((f) => [f.message.id, f.titreEnvoi]));
+  assert.deepEqual(par, { p: "Parking", h: "Horaire avancé", libre: null });
+});
+
 test("la page de la journée donne à chaque message la date de son booking", () => {
   const page = lire("src/app/bookings/documents/page.tsx");
   assert.match(page, /\.select\("id, figurant_id, booking_id, sender, categorie/);
