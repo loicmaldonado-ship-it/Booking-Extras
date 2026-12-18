@@ -1641,15 +1641,24 @@ export default function AidePage() {
           <UI>🔁 Relancer</UI> (il demande confirmation, avec les noms, avant de renvoyer le message précédé de
           « Rappel : ») et <UI>Marquer reçu</UI> ; puis <strong className="text-text">💬 Ont répondu</strong>, avec le
           texte de chaque réponse ; puis ✓ Bien reçu. Un clic sur un nom ouvre tous ses messages. À droite, le panneau{" "}
-          <strong className="text-text">Envois de la journée</strong> sert à écrire, avec deux sections séparées{" "}
-          <UI>✉️ Mail</UI> et <UI>📱 Texto</UI> : on écrit un message nommé (Parking, Horaire avancé…) pour les
-          profils cochés, on confirme dans le panneau (lien <UI>👍 Bien reçu</UI> en un clic si tu le demandes).
+          <strong className="text-text">Envois de la journée</strong> sert à écrire : coche des profils, puis{" "}
+          <UI>✉️ Écrire un mail</UI> ou <UI>📱 Écrire un texto</UI>. Une{" "}
+          <strong className="text-text">grande fenêtre</strong> s&apos;ouvre : à gauche le message (modèle, nom du
+          message comme Parking ou Horaire avancé, objet, texte, lien <UI>👍 Bien reçu</UI> si tu le demandes) ; à
+          droite la liste des destinataires (celles et ceux sans email ou sans numéro sont signalés : ils ne recevront
+          rien) et l&apos;<strong className="text-text">aperçu</strong> du message tel que le lira la personne choisie dans{" "}
+          <UI>Aperçu pour</UI>, prénom, date et lieu déjà remplacés. <UI>Envoyer à N personnes</UI> demande toujours
+          une confirmation. Si tu fermes la fenêtre pour cocher d&apos;autres profils, ton texte est gardé. Les
+          personnes en <strong className="text-text">À REBOOKER</strong> sont aussi dans l&apos;onglet : après un
+          changement de date, c&apos;est à elles qu&apos;il faut écrire.
           Les réponses par mail sont relevées toutes seules dans la boîte d&apos;envoi du projet (sans les marquer
           lues dans Gmail) ; une fois traitée, <UI>✓ Marquer comme lu dans Gmail</UI> la passe en lu dans la boîte.
           Les réponses par texto remontent aussi toutes seules si le relais Mac est installé et autorisé à lire
           Messages (Mon compte → Textos) ; sinon, à marquer à la main. <UI>Ouvrir ses messages</UI> ouvre la fiche
           du profil : statut, <UI>Répondu booking</UI> (passe en CONFIRMÉ), <UI>Répondu convocation</UI> (carte en
-          jaune), chaque message d&apos;info, et toute la conversation, avec une réponse rapide par mail ou par texto.
+          jaune), chaque message d&apos;info, et l&apos;<strong className="text-text">historique des messages</strong> rangé par journée
+          (celle que tu regardes d&apos;abord, puis les autres), chaque message envoyé avec les réponses qu&apos;il a
+          reçues en dessous ; un clic sur un message le déplie. En bas, une réponse rapide par mail ou par texto.
           Sur iPad debout et téléphone, le bouton <UI>✉️ Envois</UI> en bas à droite ouvre le panneau.
         </Callout>
       </GuideChapter>

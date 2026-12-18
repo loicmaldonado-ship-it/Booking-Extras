@@ -72,6 +72,8 @@ export type MessageRow = {
   lu_gmail_le?: string | null;
   // Membre de l'équipe qui l'a envoyé.
   auteur?: string | null;
+  // Date de la journée du booking auquel le message est rattaché (historique rangé par journée).
+  journee?: string | null;
 };
 
 // Mail (Mac) n'a pas d'URL publique pour ouvrir une recherche pré-remplie

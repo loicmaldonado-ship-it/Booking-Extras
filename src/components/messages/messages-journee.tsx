@@ -28,7 +28,7 @@ import { FIGURANT_MESSAGE_CATEGORIES } from "@/lib/candidats/types";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { formatPrenom, nomComplet, trierParNom } from "@/lib/noms";
 import { telephoneInternational } from "@/lib/textos/telephone";
-import { formatDateTime } from "@/lib/format-date";
+import { formatDateLong, formatDateTime } from "@/lib/format-date";
 import { cn } from "@/lib/cn";
 import {
   creerEnvoi,
@@ -38,8 +38,10 @@ import {
   supprimerEnvoi,
 } from "@/lib/messages/envois-actions";
 import type { EnvoiDestinataire, EnvoiJournee } from "@/lib/messages/envois";
+import { rangerHistorique } from "@/lib/messages/historique";
 
-const EXCLUS = new Set(["annulé", "indisponible", "a_rebooker"]);
+// Les À REBOOKER restent dans l'onglet : après un changement de date, ce sont justement eux qu'il faut prévenir.
+const EXCLUS = new Set(["annulé", "indisponible"]);
 const PAQUET = 10;
 
 type Canal = "email" | "texto";
@@ -182,6 +184,8 @@ export function MessagesJournee({
     }
   });
   const [canal, setCanal] = useState<Canal>("email");
+  // Fenêtre « Écrire » : fermée, elle garde ce qui a été tapé.
+  const [ecrire, setEcrire] = useState(false);
   const [fiche, setFiche] = useState<string | null>(null);
   const [panneauMobile, setPanneauMobile] = useState(false);
   const [pending, demarrer] = useTransition();
@@ -274,6 +278,10 @@ export function MessagesJournee({
     onCochés: setCochés,
     canal,
     onCanal: setCanal,
+    onEcrire: (c) => {
+      setCanal(c);
+      setEcrire(true);
+    },
     envois,
     etatDe,
     rowParFigurant,
@@ -386,6 +394,8 @@ export function MessagesJournee({
           />
         );
       })()}
+
+      <Ecrire {...panneauProps} choisis={actifs.filter((r) => cochés.has(r.id))} ouverte={ecrire} onFermer={() => setEcrire(false)} />
 
       {/* iPad debout / téléphone : le panneau glisse depuis la droite. */}
       {panneauMobile && (
@@ -708,6 +718,7 @@ type PanneauProps = {
   onCochés: (s: Set<string>) => void;
   canal: Canal;
   onCanal: (c: Canal) => void;
+  onEcrire: (c: Canal) => void;
   envois: EnvoiJournee[];
   etatDe: (d: EnvoiDestinataire) => EtatComplet;
   rowParFigurant: Map<string, Row>;
@@ -729,10 +740,9 @@ type PanneauProps = {
 
 function Panneau(props: PanneauProps) {
   const router = useRouter();
-  const { actifs, cochés, onCochés, canal, onCanal, envois, ficheRow, onFiche, onFermer } = props;
+  const { actifs, cochés, onCochés, onEcrire, envois, ficheRow, onFiche, onFermer } = props;
   const [releve, setReleve] = useState<{ le: string | null; erreur?: string; enCours: boolean }>({ le: null, enCours: false });
   const choisis = actifs.filter((r) => cochés.has(r.id));
-  const envoisCanal = envois.filter((e) => e.canal === canal);
   const projetId = props.projetId;
 
   // Relève automatique des réponses par mail (boîte d'envoi du projet) :
@@ -790,52 +800,42 @@ function Panneau(props: PanneauProps) {
                 </Button>
               </>
             ) : (
-              <span className="text-text-muted">Coche des profils pour leur écrire.</span>
+              <span className="font-medium">Coche des profils, puis écris-leur.</span>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-ink-raised p-1" role="tablist">
-            {(["email", "texto"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={canal === c}
-                onClick={() => onCanal(c)}
-                className={cn(
-                  "rounded-lg py-2 text-sm font-semibold",
-                  canal === c ? (c === "email" ? "bg-coral text-ink" : BLEU_TEXTO) : "text-text hover:bg-ink"
-                )}
-              >
-                {c === "email" ? "✉️ Mail" : "📱 Texto"}{" "}
-                <span className="text-xs font-medium opacity-80">· {envois.filter((e) => e.canal === c).length}</span>
-              </button>
-            ))}
+          {/* Le message s'écrit dans une grande fenêtre, avec l'aperçu de ce que chaque personne recevra. */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={choisis.length === 0}
+              onClick={() => onEcrire("email")}
+              className="rounded-xl bg-coral py-2.5 text-sm font-semibold text-ink disabled:opacity-40"
+            >
+              ✉️ Écrire un mail
+            </button>
+            <button
+              type="button"
+              disabled={choisis.length === 0}
+              onClick={() => onEcrire("texto")}
+              className={cn("rounded-xl py-2.5 text-sm font-semibold disabled:opacity-40", BLEU_TEXTO)}
+            >
+              📱 Écrire un texto
+            </button>
           </div>
 
-          <Ecrire key={canal} {...props} choisis={choisis} />
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-              Suivi des {canal === "email" ? "mails" : "textos"}
-            </span>
-            {canal === "email" && (
-              <span className="text-[11px] text-text-muted" title="Les réponses par mail sont relevées automatiquement dans la boîte d'envoi du projet.">
-                {releve.enCours ? "📥 Relève des réponses…" : heureReleve ? `📥 Réponses relevées à ${heureReleve} (auto)` : "📥 Relève automatique"}
-              </span>
-            )}
-          </div>
-          {canal === "email" && releve.erreur && <p className="text-xs text-danger">Boîte mail du projet : {releve.erreur}</p>}
-          {canal === "texto" && (
-            <p className="text-[11px] text-text-muted">
-              Les réponses texto remontent toutes seules si le relais Mac est installé et autorisé (Mon compte → Textos) ;
-              sinon, coche « Marquer reçu » à la main.
-            </p>
-          )}
-          <p className="text-sm text-text-muted">
-            {envoisCanal.length === 0
-              ? `Aucun ${canal === "email" ? "mail" : "texto"} d'info envoyé pour cette journée.`
-              : `${envoisCanal.length} ${canal === "email" ? "mail" : "texto"}${envoisCanal.length > 1 ? "s" : ""} envoyé${envoisCanal.length > 1 ? "s" : ""} : le suivi de chacun est en bulle au-dessus des cartes.`}
+          <p className="text-sm">
+            {envois.length === 0
+              ? "Aucun message d'info envoyé pour cette journée."
+              : `${envois.length} message${envois.length > 1 ? "s" : ""} envoyé${envois.length > 1 ? "s" : ""} : le suivi de chacun est en bulle au-dessus des cartes.`}
+          </p>
+          <p className="text-[11px] text-text-muted" title="Les réponses par mail sont relevées automatiquement dans la boîte d'envoi du projet.">
+            {releve.enCours ? "📥 Relève des réponses par mail…" : heureReleve ? `📥 Réponses par mail relevées à ${heureReleve} (auto)` : "📥 Relève automatique des réponses par mail"}
+          </p>
+          {releve.erreur && <p className="text-xs text-danger">Boîte mail du projet : {releve.erreur}</p>}
+          <p className="text-[11px] text-text-muted">
+            Les réponses texto remontent toutes seules si le relais Mac est installé et autorisé (Mon compte → Textos) ;
+            sinon, coche « Marquer reçu » à la main.
           </p>
         </>
       )}
@@ -843,7 +843,19 @@ function Panneau(props: PanneauProps) {
   );
 }
 
-function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, publicOrigin, piecesModeles }: PanneauProps & { choisis: Row[] }) {
+function Ecrire({
+  canal,
+  onCanal,
+  choisis,
+  templates,
+  projetId,
+  date,
+  journeeLieu,
+  publicOrigin,
+  piecesModeles,
+  ouverte,
+  onFermer,
+}: PanneauProps & { choisis: Row[]; ouverte: boolean; onFermer: () => void }) {
   const router = useRouter();
   const [titre, setTitre] = useState("");
   const [sujet, setSujet] = useState(`Infos – ${date}`);
@@ -866,6 +878,10 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
     : choisis.filter((r) => !r.figurants?.email).length;
   const couleur = texto ? BLEU_TEXTO : "bg-coral text-ink";
   const verrouille = etape !== "ecrire";
+  // Aperçu : le message tel que le recevra la personne choisie (variables remplacées).
+  const [apercuId, setApercuId] = useState<string | null>(null);
+  const apercu = choisis.find((r) => r.id === apercuId) ?? choisis[0] ?? null;
+  const contactDe = (r: Row) => (texto ? telephoneInternational(r.figurants?.telephone ?? null) : (r.figurants?.email ?? null));
 
   async function preparer() {
     const res = await creerEnvoi({
@@ -915,7 +931,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
       }
       setProgression(null);
       setBilan(
-        `✓ Parti à ${envoyes} personne${envoyes > 1 ? "s" : ""}${echecs ? ` · ⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : vérifie le suivi` : ""}. Le suivi est juste en dessous.`
+        `✓ Parti à ${envoyes} personne${envoyes > 1 ? "s" : ""}${echecs ? ` · ⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : vérifie le suivi` : ""}. Son suivi est en bulle au-dessus des cartes.`
       );
       setEtape("fait");
       router.refresh();
@@ -949,7 +965,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
           liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été mis en file, mais ${suivi.error} Vérifie avant de réessayer.`);
-        setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Le suivi est juste en dessous.`);
+        setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");
         router.refresh();
       } else {
@@ -968,7 +984,7 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
           prets.liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été passés au raccourci, mais ${suivi.error} Vérifie avant de réessayer.`);
-        setBilan(`✓ ${nb} texto${nb > 1 ? "s" : ""} passé${nb > 1 ? "s" : ""} au raccourci iPhone. Le suivi est juste en dessous.`);
+        setBilan(`✓ ${nb} texto${nb > 1 ? "s" : ""} passé${nb > 1 ? "s" : ""} au raccourci iPhone. Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");
         router.refresh();
       })
@@ -988,143 +1004,257 @@ function Ecrire({ canal, choisis, templates, projetId, date, journeeLieu, public
   }
 
   return (
-    <section className={cn("flex flex-col gap-2 rounded-xl border-t-4 bg-ink-raised p-3", texto ? "border-t-[#2563eb]" : "border-t-coral")}>
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{texto ? "Écrire un texto" : "Écrire un mail"}</span>
-      {templates.length > 0 && !verrouille && (
-        <SelectMenu
-          value=""
-          onChange={(e) => {
-            const t = templates.find((x) => x.id === e.target.value);
-            if (!t) return;
-            setSujet(t.sujet);
-            setCorps(t.corps);
-            setModeleId(t.id);
-            setRetirees([]);
-            if (!titre.trim()) setTitre(t.nom.replace(/^.*·\s*/, ""));
-          }}
-          aria-label="Partir d'un modèle"
-          className="w-full rounded-lg border-2 border-border-strong bg-ink px-3 py-1.5 text-xs font-semibold text-text"
-        >
-          <option value="">📄 Partir d&apos;un modèle…</option>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {nomModele(t)}
-            </option>
-          ))}
-        </SelectMenu>
-      )}
-      <PiecesDuMessage pieces={pieces} onRetirer={verrouille ? undefined : (id) => setRetirees((r) => [...r, id])} />
-      <label className="flex flex-col gap-1 text-xs font-medium">
-        Nom du message (pour le suivi)
-        <Input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Parking, Horaire avancé, Tenue…" maxLength={80} disabled={verrouille} />
-      </label>
-      {!texto && (
-        <label className="flex flex-col gap-1 text-xs font-medium">
-          Objet
-          <Input value={sujet} onChange={(e) => setSujet(e.target.value)} disabled={verrouille} />
-        </label>
-      )}
-      <label className="flex flex-col gap-1 text-xs font-medium">
-        {texto ? "Texto" : "Message"}
-        <Textarea rows={texto ? 4 : 6} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
-        <span className="font-normal text-text-muted">
-          {"{prenom} {date} {lieu} {fonction} {cachet} {signature}"} remplacés pour chacun
-          {texto ? ` · ${corps.length} caractères` : ""}
-        </span>
-      </label>
-      <label className="flex items-center gap-2 text-xs">
-        <input type="checkbox" checked={avecAccuse} onChange={(e) => setAvecAccuse(e.target.checked)} disabled={verrouille} />
-        Demander un « 👍 Bien reçu » (lien en un clic)
-      </label>
-
-      {erreur && <p className="text-xs text-danger">{erreur}</p>}
-
-      {etape === "ecrire" && (
-        <button
-          type="button"
-          disabled={!pret}
-          onClick={() => setEtape("confirmer")}
-          className={cn("rounded-xl py-2.5 text-sm font-semibold disabled:opacity-40", couleur)}
-        >
-          {texto ? "📱" : "✉️"} Envoyer à {n} personne{n > 1 ? "s" : ""}
-        </button>
-      )}
-      {etape === "confirmer" && (
-        <div className={cn("flex flex-col gap-2 rounded-xl border-2 bg-ink p-3 text-sm", texto ? "border-[#2563eb]" : "border-coral")}>
-          <p>
-            Envoyer <strong>« {titre} »</strong> {texto ? "en texto" : "par mail"} à <strong>{n}</strong> personne{n > 1 ? "s" : ""} ?
-            {sansContact > 0 && (
-              <span className="block text-xs text-danger">
-                {sansContact} sans {texto ? "numéro de portable" : "email"} : pas envoyé{sansContact > 1 ? "s" : ""}.
-              </span>
-            )}
-          </p>
-          {progression && <p className="text-xs text-text-muted">{progression}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="ghost" disabled={pending} onClick={() => setEtape("ecrire")} className="flex-1">
-              Modifier
-            </Button>
-            {texto ? (
-              <>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => confirmerTexto("iphone")}
-                  className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
-                >
-                  📱 Depuis l&apos;iPhone
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => confirmerTexto("mac")}
-                  className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
-                >
-                  💻 Depuis le Mac
-                </button>
-              </>
-            ) : (
+    <Modale
+      titre={texto ? "📱 Écrire un texto" : "✉️ Écrire un mail"}
+      sousTitre={`${n} personne${n > 1 ? "s" : ""} cochée${n > 1 ? "s" : ""} · journée du ${formatDateLong(date)}`}
+      onClose={onFermer}
+      masquee={!ouverte}
+      bloquee={pending}
+      tresLarge
+    >
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        {/* À gauche : le message. */}
+        <section className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-ink p-1" role="tablist" aria-label="Mail ou texto">
+            {(["email", "texto"] as const).map((c) => (
               <button
+                key={c}
                 type="button"
-                disabled={pending}
-                onClick={confirmerMail}
-                className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                role="tab"
+                aria-selected={canal === c}
+                disabled={verrouille}
+                onClick={() => onCanal(c)}
+                className={cn(
+                  "rounded-lg py-2 text-sm font-semibold disabled:opacity-60",
+                  canal === c ? (c === "email" ? "bg-coral text-ink" : BLEU_TEXTO) : "text-text hover:bg-ink-raised"
+                )}
               >
-                {pending ? "Envoi…" : "Confirmer l'envoi"}
+                {c === "email" ? "✉️ Mail" : "📱 Texto"}
               </button>
+            ))}
+          </div>
+          {templates.length > 0 && !verrouille && (
+            <SelectMenu
+              value=""
+              onChange={(e) => {
+                const t = templates.find((x) => x.id === e.target.value);
+                if (!t) return;
+                setSujet(t.sujet);
+                setCorps(t.corps);
+                setModeleId(t.id);
+                setRetirees([]);
+                if (!titre.trim()) setTitre(t.nom.replace(/^.*·\s*/, ""));
+              }}
+              aria-label="Partir d'un modèle"
+              className="w-full rounded-lg border-2 border-border-strong bg-ink px-3 py-2 text-sm font-semibold text-text"
+            >
+              <option value="">📄 Partir d&apos;un modèle…</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {nomModele(t)}
+                </option>
+              ))}
+            </SelectMenu>
+          )}
+          <PiecesDuMessage pieces={pieces} onRetirer={verrouille ? undefined : (id) => setRetirees((r) => [...r, id])} />
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Nom du message (pour le retrouver dans le suivi)
+            <Input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Parking, Horaire avancé, Tenue…" maxLength={80} disabled={verrouille} />
+          </label>
+          {!texto && (
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Objet
+              <Input value={sujet} onChange={(e) => setSujet(e.target.value)} disabled={verrouille} />
+            </label>
+          )}
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {texto ? "Texto" : "Message"}
+            <Textarea rows={texto ? 6 : 12} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
+            <span className="text-xs font-normal text-text-muted">
+              {"{prenom} {date} {lieu} {fonction} {cachet} {signature}"} sont remplacés pour chaque personne
+              {texto ? ` · ${corps.length} caractères` : ""}
+            </span>
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={avecAccuse} onChange={(e) => setAvecAccuse(e.target.checked)} disabled={verrouille} />
+            Demander un « 👍 Bien reçu » (lien en un clic)
+          </label>
+        </section>
+
+        {/* À droite : qui le reçoit, et ce que chacun·e lira vraiment. */}
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">
+              Destinataires ({n}){sansContact > 0 ? ` · ⚠ ${sansContact} sans ${texto ? "numéro de portable" : "email"}` : ""}
+            </span>
+            {n === 0 ? (
+              <p className="text-sm">Personne n&apos;est coché : ferme cette fenêtre et coche des profils (ton message est gardé).</p>
+            ) : (
+              <p className="max-h-28 overflow-y-auto text-sm leading-relaxed">
+                {choisis.map((r, i) => (
+                  <span key={r.id}>
+                    {i > 0 && ", "}
+                    {contactDe(r) ? (
+                      nomComplet(r.figurants)
+                    ) : (
+                      <strong className="text-danger">
+                        ⚠ {nomComplet(r.figurants)} (sans {texto ? "numéro" : "email"}, ne recevra rien)
+                      </strong>
+                    )}
+                  </span>
+                ))}
+              </p>
             )}
           </div>
-        </div>
-      )}
-      {etape === "iphone" && (
-        <div className="flex flex-col gap-2 rounded-xl border-2 border-[#2563eb] bg-ink p-3 text-sm">
-          <p>Textes prêts. Appuie pour copier la liste et lancer le raccourci « {NOM_RACCOURCI} » (site ouvert sur l&apos;iPhone).</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={annulerIphone} className="flex-1">
-              Annuler
-            </Button>
-            <button type="button" onClick={lancerIphone} className={cn("flex-1 rounded-full py-2 text-sm font-semibold", couleur)}>
-              📱 Lancer le raccourci
+
+          {apercu && (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                Aperçu pour
+                <SelectMenu
+                  value={apercu.id}
+                  onChange={(e) => setApercuId(e.target.value)}
+                  aria-label="Voir le message tel que le recevra cette personne"
+                  className="rounded-lg border-2 border-border-strong bg-ink px-3 py-1.5 text-sm font-semibold text-text"
+                >
+                  {choisis.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {nomComplet(r.figurants)}
+                    </option>
+                  ))}
+                </SelectMenu>
+              </label>
+              <div className="apercu-message flex flex-col gap-2 rounded-2xl border-2 border-border-strong bg-ink px-4 py-3 text-sm">
+                <span className="text-xs">
+                  <strong>À :</strong> {contactDe(apercu) ?? `⚠ pas ${texto ? "de numéro de portable" : "d'email"}`}
+                </span>
+                {!texto && (
+                  <span className="text-xs">
+                    <strong>Objet :</strong> {substituteTokens(sujet, rowTokens(apercu, journeeLieu))}
+                  </span>
+                )}
+                <p className="whitespace-pre-wrap break-words border-t border-border pt-2">
+                  {texteFinal(corps, apercu, journeeLieu, avecAccuse, "(son lien personnel)")}
+                </p>
+                {pieces.length > 0 && (
+                  <span className="text-xs text-text-muted">
+                    + {pieces.length} pièce{pieces.length > 1 ? "s" : ""} jointe{pieces.length > 1 ? "s" : ""}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
+        {erreur && <p role="alert" className="text-sm text-danger">{erreur}</p>}
+        {etape === "ecrire" && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm">
+              {pret ? "Relis l'aperçu, puis envoie : une confirmation est demandée." : n === 0 ? "Coche d'abord des profils." : "Donne un nom au message et écris-le pour pouvoir l'envoyer."}
+            </span>
+            <button
+              type="button"
+              disabled={!pret}
+              onClick={() => setEtape("confirmer")}
+              className={cn("rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-40", couleur)}
+            >
+              {texto ? "📱" : "✉️"} Envoyer à {n} personne{n > 1 ? "s" : ""}
             </button>
           </div>
-        </div>
-      )}
-      {etape === "fait" && (
-        <div className="flex flex-col gap-2 text-sm">
-          <p className="font-medium text-turquoise">{bilan}</p>
-          <Button variant="ghost" taille="petit" className="self-start"
-            type="button"
-            onClick={() => {
-              setEtape("ecrire");
-              setTitre("");
-              setBilan(null);
-            }}
-          >
-            Écrire un autre message
-          </Button>
-        </div>
-      )}
-    </section>
+        )}
+        {etape === "confirmer" && (
+          <div className={cn("flex flex-col gap-2 rounded-xl border-2 bg-ink p-3 text-sm", texto ? "border-[#2563eb]" : "border-coral")}>
+            <p>
+              Envoyer <strong>« {titre} »</strong> {texto ? "en texto" : "par mail"} à <strong>{n}</strong> personne{n > 1 ? "s" : ""} ?
+              {sansContact > 0 && (
+                <span className="block text-xs text-danger">
+                  {sansContact} sans {texto ? "numéro de portable" : "email"} : pas envoyé{sansContact > 1 ? "s" : ""}.
+                </span>
+              )}
+            </p>
+            {progression && <p className="text-xs text-text-muted">{progression}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="ghost" disabled={pending} onClick={() => setEtape("ecrire")} className="flex-1">
+                Modifier
+              </Button>
+              {texto ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => confirmerTexto("iphone")}
+                    className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                  >
+                    📱 Depuis l&apos;iPhone
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => confirmerTexto("mac")}
+                    className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                  >
+                    💻 Depuis le Mac
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={confirmerMail}
+                  className={cn("flex-1 rounded-full py-2 text-sm font-semibold disabled:opacity-50", couleur)}
+                >
+                  {pending ? "Envoi…" : "Confirmer l'envoi"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {etape === "iphone" && (
+          <div className="flex flex-col gap-2 rounded-xl border-2 border-[#2563eb] bg-ink p-3 text-sm">
+            <p>Textes prêts. Appuie pour copier la liste et lancer le raccourci « {NOM_RACCOURCI} » (site ouvert sur l&apos;iPhone).</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={annulerIphone} className="flex-1">
+                Annuler
+              </Button>
+              <button type="button" onClick={lancerIphone} className={cn("flex-1 rounded-full py-2 text-sm font-semibold", couleur)}>
+                📱 Lancer le raccourci
+              </button>
+            </div>
+          </div>
+        )}
+        {etape === "fait" && (
+          <div className="flex flex-col gap-2 text-sm">
+            <p className="font-medium text-turquoise">{bilan}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  setEtape("ecrire");
+                  setTitre("");
+                  setBilan(null);
+                }}
+              >
+                Écrire un autre message
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setEtape("ecrire");
+                  setTitre("");
+                  setBilan(null);
+                  onFermer();
+                }}
+              >
+                Fermer
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Modale>
   );
 }
 
@@ -1422,6 +1552,7 @@ function FicheProfil({
   etatDe,
   messagesByFigurant,
   projetId,
+  date,
 }: PanneauProps & { r: Row; onRetour: () => void }) {
   const router = useRouter();
   const [reponse, setReponse] = useState("");
@@ -1429,9 +1560,13 @@ function FicheProfil({
   const [envoiPending, demarrer] = useTransition();
   const [recuPending, demarrerRecu] = useTransition();
   const [erreurRecu, setErreurRecu] = useState<string | null>(null);
-  // Du plus récent au plus ancien.
-  const fil = [...(messagesByFigurant[r.figurant_id ?? ""] ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const envoisProfil = envoisParFigurant.get(r.figurant_id ?? "") ?? [];
+  // Historique rangé : par journée, puis par message envoyé, chacun avec les réponses qu'il a reçues.
+  const historique = rangerHistorique(
+    messagesByFigurant[r.figurant_id ?? ""] ?? [],
+    date,
+    envoisProfil.map(({ envoi, d }) => ({ titre: envoi.titre, envoyeLe: d.envoye_le, relanceLe: d.derniere_relance_le }))
+  );
   const tone = statutTone(r.statut);
   const prenom = formatPrenom(r.figurants?.prenom);
   const tel = telephoneInternational(r.figurants?.telephone ?? null);
@@ -1551,28 +1686,50 @@ function FicheProfil({
         })}
       </div>
 
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Conversation</span>
-      {fil.length === 0 ? (
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Historique des messages</span>
+      {historique.length === 0 ? (
         <p className="text-sm text-text-muted">Aucun message échangé pour l&apos;instant.</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {fil.map((m) => (
-            <div
-              key={m.id}
-              className={cn(
-                "flex max-w-[90%] flex-col gap-0.5 rounded-2xl px-3 py-2 text-sm",
-                m.sender === "staff" ? "self-end rounded-br-sm bg-coral text-ink" : "self-start rounded-bl-sm border-2 border-border-strong bg-ink"
-              )}
-            >
-              <span className="text-[10px] opacity-80">
-                {m.sender === "staff" ? `${categorieLabel(m.categorie)}${m.auteur ? ` · ${m.auteur}` : ""}` : prenom} · {formatDateTime(m.created_at)}
-              </span>
-              {m.sujet && <span className="text-xs font-semibold">{m.sujet}</span>}
-              <span className="whitespace-pre-line">{m.corps.length > 600 ? `${m.corps.slice(0, 600)}…` : m.corps}</span>
-              <BoutonLuGmail m={m} />
-            </div>
-          ))}
-        </div>
+        historique.map((g) => (
+          <section key={g.journee ?? "hors-journee"} className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold">
+              {g.ici ? `📅 Cette journée · ${formatDateLong(date)}` : g.journee ? `📅 Journée du ${formatDateLong(g.journee)}` : "💬 Hors journée"}
+            </h3>
+            {g.fils.map((f) => (
+              <div key={f.cle} className="fil-historique flex flex-col gap-1.5 rounded-xl border border-border-strong bg-ink-raised p-2.5">
+                {f.message ? (
+                  <details>
+                    <summary className="cursor-pointer text-sm">
+                      <span className="font-semibold">
+                        {f.titreEnvoi ? `${f.titreEnvoi}${f.relance ? " (relance)" : ""}` : f.message.sujet || categorieLabel(f.message.categorie)}
+                      </span>
+                      <span className="block text-[11px] text-text-muted">
+                        {categorieLabel(f.message.categorie)} · envoyé le {formatDateTime(f.message.created_at)}
+                        {f.message.auteur ? ` · ${f.message.auteur}` : ""} · voir le message
+                      </span>
+                    </summary>
+                    <p className="mt-1.5 whitespace-pre-line break-words rounded-lg bg-ink p-2 text-sm">{f.message.corps}</p>
+                  </details>
+                ) : (
+                  <span className="text-sm font-semibold">Message reçu sans envoi de notre part</span>
+                )}
+                {f.reponses.length === 0 ? (
+                  <span className="text-[11px] text-text-muted">Pas de réponse écrite.</span>
+                ) : (
+                  f.reponses.map((m) => (
+                    <div key={m.id} className="flex flex-col gap-0.5 rounded-2xl rounded-bl-sm border-2 border-border-strong bg-ink px-3 py-2 text-sm">
+                      <span className="text-[10px] text-text-muted">
+                        💬 {prenom} · {formatDateTime(m.created_at)}
+                      </span>
+                      <span className="whitespace-pre-wrap break-words">{texteSansCitation(m.corps)}</span>
+                      <BoutonLuGmail m={m} />
+                    </div>
+                  ))
+                )}
+              </div>
+            ))}
+          </section>
+        ))
       )}
 
       <div className="flex flex-col gap-2 rounded-xl bg-ink-raised p-3">

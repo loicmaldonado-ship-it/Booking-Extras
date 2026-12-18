@@ -1,0 +1,105 @@
+// Onglet Messages : fenêtre « Écrire » avec aperçu, À REBOOKER parmi les destinataires, historique rangé par journée.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { rangerHistorique } from "../src/lib/messages/historique.ts";
+
+const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
+const m = (id, sender, le, journee = null) => ({ id, sender, created_at: le, journee });
+
+test("historique : la journée ouverte d'abord, puis les autres de la plus récente à la plus ancienne, puis hors journée", () => {
+  const groupes = rangerHistorique(
+    [
+      m("a", "staff", "2026-12-01T10:00:00Z", "2027-02-24"),
+      m("b", "staff", "2026-12-02T10:00:00Z", "2027-02-26"),
+      m("c", "staff", "2026-12-03T10:00:00Z", null),
+      m("d", "staff", "2026-12-04T10:00:00Z", "2027-03-02"),
+    ],
+    "2027-02-26"
+  );
+  assert.deepEqual(groupes.map((g) => g.journee), ["2027-02-26", "2027-03-02", "2027-02-24", null]);
+  assert.deepEqual(groupes.map((g) => g.ici), [true, false, false, false]);
+});
+
+test("historique : une réponse se range sous le dernier message envoyé, le fil le plus récent en haut", () => {
+  const [g] = rangerHistorique(
+    [
+      m("conv", "staff", "2026-12-10T08:00:00Z", "2027-02-26"),
+      m("rep1", "figurant", "2026-12-10T09:00:00Z"),
+      m("info", "staff", "2026-12-12T08:00:00Z", "2027-02-26"),
+      m("rep2", "figurant", "2026-12-12T09:00:00Z"),
+      m("rep3", "figurant", "2026-12-12T10:00:00Z"),
+    ],
+    "2027-02-26"
+  );
+  assert.deepEqual(g.fils.map((f) => f.message.id), ["info", "conv"]);
+  assert.deepEqual(g.fils[0].reponses.map((r) => r.id), ["rep2", "rep3"]);
+  assert.deepEqual(g.fils[1].reponses.map((r) => r.id), ["rep1"]);
+});
+
+test("historique : un message reçu avant tout envoi garde sa place, sans message de l'équipe", () => {
+  const groupes = rangerHistorique([m("seul", "figurant", "2026-12-10T09:00:00Z")], "2027-02-26");
+  assert.equal(groupes.length, 1);
+  assert.equal(groupes[0].journee, null);
+  assert.equal(groupes[0].fils[0].message, null);
+  assert.deepEqual(groupes[0].fils[0].reponses.map((r) => r.id), ["seul"]);
+});
+
+test("historique : le mail d'un message d'info reprend son nom, la relance est signalée", () => {
+  const envois = [{ titre: "Parking", envoyeLe: "2026-12-10T08:00:05Z", relanceLe: "2026-12-11T08:00:02Z" }];
+  const [g] = rangerHistorique(
+    [
+      m("envoi", "staff", "2026-12-10T08:00:00Z", "2027-02-26"),
+      m("relance", "staff", "2026-12-11T08:00:00Z", "2027-02-26"),
+      m("autre", "staff", "2026-12-12T08:00:00Z", "2027-02-26"),
+    ],
+    "2027-02-26",
+    envois
+  );
+  const par = Object.fromEntries(g.fils.map((f) => [f.message.id, f]));
+  assert.equal(par.envoi.titreEnvoi, "Parking");
+  assert.equal(par.envoi.relance, false);
+  assert.equal(par.relance.titreEnvoi, "Parking");
+  assert.equal(par.relance.relance, true);
+  assert.equal(par.autre.titreEnvoi, null);
+});
+
+test("la page de la journée donne à chaque message la date de son booking", () => {
+  const page = lire("src/app/bookings/documents/page.tsx");
+  assert.match(page, /\.select\("id, figurant_id, booking_id, sender, categorie/);
+  assert.match(page, /journee: booking_id \? \(dateParBooking\.get\(booking_id\) \?\? null\) : null/);
+});
+
+test("Écrire : une grande fenêtre qui garde le brouillon, avec l'aperçu pour une personne choisie", () => {
+  const messages = lire("src/components/messages/messages-journee.tsx");
+  const ecrire = messages.slice(messages.indexOf("function Ecrire("), messages.indexOf("function SuiviEnvoi("));
+  assert.match(ecrire, /<Modale[\s\S]{0,400}masquee=\{!ouverte\}[\s\S]{0,80}tresLarge/);
+  assert.match(ecrire, /Aperçu pour/);
+  // L'aperçu passe par la même fonction que l'envoi : ce qu'on lit est ce qui part.
+  assert.match(ecrire, /texteFinal\(corps, apercu, journeeLieu, avecAccuse, "\(son lien personnel\)"\)/);
+  assert.match(ecrire, /substituteTokens\(sujet, rowTokens\(apercu, journeeLieu\)\)/);
+  // Les personnes sans contact sont nommées avant l'envoi.
+  assert.match(ecrire, /ne recevra rien/);
+  // L'envoi garde son étape de confirmation.
+  assert.match(ecrire, /onClick=\{\(\) => setEtape\("confirmer"\)\}/);
+  assert.match(ecrire, /onClick=\{confirmerMail\}/);
+  // Le panneau de droite n'a plus de champ de saisie : deux boutons ouvrent la fenêtre.
+  const panneau = messages.slice(messages.indexOf("function Panneau("), messages.indexOf("function Ecrire("));
+  assert.doesNotMatch(panneau, /<Ecrire/);
+  assert.match(panneau, /onEcrire\("email"\)/);
+  assert.match(panneau, /onEcrire\("texto"\)/);
+});
+
+test("les À REBOOKER sont dans l'onglet Messages (il faut pouvoir les prévenir), pas les annulé·es ni les indisponibles", () => {
+  const messages = lire("src/components/messages/messages-journee.tsx");
+  assert.match(messages, /const EXCLUS = new Set\(\["annulé", "indisponible"\]\);/);
+});
+
+test("fiche d'un profil : l'historique est rangé par journée, plus un seul fil", () => {
+  const messages = lire("src/components/messages/messages-journee.tsx");
+  const fiche = messages.slice(messages.indexOf("function FicheProfil("));
+  assert.match(fiche, /rangerHistorique\(/);
+  assert.match(fiche, /📅 Cette journée/);
+  assert.match(fiche, /📅 Journée du/);
+  assert.doesNotMatch(fiche, />Conversation</);
+});
