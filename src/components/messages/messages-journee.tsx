@@ -39,6 +39,7 @@ import {
 } from "@/lib/messages/envois-actions";
 import type { EnvoiDestinataire, EnvoiJournee } from "@/lib/messages/envois";
 import { rangerHistorique } from "@/lib/messages/historique";
+import { variablesVides } from "@/lib/messages/apercu";
 
 // Les À REBOOKER restent dans l'onglet : après un changement de date, ce sont justement eux qu'il faut prévenir.
 const EXCLUS = new Set(["annulé", "indisponible"]);
@@ -882,6 +883,8 @@ function Ecrire({
   const [apercuId, setApercuId] = useState<string | null>(null);
   const apercu = choisis.find((r) => r.id === apercuId) ?? choisis[0] ?? null;
   const contactDe = (r: Row) => (texto ? telephoneInternational(r.figurants?.telephone ?? null) : (r.figurants?.email ?? null));
+  // Variables qui resteraient vides ({lieu} sans lieu de journée, {cachet} non renseigné…) : dit avant l'envoi.
+  const vides = variablesVides(`${texto ? "" : sujet}\n${corps}`, choisis.map((r) => rowTokens(r, journeeLieu)));
 
   async function preparer() {
     const res = await creerEnvoi({
@@ -1142,6 +1145,12 @@ function Ecrire({
                   </span>
                 )}
               </div>
+              {vides.map((v) => (
+                <p key={v.variable} role="status" className="text-sm font-semibold text-danger">
+                  ⚠ {`{${v.variable}}`} est vide pour {v.nb === n ? "tout le monde" : `${v.nb} personne${v.nb > 1 ? "s" : ""}`} : le message
+                  partira avec un blanc à cet endroit.
+                </p>
+              ))}
             </div>
           )}
         </section>

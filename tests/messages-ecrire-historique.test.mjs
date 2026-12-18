@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rangerHistorique } from "../src/lib/messages/historique.ts";
+import { variablesVides } from "../src/lib/messages/apercu.ts";
 
 const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
 const m = (id, sender, le, journee = null) => ({ id, sender, created_at: le, journee });
@@ -102,4 +103,18 @@ test("fiche d'un profil : l'historique est rangé par journée, plus un seul fil
   assert.match(fiche, /📅 Cette journée/);
   assert.match(fiche, /📅 Journée du/);
   assert.doesNotMatch(fiche, />Conversation</);
+});
+
+test("aperçu : une variable utilisée mais vide est signalée avant l'envoi, avec le nombre de personnes", () => {
+  const jetons = [
+    { prenom: "Ana", lieu: "", cachet: "105" },
+    { prenom: "Bob", lieu: "  ", cachet: "" },
+  ];
+  assert.deepEqual(variablesVides("Bonjour {prenom}, rendez-vous {lieu}. Cachet : {cachet}", jetons), [
+    { variable: "lieu", nb: 2 },
+    { variable: "cachet", nb: 1 },
+  ]);
+  // Variable non utilisée dans le texte, ou mot entre accolades inconnu : rien à signaler.
+  assert.deepEqual(variablesVides("Bonjour {prenom} {truc}", jetons), []);
+  assert.match(lire("src/components/messages/messages-journee.tsx"), /variablesVides\(/);
 });
