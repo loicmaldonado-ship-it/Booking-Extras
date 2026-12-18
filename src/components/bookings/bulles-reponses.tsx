@@ -122,7 +122,7 @@ export function FenetreReponses({
     if (err) setEnvoi({ enCours: false, info: null, erreur: err });
     else {
       setTexte("");
-      setEnvoi({ enCours: false, info: "Réponse envoyée.", erreur: null });
+      setEnvoi({ enCours: false, info: reponses.some((x) => x.parMail) ? "Réponse envoyée dans sa conversation." : "Réponse envoyée.", erreur: null });
     }
   }
 
@@ -225,6 +225,11 @@ export function FenetreReponses({
             {envoi.info && <span className="text-sm font-semibold">{envoi.info}</span>}
             {envoi.erreur && <span className="text-sm text-danger">{envoi.erreur}</span>}
           </div>
+          <p className="text-xs text-text-muted">
+            {reponses.some((x) => x.parMail)
+              ? "Elle part en réponse à son mail, dans la même conversation, avec son message recopié dessous."
+              : "Sa réponse n'est pas arrivée par mail : la tienne part en nouveau mail."}
+          </p>
         </div>
 
         {erreur && <p role="alert" className="text-sm text-danger">{erreur}</p>}

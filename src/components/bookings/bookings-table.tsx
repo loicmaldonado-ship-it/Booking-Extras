@@ -1981,7 +1981,9 @@ export function BookingsTable({
             onRepondre={async (texte) => {
               const dernier = reponses[reponses.length - 1];
               const sujet = dernier?.sujet ? (/^re\s*:/i.test(dernier.sujet) ? dernier.sujet : `Re: ${dernier.sujet}`) : undefined;
-              const res = await recordBookingMessage(reponsesDe, texte, r.figurants?.email ?? null, sujet, projetId, r.id);
+              // Arrivée par mail : la réponse part dans la même conversation (le serveur reprend l'objet du mail).
+              const mailRecu = [...reponses].reverse().find((x) => x.parMail);
+              const res = await recordBookingMessage(reponsesDe, texte, r.figurants?.email ?? null, sujet, projetId, r.id, undefined, mailRecu?.messageId ?? null);
               return res?.error ?? null;
             }}
             erreur={erreurReponse ?? (rowError?.id === r.id ? rowError.message : null)}

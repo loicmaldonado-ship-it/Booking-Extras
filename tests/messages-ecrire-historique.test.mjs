@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rangerHistorique } from "../src/lib/messages/historique.ts";
 import { variablesVides } from "../src/lib/messages/apercu.ts";
+import { citationMail, identifiantMailValide, sujetDeReponse } from "../src/lib/email/reponse.ts";
 
 const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
 const m = (id, sender, le, journee = null) => ({ id, sender, created_at: le, journee });
@@ -136,4 +137,31 @@ test("aperçu : une variable utilisée mais vide est signalée avant l'envoi, av
   // Variable non utilisée dans le texte, ou mot entre accolades inconnu : rien à signaler.
   assert.deepEqual(variablesVides("Bonjour {prenom} {truc}", jetons), []);
   assert.match(lire("src/components/messages/messages-journee.tsx"), /variablesVides\(/);
+});
+
+test("répondre à un mail : même objet (Re:), identifiant de mail vérifié, son message recopié dessous", () => {
+  assert.equal(sujetDeReponse("Convocation du 26/02", "x"), "Re: Convocation du 26/02");
+  assert.equal(sujetDeReponse("RE : Convocation", "x"), "RE : Convocation");
+  assert.equal(sujetDeReponse(null, "Booking Extras"), "Booking Extras");
+  assert.equal(sujetDeReponse("Ligne\r\nBcc: x@y.fr", "x"), "Re: Ligne Bcc: x@y.fr");
+  assert.equal(identifiantMailValide("<CAB12@mail.gmail.com>"), true);
+  assert.equal(identifiantMailValide("boite@x.fr:12:34"), false);
+  assert.equal(identifiantMailValide("<a@b>\r\nBcc: z@z.fr"), false);
+  assert.equal(identifiantMailValide(null), false);
+  const c = citationMail("Bonjour,\n\nBien reçu !", "Ana LIMA", "2026-12-18T09:05:00Z");
+  assert.match(c, /^Le 18\/12\/2026 à 10:05, Ana LIMA a écrit :/);
+  assert.match(c, /\n> Bonjour,\n>\n> Bien reçu !$/);
+});
+
+test("répondre à un mail : branché sur l'envoi et sur les deux fenêtres de réponse", () => {
+  const envoi = lire("src/lib/email/send.ts");
+  assert.match(envoi, /inReplyTo: options\.inReplyTo, references: \[options\.inReplyTo\]/);
+  assert.match(envoi, /BOOKING_MAIL_SEULEMENT_A/);
+  const messaging = lire("src/lib/candidats/messaging.ts");
+  assert.match(messaging, /recu\.figurant_id === params\.figurantId && recu\.sender === "figurant"/);
+  assert.match(messaging, /inReplyTo: mailRecu\?\.id/);
+  for (const f of ["src/components/bookings/bookings-table.tsx", "src/components/messages/messages-journee.tsx"]) {
+    assert.match(lire(f), /find\(\(x\) => x\.parMail\)/);
+  }
+  assert.match(lire("src/components/messages/messages-journee.tsx"), /dernierMailRecu\?\.id \?\? null/);
 });

@@ -672,9 +672,11 @@ export async function recordBookingMessage(
   subject?: string,
   projetId?: string | null,
   bookingId?: string | null,
-  pieceIds?: string[]
+  pieceIds?: string[],
+  // Réponse à un message reçu : part rattachée à son mail s'il est arrivé par mail (voir recordFigurantMessage).
+  enReponseA?: string | null
 ) {
-  return recordFigurantMessage({ figurantId, corps, categorie: "booking", email, subject, projetId, bookingId, pieceIds });
+  return recordFigurantMessage({ figurantId, corps, categorie: "booking", email, subject, projetId, bookingId, pieceIds, enReponseA });
 }
 
 // Reprend l'organisation covoiturage (rôle, lieu, places, conducteur·rice)

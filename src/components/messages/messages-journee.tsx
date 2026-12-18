@@ -387,7 +387,9 @@ export function MessagesJournee({
             onRepondre={async (texte) => {
               const dernier = reponses[reponses.length - 1];
               const sujet = dernier?.sujet ? (/^re\s*:/i.test(dernier.sujet) ? dernier.sujet : `Re: ${dernier.sujet}`) : `Re : ${r.projets?.nom ?? "tournage"}`;
-              const res = await recordBookingMessage(reponsesDe, texte, r.figurants?.email ?? null, sujet, projetId, r.id);
+              // Arrivée par mail : la réponse part dans la même conversation (le serveur reprend l'objet du mail).
+              const mailRecu = [...reponses].reverse().find((x) => x.parMail);
+              const res = await recordBookingMessage(reponsesDe, texte, r.figurants?.email ?? null, sujet, projetId, r.id, undefined, mailRecu?.messageId ?? null);
               return res?.error ?? null;
             }}
             erreur={erreurReponse ?? erreurLigne}
@@ -1590,6 +1592,11 @@ function FicheProfil({
   const prenom = formatPrenom(r.figurants?.prenom);
   const tel = telephoneInternational(r.figurants?.telephone ?? null);
 
+  // Son dernier mail reçu : notre réponse part dans la même conversation, comme depuis la messagerie.
+  const dernierMailRecu = [...(messagesByFigurant[r.figurant_id ?? ""] ?? [])]
+    .filter((m) => m.sender === "figurant" && !!m.mail_message_id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+
   function repondreMail() {
     if (!reponse.trim() || !r.figurants?.email) return;
     demarrer(async () => {
@@ -1599,9 +1606,17 @@ function FicheProfil({
         r.figurants!.email,
         `Re : ${r.projets?.nom ?? "tournage"}`,
         projetId,
-        r.id
+        r.id,
+        undefined,
+        dernierMailRecu?.id ?? null
       );
-      setEtatEnvoi(res?.error ? `⚠ ${res.error}` : "✓ Mail envoyé, il apparaît dans la conversation.");
+      setEtatEnvoi(
+        res?.error
+          ? `⚠ ${res.error}`
+          : dernierMailRecu
+            ? "✓ Mail envoyé en réponse à son mail : il arrive dans la même conversation."
+            : "✓ Mail envoyé, il apparaît dans la conversation."
+      );
       if (!res?.error) setReponse("");
       router.refresh();
     });
@@ -1772,6 +1787,13 @@ function FicheProfil({
             📱 Par texto
           </a>
         </div>
+        {r.figurants?.email && (
+          <p className="text-[11px] text-text-muted">
+            {dernierMailRecu
+              ? `Par mail, ta réponse part en réponse à son dernier mail (${formatDateTime(dernierMailRecu.created_at)}), avec son message recopié dessous.`
+              : "Par mail, ta réponse part en nouveau mail : rien de sa part n'est arrivé par mail."}
+          </p>
+        )}
         {etatEnvoi && <p className="text-xs font-medium">{etatEnvoi}</p>}
       </div>
     </div>
