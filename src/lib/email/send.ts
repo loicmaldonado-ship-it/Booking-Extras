@@ -60,6 +60,9 @@ export async function sendEmail(
     html?: string;
     // Réponse à un mail reçu : son identifiant, pour que la messagerie range les deux dans la même conversation.
     inReplyTo?: string;
+    // Identifiant choisi par le site (gardé sur le message) : une réponse depuis une autre adresse le cite, ce qui
+    // permet de la rattacher quand même à la bonne personne.
+    messageId?: string;
   }
 ): Promise<{ error?: string }> {
   // Essai local avec une vraie boîte : BOOKING_MAIL_SEULEMENT_A limite les envois à ces adresses (séparées par des
@@ -82,6 +85,7 @@ export async function sendEmail(
       html: options?.html,
       attachments: options?.attachments,
       ...(options?.inReplyTo ? { inReplyTo: options.inReplyTo, references: [options.inReplyTo] } : {}),
+      ...(options?.messageId ? { messageId: options.messageId } : {}),
     });
     // Journal des envois (sans adresse de destinataire) : la réponse du serveur de messagerie permet de savoir si le
     // message a vraiment été accepté, et par quelle boîte.

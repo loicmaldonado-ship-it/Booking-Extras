@@ -115,10 +115,14 @@ export async function recordFigurantMessage(params: {
   const corpsEnregistre = outilsPieces ? outilsPieces[1].texteAvecLiens(params.corps, demandees.pieces, await outilsPieces[2].getSiteOrigin()) : params.corps;
   // Le message existe avant tout envoi : une panne DB ne déclenche pas d'email,
   // une panne SMTP ne détruit pas le message de l'espace candidat.
+  // Identifiant du mail, gardé sur le message : une réponse envoyée depuis une autre adresse de la personne le cite
+  // (« en réponse à »), et la relève la rattache quand même à elle.
+  const idMail = emailDemande || params.cc ? `<${crypto.randomUUID()}@bookingextras.fr>` : null;
   const { error: insertError } = await supabase.from("figurant_messages").insert({
     figurant_id: params.figurantId, booking_id: params.bookingId ?? null,
     projet_id: projetId, sender: "staff", envoye_par: actor.id,
     corps: corpsEnregistre, categorie: params.categorie,
+    mail_message_id: idMail,
   });
   if (insertError) return { error: "Enregistrement du message impossible. Aucun envoi effectué." };
   try {
@@ -148,6 +152,7 @@ export async function recordFigurantMessage(params: {
       const sujet = mailRecu ? sujetDeReponse(mailRecu.sujet, params.subject ?? "Booking Extras") : (params.subject ?? "Booking Extras");
       sent = await sendEmail(to, sujet, corpsMail, credentials.credentials, {
         inReplyTo: mailRecu?.id,
+        messageId: idMail ?? undefined,
         cc: [emailDemande ? params.cc : null, ...assistants].filter(Boolean).join(", ") || undefined,
         attachments: [...(params.attachments ?? []), ...(jointes.attachments ?? [])],
         html: params.html,

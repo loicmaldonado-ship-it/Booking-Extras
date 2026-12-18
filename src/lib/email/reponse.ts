@@ -22,6 +22,13 @@ export function citationMail(corps: string, auteur: string, recuLe: string): str
   const quand = new Date(recuLe);
   const date = quand.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric" });
   const heure = quand.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
-  const lignes = corps.replace(/\r\n?/g, "\n").trim().slice(0, 4000).split("\n");
+  // Les notes du site (autre adresse, expéditeur non vérifié) ne font pas partie de son message.
+  const texte = corps.replace(/\r\n?/g, "\n").replace(/^(?:(?:ℹ Réponse envoyée depuis une autre adresse : [^\n]*|⚠️ Expéditeur non vérifié :[^\n]*)\n*)+/, "");
+  const lignes = (texte.trim() || corps.trim()).slice(0, 4000).split("\n");
   return `Le ${date} à ${heure}, ${auteur.trim() || "tu"} a écrit :\n${lignes.map((l) => (l ? `> ${l}` : ">")).join("\n")}`;
+}
+
+// Réponse arrivée d'une autre adresse que celle de la fiche (rattachée parce qu'elle répond à un mail du site).
+export function noteAutreAdresse(adresse: string): string {
+  return `ℹ Réponse envoyée depuis une autre adresse : ${adresse}`;
 }

@@ -1551,7 +1551,11 @@ export default function AidePage() {
               place). En haut de la journée, une ligne compte les réponses à traiter : <UI>Les passer en revue</UI> ouvre la
               première, <UI>Voir seulement ces profils</UI> ne garde à l&apos;écran que les personnes qui ont répondu, et{" "}
               <UI>Tout marquer traité</UI> retire toutes les bulles d&apos;un coup (les messages restent dans l&apos;historique de
-              chaque profil). <UI>Vérifier les réponses</UI> va relever la boîte mail tout de suite.
+              chaque profil). <UI>Vérifier les réponses</UI> va relever la boîte mail tout de suite.{" "}
+              <strong className="text-text">Répondre à un mail, c&apos;est comme depuis ta messagerie</strong> : si sa réponse
+              est arrivée par mail, la tienne part dans la même conversation, avec le même objet et son message recopié
+              dessous. Si elle a répondu depuis une autre adresse que celle de sa fiche, sa réponse arrive quand même dans sa
+              bulle, avec l&apos;adresse utilisée signalée en haut ; ta réponse, elle, part à l&apos;adresse de sa fiche.
             </>,
             <>
               Dès que tu coches quelqu&apos;un, une <strong className="text-text">barre reste en bas de l&apos;écran</strong>, où que tu

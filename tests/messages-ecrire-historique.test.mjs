@@ -3,8 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { rangerHistorique } from "../src/lib/messages/historique.ts";
+import { extraitReponse } from "../src/lib/bookings/reponses.ts";
 import { variablesVides } from "../src/lib/messages/apercu.ts";
-import { citationMail, identifiantMailValide, sujetDeReponse } from "../src/lib/email/reponse.ts";
+import { citationMail, identifiantMailValide, noteAutreAdresse, sujetDeReponse } from "../src/lib/email/reponse.ts";
 
 const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
 const m = (id, sender, le, journee = null) => ({ id, sender, created_at: le, journee });
@@ -164,4 +165,22 @@ test("répondre à un mail : branché sur l'envoi et sur les deux fenêtres de r
     assert.match(lire(f), /find\(\(x\) => x\.parMail\)/);
   }
   assert.match(lire("src/components/messages/messages-journee.tsx"), /dernierMailRecu\?\.id \?\? null/);
+});
+
+test("réponse depuis une autre adresse : rattachée grâce à l'identifiant du mail parti du site, adresse signalée", () => {
+  const messaging = lire("src/lib/candidats/messaging.ts");
+  assert.match(messaging, /mail_message_id: idMail/);
+  assert.match(messaging, /messageId: idMail \?\? undefined/);
+  assert.match(lire("src/lib/email/send.ts"), /messageId: options\.messageId/);
+  const releve = lire("src/lib/email/releve.ts");
+  assert.match(releve, /\.eq\("mail_message_id", enReponseA\)\s*\.eq\("sender", "staff"\)\s*\.in\("projet_id", boite\.projetIds\)/);
+  assert.equal(identifiantMailValide(`<${"0".repeat(8)}-aaaa-bbbb-cccc-${"1".repeat(12)}@bookingextras.fr>`), true);
+  assert.match(noteAutreAdresse("autre@exemple.fr"), /autre adresse : autre@exemple\.fr$/);
+});
+
+test("les notes du site (autre adresse, expéditeur non vérifié) ne sont ni dans la citation ni dans la bulle", () => {
+  const corps = `${noteAutreAdresse("autre@exemple.fr")}\n\nC'est bien reçu !`;
+  assert.equal(citationMail(corps, "Ana LIMA", "2026-12-18T09:05:00Z").split("\n").slice(1).join("\n"), "> C'est bien reçu !");
+  assert.equal(extraitReponse(corps), "C'est bien reçu !");
+  assert.equal(extraitReponse("⚠️ Expéditeur non vérifié : ce mail… Vérifie.\n\nOui je viens"), "Oui je viens");
 });

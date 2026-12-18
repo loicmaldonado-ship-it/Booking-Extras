@@ -5,6 +5,7 @@ import { simpleParser } from "mailparser";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { AVERTISSEMENT_EXPEDITEUR, expediteurAuthentifie } from "@/lib/email/authentification";
+import { identifiantMailValide, noteAutreAdresse } from "@/lib/email/reponse";
 
 // Relève automatique des réponses par mail : chaque projet est relu dans SA
 // boîte d'envoi (celle configurée par la cheffe sur le projet ou sur
@@ -117,7 +118,24 @@ async function releverBoite(boite: Boite): Promise<ReleveResultat> {
       try {
         const message = await client.fetchOne(String(uid), { envelope: true }, { uid: true });
         const de = message ? message.envelope?.from?.[0]?.address?.toLowerCase() : undefined;
-        const cible = de ? parEmail.get(de) : undefined;
+        let cible = de ? parEmail.get(de) : undefined;
+        // Adresse inconnue, mais le mail répond à un mail parti du site (« en réponse à » son identifiant) : la
+        // personne a répondu depuis une autre de ses adresses. Rattaché à elle, avec l'adresse signalée.
+        let autreAdresse: string | null = null;
+        const enReponseA = message ? message.envelope?.inReplyTo?.trim() : undefined;
+        if (message && de && !cible && enReponseA && identifiantMailValide(enReponseA)) {
+          const { data: envoi } = await supabase
+            .from("figurant_messages")
+            .select("figurant_id, projet_id")
+            .eq("mail_message_id", enReponseA)
+            .eq("sender", "staff")
+            .in("projet_id", boite.projetIds)
+            .maybeSingle();
+          if (envoi?.projet_id) {
+            cible = { figurantId: envoi.figurant_id, projetId: envoi.projet_id };
+            autreAdresse = de;
+          }
+        }
         if (!message || !cible) continue;
 
         const messageId = message.envelope?.messageId ?? `${cle}:${uidvalidity}:${uid}`;
@@ -133,6 +151,7 @@ async function releverBoite(boite: Boite): Promise<ReleveResultat> {
         // Adresse « De » falsifiable : sans SPF/DKIM/DMARC valide selon Gmail, le message est importé avec un avertissement.
         const authResults = (parsed.headerLines ?? []).filter((h) => h.key === "authentication-results").map((h) => h.line);
         if (!expediteurAuthentifie(authResults, de!)) corps = `${AVERTISSEMENT_EXPEDITEUR}\n\n${corps}`;
+        if (autreAdresse) corps = `${noteAutreAdresse(autreAdresse)}\n\n${corps}`;
 
         // Déjà importée par l'ancien bouton « Vérifier les réponses » (sans
         // identifiant de mail) : même personne, même texte, moins de 7 jours.

@@ -47,8 +47,14 @@ export function texteSansCitation(corps: string): string {
 }
 
 // Résumé d'une bulle : le début de la réponse, sur une ligne, coupé à un mot près.
+// Notes ajoutées par le site en tête d'une réponse (autre adresse, expéditeur non vérifié) : utiles dans la fenêtre,
+// mais ni dans l'extrait de la bulle, ni dans la citation d'une réponse par mail.
+export function sansNotesDuSite(corps: string): string {
+  return corps.replace(/^(?:(?:ℹ Réponse envoyée depuis une autre adresse : [^\n]*|⚠️ Expéditeur non vérifié :[^\n]*)\n*)+/, "").trim() || corps.trim();
+}
+
 export function extraitReponse(corps: string, max = 90): string {
-  const texte = texteSansCitation(corps).replace(/\s+/g, " ").trim();
+  const texte = texteSansCitation(sansNotesDuSite(corps)).replace(/\s+/g, " ").trim();
   if (texte.length <= max) return texte;
   const coupe = texte.slice(0, max);
   const dernierEspace = coupe.lastIndexOf(" ");
