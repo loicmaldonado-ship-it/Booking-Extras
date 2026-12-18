@@ -24,6 +24,7 @@ function montage({person={id:'p',email:'awa@example.test',agent_email:'Agent@Exa
       throw Error(t);}})},
     '@/lib/projets/email':{getProjetEmailCredentials:async()=>({credentials:{}})},
     '@/lib/figurants/sensibles':{contactsReserves:async()=>new Map(),voitProfilsSensibles:async()=>false},
+  '@/lib/email/reponse':require('../src/lib/email/reponse.ts'),'@/lib/noms':{nomComplet:(p)=>`${p.prenom??''} ${p.nom??''}`.trim()},
     '@/lib/agents/equipe':{equipeAgents:async()=>({profile:{id:'staff'},lecture:['equipe-loic'],ecriture:'equipe-loic'})},
     '@/lib/push/send':{sendPushToFigurant:async()=>{}},
     '@/lib/email/send':{sendEmail:async(to,s,c,cr,o)=>{mails.push({to,cc:o?.cc});return{};}},
