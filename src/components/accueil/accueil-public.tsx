@@ -83,6 +83,11 @@ export async function AccueilPublic() {
         </div>
       </section>
 
+      {/* 20/12/2026 — Loïc : les annonces avant le défilement des affiches. */}
+      <section>
+        <AnnoncesOuvertes />
+      </section>
+
       <BandeauReferences references={references} />
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -93,10 +98,6 @@ export async function AccueilPublic() {
             <p className="text-sm text-text-muted">{e.texte}</p>
           </Card>
         ))}
-      </section>
-
-      <section className="max-w-2xl">
-        <AnnoncesOuvertes />
       </section>
 
       <footer className="flex flex-wrap gap-4 border-t border-border pt-6 text-xs text-text-muted">
