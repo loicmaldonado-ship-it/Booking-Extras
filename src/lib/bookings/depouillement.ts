@@ -31,6 +31,9 @@ export function nomDoublure(texte: string): string | null {
     .join(" ");
 }
 
+// Doublure cascade : faite par les cascadeurs, pas par le casting — jamais reprise.
+const estCascade = (nom: string) => /^doubl\p{L}*\b.*\bcascad/iu.test(nom);
+
 // Recolle les morceaux d'une même ligne qui se touchent (« D » « é » « pouillement ») ; un petit blanc = une espace.
 function recoller(morceaux: MorceauPdf[]): MorceauPdf[] {
   const tries = [...morceaux].sort((a, b) => (Math.abs(a.y - b.y) > 0.5 ? b.y - a.y : a.x - b.x));
@@ -322,6 +325,7 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         const lu = elementFigurant(ligne);
         if (!lu) continue;
         let nom = sansQuestion(lu.nom);
+        if (estCascade(nom)) continue;
         if (b.doublure && !/doubl/i.test(nom)) nom = b.doublure;
         if (!nom) continue;
         if (lu.quantite === null) {
@@ -353,7 +357,8 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
       const duJour = besoins.get(b.date) ?? new Map();
       for (const part of b.lignes.join(" ").split(/\s*,\s*/)) {
         const nom = nomDoublure(part);
-        if (!nom) continue;
+        // 20/12/2026 — Loïc : « vire les doublures cascade, c'est pas nous ça » (les cascadeurs ne passent pas par le casting).
+        if (!nom || estCascade(nom)) continue;
         noterLigne(`d:${cleNom(nom)}`, "doublure", null, nom, b);
         const cle = cleFonction(nom);
         // « Doublure enfants Lucas et Chloé » : deux personnes.

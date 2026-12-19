@@ -1510,7 +1510,7 @@ export default function AidePage() {
               premier et son dernier jour. <strong className="text-text">3.</strong> les doublures du document
               (« Doublures : Doublure GABRIEL ») : chacune devient un besoin de sa journée dans Bookings (une personne),
               et celles qui n&apos;ont pas encore de fiche sont proposées à l&apos;ajout au Casting, dans la catégorie
-              Doublure, avec leurs dates. Au plan de travail suivant, réimporte le nouveau dépouillement : seules les
+              Doublure, avec leurs dates. Les doublures cascade ne sont pas reprises (ce sont les cascadeurs). Au plan de travail suivant, réimporte le nouveau dépouillement : seules les
               journées qui ont changé sont proposées (« 5 × Badaud (au lieu de 3) »), les autres sont dites déjà à
               jour. Rien n&apos;est jamais effacé : un besoin que le document ne demande plus est signalé et laissé en
               place, à retirer toi-même si personne n&apos;y est booké. L&apos;import ne déplace personne : si une journée a

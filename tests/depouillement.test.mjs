@@ -422,3 +422,18 @@ test("une même doublure écrite de deux façons ne fait qu'une fiche", () => {
 test("le guide explique les doublures de l'import", () => {
   assert.match(lire("src/app/aide/page.tsx"), /proposées à l&apos;ajout au Casting, dans la catégorie\s+Doublure/);
 });
+
+test("les doublures cascade ne sont pas reprises", () => {
+  const M = (x, y, t) => ({ x, y, t, h: 7.9 });
+  const d = lireDepouillement([
+    [
+      M(25, 700, "lun. 15/02/2027 - 1er jour de tournage"),
+      M(432, 680, "Doublures: Doublure SUZANNE,"),
+      M(432, 671, "Doublure cascade LUCIE ?"),
+      M(25, 600, "mar. 16/02/2027 - 2ème jour de tournage"),
+      M(432, 580, "Doublures: Doublure cascade"),
+    ],
+  ]);
+  assert.deepEqual(d.lignes.map((l) => l.nom), ["Doublure Suzanne"]);
+  assert.deepEqual(d.jours.map((j) => j.besoins.map((b) => b.fonction)), [["Doublure Suzanne"], []]);
+});
