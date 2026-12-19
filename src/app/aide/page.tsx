@@ -582,7 +582,10 @@ export default function AidePage() {
             </>,
             <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel
-              recherché.
+              recherché. La première sert aussi d&apos;image à l&apos;annonce sur la page d&apos;accueil du site et dans
+              l&apos;espace candidat·e (sans photo : l&apos;image d&apos;annonce du projet, sinon le logo du site). Les 6
+              annonces les plus proches en date s&apos;y affichent d&apos;abord, les autres derrière «&nbsp;Voir les
+              autres annonces&nbsp;».
             </>,
             <>
               Copie le <strong className="text-text">lien public</strong>, télécharge le{" "}
