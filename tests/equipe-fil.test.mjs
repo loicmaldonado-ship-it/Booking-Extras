@@ -472,7 +472,8 @@ test('rappels : onglet de la fenêtre, dépliage quand une demande m’est confi
 test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui ouvre une fenêtre pop-up', () => {
   const b = lire('src/components/equipe-fil/bouton-activite.tsx');
   assert.match(b, /<Modale\s+titre=\{`🕘 Activité du \$\{SECTIONS\[section\]\.nom\}`\}/);
-  assert.match(b, /🕘 Activité\{nouveau \? " · nouveau" : ""\}/);
+  // 19/12/2026 : « Nouveau » écrit dans une étiquette foncée (jamais la couleur seule).
+  assert.match(b, /🕘 Activité\s*\{\/\*[^*]*\*\/\}\s*\{nouveau && <span[^>]*>Nouveau<\/span>\}/);
   // « Dans Booking on voit que Booking, pas le reste », « idem, activité de Casting que Casting » : une section, pas de
   // bouton pour voir l'autre ; le tri est fait par le serveur, et le repère « nouveau » est tenu par section.
   assert.doesNotMatch(b, /aria-pressed|"tout"/);
