@@ -23,7 +23,8 @@ type AnnonceOuverte = {
 // au formulaire de candidature. 20/12/2026 — Loïc : « que les annonces apparaissent mieux présentées avec les images
 // quand y'en a une et si pas d'image le logo du site ». L'image d'une carte : la première photo de l'annonce, sinon la
 // photo d'annonce du projet, sinon le logo.
-export async function AnnoncesOuvertes() {
+// `sauf` : annonces à ne pas montrer (dans l'espace candidat·e, celles où la personne a déjà postulé).
+export async function AnnoncesOuvertes({ sauf = [], projetConfidentiel }: { sauf?: string[]; projetConfidentiel?: string } = {}) {
   const supabase = createAdminClient();
 
   const { data: annoncesRaw } = await supabase
@@ -36,7 +37,8 @@ export async function AnnoncesOuvertes() {
     .order("date_recherchee", { ascending: true, nullsFirst: false })
     .returns<AnnonceOuverte[]>();
 
-  const annonces = annoncesRaw ?? [];
+  const exclues = new Set(sauf);
+  const annonces = (annoncesRaw ?? []).filter((a) => !exclues.has(a.id));
   const ids = annonces.map((a) => a.id);
   const [ownerNames, datesEntries, { data: photos }] = await Promise.all([
     getProjetOwnerNames(supabase, annonces.map((a) => a.projet_id)),
@@ -95,7 +97,7 @@ export async function AnnoncesOuvertes() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 px-4 py-3">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">{projetNomPublic(a.projets)}</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">{projetNomPublic(a.projets, projetConfidentiel)}</span>
                     <span className="text-base font-semibold leading-snug [text-wrap:balance]">{a.titre}</span>
                     <span className="text-sm text-text-muted">
                       {[chef, a.lieu].filter(Boolean).join(" · ")}
