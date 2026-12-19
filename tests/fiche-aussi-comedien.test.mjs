@@ -31,7 +31,8 @@ test('Base Profils : onglet Rôle = fiches du pool + profils castés par l\'équ
 test('fiche : pastilles Profil + Rôle, case dans le formulaire', () => {
   assert.match(lire('src/app/figurants/[id]/page.tsx'), /estComedienDeLEquipe\(figurant, comedienPoolIdFor\(profile\)\)/);
   assert.match(lire('src/components/figurants/figurant-form.tsx'), /name="aussi_comedien"/);
-  assert.match(lire('src/components/figurants/figurant-form.tsx'), /defaultChecked=\{figurant\?\.comedien_de_mon_equipe \?\? false\}/);
+  assert.match(lire('src/components/figurants/figurant-form.tsx'), /useState\(figurant\?\.comedien_de_mon_equipe \?\? false\)/);
+  assert.match(lire('src/components/figurants/figurant-form.tsx'), /checked=\{aussiComedien\}/);
   assert.match(lire('src/lib/figurants/actions.ts'), /marquerComedienEquipe\(supabase, id, comedienPoolIdFor\(actor\), formData\.get\("aussi_comedien"\) === "on"\)/);
 });
 
@@ -72,4 +73,22 @@ test('comédien·ne de l\'équipe : colonne, fonction réservée au serveur ; la
   assert.match(m, /and \(f\.equipes_comedien is null or new\.comedien_pool_id = any \(f\.equipes_comedien\)\)/);
   // Les équipes d'une fiche ne partent jamais au navigateur.
   assert.match(lire('src/lib/figurants/edit.ts'), /const \{ equipes_comedien, \.\.\.reste \} = /);
+});
+
+// 19/12/2026 (Loïc) : la section Agent apparaît aussi quand « Fait aussi des rôles » est cochée.
+test('fiche : section Agent pour une fiche Rôle OU « Fait aussi des rôles », tranche d\'âge pour une fiche Rôle seulement', () => {
+  const f = lire('src/components/figurants/figurant-form.tsx');
+  assert.match(f, /\{\(estComedien \|\| aussiComedien\) && \(/);
+  assert.match(f, /\{estComedien && \(\s*<Field label="Tranche d'âge \(optionnel\)">/);
+});
+
+test('modifier une fiche : un agent caché à cette équipe n\'est jamais écrasé par des champs vides', () => {
+  const a = lire('src/lib/figurants/actions.ts');
+  assert.match(a, /const agentCache =\s*!voitPartieRole\(actuel, actor\) &&/);
+  assert.match(a, /if \(!formData\.has\("agent_nom"\) \|\| agentCache\) \{/);
+  assert.match(a, /select\("email, est_comedien, acces_compte, sensible, equipes_comedien, agent_nom, agent_email, agent_telephone, agent_agence"\)/);
+});
+
+test('créer une fiche avec « Fait aussi des rôles » la met dans l\'onglet Rôle de l\'équipe', () => {
+  assert.match(lire('src/lib/figurants/actions.ts'), /if \(!payload\.est_comedien && formData\.get\("aussi_comedien"\) === "on"\) \{\s*await marquerComedienEquipe\(supabase, data\.id, comedienPoolIdFor\(await getCurrentProfile\(\)\)\);/);
 });

@@ -27,7 +27,7 @@ function charger(profil, fiche) {
     '@/lib/auth/session': { getCurrentProfile: async () => profil },
     '@/lib/supabase/server': { createServerSupabaseClient: async () => ({ from: () => lecture }) },
     '@/lib/supabase/admin': { createAdminClient: () => admin },
-    '@/lib/figurants/comedien-privacy': { comedienPoolIdFor: () => null },
+    '@/lib/figurants/comedien-privacy': { comedienPoolIdFor: () => null, voitPartieRole: () => true },
     '@/lib/agents/upsert': { upsertAgent: async () => ({}) },
     'next/cache': { revalidatePath() {} },
     'next/navigation': { redirect() { throw new Error('redirect'); } },

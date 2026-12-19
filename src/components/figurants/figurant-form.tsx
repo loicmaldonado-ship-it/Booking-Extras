@@ -33,6 +33,8 @@ export function FigurantForm({
   const agentNomId = useId();
   const [state, formAction, pending] = useActionState(action, undefined);
   const [estComedien, setEstComedien] = useState(figurant?.est_comedien ?? false);
+  // « Fait aussi des rôles » : la section Agent s'affiche aussi pour ces profils (demande de Loïc, 19/12/2026).
+  const [aussiComedien, setAussiComedien] = useState(figurant?.comedien_de_mon_equipe ?? false);
   // Profil sensible ouvert par un compte qui ne voit pas son contact : ces champs sont fermés (et jamais envoyés).
   const contactMasque = figurant?.contact_reserve_masque ?? false;
   const contactRequis = !estComedien && !contactMasque;
@@ -92,7 +94,8 @@ export function FigurantForm({
               <input
                 type="checkbox"
                 name="aussi_comedien"
-                defaultChecked={figurant?.comedien_de_mon_equipe ?? false}
+                checked={aussiComedien}
+                onChange={(e) => setAussiComedien(e.target.checked)}
                 className="h-4 w-4 rounded border-border accent-coral"
               />
               Fait aussi des rôles
@@ -196,12 +199,14 @@ export function FigurantForm({
         </Field>
       </Card>
 
-      {estComedien && (
+      {(estComedien || aussiComedien) && (
         <Card className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold">Rôle</h2>
-          <Field label="Tranche d'âge (optionnel)">
-            <Input name="tranche_age" placeholder="Ex. 25-35 ans" defaultValue={figurant?.tranche_age ?? ""} />
-          </Field>
+          {estComedien && (
+            <Field label="Tranche d'âge (optionnel)">
+              <Input name="tranche_age" placeholder="Ex. 25-35 ans" defaultValue={figurant?.tranche_age ?? ""} />
+            </Field>
+          )}
           <div>
             <span className="mb-1.5 block text-xs font-medium text-text-muted">Agent</span>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
