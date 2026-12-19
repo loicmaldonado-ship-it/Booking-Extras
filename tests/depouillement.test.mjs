@@ -14,6 +14,7 @@ import {
   lireDepouillement,
   periode,
   preparerImport,
+  nomDoublure,
 } from "../src/lib/bookings/depouillement.ts";
 
 const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
@@ -295,7 +296,11 @@ test("format « JOUR N - date » : sections sans « : », lignes « Nx », déco
     { fonction: "Doublure Cupidon", quantite: 1 },
   ]);
   assert.deepEqual(d.jours[2].besoins, []);
-  assert.deepEqual(d.lignes.map((l) => [l.type, l.nom, l.jours]), [["silhouette", "DJ Mariage", ["2024-05-15"]]]);
+  assert.deepEqual(d.lignes.map((l) => [l.type, l.nom, l.jours]), [
+    ["silhouette", "DJ Mariage", ["2024-05-15"]],
+    ["doublure", "Doublure conduite comédiens", ["2024-05-16"]],
+    ["doublure", "Doublure Cupidon", ["2024-05-16"]],
+  ]);
   assert.deepEqual(d.avertissements, ["Le 16/05/2024, « Italie - Touristes bus » n'a pas encore de nombre : ligne laissée de côté."]);
   assert.equal(dateDeJour("JOUR 12 - MERCREDI 29 MAI 2024 - SUD"), "2024-05-29");
   assert.equal(fonctionAuSingulier("Paradis - Anges gardiens"), "Paradis - Ange gardien");
@@ -334,4 +339,86 @@ test("tableau « Extra's breakdown » : colonnes SI / FE / EXTRA, crochets, jour
   assert.deepEqual(d.jours[1].besoins, []);
   assert.deepEqual(d.lignes.map((l) => [l.type, l.nom, l.jours]), [["silhouette", "Security guy by the door", ["2027-02-18"]]]);
   assert.deepEqual(d.avertissements, ["Le 19/02/2027 est noté annulé dans le document : rien n'est proposé pour ce jour."]);
+});
+
+// 19/12/2026 — HG, PDT 4 du 18/12 : les accents sont des morceaux à part (« R | ô | les »), le jour s'écrit
+// « 1er jour de tournage: lun. 15/02/2027 », et chaque séquence a sa liste « Doublures: ». Loïc : « ajoute les
+// doublures dans casting et besoin journée tournage booking ». Document d'essai inventé.
+test("doublures : lettres recollées, « Nème jour de tournage », fiche au Casting + besoin de la journée", () => {
+  const M = (x, y, t, w) => ({ x, y, t, h: 7.9, w });
+  const page1 = [
+    M(137.2, 632.6, "1er jour de tournage: lun. 15/02/2027 - Pages: 4 1/8", 216.2),
+    M(513.1, 632.6, "Figurants: 2", 47.6),
+    M(201, 652, "EPISODE - GABRIEL", 88.6),
+    M(432.4, 620, "2 Figurants:", 46.7),
+    M(432.4, 611, "2xPassants", 40),
+    M(432.4, 584.3, "Doublures:", 42.2),
+    M(476.8, 584.3, "Doublure GABRIEL,", 69.3),
+    M(432.4, 575, "JULES - Doublure", 60),
+    M(125.7, 564.6, "R", 5.7),
+    M(131.4, 564.6, "ô", 4.2),
+    M(135.7, 564.6, "les: 1 - GABRIEL, 2 - OLIVIER", 120),
+    M(125.7, 555, "Costumes: Blousons Olivier", 100),
+    M(125.7, 545.9, "Fu Panda", 34.7),
+    M(137.2, 520, "2", 4.5),
+    M(141.7, 520, "è", 4.5),
+    M(146.2, 520, "me jour de tournage: mar. 16/02/2027 - Pages: 2", 180),
+    M(432.4, 500, "Doublures:", 42.2),
+    M(476.8, 500, "Doublue GABRIEL", 69.3),
+    M(432.4, 480, "2 Silhouettes:", 50),
+    M(484.6, 480, "MÈRE DE FAMILLE", 60),
+    M(432.4, 470.5, "NOIRE , PÈRE DE FAMILLE NOIR", 100),
+  ];
+  const d = lireDepouillement([page1]);
+  assert.deepEqual(d.jours.map((j) => [j.date, j.besoins]), [
+    ["2027-02-15", [{ fonction: "Passant", quantite: 2 }, { fonction: "Doublure Gabriel", quantite: 1 }, { fonction: "Doublure Jules", quantite: 1 }]],
+    ["2027-02-16", [{ fonction: "Doublure Gabriel", quantite: 1 }]],
+  ]);
+  assert.deepEqual(
+    d.lignes.map((l) => [l.type, l.nom, l.jours.join(" ")]),
+    [
+      ["role", "GABRIEL", "2027-02-15"],
+      ["role", "OLIVIER", "2027-02-15"],
+      ["silhouette", "MÈRE DE FAMILLE NOIRE", "2027-02-16"],
+      ["silhouette", "PÈRE DE FAMILLE NOIR", "2027-02-16"],
+      ["doublure", "Doublure Gabriel", "2027-02-15 2027-02-16"],
+      ["doublure", "Doublure Jules", "2027-02-15"],
+    ]
+  );
+  assert.equal(nomDoublure("JULES - Doublure pieds"), "Doublure Jules (pieds)");
+  assert.equal(nomDoublure("Doublure cascade LUCIE ?"), "Doublure cascade Lucie");
+
+  // Au Casting : « Doublure Gabriel » n'est pas la fiche du rôle « Gabriel » ; une fiche Doublure déjà là est datée,
+  // les autres doublures sont proposées à la création.
+  const plan = preparerImport(d, {
+    journees: [],
+    fonctions: [],
+    roles: [
+      { id: "r1", nom: "Gabriel", categorie: "role", date_tournage: null, date_tournage_fin: null },
+      { id: "r2", nom: "Doublure Jules", categorie: "doublure", date_tournage: null, date_tournage_fin: null },
+    ],
+  });
+  assert.equal(plan.roles.find((r) => r.id === "r1").propose, "r:1");
+  assert.equal(plan.roles.find((r) => r.id === "r2").propose, "d:doublure jules");
+  assert.deepEqual(plan.nouvellesDoublures.map((n) => [n.nom, n.jours.join(" ")]), [["Doublure Gabriel", "2027-02-15 2027-02-16"]]);
+});
+
+test("une même doublure écrite de deux façons ne fait qu'une fiche", () => {
+  const M = (x, y, t) => ({ x, y, t, h: 7.9 });
+  const d = lireDepouillement([
+    [
+      M(25, 700, "lun. 15/02/2027 - 1er jour de tournage"),
+      M(432, 680, "Doublures: Doublure SUZANNE"),
+      M(25, 600, "mar. 16/02/2027 - 2ème jour de tournage"),
+      M(432, 580, "Doublures: Doublure SUZANNE"),
+      M(25, 500, "mer. 17/02/2027 - 3ème jour de tournage"),
+      M(432, 480, "Doublures: Doublure SUSANNE"),
+    ],
+  ]);
+  assert.deepEqual(d.lignes.map((l) => [l.nom, l.jours.length]), [["Doublure Suzanne", 3]]);
+  assert.deepEqual(d.jours[2].besoins, [{ fonction: "Doublure Suzanne", quantite: 1 }]);
+});
+
+test("le guide explique les doublures de l'import", () => {
+  assert.match(lire("src/app/aide/page.tsx"), /proposées à l&apos;ajout au Casting, dans la catégorie\s+Doublure/);
 });

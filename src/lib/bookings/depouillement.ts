@@ -8,13 +8,53 @@
 // On ne s'appuie que sur ces repères-là.
 
 // Un morceau de texte du PDF, avec sa position sur la page (origine en bas à gauche, comme pdf.js).
-export type MorceauPdf = { x: number; y: number; t: string; h?: number };
+// w : largeur, quand pdf.js la donne (sert à recoller les lettres accentuées écrites à part : « R | ô | les »).
+export type MorceauPdf = { x: number; y: number; t: string; h?: number; w?: number };
+
+// « Doublure GABRIEL » → « Doublure Gabriel » : un nom écrit tout en capitales reprend une écriture normale.
+function nomPropre(mot: string): string {
+  if (mot.length < 2 || mot !== mot.toUpperCase() || mot === mot.toLowerCase()) return mot;
+  return mot.toLowerCase().replace(/(^|[-'’])(\p{L})/gu, (_, sep: string, l: string) => sep + l.toUpperCase());
+}
+
+// Le nom d'une doublure, écrit de la même façon partout (fiche du Casting et besoin de la journée) :
+// « Doublure JULES ? » → « Doublure Jules », « JULES - Doublure pieds » → « Doublure Jules (pieds) ».
+export function nomDoublure(texte: string): string | null {
+  // « Doublue LUCIE » : le mot « doublure » mal tapé reste une doublure.
+  const t = sansQuestion(texte.replace(/[,;.]+$/, "").replace(/\btbc\b/gi, "").replace(/\s+/g, " ").trim()).replace(/\bdoubl\p{L}*/giu, "Doublure");
+  if (!t) return null;
+  const inverse = t.match(/^(.+?)\s*[-–—]\s*doublure\b\s*(.*)$/i);
+  const brut = inverse ? (inverse[2] ? `Doublure ${inverse[1]} (${inverse[2]})` : `Doublure ${inverse[1]}`) : /^doublure\b/i.test(t) ? t : `Doublure ${t}`;
+  return brut
+    .split(" ")
+    .map((m, i) => (i === 0 ? "Doublure" : nomPropre(m)))
+    .join(" ");
+}
+
+// Recolle les morceaux d'une même ligne qui se touchent (« D » « é » « pouillement ») ; un petit blanc = une espace.
+function recoller(morceaux: MorceauPdf[]): MorceauPdf[] {
+  const tries = [...morceaux].sort((a, b) => (Math.abs(a.y - b.y) > 0.5 ? b.y - a.y : a.x - b.x));
+  const sortie: MorceauPdf[] = [];
+  for (const m of tries) {
+    const prec = sortie[sortie.length - 1];
+    const h = m.h && m.h > 0 ? m.h : 8;
+    if (prec && prec.w !== undefined && m.w !== undefined && Math.abs(prec.y - m.y) <= 0.5) {
+      const blanc = m.x - (prec.x + prec.w);
+      if (blanc > -1 && blanc <= h * 0.35) {
+        sortie[sortie.length - 1] = { ...prec, t: prec.t + (blanc > h * 0.12 ? " " : "") + m.t, w: m.x + m.w - prec.x };
+        continue;
+      }
+    }
+    sortie.push({ ...m });
+  }
+  return sortie;
+}
 
 export type LigneDepouillement = {
   cle: string;
   nom: string;
   numero: number | null;
-  type: "role" | "silhouette";
+  type: "role" | "silhouette" | "doublure";
   jours: string[];
   episodes: string[];
 };
@@ -58,6 +98,8 @@ function iso(a: number, m: number, j: number): string | null {
 export function dateDeJour(texte: string): string | null {
   const t = sansAccents(texte.trim())
     .replace(/^jour\s+(?:\d{1,3}|x)\s*[-–—:]\s*/, "")
+    // « 1er jour de tournage: lun. 15/02/2027 - Pages: 4 » et « Jour Off: sam. 20/02/2027 » (HG, PDT 4 du 18/12).
+    .replace(/^(?:\d{1,3}\s*(?:er|re|e|eme|°)?\s+jour\s+de\s+tournage|jour\s+off)\s*:\s*/, "")
     .replace(/^(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?,?\s+/, "")
     .replace(/^le\s+/, "");
   const chiffres = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/);
@@ -78,6 +120,8 @@ function motAuSingulier(mot: string): string {
 // « 3 × Badauds » → « Badaud » : le site nomme une fonction au singulier (c'est celle d'une personne). On ne touche
 // qu'au premier mot, ou aux deux quand le nom n'en a que deux (« Hommes masqués »).
 export function fonctionAuSingulier(nom: string): string {
+  // « Doublure Jules » : le nom d'une personne ne passe pas au singulier.
+  if (/^doublure\b/i.test(nom.trim())) return nom.trim();
   // « Paradis - Anges gardiens » : le décor avant le tiret reste tel quel (« Paris », « Paradis »), seule la fonction
   // passe au singulier.
   const decor = nom.match(/^(.+?\s[-–—]\s*)(\S.*)$/);
@@ -114,7 +158,7 @@ function retrouver<T>(connues: Map<string, T>, cle: string, demandees: Set<strin
 const cleNom = (nom: string) => sansAccents(nom).replace(/[^a-z0-9]+/g, " ").trim();
 
 type Bloc = {
-  type: "roles" | "sil" | "fig";
+  type: "roles" | "sil" | "fig" | "dbl";
   page: number;
   x: number;
   y: number;
@@ -159,7 +203,7 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
     let ouverts: Bloc[] = [];
     // Dans l'ordre de la page (de haut en bas, puis de gauche à droite) : certains logiciels écrivent les bandeaux
     // « JOUR 1 - … » après le reste dans le fichier.
-    const morceaux = [...morceauxBruts].sort((a, b) => (Math.abs(a.y - b.y) > 0.5 ? b.y - a.y : a.x - b.x));
+    const morceaux = recoller(morceauxBruts);
     for (const m of morceaux) {
       const texte = m.t.replace(/\s+/g, " ").trim();
       if (!texte) continue;
@@ -181,7 +225,7 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         continue;
       }
 
-      const titre = texte.match(/^\*+\s*(.+?)\s*\*+$/);
+      const titre = texte.match(/^\*+\s*(.+?)\s*\*+$/) ?? texte.match(/^[ée]pisode\s*[-–—:]\s*(.+)$/i);
       if (titre) {
         const connu = episodesConnus.get(cleNom(titre[1]));
         if (connu) episode = connu;
@@ -199,7 +243,7 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         ouvrir("roles", null, roles[1]);
         continue;
       }
-      const silhouettes = texte.match(/^silhouettes?\s*:\s*(.*)$/i);
+      const silhouettes = texte.match(/^(?:\d{1,3}\s+)?silhouettes?\s*:\s*(.*)$/i);
       if (silhouettes) {
         ouvrir("sil", null, silhouettes[1]);
         continue;
@@ -218,11 +262,24 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         ouvrir("sil", null, "");
         continue;
       }
-      const doublures = texte.match(/^doublures?\b\s*:?\s*(.*)$/i);
+      // « Doublures: Doublure GABRIEL, » : liste des doublures de la séquence (fiches du Casting + besoins du jour).
+      const listeDoublures = texte.match(/^doublures?\s*:\s*(.*)$/i);
+      if (listeDoublures) {
+        ouvrir("dbl", null, listeDoublures[1]);
+        continue;
+      }
+      // « DOUBLURE CONDUITE COMÉDIENS » : titre de section en capitales, suivi de lignes « 2x … ».
+      const doublures = texte === texte.toUpperCase() ? texte.match(/^doublures?\b\s*(.*)$/i) : null;
       if (doublures) {
         const reste = sansQuestion(doublures[1].replace(/\btbc\b/gi, "")).replace(/\s+/g, " ").trim();
         ouvrir("fig", null, "");
         blocs[blocs.length - 1].doublure = reste ? `Doublure ${reste.toLowerCase()}` : "Doublure";
+        continue;
+      }
+
+      // Une autre rubrique (« Costumes: … », « Accessoires: … ») ferme la liste de sa colonne.
+      if (/^[\p{L}' ]{3,30}\s*:/u.test(texte)) {
+        ouverts = ouverts.filter((b) => Math.abs(b.x - m.x) > 2);
         continue;
       }
 
@@ -239,9 +296,9 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
   const avertissements: string[] = [];
   // Par jour : fonction (clé) → quantité la plus haute demandée dans une séquence, et la façon de l'écrire.
   const besoins = new Map<string, Map<string, { quantite: number; nom: string }>>();
-  const lignes = new Map<string, { type: "role" | "silhouette"; numero: number | null; noms: Map<string, number>; jours: Set<string>; episodes: Set<string> }>();
+  const lignes = new Map<string, { type: "role" | "silhouette" | "doublure"; numero: number | null; noms: Map<string, number>; jours: Set<string>; episodes: Set<string> }>();
 
-  const noterLigne = (cle: string, type: "role" | "silhouette", numero: number | null, nom: string, b: Bloc) => {
+  const noterLigne = (cle: string, type: "role" | "silhouette" | "doublure", numero: number | null, nom: string, b: Bloc) => {
     const l = lignes.get(cle) ?? { type, numero, noms: new Map(), jours: new Set(), episodes: new Set() };
     l.noms.set(nom, (l.noms.get(nom) ?? 0) + 1);
     l.jours.add(b.date);
@@ -266,6 +323,9 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         const e = { quantite: lu.quantite, nom };
         const cle = cleFonction(e.nom);
         if (!cle) continue;
+        // Une doublure nommée (« 1x Doublure Cupidon ») a aussi sa fiche au Casting.
+        const doublure = /^doublure\b/i.test(nom) ? nomDoublure(nom) : null;
+        if (doublure) noterLigne(`d:${cleNom(doublure)}`, "doublure", null, doublure, b);
         const deja = dansLaSequence.get(cle);
         dansLaSequence.set(cle, { quantite: (deja?.quantite ?? 0) + e.quantite, nom: deja?.nom ?? e.nom });
       }
@@ -279,8 +339,22 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         duJour.set(cle, { quantite: Math.max(deja?.quantite ?? 0, e.quantite), nom: deja && deja.nom.length <= e.nom.length ? deja.nom : e.nom });
       }
       besoins.set(b.date, duJour);
+    } else if (b.type === "dbl") {
+      // Une doublure = une personne, toute la journée : un besoin de 1 pour la journée, et une fiche au Casting.
+      const duJour = besoins.get(b.date) ?? new Map();
+      for (const part of b.lignes.join(" ").split(/\s*,\s*/)) {
+        const nom = nomDoublure(part);
+        if (!nom) continue;
+        noterLigne(`d:${cleNom(nom)}`, "doublure", null, nom, b);
+        const cle = cleFonction(nom);
+        // « Doublure enfants Lucas et Chloé » : deux personnes.
+        if (cle && !duJour.has(cle)) duJour.set(cle, { quantite: 1 + (nom.match(/\set\s/g)?.length ?? 0), nom });
+      }
+      besoins.set(b.date, duJour);
     } else if (b.type === "sil") {
-      for (const ligne of b.lignes) {
+      // Une silhouette par ligne, ou séparées par des virgules sur plusieurs lignes (« MÈRE DE FAMILLE / NOIRE , PÈRE… »).
+      const parVirgules = b.lignes.some((l) => /,\s*\S/.test(l) || /,\s*$/.test(l));
+      for (const ligne of parVirgules ? b.lignes.join(" ").split(/\s*,\s*/) : b.lignes) {
         // « 2x SLM - Ange sécu » : le nombre n'est pas une silhouette à part, seul le nom compte pour le Casting.
         const nom = sansQuestion(ligne.replace(/[,;]$/, "").replace(/^\d{1,3}\s*[x×*]\s*/i, "").trim());
         if (nom) noterLigne(`s:${cleNom(nom)}`, "silhouette", null, nom, b);
@@ -296,6 +370,31 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         if (!nom) continue;
         if (n) noterLigne(`r:${Number(n[1])}`, "role", Number(n[1]), nom, b);
         else noterLigne(`r:${cleNom(nom)}`, "role", null, nom, b);
+      }
+    }
+  }
+
+  // Même doublure écrite de deux façons (« Doublure Suzanne » / « Doublure Susanne ») : une seule fiche et un seul
+  // besoin, sous l'écriture la plus présente.
+  const doublures = [...lignes.entries()].filter(([, l]) => l.type === "doublure");
+  const plusFrequent = (noms: Map<string, number>) => [...noms.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  for (const [cleA, a] of doublures) {
+    for (const [cleB, b] of doublures) {
+      if (cleA >= cleB || !lignes.has(cleA) || !lignes.has(cleB) || cleA.length < 12 || !unCaractereDePres(cleA, cleB)) continue;
+      const [garde, part, clePart] = a.jours.size >= b.jours.size ? [a, b, cleB] : [b, a, cleA];
+      for (const [nom, n] of part.noms) garde.noms.set(nom, (garde.noms.get(nom) ?? 0) + n);
+      part.jours.forEach((j) => garde.jours.add(j));
+      part.episodes.forEach((e) => garde.episodes.add(e));
+      lignes.delete(clePart);
+      const nomGarde = plusFrequent(garde.noms);
+      for (const duJour of besoins.values()) {
+        for (const nom of part.noms.keys()) {
+          const ancien = duJour.get(cleFonction(nom));
+          if (!ancien) continue;
+          duJour.delete(cleFonction(nom));
+          const deja = duJour.get(cleFonction(nomGarde));
+          duJour.set(cleFonction(nomGarde), { quantite: Math.max(deja?.quantite ?? 0, ancien.quantite), nom: nomGarde });
+        }
       }
     }
   }
@@ -329,7 +428,10 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         jours: [...l.jours].sort(),
         episodes: [...l.episodes],
       }))
-      .sort((a, b) => (a.type === b.type ? (a.numero ?? 1e9) - (b.numero ?? 1e9) || a.nom.localeCompare(b.nom, "fr") : a.type === "role" ? -1 : 1)),
+      .sort((a, b) => {
+        const rang = { role: 0, silhouette: 1, doublure: 2 } as const;
+        return rang[a.type] - rang[b.type] || (a.numero ?? 1e9) - (b.numero ?? 1e9) || a.nom.localeCompare(b.nom, "fr");
+      }),
     avertissements,
   };
 }
@@ -483,6 +585,16 @@ function lireTableau(pages: MorceauPdf[][], col: Colonnes): Depouillement {
   };
 }
 
+// Deux écritures qui ne diffèrent que d'une lettre (changée, ajoutée ou retirée).
+function unCaractereDePres(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const finA = a.slice(i);
+  const finB = b.slice(i);
+  return finA.slice(1) === finB.slice(1) || finA.slice(1) === finB || finA === finB.slice(1);
+}
+
 function formatJour(date: string): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 }
@@ -515,7 +627,7 @@ export type JourneePlan = {
 export type Candidat = {
   cle: string;
   libelle: string;
-  type: "role" | "silhouette";
+  type: "role" | "silhouette" | "doublure";
   jours: string[];
   episodes: string[];
 };
@@ -536,6 +648,8 @@ export type PlanImport = {
   journeesAbsentes: string[];
   candidats: Candidat[];
   roles: RolePlan[];
+  // Doublures du document sans fiche au Casting : proposées à la création (catégorie Doublure).
+  nouvellesDoublures: { cle: string; nom: string; jours: string[]; episode: string | null }[];
 };
 
 const MOTS_VIDES = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "a", "au", "aux", "en", "et", "un", "une", "qui", "sur", "seq"]);
@@ -712,6 +826,8 @@ export function preparerImport(dep: Depouillement, etat: EtatProjet): PlanImport
       if (estGroupe !== nom.plusieurs) note *= 0.85;
       // Une silhouette du site ne se date pas d'après un rôle du document quand une silhouette convient autant.
       if (r.categorie === "silhouette" && c.type === "silhouette") note *= 1.05;
+      // « Doublure Gabriel » n'est pas la fiche du rôle « Gabriel », et inversement.
+      if ((c.type === "doublure") !== (r.categorie === "doublure")) note *= 0.3;
       notes.push({ role: i, cle: c.cle, note: Math.min(note, 1) });
     }
   });
@@ -738,5 +854,10 @@ export function preparerImport(dep: Depouillement, etat: EtatProjet): PlanImport
     sur: attribue.get(i)?.sur ?? false,
   }));
 
-  return { journees, journeesAbsentes, candidats, roles };
+  const rattachees = new Set(roles.map((r) => r.propose).filter(Boolean));
+  const nouvellesDoublures = candidats
+    .filter((c) => c.type === "doublure" && !c.cle.startsWith("g:") && !rattachees.has(c.cle))
+    .map((c) => ({ cle: c.cle, nom: c.libelle, jours: c.jours, episode: c.episodes[0] ?? null }));
+
+  return { journees, journeesAbsentes, candidats, roles, nouvellesDoublures };
 }

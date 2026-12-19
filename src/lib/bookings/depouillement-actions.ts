@@ -62,17 +62,44 @@ export async function etatPourDepouillement(projetId: string): Promise<{ etat?: 
 export type ChoixDepouillement = {
   journees: { date: string; besoins: { fonction: string; quantite: number }[] }[];
   roles: { id: string; debut: string; fin: string | null }[];
+  // Fiches « Doublure » à créer au Casting, datées d'après le document (19/12/2026).
+  nouvellesFiches?: { nom: string; debut: string; fin: string | null; episode: string | null }[];
 };
 
-export type ResultatDepouillement = { error?: string; journeesCreees?: number; journeesMisesAJour?: number; besoins?: number; fichesDatees?: number };
+export type ResultatDepouillement = {
+  error?: string;
+  journeesCreees?: number;
+  journeesMisesAJour?: number;
+  besoins?: number;
+  fichesDatees?: number;
+  fichesCreees?: number;
+};
+
+const normaliserNom = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 
 export async function appliquerDepouillement(projetId: string, choix: ChoixDepouillement): Promise<ResultatDepouillement> {
   if (typeof projetId !== "string" || !UUID.test(projetId)) return { error: "Projet invalide." };
   const journees = Array.isArray(choix?.journees) ? choix.journees : null;
   const roles = Array.isArray(choix?.roles) ? choix.roles : null;
-  if (!journees || !roles) return { error: "Demande invalide." };
-  if (journees.length === 0 && roles.length === 0) return { error: "Rien n'est coché." };
-  if (journees.length > JOURNEES_MAX || roles.length > ROLES_MAX) return { error: "Trop d'éléments d'un coup." };
+  const nouvellesFiches = choix?.nouvellesFiches === undefined ? [] : Array.isArray(choix.nouvellesFiches) ? choix.nouvellesFiches : null;
+  if (!journees || !roles || !nouvellesFiches) return { error: "Demande invalide." };
+  if (journees.length === 0 && roles.length === 0 && nouvellesFiches.length === 0) return { error: "Rien n'est coché." };
+  if (journees.length > JOURNEES_MAX || roles.length > ROLES_MAX || nouvellesFiches.length > ROLES_MAX) return { error: "Trop d'éléments d'un coup." };
+  const nomsNouveaux = new Set<string>();
+  for (const f of nouvellesFiches) {
+    const nom = typeof f?.nom === "string" ? f.nom.trim() : "";
+    if (!nom || nom.length > 120 || nomsNouveaux.has(normaliserNom(nom))) return { error: "Une nouvelle fiche du Casting est invalide." };
+    nomsNouveaux.add(normaliserNom(nom));
+    if (typeof f.debut !== "string" || !isValidBookingDate(f.debut)) return { error: "Une date de tournage est invalide." };
+    if (f.fin !== null && (typeof f.fin !== "string" || !isValidBookingDate(f.fin) || f.fin < f.debut)) return { error: "Une date de fin de tournage est invalide." };
+    if (f.episode !== null && (typeof f.episode !== "string" || f.episode.length > 120)) return { error: "Une nouvelle fiche du Casting est invalide." };
+  }
 
   const dates = new Set<string>();
   for (const j of journees) {
@@ -144,9 +171,37 @@ export async function appliquerDepouillement(projetId: string, choix: ChoixDepou
     }
   }
 
+  // Nouvelles fiches « Doublure » : en dernier dans l'ordre du Casting, dans l'onglet de leur épisode s'il existe.
+  // Une fiche du même nom déjà là (créée entre-temps) n'est pas recréée.
+  let fichesCreees = 0;
+  if (nouvellesFiches.length > 0) {
+    const [{ data: onglets, error: ongletsError }, { data: existants, error: existantsError }] = await Promise.all([
+      supabase.from("casting_onglets").select("id, nom").eq("projet_id", projetId),
+      supabase.from("casting_roles").select("nom, ordre").eq("projet_id", projetId).limit(1000),
+    ]);
+    if (ongletsError || existantsError) return { error: "Impossible de lire le Casting du projet. Réessaie." };
+    const ongletParNom = new Map((onglets ?? []).map((o) => [normaliserNom(o.nom), o.id]));
+    const dejaLa = new Set((existants ?? []).map((r) => normaliserNom(r.nom)));
+    let ordre = Math.max(-1, ...(existants ?? []).map((r) => r.ordre ?? -1)) + 1;
+    for (const f of nouvellesFiches) {
+      if (dejaLa.has(normaliserNom(f.nom))) continue;
+      const { error } = await supabase.from("casting_roles").insert({
+        projet_id: projetId,
+        nom: f.nom.trim(),
+        categorie_cachet: "doublure",
+        ordre: ordre++,
+        date_tournage: f.debut,
+        date_tournage_fin: f.fin,
+        onglet_id: f.episode ? (ongletParNom.get(normaliserNom(f.episode)) ?? null) : null,
+      });
+      if (error && error.code !== "23505") return { error: "Une fiche Doublure n'a pas pu être créée. Relance l'import." };
+      if (!error) fichesCreees++;
+    }
+  }
+
   revalidatePath("/bookings");
   revalidatePath("/bookings/documents");
   revalidatePath("/casting");
   revalidatePath("/");
-  return { journeesCreees, journeesMisesAJour: journees.length - journeesCreees, besoins, fichesDatees };
+  return { journeesCreees, journeesMisesAJour: journees.length - journeesCreees, besoins, fichesDatees, fichesCreees };
 }

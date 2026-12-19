@@ -21,7 +21,9 @@ import { appliquerDepouillement, etatPourDepouillement, type ResultatDepouilleme
 // Import d'un dépouillement (17/12/2026 — demande de Loïc). On dépose le PDF : le site le lit ici, dans le navigateur
 // (le document ne part nulle part), et montre ce qu'il s'apprête à écrire. Rien n'est écrit avant « Appliquer ».
 //   1. les journées de figuration, avec leurs besoins par fonction ;
-//   2. les dates de tournage des fiches du Casting (rôles, silhouettes) ;
+//   2. les dates de tournage des fiches du Casting (rôles, silhouettes, doublures) ;
+//   3. les fiches « Doublure » qui manquent au Casting (19/12/2026 — Loïc : « ajoute les doublures dans casting et
+//      besoin journée tournage booking ») ; chaque doublure est aussi un besoin de sa journée.
 // chaque ligne se coche ou se décoche, et une fiche se rattache à la main à la bonne ligne du document.
 
 const TAILLE_MAX = 30 * 1024 * 1024;
@@ -39,7 +41,7 @@ async function lirePdf(fichier: File): Promise<MorceauPdf[][]> {
       const morceaux: MorceauPdf[] = [];
       for (const item of contenu.items) {
         if (!("str" in item) || !item.str.trim()) continue;
-        morceaux.push({ x: item.transform[4], y: item.transform[5], t: item.str, h: item.height });
+        morceaux.push({ x: item.transform[4], y: item.transform[5], t: item.str, h: item.height, w: item.width });
       }
       pages.push(morceaux);
     }
@@ -63,14 +65,19 @@ function EnTeteSection({ titre, detail, children }: { titre: string; detail?: st
   );
 }
 
+// Doublures et stand-in : des besoins de la journée, mais pas de la figuration annoncée par le document.
+const estDoublure = (fonction: string) => /^(?:doublure|stand-in)\b/i.test(fonction);
+
 function LigneJournee({ j, cochee, onToggle }: { j: JourneePlan; cochee: boolean; onToggle: () => void }) {
   const id = `dep-jour-${j.date}`;
+  const doublures = j.besoins.filter((b) => estDoublure(b.fonction)).reduce((s, b) => s + b.quantite, 0);
+  const figuration = j.total - doublures;
   return (
     <li className="flex gap-3 rounded-xl border border-border-strong bg-ink px-3 py-2.5">
       <input id={id} type="checkbox" checked={cochee} onChange={onToggle} className="mt-1 h-5 w-5 shrink-0 accent-coral" />
       <div className="flex min-w-0 flex-col gap-1">
         <label htmlFor={id} className="cursor-pointer font-semibold">
-          {formatDateLong(j.date)} · {pluriel(j.total, "figurant·e", "figurant·es")}
+          {formatDateLong(j.date)} · {[figuration > 0 || doublures === 0 ? pluriel(figuration, "figurant·e", "figurant·es") : null, doublures > 0 ? pluriel(doublures, "doublure") : null].filter(Boolean).join(" + ")}
           <span className="ml-2 rounded-full border border-border-strong px-2 py-0.5 text-xs font-semibold">
             {j.etat === "nouvelle" ? "Nouvelle journée" : "Journée déjà créée : changements"}
           </span>
@@ -86,7 +93,7 @@ function LigneJournee({ j, cochee, onToggle }: { j: JourneePlan; cochee: boolean
             </span>
           ))}
         </p>
-        {j.totalAnnonce !== null && j.totalAnnonce !== j.total && (
+        {j.totalAnnonce !== null && j.totalAnnonce > 0 && j.totalAnnonce !== figuration && (
           <p className="text-xs text-text-muted">
             Le document annonce {j.totalAnnonce} pour ce jour : une même fonction y est écrite de deux façons, elle n&apos;est comptée qu&apos;une fois ici.
           </p>
@@ -122,6 +129,8 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
   // fiche du Casting → ligne du document choisie ("" = aucune)
   const [lignes, setLignes] = useState<Record<string, string>>({});
   const [fiches, setFiches] = useState<Set<string>>(new Set());
+  // Doublures sans fiche au Casting, à créer (clé de la ligne du document).
+  const [aCreer, setACreer] = useState<Set<string>>(new Set());
   const [resultat, setResultat] = useState<ResultatDepouillement | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -160,6 +169,7 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
       // la date change.
       setJours(new Set(p.journees.filter((j) => j.etat !== "identique").map((j) => j.date)));
       setLignes(Object.fromEntries(p.roles.map((r) => [r.id, r.propose ?? ""])));
+      setACreer(new Set(p.nouvellesDoublures.map((d) => d.cle)));
       setFiches(
         new Set(
           p.roles
@@ -185,7 +195,7 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
       ...(plan?.candidats ?? []).map((c) => ({
         value: c.cle,
         label: `${c.libelle} — ${c.jours.map(formatDayMonth).join(", ")}`,
-        groupe: c.type === "role" ? "Rôles du document" : "Silhouettes du document",
+        groupe: c.type === "role" ? "Rôles du document" : c.type === "doublure" ? "Doublures du document" : "Silhouettes du document",
       })),
     ],
     [plan]
@@ -199,6 +209,11 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
     return p?.debut ? [{ id: r.id, debut: p.debut, fin: p.fin }] : [];
   });
   const journeesChoisies = aFaire.filter((j) => jours.has(j.date));
+  const fichesACreer = (plan?.nouvellesDoublures ?? []).flatMap((d) => {
+    const p = periode(d.jours);
+    return aCreer.has(d.cle) && p.debut ? [{ nom: d.nom, debut: p.debut, fin: p.fin, episode: d.episode }] : [];
+  });
+  const rien = journeesChoisies.length === 0 && fichesChoisies.length === 0 && fichesACreer.length === 0;
   const nouvelles = journeesChoisies.filter((j) => j.etat === "nouvelle").length;
 
   function appliquer() {
@@ -207,6 +222,7 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
       const res = await appliquerDepouillement(projetId, {
         journees: journeesChoisies.map((j) => ({ date: j.date, besoins: j.besoins.map((b) => ({ fonction: b.fonction, quantite: b.quantite })) })),
         roles: fichesChoisies,
+        nouvellesFiches: fichesACreer,
       });
       if (res.error) return setErreur(res.error);
       setResultat(res);
@@ -278,7 +294,8 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
               <p className="text-sm">
                 Lu : du {formatDayMonth(dep.jours[0].date)} au {formatDayMonth(dep.jours[dep.jours.length - 1].date)},{" "}
                 {pluriel(plan.journees.length, "journée")} avec de la figuration ; {pluriel(dep.lignes.filter((l) => l.type === "role").length, "rôle")} et{" "}
-                {pluriel(dep.lignes.filter((l) => l.type === "silhouette").length, "silhouette")}.
+                {pluriel(dep.lignes.filter((l) => l.type === "silhouette").length, "silhouette")}
+                {dep.lignes.some((l) => l.type === "doublure") ? ` et ${pluriel(dep.lignes.filter((l) => l.type === "doublure").length, "doublure")}` : ""}.
               </p>
               {dep.avertissements.length > 0 && (
                 <ul className="flex flex-col gap-1 rounded-xl border-2 border-text bg-ink px-3 py-2 text-sm">
@@ -407,14 +424,66 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
                 ))}
               </section>
 
+              {plan.nouvellesDoublures.length > 0 && (
+                <section className="flex flex-col gap-3" aria-label="Nouvelles fiches Doublure dans le Casting">
+                  <EnTeteSection
+                    titre={`3. Doublures à ajouter au Casting — ${fichesACreer.length} à créer`}
+                    detail="Doublures du document qui n'ont pas encore de fiche. Elles sont créées dans la catégorie Doublure, avec leurs dates de tournage ; chaque doublure est aussi un besoin de sa journée (partie 1)."
+                  >
+                    {plan.nouvellesDoublures.length > 1 && (
+                      <>
+                        <Button type="button" variant="ghost" taille="petit" onClick={() => setACreer(new Set(plan.nouvellesDoublures.map((d) => d.cle)))}>
+                          Tout cocher
+                        </Button>
+                        <Button type="button" variant="ghost" taille="petit" onClick={() => setACreer(new Set())}>
+                          Tout décocher
+                        </Button>
+                      </>
+                    )}
+                  </EnTeteSection>
+                  <ul className="flex flex-col gap-2">
+                    {plan.nouvellesDoublures.map((d) => {
+                      const id = `dep-doublure-${d.cle}`;
+                      const p = periode(d.jours);
+                      return (
+                        <li key={d.cle} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border-strong bg-ink px-3 py-2">
+                          <input
+                            id={id}
+                            type="checkbox"
+                            checked={aCreer.has(d.cle)}
+                            onChange={() =>
+                              setACreer((prev) => {
+                                const next = new Set(prev);
+                                if (!next.delete(d.cle)) next.add(d.cle);
+                                return next;
+                              })
+                            }
+                            className="h-5 w-5 shrink-0 accent-coral"
+                          />
+                          <label htmlFor={id} className="min-w-0 flex-1 basis-56 cursor-pointer font-semibold">
+                            {d.nom}
+                            <span className="ml-2 text-xs font-normal text-text-muted">Doublure{d.episode ? ` · ${d.episode}` : ""}</span>
+                          </label>
+                          <span className="text-sm">
+                            {p.debut ? formatTournageLabel(p.debut, p.fin) : "Pas de date"}
+                            {d.jours.length > 2 && ` (${d.jours.length} jours : ${d.jours.map(formatDayMonth).join(", ")})`}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
               <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-text bg-ink-raised px-5 py-3">
                 <p className="text-sm font-semibold">
-                  {journeesChoisies.length === 0 && fichesChoisies.length === 0
+                  {rien
                     ? "Rien n'est coché."
                     : `Tu vas ${[
                         nouvelles > 0 ? `créer ${pluriel(nouvelles, "journée")}` : null,
                         journeesChoisies.length - nouvelles > 0 ? `mettre à jour ${pluriel(journeesChoisies.length - nouvelles, "journée")}` : null,
                         fichesChoisies.length > 0 ? `dater ${pluriel(fichesChoisies.length, "fiche")} du Casting` : null,
+                        fichesACreer.length > 0 ? `ajouter ${pluriel(fichesACreer.length, "doublure")} au Casting` : null,
                       ]
                         .filter(Boolean)
                         .join(", ")}.`}
@@ -423,7 +492,7 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
                   <Button type="button" variant="ghost" disabled={pending} onClick={fermer}>
                     Annuler
                   </Button>
-                  <Button type="button" disabled={pending || (journeesChoisies.length === 0 && fichesChoisies.length === 0)} onClick={appliquer}>
+                  <Button type="button" disabled={pending || rien} onClick={appliquer}>
                     {pending ? "Écriture…" : "Appliquer"}
                   </Button>
                 </div>
@@ -439,6 +508,7 @@ export function ImportDepouillement({ projetId }: { projetId: string }) {
                   (resultat.journeesCreees ?? 0) > 0 ? pluriel(resultat.journeesCreees ?? 0, "journée créée", "journées créées") : null,
                   (resultat.journeesMisesAJour ?? 0) > 0 ? pluriel(resultat.journeesMisesAJour ?? 0, "journée mise à jour", "journées mises à jour") : null,
                   (resultat.fichesDatees ?? 0) > 0 ? `${pluriel(resultat.fichesDatees ?? 0, "fiche datée", "fiches datées")} dans le Casting` : null,
+                  (resultat.fichesCreees ?? 0) > 0 ? `${pluriel(resultat.fichesCreees ?? 0, "doublure ajoutée", "doublures ajoutées")} au Casting` : null,
                 ]
                   .filter(Boolean)
                   .join(", ")}
