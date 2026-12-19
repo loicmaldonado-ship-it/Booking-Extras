@@ -34,7 +34,8 @@ export function BandeauProjet({
           <h1 className={cn("break-words text-text", classeTitreProjet("grand", police))}>{nom}</h1>
           {infos && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted">{infos}</div>}
         </div>
-        {actions && <div className="flex flex-wrap gap-2 sm:max-w-[50%] sm:justify-end">{actions}</div>}
+        {/* « bandeau-actions » : raccourcis plus lisibles (globals.css, demande de Loïc du 19/12/2026). */}
+        {actions && <div className="bandeau-actions flex flex-wrap gap-2.5 sm:max-w-[50%] sm:justify-end">{actions}</div>}
       </div>
       {dessous}
     </header>
