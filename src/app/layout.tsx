@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 import { RegisterServiceWorker } from "@/components/register-service-worker";
+import { Analytics } from "@vercel/analytics/next";
 import { getCurrentProfile, getSupportChef } from "@/lib/auth/session";
 
 // Self-hosted (not fetched from Google Fonts at build time): avoids a build
@@ -67,6 +68,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <AppShell profile={profile} supportChef={supportChef}>
           {children}
         </AppShell>
+        {/* Vercel Web Analytics (20/12/2026, demande de Loïc) : visites et pages vues, sans cookie. */}
+        <Analytics />
       </body>
     </html>
   );

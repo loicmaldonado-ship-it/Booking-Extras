@@ -53,6 +53,10 @@ export default function ConfidentialitePage() {
         <p className="text-sm">
           L&apos;inscription et la candidature sur Booking Extras sont entièrement gratuites. Aucune somme d&apos;argent ne vous sera jamais demandée.
         </p>
+        <p className="text-sm">
+          Pour savoir combien de personnes visitent le site, nous utilisons Vercel Web Analytics : un comptage anonyme
+          des pages vues, sans cookie et sans vous identifier.
+        </p>
       </Card>
 
       <Card className="flex flex-col gap-2">
