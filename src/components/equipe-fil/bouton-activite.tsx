@@ -57,7 +57,9 @@ export function BoutonActivite({ projetId, section }: { projetId: string; sectio
   return (
     <>
       <Button type="button" variant="secondary" onClick={ouvrir} title="Ce que l'équipe a envoyé et ce qui est arrivé sur ce projet">
-        🕘 Activité{nouveau ? " · nouveau" : ""}
+        🕘 Activité
+        {/* Étiquette (coins droits, fond foncé) : se voit d'un coup d'œil, sans compter sur la couleur. */}
+        {nouveau && <span className="rounded-[3px] bg-text px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">Nouveau</span>}
       </Button>
       {ouverte && (
         <Modale

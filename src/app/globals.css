@@ -487,6 +487,31 @@ nav[aria-label="Sections"] a { transition: background-color 160ms ease-out; }
     box-shadow: 0 1px 2px rgb(24 15 38 / 0.25);
   }
 }
+/* Raccourcis du bandeau de projet (Vue globale, Activité, Candidatures, Casting, Présentiel, Partager au réal…) :
+   fond lavande, texte presque noir en gras, contour foncé — on les voit d'un coup d'œil (Loïc, 19/12/2026 : « qu'on
+   les voit bien »). Seulement les boutons cerclés de la rangée, pas ceux du panneau « Partager au réal » ouvert ni les
+   boutons pleins (Liste / Trombi actif…). Hors couche, sinon les classes de couleur du bouton (bg-ink, text-coral)
+   l'emportent. */
+.bandeau-actions :is(.btn:not(.btn-plein), details > summary):not(details > div *) {
+  background-color: #ece4fa;
+  color: var(--color-text);
+  border: 2px solid var(--color-text);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  padding: 0.65rem 1.25rem;
+  box-shadow: 0 2px 0 var(--color-text), 0 6px 14px -6px rgb(24 15 38 / 0.45);
+}
+@media (hover: hover) {
+  .bandeau-actions :is(.btn:not(.btn-plein), details > summary):not(details > div *):hover {
+    background-color: #ffffff;
+    transform: translateY(-1.5px);
+    box-shadow: 0 3px 0 var(--color-text), 0 10px 18px -6px rgb(24 15 38 / 0.5);
+  }
+}
+.bandeau-actions :is(.btn:not(.btn-plein), details > summary):not(details > div *):active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--color-text);
+}
 /* Hors couche : le mouvement et l'ombre s'animent même quand le bouton ne demandait que l'animation des couleurs. */
 :is(.btn, :is(button, a)[class*="border-border-strong"]) {
   transition-property: transform, box-shadow, background-color, border-color, color, opacity, filter;

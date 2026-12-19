@@ -93,7 +93,7 @@ export async function EnteteProjet({
         <>
           {voitBookings && (
             <ButtonLink variant="secondary" href={`/bookings/resume?projet_id=${projetId}`}>
-              Vue globale
+              📊 Vue globale
             </ButtonLink>
           )}
           {voitBookings && <BoutonActivite projetId={projetId} section="booking" />}
