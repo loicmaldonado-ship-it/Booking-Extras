@@ -63,6 +63,6 @@ test('profils d\'un agent : pas ceux qu\'une autre équipe a castés', () => {
 
 test('enregistrer une fiche sans le bloc agent ne l\'efface pas ; l\'agent d\'un profil casté ailleurs ne se change pas', () => {
   const a = lire('src/lib/figurants/actions.ts');
-  assert.match(a, /if \(!formData\.has\("agent_nom"\)\) \{\s*delete sansAgent\.agent_nom;\s*delete sansAgent\.agent_email;\s*delete sansAgent\.agent_telephone;\s*delete sansAgent\.agent_agence;\s*\}/);
+  assert.match(a, /if \(!formData\.has\("agent_nom"\) \|\| agentCache\) \{\s*delete sansAgent\.agent_nom;\s*delete sansAgent\.agent_email;\s*delete sansAgent\.agent_telephone;\s*delete sansAgent\.agent_agence;\s*\}/);
   assert.match(a, /if \(!fiche \|\| !voitPartieRole\(fiche, await getCurrentProfile\(\)\)\) return \{ error:/);
 });
