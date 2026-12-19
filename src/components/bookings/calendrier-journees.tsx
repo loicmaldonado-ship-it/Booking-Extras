@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { creerJournees } from "@/lib/bookings/actions";
+import { ImportDepouillement } from "@/components/bookings/import-depouillement";
 import { cn } from "@/lib/cn";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -187,6 +188,11 @@ export function CalendrierJournees({
 
   return (
     <div className={cn("flex flex-col gap-3", !enFenetre && "rounded-2xl border border-border-strong bg-ink p-4")}>
+      {/* Le dépouillement en PDF fait le même travail d'un coup : journées, besoins, dates des rôles. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-strong pb-3">
+        <p className="text-sm">Tu as le dépouillement en PDF ? Il crée les journées de figuration avec leurs besoins.</p>
+        <ImportDepouillement projetId={projetId} />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <CalendarDays size={16} />

@@ -1493,6 +1493,32 @@ export default function AidePage() {
               directement à l&apos;ouverture de Bookings.
             </>,
             <>
+              <strong className="text-text">Partir du dépouillement :</strong> dans ce même calendrier,{" "}
+              <UI>📄 Importer un dépouillement (PDF)</UI> lit le dépouillement du plan de travail (rôles, silhouettes,
+              figuration, doublures, jour par jour), quelle que soit sa présentation : jours datés (« lun. 1/03/2027 »
+              ou « JOUR 1 - MERCREDI 15 MAI 2024 »), listes « Rôles : », « Silhouettes : », « 8 Figurants : » ou
+              sections FIGURATION / SILHOUETTES / DOUBLURES avec des lignes « 2x Passants », ou tableau anglais
+              « Extra&apos;s breakdown » (SI = doublures lumière, FE = silhouettes, EXTRA = figuration ; ce qui est entre
+              crochets est déjà compté plus tôt dans la journée). Un Excel s&apos;exporte d&apos;abord
+              en PDF (Fichier → Exporter en PDF). Le PDF est lu sur ton ordinateur, il n&apos;est pas envoyé sur le site. Une
+              fenêtre montre ensuite ce qui serait écrit, et rien ne l&apos;est avant <UI>Appliquer</UI> :{" "}
+              <strong className="text-text">1.</strong> les journées de figuration avec leurs besoins par fonction (le
+              plus grand nombre demandé dans une séquence du jour, fonctions au singulier) ;{" "}
+              <strong className="text-text">2.</strong> les dates de tournage des fiches du Casting, chacune face à sa
+              ligne du document. Les correspondances sûres sont cochées ; celles « à vérifier » ne le sont pas : choisis
+              la bonne ligne dans le déroulant, ou laisse la fiche sans date. Un rôle qui tourne en pointillé reçoit son
+              premier et son dernier jour. <strong className="text-text">3.</strong> les doublures du document
+              (« Doublures : Doublure GABRIEL ») : chacune devient un besoin de sa journée dans Bookings (une personne),
+              et celles qui n&apos;ont pas encore de fiche sont proposées à l&apos;ajout au Casting, dans la catégorie
+              Doublure, avec leurs dates. Les doublures cascade ne sont pas reprises (ce sont les cascadeurs). Au plan de travail suivant, réimporte le nouveau dépouillement : seules les
+              journées qui ont changé sont proposées (« 5 × Badaud (au lieu de 3) »), les autres sont dites déjà à
+              jour. Rien n&apos;est jamais effacé : un besoin que le document ne demande plus est signalé et laissé en
+              place, à retirer toi-même si personne n&apos;y est booké. L&apos;import ne déplace personne : si une journée a
+              déjà des profils, il le dit, et quand deux journées s&apos;inversent ou changent de date il le signale —
+              emmène alors les profils avec <UI>🔀 Nouvelle journée PDT</UI>. Un PDF scanné (une image, sans texte) ne peut
+              pas être lu.
+            </>,
+            <>
               Quelqu&apos;un qui n&apos;est pas dans la base ? Dans la journée, <UI>⚡ Ajout rapide</UI> : choisis une
               fois la <strong className="text-text">fonction</strong> et le{" "}
               <strong className="text-text">cachet</strong> (obligatoires, gardés pour toute la série), puis une
