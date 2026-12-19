@@ -225,10 +225,16 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         continue;
       }
 
-      const titre = texte.match(/^\*+\s*(.+?)\s*\*+$/) ?? texte.match(/^[ée]pisode\s*[-–—:]\s*(.+)$/i);
+      const titre = texte.match(/^\*+\s*(.+?)\s*\*+$/);
       if (titre) {
         const connu = episodesConnus.get(cleNom(titre[1]));
         if (connu) episode = connu;
+        continue;
+      }
+      // « EPISODE – LE MIGRANT » : un épisode que le projet ne connaît pas fait sortir du précédent.
+      const titreEpisode = texte.match(/^[ée]pisode\s*[-–—:]\s*(.+)$/i);
+      if (titreEpisode) {
+        episode = episodesConnus.get(cleNom(titreEpisode[1])) ?? null;
         continue;
       }
 
