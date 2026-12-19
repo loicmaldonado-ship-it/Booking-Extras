@@ -2,6 +2,7 @@
 
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { useState } from "react";
+import { BookOpen, Car, FileText, MessageCircle, Ruler, Shirt, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { AnchorButton, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -23,14 +24,15 @@ import type { InboxReply } from "@/lib/email/inbox";
 import type { ProjetIndemnite } from "@/lib/indemnites/types";
 import type { BaremeMajoration } from "@/lib/bareme/types";
 
-const TABS = [
-  { value: "bookings", label: "📋 Bookings" },
-  { value: "essayage", label: "👗 Essayage" },
-  { value: "tenues", label: "🧥 Tenues" },
-  { value: "covoiturage", label: "🚗 Covoiturage" },
-  { value: "messages", label: "💬 Messages" },
-  { value: "documents", label: "📄 Documents" },
-] as const;
+// Icônes au trait, comme la bande des sections du site (Loïc, 19/12/2026 : « dans le même design du site »).
+const TABS: readonly { value: "bookings" | "essayage" | "tenues" | "covoiturage" | "messages" | "documents"; label: string; icon: LucideIcon }[] = [
+  { value: "bookings", label: "Bookings", icon: BookOpen },
+  { value: "essayage", label: "Essayage", icon: Ruler },
+  { value: "tenues", label: "Tenues", icon: Shirt },
+  { value: "covoiturage", label: "Covoiturage", icon: Car },
+  { value: "messages", label: "Messages", icon: MessageCircle },
+  { value: "documents", label: "Documents", icon: FileText },
+];
 
 type Tab = (typeof TABS)[number]["value"];
 
@@ -116,8 +118,9 @@ export function JourneeTabs({
 
   return (
     <div className="flex flex-col">
-      {/* Vrais onglets (intercalaires) : l'onglet actif se fond dans le panneau en dessous. */}
-      <div role="tablist" aria-label="Sections de la journée" className="flex items-end gap-1 overflow-x-auto border-b-2 border-border-strong px-1">
+      {/* Même bande que les sections du site (lavande, texte foncé en gras, icônes au trait) : l'onglet ouvert est un
+          bloc blanc souligné qui se fond dans le panneau en dessous — reconnu à sa forme et à son trait, pas à la couleur. */}
+      <div role="tablist" aria-label="Sections de la journée" className="flex items-stretch overflow-x-auto rounded-t-2xl border-2 border-b-0 border-border-strong bg-bande">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -131,12 +134,11 @@ export function JourneeTabs({
               setTab(t.value);
             }}
             className={cn(
-              "-mb-0.5 shrink-0 whitespace-nowrap rounded-t-xl border-2 px-5 text-base font-semibold transition-colors",
-              tab === t.value
-                ? "border-border-strong border-b-ink bg-ink py-3.5 text-text"
-                : "border-border bg-ink-raised-2 py-2.5 text-text-muted hover:border-border-strong hover:text-text"
+              "flex shrink-0 items-center gap-2 whitespace-nowrap px-[22px] py-3.5 text-[15px] font-bold text-text transition-colors first:rounded-tl-[14px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text max-sm:px-3.5 max-sm:py-3 max-sm:text-sm",
+              tab === t.value ? "bg-ink underline decoration-bande-trait decoration-[3px] underline-offset-[7px]" : "hover:bg-white/45"
             )}
           >
+            <t.icon size={16} strokeWidth={tab === t.value ? 2.25 : 1.75} aria-hidden />
             {t.label}
             {t.value === "messages" && sansNouvelles > 0 && (
               <span className="ml-1.5 rounded-full bg-yellow/15 px-1.5 py-0.5 text-[11px] text-yellow">⏳ {sansNouvelles}</span>
