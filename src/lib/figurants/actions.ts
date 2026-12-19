@@ -171,6 +171,11 @@ export async function createFigurant(_prevState: unknown, formData: FormData) {
     return { error: error.message };
   }
 
+  // Case « Fait aussi des rôles » cochée dès la création : le profil entre dans l'onglet Rôle de l'équipe.
+  if (!payload.est_comedien && formData.get("aussi_comedien") === "on") {
+    await marquerComedienEquipe(supabase, data.id, comedienPoolIdFor(await getCurrentProfile()));
+  }
+
   if (hasPortrait) {
     const { error: photoError } = await insertFigurantPhoto(supabase, data.id, "portrait", portrait);
     if (photoError) {
@@ -216,7 +221,7 @@ async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ err
   // prendre le compte ; la passer en comédien·ne la cachait des autres équipes et bloquait la connexion de la
   // personne. Ces deux champs ne se changent donc que par la personne elle-même (espace candidat) ou par le compte
   // propriétaire ; les autres champs restent modifiables comme avant.
-  const { data: actuel, error: actuelError } = await supabase.from("figurants").select("email, est_comedien, acces_compte, sensible").eq("id", id).maybeSingle();
+  const { data: actuel, error: actuelError } = await supabase.from("figurants").select("email, est_comedien, acces_compte, sensible, equipes_comedien, agent_nom, agent_email, agent_telephone, agent_agence").eq("id", id).maybeSingle();
   if (actuelError || !actuel) return { error: "Impossible de vérifier cette fiche. Réessaie." };
   const fieldsError = requireBaseFields(payload, actuel.sensible === true);
   if (fieldsError) return { error: fieldsError };
@@ -235,10 +240,15 @@ async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ err
     if (coffreError) return { error: "Le contact réservé n'a pas pu être enregistré. Rien n'a été changé." };
   }
   const actor = await getCurrentProfile();
-  // L'agent et la tranche d'âge ne sont dans le formulaire que pour une fiche comédien·ne. Absents, on n'y touche
-  // pas : sinon modifier la fiche d'un profil avec compte effaçait l'agent noté par l'équipe qui l'a casté.
+  // L'agent n'est dans le formulaire que pour une fiche comédien·ne ou « Fait aussi des rôles », la tranche d'âge
+  // que pour une fiche comédien·ne. Absents, on n'y touche pas : sinon modifier la fiche d'un profil avec compte
+  // effaçait l'agent noté par l'équipe qui l'a casté. Même chose quand l'agent existe mais est caché à cette équipe
+  // (une autre équipe l'a casté) : ses champs arrivent vides, ils n'écrasent jamais un agent qu'elle ne voit pas.
   const sansAgent = payload as Partial<typeof payload>;
-  if (!formData.has("agent_nom")) {
+  const agentCache =
+    !voitPartieRole(actuel, actor) &&
+    [actuel.agent_nom, actuel.agent_email, actuel.agent_telephone, actuel.agent_agence].some((v) => (v ?? "").trim() !== "");
+  if (!formData.has("agent_nom") || agentCache) {
     delete sansAgent.agent_nom;
     delete sansAgent.agent_email;
     delete sansAgent.agent_telephone;

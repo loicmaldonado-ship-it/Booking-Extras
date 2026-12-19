@@ -461,7 +461,8 @@ export default function AidePage() {
           <strong className="text-text">Deux onglets : Profils / Rôle.</strong> Les rôles sont une catégorie à
           part, toujours séparée — bascule d&apos;un clic en haut de la page. Coche <UI>Rôle (comédien·ne)</UI> sur un profil
           pour qu&apos;il apparaisse dans le second, jamais mélangé avec la figuration. Un profil qui joue aussi
-          des rôles garde sa fiche (compte, photos) : <UI>Fait aussi des rôles</UI> la montre dans les deux.
+          des rôles garde sa fiche (compte, photos) : <UI>Fait aussi des rôles</UI> la montre dans les deux, et
+          ouvre la partie <UI>Agent</UI> du formulaire pour noter son agent.
           C&apos;est coché tout seul quand tu l&apos;envoies vers un rôle depuis les candidatures. Coché, le profil{" "}
           <strong className="text-text">reste dans la base commune</strong> : les autres équipes continuent de le
           voir et de le booker en figuration. Elles ne voient rien de ton casting (rôle, photos et vidéos de casting,
