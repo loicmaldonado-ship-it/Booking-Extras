@@ -1800,7 +1800,7 @@ export default function AidePage() {
         <Steps
           items={[
             <>
-              Dans une journée de Bookings, onglet <UI>Tenues</UI> : ajoute les images du <strong className="text-text">moodboard</strong>{" "}
+              Dans une journée de Bookings, onglet <UI>🧥 Tenues</UI> : ajoute les images du <strong className="text-text">moodboard</strong>{" "}
               (<UI>Ce jour</UI> ou <UI>Tout le projet</UI>).
             </>,
             <>
@@ -1957,7 +1957,7 @@ export default function AidePage() {
               répondre, c&apos;est par email, pas depuis l&apos;appli. Ses messages y sont rangés par projet puis par
               catégorie, tout replié sauf ce qui reste à cocher (pastille « à cocher »). À l&apos;archivage d&apos;un
               projet, tous ses messages sont effacés définitivement (espace perso, historique des fiches et onglet{" "}
-              <UI>Messages</UI>).
+              <UI>💬 Messages</UI>).
             </>,
           ]}
         />

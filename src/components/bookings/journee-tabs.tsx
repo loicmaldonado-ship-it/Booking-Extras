@@ -2,7 +2,6 @@
 
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { useState } from "react";
-import { BookOpen, Car, FileText, MessageCircle, Ruler, Shirt, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { AnchorButton, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -24,15 +23,15 @@ import type { InboxReply } from "@/lib/email/inbox";
 import type { ProjetIndemnite } from "@/lib/indemnites/types";
 import type { BaremeMajoration } from "@/lib/bareme/types";
 
-// Icônes au trait, comme la bande des sections du site (Loïc, 19/12/2026 : « dans le même design du site »).
-const TABS: readonly { value: "bookings" | "essayage" | "tenues" | "covoiturage" | "messages" | "documents"; label: string; icon: LucideIcon }[] = [
-  { value: "bookings", label: "Bookings", icon: BookOpen },
-  { value: "essayage", label: "Essayage", icon: Ruler },
-  { value: "tenues", label: "Tenues", icon: Shirt },
-  { value: "covoiturage", label: "Covoiturage", icon: Car },
-  { value: "messages", label: "Messages", icon: MessageCircle },
-  { value: "documents", label: "Documents", icon: FileText },
-];
+// Bande des sections du site (Loïc, 19/12/2026 : « dans le même design du site »), en gardant les émojis en couleur.
+const TABS = [
+  { value: "bookings", emoji: "📋", label: "Bookings" },
+  { value: "essayage", emoji: "👗", label: "Essayage" },
+  { value: "tenues", emoji: "🧥", label: "Tenues" },
+  { value: "covoiturage", emoji: "🚗", label: "Covoiturage" },
+  { value: "messages", emoji: "💬", label: "Messages" },
+  { value: "documents", emoji: "📄", label: "Documents" },
+] as const;
 
 type Tab = (typeof TABS)[number]["value"];
 
@@ -135,11 +134,12 @@ export function JourneeTabs({
             }}
             className={cn(
               "flex shrink-0 items-center gap-2 whitespace-nowrap px-[22px] py-3.5 text-[15px] font-bold text-text transition-colors first:rounded-tl-[14px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text max-sm:px-3.5 max-sm:py-3 max-sm:text-sm",
-              tab === t.value ? "bg-ink underline decoration-bande-trait decoration-[3px] underline-offset-[7px]" : "hover:bg-white/45"
+              tab === t.value ? "bg-ink" : "hover:bg-white/45"
             )}
           >
-            <t.icon size={16} strokeWidth={tab === t.value ? 2.25 : 1.75} aria-hidden />
-            {t.label}
+            <span aria-hidden className="text-[17px] leading-none">{t.emoji}</span>
+            {/* Trait sous le mot seulement (pas sous l'émoji) : c'est lui qui dit quel onglet est ouvert. */}
+            <span className={tab === t.value ? "underline decoration-bande-trait decoration-[3px] underline-offset-[7px]" : undefined}>{t.label}</span>
             {t.value === "messages" && sansNouvelles > 0 && (
               <span className="ml-1.5 rounded-full bg-yellow/15 px-1.5 py-0.5 text-[11px] text-yellow">⏳ {sansNouvelles}</span>
             )}
