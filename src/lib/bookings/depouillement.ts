@@ -145,6 +145,9 @@ function elementFigurant(texte: string): { quantite: number | null; nom: string 
 // Lit le texte d'un dépouillement. `episodes` : les titres connus (« Le Migrant », « La Boucle »…) ; une ligne
 // « *** LE MIGRANT *** » fait alors entrer dans cet épisode, ce qui aide à ne pas confondre deux « Habitué ».
 export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: string[] } = {}): Depouillement {
+  // Tableau « Extra's breakdown » (colonnes DATE, SI, FE, EXTRA, DESCRIPTION) : lu à part.
+  const colonnes = colonnesTableau(pages);
+  if (colonnes) return lireTableau(pages, colonnes);
   const episodesConnus = new Map((options.episodes ?? []).map((e) => [cleNom(e), e]));
   const jours = new Map<string, { totalAnnonce: number | null }>();
   const blocs: Bloc[] = [];
@@ -327,6 +330,155 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         episodes: [...l.episodes],
       }))
       .sort((a, b) => (a.type === b.type ? (a.numero ?? 1e9) - (b.numero ?? 1e9) || a.nom.localeCompare(b.nom, "fr") : a.type === "role" ? -1 : 1)),
+    avertissements,
+  };
+}
+
+// ───────────── Tableau « Extra's breakdown » (THE LAND, 19/12/2026) ─────────────
+// Une ligne par scène : jour et date (« 18-févr », sans l'année), puis trois colonnes de nombres — SI (stand-ins,
+// doublures), FE (featured extras, silhouettes), EXTRA (figuration) — et la DESCRIPTION de chacun
+// (« 18 x Parisian Passers by, 2 x Parisians on Bicycle »). Entre crochets : des personnes déjà là dans une scène
+// précédente du jour (« [5 x Café patrons] »), qui ne comptent pas une deuxième fois.
+
+type Colonnes = { date: number; si: number; fe: number; extra: number; description: number };
+
+const MOIS_COURTS: Record<string, number> = {
+  janv: 1, jan: 1, janvier: 1, january: 1, fevr: 2, fev: 2, feb: 2, fevrier: 2, february: 2, mars: 3, mar: 3, march: 3,
+  avr: 4, apr: 4, avril: 4, april: 4, mai: 5, may: 5, juin: 6, jun: 6, june: 6, juil: 7, jul: 7, juillet: 7, july: 7,
+  aout: 8, aug: 8, august: 8, sept: 9, sep: 9, septembre: 9, september: 9, oct: 10, octobre: 10, october: 10,
+  nov: 11, novembre: 11, november: 11, dec: 12, decembre: 12, december: 12,
+};
+
+function colonnesTableau(pages: MorceauPdf[][]): Colonnes | null {
+  const premiere = pages[0] ?? [];
+  const entete = (mot: string) => premiere.find((m) => m.t.trim().toUpperCase() === mot);
+  const [date, si, fe, extra] = ["DATE", "SI", "FE", "EXTRA"].map(entete);
+  if (!date || !si || !fe || !extra || !entete("DESCRIPTION")) return null;
+  // La description commence là où commencent les textes juste à droite de la colonne EXTRA (son titre est centré).
+  const aDroite = premiere.filter((m) => m.x > extra.x + 12 && m.y < extra.y - 2 && /[a-z]/i.test(m.t)).map((m) => m.x);
+  if (!aDroite.length) return null;
+  return { date: date.x, si: si.x, fe: fe.x, extra: extra.x, description: Math.min(...aDroite) };
+}
+
+function lireTableau(pages: MorceauPdf[][], col: Colonnes): Depouillement {
+  const avertissements: string[] = [];
+  // L'année : celle de la date du document (« 30/01/2026 11:31 ») ; un mois plus tôt dans l'année = l'année suivante.
+  const dateDoc = pages.flat().map((m) => m.t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/)).find(Boolean);
+  const anneeDoc = dateDoc ? Number(dateDoc[3]) : new Date().getFullYear();
+  const moisDoc = dateDoc ? Number(dateDoc[2]) : 1;
+  const dateCourte = (t: string): string | null => {
+    const d = sansAccents(t.trim()).match(/^(\d{1,2})[-\s.]([a-z]+)\.?$/);
+    const mois = d ? MOIS_COURTS[d[2]] : undefined;
+    if (!d || !mois) return null;
+    return iso(mois < moisDoc - 1 ? anneeDoc + 1 : anneeDoc, mois, Number(d[1]));
+  };
+  const categorie = (x: number): "si" | "fe" | "extra" => (x < (col.si + col.fe) / 2 + 2 ? "si" : x < (col.fe + col.extra) / 2 ? "fe" : "extra");
+  const estNombre = (t: string) => /^\[?\d{1,4}\]?$/.test(t.trim());
+
+  const jours = new Map<string, { totalAnnonce: number | null; annule: boolean }>();
+  // Par jour : fonction (clé) → personnes nouvelles (hors crochets) et la façon de l'écrire.
+  const besoins = new Map<string, Map<string, { quantite: number; nom: string }>>();
+  const silhouettes = new Map<string, { nom: string; jours: Set<string> }>();
+  let date: string | null = null;
+
+  for (const morceauxBruts of pages) {
+    const morceaux = [...morceauxBruts].sort((a, b) => (Math.abs(a.y - b.y) > 0.5 ? b.y - a.y : a.x - b.x));
+    const nombres = morceaux.filter((m) => m.x > col.si - 6 && m.x < col.description - 4 && estNombre(m.t));
+    let derniere: "si" | "fe" | "extra" | null = null;
+    for (const m of morceaux) {
+      const texte = m.t.replace(/\s+/g, " ").trim();
+      if (Math.abs(m.x - col.date) <= 8) {
+        const jour = dateCourte(texte);
+        if (jour) {
+          date = jour;
+          const annule = morceaux.some((o) => Math.abs(o.y - m.y) <= 1.5 && /cancel|annul/i.test(o.t));
+          jours.set(jour, { totalAnnonce: null, annule });
+          if (annule) avertissements.push(`Le ${formatJour(jour)} est noté annulé dans le document : rien n'est proposé pour ce jour.`);
+          derniere = null;
+          continue;
+        }
+      }
+      if (!date) continue;
+      // Ligne de total du jour (nombres seuls, sans description) : le total EXTRA sert de contrôle.
+      if (nombres.includes(m) && categorie(m.x) === "extra" && !morceaux.some((o) => Math.abs(o.y - m.y) <= 1.5 && Math.abs(o.x - col.description) <= 3)) {
+        const j = jours.get(date)!;
+        if (!j.annule && j.totalAnnonce === null) j.totalAnnonce = Number(texte.replace(/\D/g, ""));
+        continue;
+      }
+      if (Math.abs(m.x - col.description) > 3) continue;
+      // Les nombres de la ligne (SI, FE, EXTRA) : la colonne la plus à droite qui n'est pas entre crochets décide.
+      const surLaLigne = nombres.filter((n) => Math.abs(n.y - m.y) <= 1.5).sort((a, b) => a.x - b.x);
+      const nouveaux = surLaLigne.filter((n) => !/^\[/.test(n.t.trim()));
+      const nombre = nouveaux.at(-1) ?? surLaLigne.at(-1);
+      const cat: "si" | "fe" | "extra" | null = nombre ? categorie(nombre.x) : derniere;
+      derniere = cat;
+      if (!cat || jours.get(date)!.annule) continue;
+      // Que des nombres entre crochets (« [100] ») : la ligne reprend des personnes déjà comptées ce jour-là.
+      if (surLaLigne.length && !nouveaux.length) continue;
+      // Suite écrite plus à droite dans la même case (« + 10x NEW Fashionistas TBC »), avant la colonne des notes.
+      const suite = morceaux
+        .filter((o) => o !== m && Math.abs(o.y - m.y) <= 1.5 && o.x > m.x && o.x < col.description + 190)
+        .map((o) => o.t.trim().replace(/^\+\s*/, ""));
+      // Virgule = nouvel élément, sauf devant une minuscule (« 3 x Couples kissing, hugging » reste un seul élément).
+      const elements = [texte, ...suite].flatMap((t) => t.split(/\s*,(?!\s*[a-zà-ÿ])\s*/));
+      for (const brut of elements) {
+        const element = brut
+          .replace(/\s+TBC\.?\)?$/i, (f) => (f.endsWith(")") ? ")" : ""))
+          .replace(/^\((.*)\)?$/, "$1")
+          .replace(/\)$/, (f) => (brut.includes("(") && !brut.startsWith("(") ? f : ""))
+          .replace(/\s+TBC\.?$/i, "")
+          .trim();
+        if (!element || /^\[.*\]$/.test(element)) continue; // déjà là plus tôt dans la journée
+        const fois = element.match(/^(\d{1,4})\s*[x×]\s*(.+)$/i);
+        const entreParentheses = element.match(/^(.+?)\s*\((\d{1,4})\)$/);
+        const quantite = fois ? Number(fois[1]) : entreParentheses ? Number(entreParentheses[2]) : 1;
+        const nom = sansQuestion((fois ? fois[2] : entreParentheses ? entreParentheses[1] : element).trim());
+        if (!nom || quantite <= 0) continue;
+        const standIn = /^stand[\s-]*in\b/i.test(nom);
+        if (cat === "fe" && !standIn) {
+          const cle = `s:${cleNom(nom)}`;
+          const s = silhouettes.get(cle) ?? { nom, jours: new Set<string>() };
+          s.jours.add(date);
+          silhouettes.set(cle, s);
+          continue;
+        }
+        const fonction = standIn ? nom.replace(/^stand[\s-]*in\b\s*/i, "Stand-in ") : nom;
+        const cle = cleFonction(fonction);
+        const duJour = besoins.get(date) ?? new Map();
+        const deja = duJour.get(cle);
+        // Une doublure lumière suit son comédien toute la journée : c'est la même personne d'une scène à l'autre.
+        const total = standIn ? Math.max(deja?.quantite ?? 0, quantite) : (deja?.quantite ?? 0) + quantite;
+        duJour.set(cle, { quantite: total, nom: deja?.nom ?? fonction });
+        besoins.set(date, duJour);
+      }
+    }
+  }
+
+  const ecritures = new Map<string, string>();
+  for (const duJour of besoins.values()) {
+    for (const [cle, e] of duJour) {
+      const nom = fonctionAuSingulier(e.nom);
+      const deja = ecritures.get(cle);
+      if (!deja || nom.length < deja.length) ecritures.set(cle, nom);
+    }
+  }
+  for (const [d, j] of jours) {
+    if (j.annule || j.totalAnnonce === null) continue;
+    const figuration = [...(besoins.get(d)?.entries() ?? [])].filter(([cle]) => !cle.startsWith("stand in")).reduce((s, [, e]) => s + e.quantite, 0);
+    if (figuration !== j.totalAnnonce) avertissements.push(`Le ${formatJour(d)}, le document annonce ${j.totalAnnonce} figurant·es (EXTRA) mais sa liste en compte ${figuration}.`);
+  }
+
+  return {
+    jours: [...jours.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([d, j]) => ({
+        date: d,
+        totalAnnonce: j.totalAnnonce,
+        besoins: [...(besoins.get(d)?.entries() ?? [])].map(([cle, e]) => ({ fonction: ecritures.get(cle) ?? fonctionAuSingulier(e.nom), quantite: e.quantite })),
+      })),
+    lignes: [...silhouettes.entries()]
+      .map(([cle, s]) => ({ cle, type: "silhouette" as const, numero: null, nom: s.nom, jours: [...s.jours].sort(), episodes: [] }))
+      .sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
     avertissements,
   };
 }

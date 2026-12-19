@@ -1497,7 +1497,9 @@ export default function AidePage() {
               <UI>📄 Importer un dépouillement (PDF)</UI> lit le dépouillement du plan de travail (rôles, silhouettes,
               figuration, doublures, jour par jour), quelle que soit sa présentation : jours datés (« lun. 1/03/2027 »
               ou « JOUR 1 - MERCREDI 15 MAI 2024 »), listes « Rôles : », « Silhouettes : », « 8 Figurants : » ou
-              sections FIGURATION / SILHOUETTES / DOUBLURES avec des lignes « 2x Passants ». Un Excel s&apos;exporte d&apos;abord
+              sections FIGURATION / SILHOUETTES / DOUBLURES avec des lignes « 2x Passants », ou tableau anglais
+              « Extra&apos;s breakdown » (SI = doublures lumière, FE = silhouettes, EXTRA = figuration ; ce qui est entre
+              crochets est déjà compté plus tôt dans la journée). Un Excel s&apos;exporte d&apos;abord
               en PDF (Fichier → Exporter en PDF). Le PDF est lu sur ton ordinateur, il n&apos;est pas envoyé sur le site. Une
               fenêtre montre ensuite ce qui serait écrit, et rien ne l&apos;est avant <UI>Appliquer</UI> :{" "}
               <strong className="text-text">1.</strong> les journées de figuration avec leurs besoins par fonction (le

@@ -300,3 +300,38 @@ test("format « JOUR N - date » : sections sans « : », lignes « Nx », déco
   assert.equal(dateDeJour("JOUR 12 - MERCREDI 29 MAI 2024 - SUD"), "2024-05-29");
   assert.equal(fonctionAuSingulier("Paradis - Anges gardiens"), "Paradis - Ange gardien");
 });
+
+// 19/12/2026 — troisième format : tableau « Extra's breakdown » en anglais (colonnes DATE, SI, FE, EXTRA,
+// DESCRIPTION). SI = doublures lumière (« Stand IN Cast #4 »), FE = silhouettes, EXTRA = figuration ; entre crochets,
+// des personnes déjà comptées plus tôt dans la journée. Document d'essai inventé.
+test("tableau « Extra's breakdown » : colonnes SI / FE / EXTRA, crochets, jour annulé, total contrôlé", () => {
+  const L = (x, y, t) => ({ x, y, t, h: 5 });
+  const page1 = [
+    L(700, 575, "02/01/2027 10:00"),
+    L(83, 532, "DATE"), L(411, 532, "SI"), L(429, 532, "FE"), L(444, 532, "EXTRA"), L(548, 532, "DESCRIPTION"),
+    L(21, 511, "1"), L(81, 511, "18-févr"),
+    L(412, 502, "2"), L(469, 502, "Stand IN Cast #4, Stand IN Cast #24"),
+    L(432, 490, "1"), L(469, 490, "1 x Security guy by the door"),
+    L(452, 478, "21"), L(469, 478, "18 x Parisian Passers by, 3 x Couples kissing, hugging"),
+    L(411, 456, "[1]"), L(469, 456, "[Stand IN Cast #4]"),
+    L(452, 447, "12"), L(469, 447, "(10 x Café patrons, [18 x Parisian Passers by]"), L(579, 447, "+ 2x Waiters TBC"),
+    L(449, 437, "[100]"), L(469, 437, "100 x Parisian Passers by"),
+    L(412, 360, "2"), L(431, 360, "1"), L(452, 360, "33"),
+    L(21, 352, "2"), L(81, 352, "19-févr"), L(145, 352, "SHOOTING DAY CANCELLED TBC"),
+    L(452, 343, "5"), L(469, 343, "5 x Tourists"),
+  ];
+  const d = lireDepouillement([page1]);
+  assert.deepEqual(d.jours.map((j) => j.date), ["2027-02-18", "2027-02-19"]);
+  assert.equal(d.jours[0].totalAnnonce, 33);
+  assert.deepEqual(d.jours[0].besoins, [
+    { fonction: "Stand-in Cast #4", quantite: 1 },
+    { fonction: "Stand-in Cast #24", quantite: 1 },
+    { fonction: "Parisian Passers by", quantite: 18 },
+    { fonction: "Couple kissing, hugging", quantite: 3 },
+    { fonction: "Café patron", quantite: 10 },
+    { fonction: "Waiter", quantite: 2 },
+  ]);
+  assert.deepEqual(d.jours[1].besoins, []);
+  assert.deepEqual(d.lignes.map((l) => [l.type, l.nom, l.jours]), [["silhouette", "Security guy by the door", ["2027-02-18"]]]);
+  assert.deepEqual(d.avertissements, ["Le 19/02/2027 est noté annulé dans le document : rien n'est proposé pour ce jour."]);
+});
