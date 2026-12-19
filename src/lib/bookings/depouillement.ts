@@ -57,6 +57,8 @@ export type LigneDepouillement = {
   type: "role" | "silhouette" | "doublure";
   jours: string[];
   episodes: string[];
+  // Au moins une séquence de la ligne est hors des épisodes connus du projet.
+  horsEpisode?: boolean;
 };
 
 export type JourDepouillement = {
@@ -302,10 +304,11 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
   const avertissements: string[] = [];
   // Par jour : fonction (clé) → quantité la plus haute demandée dans une séquence, et la façon de l'écrire.
   const besoins = new Map<string, Map<string, { quantite: number; nom: string }>>();
-  const lignes = new Map<string, { type: "role" | "silhouette" | "doublure"; numero: number | null; noms: Map<string, number>; jours: Set<string>; episodes: Set<string> }>();
+  const lignes = new Map<string, { type: "role" | "silhouette" | "doublure"; numero: number | null; noms: Map<string, number>; jours: Set<string>; episodes: Set<string>; horsEpisode: boolean }>();
 
   const noterLigne = (cle: string, type: "role" | "silhouette" | "doublure", numero: number | null, nom: string, b: Bloc) => {
-    const l = lignes.get(cle) ?? { type, numero, noms: new Map(), jours: new Set(), episodes: new Set() };
+    const l = lignes.get(cle) ?? { type, numero, noms: new Map(), jours: new Set(), episodes: new Set(), horsEpisode: false };
+    if (!b.episode) l.horsEpisode = true;
     l.noms.set(nom, (l.noms.get(nom) ?? 0) + 1);
     l.jours.add(b.date);
     if (b.episode) l.episodes.add(b.episode);
@@ -391,6 +394,7 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
       for (const [nom, n] of part.noms) garde.noms.set(nom, (garde.noms.get(nom) ?? 0) + n);
       part.jours.forEach((j) => garde.jours.add(j));
       part.episodes.forEach((e) => garde.episodes.add(e));
+      garde.horsEpisode ||= part.horsEpisode;
       lignes.delete(clePart);
       const nomGarde = plusFrequent(garde.noms);
       for (const duJour of besoins.values()) {
@@ -433,6 +437,7 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         nom: [...l.noms.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0][0],
         jours: [...l.jours].sort(),
         episodes: [...l.episodes],
+        ...(l.horsEpisode ? { horsEpisode: true } : {}),
       }))
       .sort((a, b) => {
         const rang = { role: 0, silhouette: 1, doublure: 2 } as const;
@@ -861,9 +866,15 @@ export function preparerImport(dep: Depouillement, etat: EtatProjet): PlanImport
   }));
 
   const rattachees = new Set(roles.map((r) => r.propose).filter(Boolean));
+  const lignesParCle = new Map(dep.lignes.map((l) => [l.cle, l]));
+  // L'onglet d'une nouvelle fiche : seulement quand toutes ses séquences sont dans un même épisode connu.
+  const episodeSur = (cle: string) => {
+    const l = lignesParCle.get(cle);
+    return l && !l.horsEpisode && l.episodes.length === 1 ? l.episodes[0] : null;
+  };
   const nouvellesDoublures = candidats
     .filter((c) => c.type === "doublure" && !c.cle.startsWith("g:") && !rattachees.has(c.cle))
-    .map((c) => ({ cle: c.cle, nom: c.libelle, jours: c.jours, episode: c.episodes[0] ?? null }));
+    .map((c) => ({ cle: c.cle, nom: c.libelle, jours: c.jours, episode: episodeSur(c.cle) }));
 
   return { journees, journeesAbsentes, candidats, roles, nouvellesDoublures };
 }
