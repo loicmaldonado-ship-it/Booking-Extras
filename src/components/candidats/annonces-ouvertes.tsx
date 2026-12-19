@@ -115,8 +115,11 @@ export async function AnnoncesOuvertes() {
                         ))}
                       </div>
                     )}
+                    {/* Même allure que « Créer mon compte » : on voit tout de suite où cliquer. */}
                     <span className="mt-auto self-start pt-2">
-                      <Badge tone="coral">Postuler →</Badge>
+                      <span className="inline-block rounded-full bg-coral px-5 py-2 text-sm font-semibold text-ink transition-colors group-hover:bg-coral-hover">
+                        Postuler →
+                      </span>
                     </span>
                   </div>
                 </Link>
