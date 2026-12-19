@@ -263,3 +263,40 @@ test("le guide explique l'import", () => {
   assert.match(aide, /📄 Importer un dépouillement \(PDF\)/);
   assert.match(aide, /Rien n&apos;est jamais effacé/);
 });
+
+// 19/12/2026 — deuxième format, envoyé par Loïc : « JOUR 1 - MERCREDI 15 MAI 2024 - SUD », titres de section seuls
+// (FIGURATION / SILHOUETTES / DOUBLURES), lignes « 2x Nom ». Les bandeaux de jour sont écrits après le reste dans le
+// fichier : la page se lit dans l'ordre des positions. Document d'essai inventé.
+test("format « JOUR N - date » : sections sans « : », lignes « Nx », décor gardé, doublures, nombre inconnu", () => {
+  const X = 173;
+  const morceaux = [
+    { x: X, y: 790, t: "FIGURATION", h: 2 },
+    { x: X, y: 787, t: "2x Mariage serveurs", h: 2 },
+    { x: X, y: 784, t: "SILHOUETTES", h: 2 },
+    { x: X, y: 781, t: "1x DJ Mariage", h: 2 },
+    { x: X, y: 775, t: "FIGURATION", h: 2 },
+    { x: X, y: 772, t: "8x Paris - Passants parc", h: 2 },
+    { x: X, y: 769, t: "??x Italie - Touristes bus", h: 2 },
+    { x: X, y: 766, t: "DOUBLURE CONDUITE COMÉDIENS TBC", h: 2 },
+    { x: X, y: 763, t: "2x qui pourquoi ?", h: 2 },
+    { x: X, y: 760, t: "1x Doublure Cupidon", h: 2 },
+    { x: X, y: 754, t: "X", h: 2 },
+    // bandeaux de jour, en fin de fichier
+    { x: X, y: 793, t: "JOUR 1 - MERCREDI 15 MAI 2024 - SUD", h: 2 },
+    { x: X, y: 778, t: "JOUR 2 - JEUDI 16 MAI 2024 - SUD", h: 2 },
+    { x: X, y: 757, t: "JOUR X - VENDREDI 17 MAI 2024- SUD", h: 2 },
+  ];
+  const d = lireDepouillement([morceaux]);
+  assert.deepEqual(d.jours.map((j) => j.date), ["2024-05-15", "2024-05-16", "2024-05-17"]);
+  assert.deepEqual(d.jours[0].besoins, [{ fonction: "Mariage serveur", quantite: 2 }]);
+  assert.deepEqual(d.jours[1].besoins, [
+    { fonction: "Paris - Passant parc", quantite: 8 },
+    { fonction: "Doublure conduite comédiens", quantite: 2 },
+    { fonction: "Doublure Cupidon", quantite: 1 },
+  ]);
+  assert.deepEqual(d.jours[2].besoins, []);
+  assert.deepEqual(d.lignes.map((l) => [l.type, l.nom, l.jours]), [["silhouette", "DJ Mariage", ["2024-05-15"]]]);
+  assert.deepEqual(d.avertissements, ["Le 16/05/2024, « Italie - Touristes bus » n'a pas encore de nombre : ligne laissée de côté."]);
+  assert.equal(dateDeJour("JOUR 12 - MERCREDI 29 MAI 2024 - SUD"), "2024-05-29");
+  assert.equal(fonctionAuSingulier("Paradis - Anges gardiens"), "Paradis - Ange gardien");
+});

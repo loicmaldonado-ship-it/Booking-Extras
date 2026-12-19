@@ -54,8 +54,12 @@ function iso(a: number, m: number, j: number): string | null {
 
 // La date d'une ligne de jour : le texte doit commencer par la date (éventuellement précédée du jour de la semaine).
 // « Issu du PDT 4 - 15/12/26 » ou « date : 15/12/2026 » ne sont donc pas des jours de tournage.
+// « JOUR 1 - MERCREDI 15 MAI 2024 - SUD » (dépouillement par jour, 19/12/2026) : le numéro du jour est sauté.
 export function dateDeJour(texte: string): string | null {
-  const t = sansAccents(texte.trim()).replace(/^(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?,?\s+/, "").replace(/^le\s+/, "");
+  const t = sansAccents(texte.trim())
+    .replace(/^jour\s+(?:\d{1,3}|x)\s*[-–—:]\s*/, "")
+    .replace(/^(?:lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?,?\s+/, "")
+    .replace(/^le\s+/, "");
   const chiffres = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/);
   if (chiffres) return iso(Number(chiffres[3]), Number(chiffres[2]), Number(chiffres[1]));
   const lettres = t.match(/^(\d{1,2})(?:er)?\s+([a-z]+)\s+(\d{4})(?!\d)/);
@@ -74,6 +78,10 @@ function motAuSingulier(mot: string): string {
 // « 3 × Badauds » → « Badaud » : le site nomme une fonction au singulier (c'est celle d'une personne). On ne touche
 // qu'au premier mot, ou aux deux quand le nom n'en a que deux (« Hommes masqués »).
 export function fonctionAuSingulier(nom: string): string {
+  // « Paradis - Anges gardiens » : le décor avant le tiret reste tel quel (« Paris », « Paradis »), seule la fonction
+  // passe au singulier.
+  const decor = nom.match(/^(.+?\s[-–—]\s*)(\S.*)$/);
+  if (decor) return decor[1] + fonctionAuSingulier(decor[2]);
   const mots = nom.trim().split(/\s+/);
   if (mots.length === 2) return mots.map(motAuSingulier).join(" ");
   return [motAuSingulier(mots[0]), ...mots.slice(1)].join(" ");
@@ -114,11 +122,19 @@ type Bloc = {
   episode: string | null;
   annonce: number | null;
   lignes: string[];
+  // Section « DOUBLURE CONDUITE COMÉDIENS » : nom donné aux lignes qui ne disent pas « doublure » (« 2x qui ? »).
+  doublure?: string;
 };
 
-function elementFigurant(texte: string): { quantite: number; nom: string } | null {
+// Nom sans le « ? » de fin (« Doublure pilote ? ») : la question reste au document, pas dans le nom de la fonction.
+const sansQuestion = (nom: string) => nom.replace(/\s*\?+\s*$/, "").trim();
+
+function elementFigurant(texte: string): { quantite: number | null; nom: string } | null {
   const t = texte.trim().replace(/[.;,]$/, "");
   if (!t) return null;
+  // « ??x Italie - Touristes bus » : nombre pas encore connu.
+  const inconnu = t.match(/^\?+\s*[x×*]\s*(.+)$/i);
+  if (inconnu) return { quantite: null, nom: inconnu[1].trim() };
   const fois = t.match(/^(\d{1,4})\s*[x×*]\s*(.+)$/i);
   if (fois) return { quantite: Number(fois[1]), nom: fois[2].trim() };
   const espace = t.match(/^(\d{1,4})\s+(\D.*)$/);
@@ -135,9 +151,12 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
   let date: string | null = null;
   let episode: string | null = null;
 
-  pages.forEach((morceaux, page) => {
+  pages.forEach((morceauxBruts, page) => {
     // Les listes ouvertes sur cette page, par colonne.
     let ouverts: Bloc[] = [];
+    // Dans l'ordre de la page (de haut en bas, puis de gauche à droite) : certains logiciels écrivent les bandeaux
+    // « JOUR 1 - … » après le reste dans le fichier.
+    const morceaux = [...morceauxBruts].sort((a, b) => (Math.abs(a.y - b.y) > 0.5 ? b.y - a.y : a.x - b.x));
     for (const m of morceaux) {
       const texte = m.t.replace(/\s+/g, " ").trim();
       if (!texte) continue;
@@ -187,6 +206,22 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
         ouvrir("fig", figurants[1] ? Number(figurants[1]) : null, figurants[2]);
         continue;
       }
+      // Titres de section seuls sur leur ligne, sans « : » (« FIGURATION », « SILHOUETTES », « DOUBLURES »).
+      if (/^figur(?:ant(?:·?e)?s?|ation)$/i.test(texte)) {
+        ouvrir("fig", null, "");
+        continue;
+      }
+      if (/^silhouettes?$/i.test(texte)) {
+        ouvrir("sil", null, "");
+        continue;
+      }
+      const doublures = texte.match(/^doublures?\b\s*:?\s*(.*)$/i);
+      if (doublures) {
+        const reste = sansQuestion(doublures[1].replace(/\btbc\b/gi, "")).replace(/\s+/g, " ").trim();
+        ouvrir("fig", null, "");
+        blocs[blocs.length - 1].doublure = reste ? `Doublure ${reste.toLowerCase()}` : "Doublure";
+        continue;
+      }
 
       // Suite d'une liste : même colonne, juste en dessous.
       const hauteur = m.h && m.h > 0 ? m.h : 8;
@@ -215,8 +250,17 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
     if (b.type === "fig") {
       const dansLaSequence = new Map<string, { quantite: number; nom: string }>();
       for (const ligne of b.lignes.flatMap((l) => (b.lignes.length === 1 ? l.split(/\s*[,;]\s*/) : [l]))) {
-        const e = elementFigurant(ligne);
-        if (!e || e.quantite <= 0) continue;
+        const lu = elementFigurant(ligne);
+        if (!lu) continue;
+        let nom = sansQuestion(lu.nom);
+        if (b.doublure && !/doubl/i.test(nom)) nom = b.doublure;
+        if (!nom) continue;
+        if (lu.quantite === null) {
+          avertissements.push(`Le ${formatJour(b.date)}, « ${nom} » n'a pas encore de nombre : ligne laissée de côté.`);
+          continue;
+        }
+        if (lu.quantite <= 0) continue;
+        const e = { quantite: lu.quantite, nom };
         const cle = cleFonction(e.nom);
         if (!cle) continue;
         const deja = dansLaSequence.get(cle);
@@ -234,7 +278,8 @@ export function lireDepouillement(pages: MorceauPdf[][], options: { episodes?: s
       besoins.set(b.date, duJour);
     } else if (b.type === "sil") {
       for (const ligne of b.lignes) {
-        const nom = ligne.replace(/[,;]$/, "").trim();
+        // « 2x SLM - Ange sécu » : le nombre n'est pas une silhouette à part, seul le nom compte pour le Casting.
+        const nom = sansQuestion(ligne.replace(/[,;]$/, "").replace(/^\d{1,3}\s*[x×*]\s*/i, "").trim());
         if (nom) noterLigne(`s:${cleNom(nom)}`, "silhouette", null, nom, b);
       }
     } else {
