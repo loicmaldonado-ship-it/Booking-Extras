@@ -497,8 +497,8 @@ nav[aria-label="Sections"] a { transition: background-color 160ms ease-out; }
   color: var(--color-text);
   border: 2px solid var(--color-text);
   font-weight: 700;
-  font-size: 0.9375rem;
-  padding: 0.65rem 1.25rem;
+  font-size: 1rem;
+  padding: 0.7rem 1.4rem;
   box-shadow: 0 2px 0 var(--color-text), 0 6px 14px -6px rgb(24 15 38 / 0.45);
 }
 @media (hover: hover) {
