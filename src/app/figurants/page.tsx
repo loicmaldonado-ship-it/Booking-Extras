@@ -280,6 +280,24 @@ export default async function FigurantsPage({
         reinitHref={`/figurants${isComediens ? "?profil=comediens" : ""}${vueParam ? (isComediens ? `&vue=${vueParam}` : `?vue=${vueParam}`) : ""}`}
       />
 
+      {/* 20/12/2026 — Loïc : « un compteur quand on fait une recherche dans Base Profils ». */}
+      {peutChercher && (criteresActifs || typeRecherche) && !error && (
+        <p role="status" className="flex flex-wrap items-baseline gap-x-2 text-text">
+          <span className="text-2xl font-bold tabular-nums">
+            {isCarte && libreService && (totalCount ?? 0) >= CARTE_MAX ? `${CARTE_MAX}+` : (totalCount ?? 0)}
+          </span>
+          <span className="font-semibold">
+            {(totalCount ?? 0) > 1 ? "profils trouvés" : "profil trouvé"}
+            {isComediens ? " (Rôle)" : ""}
+          </span>
+          {libreService && !isCarte && totalPages > 1 && (
+            <span className="text-sm text-text-muted">
+              · page {page} sur {totalPages}
+            </span>
+          )}
+        </p>
+      )}
+
       {error && (
         <div className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
           {error.message}

@@ -390,8 +390,9 @@ export default function AidePage() {
           items={[
             <>
               <strong className="text-text">Trouver un profil</strong> : cherche-le par son nom, prénom, email ou
-              téléphone (3 lettres minimum), ou par critères (voir ci-dessous). Les résultats sont limités à 60 :
-              précise ta recherche s&apos;il y en a davantage.
+              téléphone (3 lettres minimum), ou par critères (voir ci-dessous). Sous la recherche, le compteur
+              indique combien de profils correspondent. Les résultats sont limités à 60 : précise ta recherche
+              s&apos;il y en a davantage.
             </>,
             <>
               <strong className="text-text">Lire une fiche</strong> : en tête, le portrait en grand (un clic
