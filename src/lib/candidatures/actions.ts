@@ -287,7 +287,7 @@ export async function postulerAnnonce(
   }
 
   const [questionsResult, datesResult, profilsResult] = await Promise.all([
-    supabase.from("annonce_questions").select("id, avec_precision").eq("annonce_id", annonce.id),
+    supabase.from("annonce_questions").select("id, avec_precision, ouverte").eq("annonce_id", annonce.id),
     supabase.from("annonce_dates").select("id").eq("annonce_id", annonce.id),
     supabase.from("annonce_profils").select("id, a_deux").eq("annonce_id", annonce.id),
   ]);
@@ -863,7 +863,7 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
       .from("candidature_reponses")
       .select("reponse, precision_texte, annonce_questions(label)")
       .eq("candidature_id", id)
-      .returns<{ reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[]>(),
+      .returns<{ reponse: boolean | null; precision_texte: string | null; annonce_questions: { label: string } | null }[]>(),
     supabase
       .from("candidature_disponibilites")
       .select("disponible, annonce_date_id")

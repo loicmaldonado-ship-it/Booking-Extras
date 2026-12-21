@@ -1,7 +1,8 @@
 /** Validation côté serveur des réponses attendues pour l'annonce chargée en base. */
 export type CandidatureChoices = {
-  // precision_texte : seulement pour une question « si oui, précise » (vide quand la réponse est non).
-  reponses: { annonce_question_id: string; reponse: boolean; precision_texte?: string | null }[];
+  // precision_texte : la précision d'une question « si oui, précise » (vide quand la réponse est non), ou la réponse
+  // écrite d'une question ouverte (reponse = null).
+  reponses: { annonce_question_id: string; reponse: boolean | null; precision_texte?: string | null }[];
   disponibilites: { annonce_date_id: string; disponible: boolean }[];
 };
 
@@ -9,7 +10,7 @@ export const PRECISION_MAX = 300;
 
 export function validateCandidatureChoices(
   formData: FormData,
-  questions: readonly { id: string; avec_precision?: boolean }[],
+  questions: readonly { id: string; avec_precision?: boolean; ouverte?: boolean }[],
   dates: readonly { id: string }[]
 ): ({ ok: true } & CandidatureChoices) | { ok: false; error: string } {
   const read = (key: string): boolean | null => {
@@ -20,6 +21,14 @@ export function validateCandidatureChoices(
   };
   const reponses: CandidatureChoices["reponses"] = [];
   for (const question of questions) {
+    if (question.ouverte) {
+      const valeurs = formData.getAll(`texte_${question.id}`);
+      const texte = valeurs.length === 1 && typeof valeurs[0] === "string" ? valeurs[0].replace(/\s+/g, " ").trim() : "";
+      if (!texte) return { ok: false, error: "Merci de répondre à toutes les questions." };
+      if (texte.length > PRECISION_MAX) return { ok: false, error: `Ta réponse est trop longue (${PRECISION_MAX} caractères au plus).` };
+      reponses.push({ annonce_question_id: question.id, reponse: null, precision_texte: texte });
+      continue;
+    }
     const reponse = read(`question_${question.id}`);
     if (reponse === null) return { ok: false, error: "Merci de répondre par oui ou non à toutes les questions." };
     if (!question.avec_precision) {

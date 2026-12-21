@@ -1044,6 +1044,18 @@ export function PostulerForm({
 function QuestionAnnonce({ question: q }: { question: AnnonceQuestion }) {
   const [oui, setOui] = useState(false);
   const idPrecision = `precision-${q.id}`;
+  // Question ouverte (« De la part de qui viens-tu ? ») : la personne écrit sa réponse, sans Oui / Non.
+  if (q.ouverte) {
+    const idTexte = `texte-${q.id}`;
+    return (
+      <div className="flex flex-col gap-2">
+        <label htmlFor={idTexte} className="text-sm font-medium">
+          {q.label} <span className="text-coral">*</span>
+        </label>
+        <Input id={idTexte} name={`texte_${q.id}`} required maxLength={300} placeholder="Ta réponse" />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-medium">{q.label}</span>

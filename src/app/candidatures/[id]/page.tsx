@@ -79,7 +79,7 @@ export default async function CandidatureDetailPage({
       .from("candidature_reponses")
       .select("reponse, precision_texte, annonce_questions(label)")
       .eq("candidature_id", id)
-      .returns<{ reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[]>(),
+      .returns<{ reponse: boolean | null; precision_texte: string | null; annonce_questions: { label: string } | null }[]>(),
     supabase
       .from("candidature_disponibilites")
       .select("disponible, annonce_dates(date)")
@@ -253,7 +253,7 @@ export default async function CandidatureDetailPage({
                 <span className="text-text-muted">{r.annonce_questions?.label}</span>
                 <span className="flex items-center gap-2 text-right">
                   {r.precision_texte && <span>{r.precision_texte}</span>}
-                  <Badge tone={r.reponse ? "turquoise" : "default"}>{r.reponse ? "Oui" : "Non"}</Badge>
+                  {r.reponse !== null && <Badge tone={r.reponse ? "turquoise" : "default"}>{r.reponse ? "Oui" : "Non"}</Badge>}
                 </span>
               </div>
             ))}

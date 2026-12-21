@@ -54,7 +54,7 @@ export type Row = {
 export type CandidatureSummary = {
   // Hors du rayon du décor (annonce avec ciblage par lieu).
   alerteDistance?: { km: number; rayonKm: number } | null;
-  questions: { label: string; reponse: boolean; precision?: string | null }[];
+  questions: { label: string; reponse: boolean | null; precision?: string | null }[];
   message: string | null;
   age: number | null;
   tournages: number;
@@ -159,8 +159,10 @@ function Reponses({ questions }: { questions: CandidatureSummary["questions"] })
     <p className="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-text-muted">
       {questions.map((q, i) => (
         <span key={i}>
-          {q.label} <b className={q.reponse ? "text-turquoise" : "text-danger"}>{q.reponse ? "oui" : "non"}</b>
-          {q.precision && <span className="text-text"> : {q.precision}</span>}
+          {q.label}{" "}
+          {/* Question ouverte (reponse null) : seulement la réponse écrite. */}
+          {q.reponse !== null && <b className={q.reponse ? "text-turquoise" : "text-danger"}>{q.reponse ? "oui" : "non"}</b>}
+          {q.precision && <span className="text-text">{q.reponse !== null ? " : " : ""}{q.precision}</span>}
         </span>
       ))}
     </p>
@@ -861,8 +863,8 @@ export function CandidaturesTable({
                                   {(s?.questions ?? []).map((q, i) => (
                                     <div key={i} className="flex items-start justify-between gap-2 text-xs leading-snug">
                                       <span className="min-w-0 break-words text-text-muted">{q.label}</span>
-                                      <b className={cn("shrink-0 text-right", q.reponse ? "text-turquoise" : "text-danger")}>
-                                        {q.reponse ? "Oui" : "Non"}
+                                      <b className={cn("shrink-0 text-right", q.reponse === null ? "text-text" : q.reponse ? "text-turquoise" : "text-danger")}>
+                                        {q.reponse !== null && (q.reponse ? "Oui" : "Non")}
                                         {q.precision && <span className="block font-normal text-text">{q.precision}</span>}
                                       </b>
                                     </div>

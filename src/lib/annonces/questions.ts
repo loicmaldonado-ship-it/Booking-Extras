@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkAnnonceAccess } from "./access";
 
-export type QuestionTemplate = { id: string; label: string; avec_precision: boolean };
+export type QuestionTemplate = { id: string; label: string; avec_precision: boolean; ouverte: boolean };
 // avec_precision : un « Oui » demande une précision écrite (« Parles-tu une autre langue ? Oui → wolof »).
-export type AnnonceQuestion = { id: string; annonce_id: string; label: string; ordre: number; avec_precision: boolean };
+// ouverte : la personne écrit sa réponse (« De la part de qui viens-tu ? »), pas de Oui / Non.
+export type AnnonceQuestion = { id: string; annonce_id: string; label: string; ordre: number; avec_precision: boolean; ouverte: boolean };
 
 // Équipe de la cheffe propriétaire du projet de l'annonce (même clé que les
 // modèles de messages et les fiches comédien·nes) : les questions
@@ -30,13 +31,13 @@ export async function getQuestionTemplates(annonceId: string): Promise<QuestionT
   // Celles de l'équipe, puis les questions prêtes à l'emploi (communes).
   const { data } = await supabase
     .from("question_templates")
-    .select("id, label, equipe_id, avec_precision")
+    .select("id, label, equipe_id, avec_precision, ouverte")
     .or(`equipe_id.eq.${equipeId},equipe_id.is.null`)
     .order("label");
   const vues = new Set<string>();
   return [...(data ?? []).filter((q) => q.equipe_id), ...(data ?? []).filter((q) => !q.equipe_id)]
     .filter((q) => !vues.has(q.label) && !!vues.add(q.label))
-    .map((q) => ({ id: q.id, label: q.label, avec_precision: !!q.avec_precision }));
+    .map((q) => ({ id: q.id, label: q.label, avec_precision: !!q.avec_precision, ouverte: !!q.ouverte }));
 }
 
 
@@ -46,7 +47,9 @@ export async function addAnnonceQuestion(annonceId: string, _prevState: unknown,
 
   const label = String(formData.get("label") ?? "").trim();
   if (!label) return { error: "Question requise." };
-  const avecPrecision = formData.get("avec_precision") === "on";
+  // Question ouverte : réponse écrite, donc jamais de « si oui, précise ».
+  const ouverte = formData.get("type_reponse") === "ouverte";
+  const avecPrecision = !ouverte && formData.get("avec_precision") === "on";
 
   const supabase = createAdminClient();
 
@@ -60,6 +63,7 @@ export async function addAnnonceQuestion(annonceId: string, _prevState: unknown,
     label,
     ordre: count ?? 0,
     avec_precision: avecPrecision,
+    ouverte,
   });
   if (error) return { error: error.message };
 
@@ -69,7 +73,7 @@ export async function addAnnonceQuestion(annonceId: string, _prevState: unknown,
     // un échec ici ne doit pas l'annuler ni être présenté comme une erreur (BUG-13 : cas volontairement toléré).
     await supabase
       .from("question_templates")
-      .upsert({ label, equipe_id: equipeId, avec_precision: avecPrecision }, { onConflict: "equipe_id,label" });
+      .upsert({ label, equipe_id: equipeId, avec_precision: avecPrecision, ouverte }, { onConflict: "equipe_id,label" });
   }
 
   revalidatePath(`/annonces/${annonceId}`);

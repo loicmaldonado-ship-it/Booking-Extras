@@ -387,8 +387,9 @@ export function ValidationMes({
                   <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-text-muted">
                     {p.questions.map((q, k) => (
                       <span key={k}>
-                        {q.label} <b className={q.reponse ? "text-turquoise" : "text-danger"}>{ts(lang, q.reponse ? "oui" : "non")}</b>
-                        {q.precision && <span className="text-text"> : {q.precision}</span>}
+                        {q.label}{" "}
+                        {q.reponse !== null && <b className={q.reponse ? "text-turquoise" : "text-danger"}>{ts(lang, q.reponse ? "oui" : "non")}</b>}
+                        {q.precision && <span className="text-text">{q.reponse !== null ? " : " : ""}{q.precision}</span>}
                       </span>
                     ))}
                   </p>
