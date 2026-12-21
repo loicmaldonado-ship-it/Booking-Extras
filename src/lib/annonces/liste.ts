@@ -8,6 +8,8 @@ export type AnnonceCarte = {
   projetNom: string | null;
   ouverte: boolean;
   enLigne: boolean;
+  // VIP : ouverte mais absente des listes publiques (lien seulement).
+  vip?: boolean;
   date: string | null;
   lieu: string | null;
   // Candidatures de l'annonce (hors profils envoyés en booking ou en réserve), et celles pas encore rangées.

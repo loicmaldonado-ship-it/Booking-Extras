@@ -41,6 +41,7 @@ type DashboardAnnonce = {
   date_recherchee: string | null;
   projet_id: string;
   en_ligne: boolean;
+  vip: boolean;
   projets: { nom: string; confidentiel: boolean; nom_code: string | null; archive: boolean } | null;
 };
 
@@ -77,7 +78,7 @@ export default async function Home() {
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, lieu, date_recherchee, projet_id, en_ligne, projets(nom, confidentiel, nom_code, archive)")
+    .select("id, titre, lieu, date_recherchee, projet_id, en_ligne, vip, projets(nom, confidentiel, nom_code, archive)")
     .eq("statut", "ouverte")
     .order("date_recherchee", { ascending: true, nullsFirst: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
@@ -263,6 +264,7 @@ export default async function Home() {
                           </span>
                         )}
                         {a.en_ligne === false && <span className={cn(PASTILLE, "bg-[#fde047] text-[#3f2d00]")}>🙈 Masquée</span>}
+                        {a.vip && <span className={cn(PASTILLE, "border border-text bg-ink text-text")}>⭐ VIP</span>}
                       </div>
                     </Link>
                   );

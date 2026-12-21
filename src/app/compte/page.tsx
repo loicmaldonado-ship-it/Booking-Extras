@@ -133,6 +133,7 @@ export default async function CompteCandidatPage({
     )
     .eq("statut", "ouverte")
     .eq("en_ligne", true)
+    .eq("vip", false)
     .order("date_recherchee", { ascending: true, nullsFirst: false })
     .returns<AnnonceOuverte[]>();
 

@@ -39,6 +39,8 @@ export async function AnnoncesOuvertes({ sauf = [], projetConfidentiel }: { sauf
     )
     .eq("statut", "ouverte")
     .eq("en_ligne", true)
+    // VIP : seulement avec le lien, jamais dans les listes publiques.
+    .eq("vip", false)
     .order("date_recherchee", { ascending: true, nullsFirst: false })
     .returns<AnnonceOuverte[]>();
 

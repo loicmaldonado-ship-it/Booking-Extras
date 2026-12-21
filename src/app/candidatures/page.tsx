@@ -172,7 +172,7 @@ export default async function CandidaturesPage({
 
   let annoncesQuery = supabase
     .from("annonces")
-    .select("id, titre, statut, en_ligne, date_recherchee, lieu, projet_id, casting_role_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, demande_vehicule, projets(nom, confidentiel, nom_code)")
+    .select("id, titre, statut, en_ligne, vip, date_recherchee, lieu, projet_id, casting_role_id, ciblage_lieu, lieu_decor, lieu_decor_lat, lieu_decor_lng, lieu_decor_rayon_km, types_cachet, demande_vehicule, projets(nom, confidentiel, nom_code)")
     .order("created_at", { ascending: false });
   if (accessibleIds !== null) annoncesQuery = annoncesQuery.in("projet_id", idsOrNone(accessibleIds));
 
@@ -183,6 +183,7 @@ export default async function CandidaturesPage({
       casting_role_id: string | null;
       statut: string;
       en_ligne: boolean | null;
+      vip: boolean | null;
       date_recherchee: string | null;
       lieu: string | null;
       projet_id: string;
@@ -959,6 +960,7 @@ export default async function CandidaturesPage({
                 {annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}
               </span>
               {annonce.en_ligne === false && <span className={cn(PASTILLE_ENTETE, "bg-[#fde047] text-[#3f2d00]")}>🙈 Masquée</span>}
+              {annonce.vip && <span className={cn(PASTILLE_ENTETE, "border border-text bg-ink text-text")}>⭐ VIP · lien seulement</span>}
             </div>
             <h1 className="min-w-0 break-words text-3xl font-bold leading-tight text-text">{annonce.titre}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-text">

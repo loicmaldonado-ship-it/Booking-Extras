@@ -188,6 +188,18 @@ export function AnnonceForm({
             />
             🚗 Demander le véhicule (type, marque, photo) : pour le covoiturage ou un véhicule à l&apos;image
           </label>
+          <label className="flex w-fit items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="vip"
+              defaultChecked={annonce?.vip ?? false}
+              className="mt-0.5 h-4 w-4 rounded border-border accent-coral"
+            />
+            <span>
+              <strong>⭐ VIP</strong> : l&apos;annonce n&apos;apparaît pas sur le site (accueil, espace candidat·es) ; seules
+              les personnes qui ont le lien peuvent postuler. Pour les proches de l&apos;équipe.
+            </span>
+          </label>
         </Card>
 
         {!annonce && <AfficheEditor formRef={formRef} initial={styleAffiche} />}
