@@ -772,7 +772,7 @@ export function CastingRolesListe({
                       )
                     )}
                     {it.nbProfils > it.visages.length && (
-                      <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 px-1.5 text-xs font-semibold tabular-nums">
+                      <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold tabular-nums">
                         +{it.nbProfils - it.visages.length}
                       </span>
                     )}
