@@ -31,6 +31,31 @@ export function formatDateLong(date: string, locale: "fr-FR" | "en-US" = "fr-FR"
 // Libellé "Dates : ..." d'une annonce — les dates de tournage précises si
 // elles sont calibrées, sinon la date recherchée unique (souvent tout ce
 // qu'on a au moment de la publication).
+// Jours qui se suivent regroupés : une suite de 3 jours ou plus est une période de tournage.
+function suitesDeJours(annonceDates: { date: string }[]): string[][] {
+  const triees = Array.from(new Set(annonceDates.map((d) => d.date.slice(0, 10)))).sort();
+  const suites: string[][] = [];
+  for (const date of triees) {
+    const derniere = suites[suites.length - 1];
+    const veille = derniere ? new Date(`${derniere[derniere.length - 1]}T12:00:00Z`) : null;
+    if (veille) veille.setUTCDate(veille.getUTCDate() + 1);
+    if (derniere && veille && veille.toISOString().slice(0, 10) === date) derniere.push(date);
+    else suites.push([date]);
+  }
+  return suites;
+}
+
+// Intitulé devant les dates d'une annonce. 21/12/2026 — Loïc : avec « Dates : du 15/02 au 30/04 », les candidat·es
+// croient tourner tous les jours de la période ; on écrit « Période : » (ou « Périodes : ») quand il y en a une.
+export function intituleDatesAnnonce(annonceDates: { date: string }[]): string {
+  const suites = suitesDeJours(annonceDates);
+  const periodes = suites.filter((s) => s.length >= 3).length;
+  if (periodes === 0) return "Dates";
+  const motPeriode = periodes === 1 ? "période" : "périodes";
+  // Des jours isolés en plus de la période : « Dates et période : 25/12, du 15/02 au 30/04 ».
+  return suites.some((s) => s.length < 3) ? `Dates et ${motPeriode}` : motPeriode[0].toUpperCase() + motPeriode.slice(1);
+}
+
 export function formatAnnonceDatesLabel(
   annonceDates: { date: string }[],
   dateRecherchee: string | null
@@ -38,15 +63,7 @@ export function formatAnnonceDatesLabel(
   if (annonceDates.length > 0) {
     // Jours qui se suivent (période de tournage) : « du 20/10/2026 au
     // 20/11/2026 » plutôt que la liste de toutes les dates.
-    const triees = Array.from(new Set(annonceDates.map((d) => d.date.slice(0, 10)))).sort();
-    const suites: string[][] = [];
-    for (const date of triees) {
-      const derniere = suites[suites.length - 1];
-      const veille = derniere ? new Date(`${derniere[derniere.length - 1]}T12:00:00Z`) : null;
-      if (veille) veille.setUTCDate(veille.getUTCDate() + 1);
-      if (derniere && veille && veille.toISOString().slice(0, 10) === date) derniere.push(date);
-      else suites.push([date]);
-    }
+    const suites = suitesDeJours(annonceDates);
     return suites
       .map((suite) =>
         suite.length >= 3

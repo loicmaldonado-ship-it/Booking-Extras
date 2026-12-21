@@ -551,7 +551,9 @@ export default function AidePage() {
               Pour un tournage sur plusieurs semaines, ajoute une <strong className="text-text">période</strong>{" "}
               (du … au …) dans les dates de l&apos;annonce : un jour est créé par date (retire ceux sans tournage
               avec ×), et les candidat·es cochent seulement leurs <strong className="text-text">indispos</strong>{" "}
-              sur un calendrier au lieu de répondre date par date.
+              sur un calendrier au lieu de répondre date par date. Sur l&apos;annonce, l&apos;accueil et l&apos;affiche,
+              c&apos;est écrit «&nbsp;Période : du … au …&nbsp;» (et non «&nbsp;Dates&nbsp;»), pour que personne ne
+              croie tourner tous les jours.
             </>,
             <>
               Coche le·s <strong className="text-text">type·s de profil recherché</strong> (Figurant, Silhouette,

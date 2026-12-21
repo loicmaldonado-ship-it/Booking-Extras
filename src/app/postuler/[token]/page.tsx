@@ -16,7 +16,7 @@ import { getAnnonceDates } from "@/lib/annonces/data";
 import { getAnnoncePhotos } from "@/lib/annonces/moodboard";
 import { getAnnoncePhotoUrl } from "@/lib/projets/annonce-photo";
 import { getCurrentFigurant } from "@/lib/candidats/session";
-import { formatAnnonceDatesLabel } from "@/lib/format-date";
+import { formatAnnonceDatesLabel, intituleDatesAnnonce } from "@/lib/format-date";
 import { LIEN_BANDE_DEMO } from "@/lib/figurants/types";
 import { getProjetOwnerNames } from "@/lib/projets/signature";
 import { checkProjetAccess } from "@/lib/auth/session";
@@ -218,7 +218,7 @@ export default async function PostulerPage({
         </p>
         {datesLabel && (
           <p className="mt-0.5 text-sm text-text-muted">
-            <span className="font-medium text-text">Dates : </span>
+            <span className="font-medium text-text">{intituleDatesAnnonce(annonceDates)} : </span>
             {datesLabel}
           </p>
         )}

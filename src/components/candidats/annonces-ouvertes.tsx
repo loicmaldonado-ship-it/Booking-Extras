@@ -5,7 +5,7 @@ import { Card, Badge } from "@/components/ui/card";
 import { getAnnonceDates } from "@/lib/annonces/data";
 import { getProjetOwnerNames } from "@/lib/projets/signature";
 import { getAnnoncePhotoUrl } from "@/lib/projets/annonce-photo";
-import { formatAnnonceDatesLabel } from "@/lib/format-date";
+import { formatAnnonceDatesLabel, intituleDatesAnnonce } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
 
 // 20/12/2026 — test à 30 annonces : la liste faisait 5 écrans et cachait les affiches. On montre les 6 plus proches,
@@ -50,7 +50,10 @@ export async function AnnoncesOuvertes({ sauf = [], projetConfidentiel }: { sauf
   const [ownerNames, datesEntries, { data: photos }] = await Promise.all([
     getProjetOwnerNames(supabase, annonces.map((a) => a.projet_id)),
     Promise.all(
-      annonces.map(async (a) => [a.id, formatAnnonceDatesLabel(await getAnnonceDates(a.id), a.date_recherchee)] as const)
+      annonces.map(async (a) => {
+        const jours = await getAnnonceDates(a.id);
+        return [a.id, { texte: formatAnnonceDatesLabel(jours, a.date_recherchee), intitule: intituleDatesAnnonce(jours) }] as const;
+      })
     ),
     // Une seule requête pour toutes les annonces : la plus ancienne photo de chacune.
     ids.length > 0
@@ -99,10 +102,10 @@ export async function AnnoncesOuvertes({ sauf = [], projetConfidentiel }: { sauf
             <span className="text-sm text-text-muted">
               {[chef, a.lieu].filter(Boolean).join(" · ")}
             </span>
-            {dates && (
+            {dates?.texte && (
               <span className="text-sm text-text-muted">
-                <span className="font-medium text-text">Dates : </span>
-                {dates}
+                <span className="font-medium text-text">{dates.intitule} : </span>
+                {dates.texte}
               </span>
             )}
             {a.types_cachet.length > 0 && (

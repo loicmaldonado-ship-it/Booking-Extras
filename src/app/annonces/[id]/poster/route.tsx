@@ -10,7 +10,7 @@ import { getAnnoncePhotoUrl } from "@/lib/projets/annonce-photo";
 import { generateQrCodeDataUrl } from "@/lib/annonces/qrcode";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { getAnnonceDates } from "@/lib/annonces/data";
-import { formatAnnonceDatesLabel } from "@/lib/format-date";
+import { formatAnnonceDatesLabel, intituleDatesAnnonce } from "@/lib/format-date";
 import {
   affichePolice,
   affichePoliceCorps,
@@ -116,7 +116,10 @@ async function rendreAffiche(id: string, format: AfficheFormat, surcharge?: Part
   const postulerUrl = `${origin}/postuler/${annonce.public_token}`;
   const qrCode = await generateQrCodeDataUrl(postulerUrl);
 
-  const datesLabel = formatAnnonceDatesLabel(annonceDates, contenu.date_recherchee);
+  // « Période du 15/02/2027 au 30/04/2027 » : on ne tourne pas tous les jours de la période (Loïc, 21/12/2026).
+  const datesBrutes = formatAnnonceDatesLabel(annonceDates, contenu.date_recherchee);
+  const intitule = intituleDatesAnnonce(annonceDates);
+  const datesLabel = datesBrutes && intitule !== "Dates" ? `${intitule} : ${datesBrutes}` : datesBrutes;
   const infoLine = [annonce.projets?.nom, datesLabel, contenu.lieu].filter(Boolean).join(" · ");
 
   // Texte complet, jamais tronqué : l'affiche grandit en hauteur. Découpé
