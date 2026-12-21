@@ -43,8 +43,9 @@ export type ItemRole = {
   ouvertAgents: boolean;
   // Nom du PDF du calibrage (null = aucun), pour le chargement de PDF en masse.
   pdfFilename: string | null;
-  // Initiales des premiers profils, pour la carte.
-  initiales: string[];
+  // Premiers profils de la carte repliée : visage (photo de la carte, sinon initiales) — 21/12/2026, Loïc : « qu'on
+  // voit les visages des profils à l'intérieur ».
+  visages: { nom: string; initiales: string; photo: string | null }[];
   // « Prénom NOM » de tous les profils du rôle : la recherche les trouve aussi (10/12/2026).
   nomsProfils: string[];
   // Les mêmes avec l'id du profil : « aller à la fiche » depuis la recherche ou une notification.
@@ -686,7 +687,7 @@ export function CastingRolesListe({
                   ouverts.has(it.id) ? "border-2 border-coral" : "border-border hover:border-border-strong"
                 )}
               >
-                <span className="flex items-center justify-between gap-2">
+                <span className="flex items-start gap-3">
                   <input
                     key={`${it.id}-${it.position}`}
                     type="number"
@@ -700,64 +701,79 @@ export function CastingRolesListe({
                       if (e.key === "Enter") e.currentTarget.blur();
                     }}
                     onBlur={(e) => changerNumero(it.id, e.currentTarget.value, it.position)}
-                    className="w-14 rounded-lg border-2 border-border-strong bg-ink px-2 py-0.5 text-sm font-semibold tabular-nums outline-none focus:border-coral"
+                    className="w-14 shrink-0 rounded-lg border-2 border-border-strong bg-ink px-2 py-0.5 text-sm font-semibold tabular-nums outline-none focus:border-coral"
                   />
-                  <span className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        changerVisible(it.id, !estVisible(it));
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      title={estVisible(it) ? "Visible sur le lien réal : cliquer pour cacher" : "Invisible sur le lien réal : cliquer pour montrer"}
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-xs font-medium",
-                        estVisible(it) ? "border-turquoise/60 bg-turquoise/10 text-turquoise" : "border-border-strong text-text-muted"
-                      )}
-                    >
-                      {estVisible(it) ? "👁️ Visible" : "🙈 Invisible"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        changerAgents(it.id, !ouvertAuxAgents(it));
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      title={ouvertAuxAgents(it) ? "Ouvert aux agents : cliquer pour fermer" : "Fermé aux agents : cliquer pour ouvrir"}
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-xs font-medium",
-                        ouvertAuxAgents(it) ? "border-coral/60 bg-coral/10 text-coral" : "border-border-strong text-text-muted"
-                      )}
-                    >
-                      🤝 {ouvertAuxAgents(it) ? "Agents" : "—"}
-                    </button>
-                    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
+                  {/* Titre bien visible, à côté du numéro (Loïc, 21/12/2026). */}
+                  <span className="min-w-0 flex-1 pt-0.5 text-xl font-extrabold leading-tight text-text [text-wrap:balance]">
+                    {nomAffiche(it)}
+                    {profilsTrouves.has(it.id) && (
+                      <span className="mt-1 block text-xs font-medium [text-wrap:wrap]">
+                        👤 {profilsTrouves.get(it.id)!.slice(0, 3).join(", ")}
+                        {profilsTrouves.get(it.id)!.length > 3 ? ` +${profilsTrouves.get(it.id)!.length - 3}` : ""}
+                      </span>
+                    )}
                   </span>
                 </span>
-                <span className="flex-1 text-sm font-semibold leading-snug">
-                  {nomAffiche(it)}
-                  {profilsTrouves.has(it.id) && (
-                    <span className="mt-1 block text-xs font-medium">
-                      👤 {profilsTrouves.get(it.id)!.slice(0, 3).join(", ")}
-                      {profilsTrouves.get(it.id)!.length > 3 ? ` +${profilsTrouves.get(it.id)!.length - 3}` : ""}
-                    </span>
-                  )}
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      changerVisible(it.id, !estVisible(it));
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    title={estVisible(it) ? "Visible sur le lien réal : cliquer pour cacher" : "Invisible sur le lien réal : cliquer pour montrer"}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-xs font-medium",
+                      estVisible(it) ? "border-turquoise/60 bg-turquoise/10 text-turquoise" : "border-border-strong text-text-muted"
+                    )}
+                  >
+                    {estVisible(it) ? "👁️ Visible" : "🙈 Invisible"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      changerAgents(it.id, !ouvertAuxAgents(it));
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    title={ouvertAuxAgents(it) ? "Ouvert aux agents : cliquer pour fermer" : "Fermé aux agents : cliquer pour ouvrir"}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-xs font-medium",
+                      ouvertAuxAgents(it) ? "border-coral/60 bg-coral/10 text-coral" : "border-border-strong text-text-muted"
+                    )}
+                  >
+                    🤝 {ouvertAuxAgents(it) ? "Agents" : "—"}
+                  </button>
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
                 </span>
-                <span className="flex items-center justify-between gap-2">
-                  <span className="flex">
-                    {it.initiales.slice(0, 3).map((ini, i) => (
-                      <span
-                        key={i}
-                        className="-ml-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink-raised bg-ink-raised-2 text-[10px] font-semibold first:ml-0"
-                      >
-                        {ini}
-                      </span>
-                    ))}
-                    {it.nbProfils > 3 && (
-                      <span className="-ml-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink-raised bg-ink-raised-2 text-[10px] font-semibold">
-                        +{it.nbProfils - 3}
+                <span className="mt-auto flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1">
+                    {it.visages.map((v, i) =>
+                      v.photo ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- vignette signée (stockage privé), petite, chargée à la demande
+                        <img
+                          key={i}
+                          src={v.photo}
+                          alt={v.nom}
+                          title={v.nom}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-11 w-11 shrink-0 rounded-full border-2 border-ink object-cover shadow-sm"
+                        />
+                      ) : (
+                        <span
+                          key={i}
+                          title={v.nom}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold"
+                        >
+                          {v.initiales}
+                        </span>
+                      )
+                    )}
+                    {it.nbProfils > it.visages.length && (
+                      <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold tabular-nums">
+                        +{it.nbProfils - it.visages.length}
                       </span>
                     )}
                   </span>
