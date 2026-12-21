@@ -687,7 +687,7 @@ export function CastingRolesListe({
                   ouverts.has(it.id) ? "border-2 border-coral" : "border-border hover:border-border-strong"
                 )}
               >
-                <span className="flex items-center justify-between gap-2">
+                <span className="flex items-start gap-3">
                   <input
                     key={`${it.id}-${it.position}`}
                     type="number"
@@ -701,53 +701,53 @@ export function CastingRolesListe({
                       if (e.key === "Enter") e.currentTarget.blur();
                     }}
                     onBlur={(e) => changerNumero(it.id, e.currentTarget.value, it.position)}
-                    className="w-14 rounded-lg border-2 border-border-strong bg-ink px-2 py-0.5 text-sm font-semibold tabular-nums outline-none focus:border-coral"
+                    className="w-14 shrink-0 rounded-lg border-2 border-border-strong bg-ink px-2 py-0.5 text-sm font-semibold tabular-nums outline-none focus:border-coral"
                   />
-                  <span className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        changerVisible(it.id, !estVisible(it));
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      title={estVisible(it) ? "Visible sur le lien réal : cliquer pour cacher" : "Invisible sur le lien réal : cliquer pour montrer"}
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-xs font-medium",
-                        estVisible(it) ? "border-turquoise/60 bg-turquoise/10 text-turquoise" : "border-border-strong text-text-muted"
-                      )}
-                    >
-                      {estVisible(it) ? "👁️ Visible" : "🙈 Invisible"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        changerAgents(it.id, !ouvertAuxAgents(it));
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      title={ouvertAuxAgents(it) ? "Ouvert aux agents : cliquer pour fermer" : "Fermé aux agents : cliquer pour ouvrir"}
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-xs font-medium",
-                        ouvertAuxAgents(it) ? "border-coral/60 bg-coral/10 text-coral" : "border-border-strong text-text-muted"
-                      )}
-                    >
-                      🤝 {ouvertAuxAgents(it) ? "Agents" : "—"}
-                    </button>
-                    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
+                  {/* Titre bien visible, à côté du numéro (Loïc, 21/12/2026). */}
+                  <span className="min-w-0 flex-1 pt-0.5 text-xl font-extrabold leading-tight text-text [text-wrap:balance]">
+                    {nomAffiche(it)}
+                    {profilsTrouves.has(it.id) && (
+                      <span className="mt-1 block text-xs font-medium [text-wrap:wrap]">
+                        👤 {profilsTrouves.get(it.id)!.slice(0, 3).join(", ")}
+                        {profilsTrouves.get(it.id)!.length > 3 ? ` +${profilsTrouves.get(it.id)!.length - 3}` : ""}
+                      </span>
+                    )}
                   </span>
                 </span>
-                {/* Titre bien lisible : plus grand, gras, noir. */}
-                <span className="flex-1 text-[17px] font-bold leading-snug text-text [text-wrap:balance]">
-                  {nomAffiche(it)}
-                  {profilsTrouves.has(it.id) && (
-                    <span className="mt-1 block text-xs font-medium [text-wrap:wrap]">
-                      👤 {profilsTrouves.get(it.id)!.slice(0, 3).join(", ")}
-                      {profilsTrouves.get(it.id)!.length > 3 ? ` +${profilsTrouves.get(it.id)!.length - 3}` : ""}
-                    </span>
-                  )}
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      changerVisible(it.id, !estVisible(it));
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    title={estVisible(it) ? "Visible sur le lien réal : cliquer pour cacher" : "Invisible sur le lien réal : cliquer pour montrer"}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-xs font-medium",
+                      estVisible(it) ? "border-turquoise/60 bg-turquoise/10 text-turquoise" : "border-border-strong text-text-muted"
+                    )}
+                  >
+                    {estVisible(it) ? "👁️ Visible" : "🙈 Invisible"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      changerAgents(it.id, !ouvertAuxAgents(it));
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    title={ouvertAuxAgents(it) ? "Ouvert aux agents : cliquer pour fermer" : "Fermé aux agents : cliquer pour ouvrir"}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-xs font-medium",
+                      ouvertAuxAgents(it) ? "border-coral/60 bg-coral/10 text-coral" : "border-border-strong text-text-muted"
+                    )}
+                  >
+                    🤝 {ouvertAuxAgents(it) ? "Agents" : "—"}
+                  </button>
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
                 </span>
-                <span className="flex items-center justify-between gap-2">
+                <span className="mt-auto flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1">
                     {it.visages.map((v, i) =>
                       v.photo ? (
