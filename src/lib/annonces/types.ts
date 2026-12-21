@@ -13,6 +13,8 @@ export type Annonce = {
   statut: AnnonceStatut;
   // Masquée (false) : invisible côté public, lien « pas encore en ligne ». Les nouvelles annonces naissent masquées.
   en_ligne: boolean;
+  // VIP : ouverte, mais absente des listes publiques (accueil, espace candidat·es) — on postule seulement avec le lien.
+  vip: boolean;
   description: string | null;
   public_token: string;
   ouverte_mineurs: boolean;

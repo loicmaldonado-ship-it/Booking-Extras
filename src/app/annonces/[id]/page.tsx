@@ -85,6 +85,7 @@ export default async function AnnonceDetailPage({
               {annonce.statut === "ouverte" ? "Ouverte" : "Fermée"}
             </Badge>
             {annonce.en_ligne === false && <Badge tone="yellow">🙈 Masquée</Badge>}
+            {annonce.vip && <Badge>⭐ VIP · lien seulement</Badge>}
           </div>
           <p className="mt-1 text-text-muted">
             {annonce.projets?.nom}

@@ -542,6 +542,12 @@ export default function AidePage() {
               <UI>Masquer l&apos;annonce</UI> (les candidatures déjà reçues restent).
             </>,
             <>
+              Pour des proches de l&apos;équipe, coche <strong className="text-text">⭐ VIP</strong> dans le formulaire
+              de l&apos;annonce : elle est en ligne et on peut y postuler, mais elle n&apos;apparaît ni sur la page
+              d&apos;accueil ni dans l&apos;espace candidat·es. Seules les personnes à qui tu envoies le lien peuvent
+              postuler. Elle porte l&apos;étiquette <UI>⭐ VIP · lien seulement</UI>.
+            </>,
+            <>
               Pour un tournage sur plusieurs semaines, ajoute une <strong className="text-text">période</strong>{" "}
               (du … au …) dans les dates de l&apos;annonce : un jour est créé par date (retire ceux sans tournage
               avec ×), et les candidat·es cochent seulement leurs <strong className="text-text">indispos</strong>{" "}

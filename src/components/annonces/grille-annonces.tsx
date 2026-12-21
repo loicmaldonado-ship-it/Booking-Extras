@@ -158,6 +158,7 @@ export function GrilleAnnonces({
                         {a.ouverte ? "Ouverte" : "Fermée"}
                       </span>
                       {a.ouverte && !a.enLigne && <span className={cn(PASTILLE, "bg-[#fde047] text-[#3f2d00]")}>🙈 Masquée</span>}
+                      {a.vip && <span className={cn(PASTILLE, "border border-text bg-ink text-text")}>⭐ VIP · lien seulement</span>}
                     </span>
                   </div>
                   <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text">

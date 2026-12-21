@@ -91,6 +91,7 @@ export default async function AnnoncesPage({
     projetNom: a.projets?.nom ?? null,
     ouverte: a.statut === "ouverte",
     enLigne: a.en_ligne !== false,
+    vip: a.vip === true,
     date: a.date_recherchee,
     lieu: a.lieu,
     total: compte.get(a.id)?.total ?? 0,
