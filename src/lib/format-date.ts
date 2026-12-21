@@ -47,9 +47,13 @@ function suitesDeJours(annonceDates: { date: string }[]): string[][] {
 
 // Intitulé devant les dates d'une annonce. 21/12/2026 — Loïc : avec « Dates : du 15/02 au 30/04 », les candidat·es
 // croient tourner tous les jours de la période ; on écrit « Période : » (ou « Périodes : ») quand il y en a une.
-export function intituleDatesAnnonce(annonceDates: { date: string }[]): "Dates" | "Période" | "Périodes" {
-  const periodes = suitesDeJours(annonceDates).filter((s) => s.length >= 3).length;
-  return periodes === 0 ? "Dates" : periodes === 1 ? "Période" : "Périodes";
+export function intituleDatesAnnonce(annonceDates: { date: string }[]): string {
+  const suites = suitesDeJours(annonceDates);
+  const periodes = suites.filter((s) => s.length >= 3).length;
+  if (periodes === 0) return "Dates";
+  const motPeriode = periodes === 1 ? "période" : "périodes";
+  // Des jours isolés en plus de la période : « Dates et période : 25/12, du 15/02 au 30/04 ».
+  return suites.some((s) => s.length < 3) ? `Dates et ${motPeriode}` : motPeriode[0].toUpperCase() + motPeriode.slice(1);
 }
 
 export function formatAnnonceDatesLabel(

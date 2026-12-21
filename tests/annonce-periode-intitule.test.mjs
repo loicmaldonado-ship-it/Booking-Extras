@@ -33,6 +33,10 @@ test('deux périodes : « Périodes »', () => {
   assert.equal(lib.intituleDatesAnnonce([...suite('2027-02-15', 5), ...suite('2027-03-10', 4)]), 'Périodes');
 });
 
+test('jours isolés et période : « Dates et période »', () => {
+  assert.equal(lib.intituleDatesAnnonce([...jours('2026-12-25'), ...suite('2027-02-15', 75)]), 'Dates et période');
+});
+
 test('cartes, page pour postuler et affiche utilisent l’intitulé', () => {
   assert.match(lire('../src/components/candidats/annonces-ouvertes.tsx'), /\{dates\.intitule\} : /);
   assert.match(lire('../src/app/postuler/[token]/page.tsx'), /\{intituleDatesAnnonce\(annonceDates\)\} : /);

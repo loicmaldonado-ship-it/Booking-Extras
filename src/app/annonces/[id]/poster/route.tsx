@@ -119,7 +119,7 @@ async function rendreAffiche(id: string, format: AfficheFormat, surcharge?: Part
   // « Période du 15/02/2027 au 30/04/2027 » : on ne tourne pas tous les jours de la période (Loïc, 21/12/2026).
   const datesBrutes = formatAnnonceDatesLabel(annonceDates, contenu.date_recherchee);
   const intitule = intituleDatesAnnonce(annonceDates);
-  const datesLabel = datesBrutes && intitule !== "Dates" ? `${intitule} ${datesBrutes}` : datesBrutes;
+  const datesLabel = datesBrutes && intitule !== "Dates" ? `${intitule} : ${datesBrutes}` : datesBrutes;
   const infoLine = [annonce.projets?.nom, datesLabel, contenu.lieu].filter(Boolean).join(" · ");
 
   // Texte complet, jamais tronqué : l'affiche grandit en hauteur. Découpé
