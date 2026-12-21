@@ -174,7 +174,7 @@ export default async function AnnonceDetailPage({
 
       <Card className="flex flex-col gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Questions (Oui/Non)</h2>
+          <h2 className="text-lg font-semibold">Questions</h2>
           <p className="text-sm text-text-muted">
             Posées aux candidats sur le formulaire public, en plus du message obligatoire.
           </p>

@@ -54,7 +54,7 @@ export function FenetreReglagesAnnonce({
             <ProfilsManager annonceId={annonceId} profils={profils} />
           </section>
           <section className="flex flex-col gap-2 border-t border-border pt-4">
-            <h3 className="text-base font-semibold">Questions (Oui/Non)</h3>
+            <h3 className="text-base font-semibold">Questions</h3>
             <p className="text-sm text-text-muted">Posées aux candidat·es sur le formulaire public, en plus du message obligatoire.</p>
             <QuestionsManager annonceId={annonceId} questions={questions} templates={templates} />
           </section>
