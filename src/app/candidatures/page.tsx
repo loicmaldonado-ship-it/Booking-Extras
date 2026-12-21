@@ -636,8 +636,8 @@ export default async function CandidaturesPage({
           .from("candidature_reponses")
           .select("candidature_id, reponse, precision_texte, annonce_questions(label)")
           .in("candidature_id", candidatureIds)
-          .returns<{ candidature_id: string; reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[]>()
-      : Promise.resolve({ data: [] as { candidature_id: string; reponse: boolean; precision_texte: string | null; annonce_questions: { label: string } | null }[] }),
+          .returns<{ candidature_id: string; reponse: boolean | null; precision_texte: string | null; annonce_questions: { label: string } | null }[]>()
+      : Promise.resolve({ data: [] as { candidature_id: string; reponse: boolean | null; precision_texte: string | null; annonce_questions: { label: string } | null }[] }),
     tournagesTous ??
       getTournagesConfirmesCount(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)),
   ]);
@@ -1098,7 +1098,7 @@ export default async function CandidaturesPage({
         id: d.id,
         label: `${formatDayMonth(d.date)} (${dispoCountByDate.get(d.id) ?? 0})`,
       }))}
-      questions={annonceQuestions.map((q) => ({ id: q.id, label: q.label }))}
+      questions={annonceQuestions.filter((q) => !q.ouverte).map((q) => ({ id: q.id, label: q.label }))}
       etiquettes={etiquettes.map((e) => ({ id: e.id, label: `${e.nom} (${etiquetteCount.get(e.id) ?? 0})` }))}
       plusActifs={plusActifs}
       plus={plus}

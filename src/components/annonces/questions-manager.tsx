@@ -22,6 +22,8 @@ export function QuestionsManager({
   const inputRef = useRef<HTMLInputElement>(null);
   const precisionRef = useRef<HTMLInputElement>(null);
   const [hasLabel, setHasLabel] = useState(false);
+  // Type de réponse de la question à ajouter : Oui / Non (avec précision possible) ou réponse écrite.
+  const [ouverte, setOuverte] = useState(false);
   const [erreurPrecision, setErreurPrecision] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
 
@@ -32,12 +34,13 @@ export function QuestionsManager({
   const usedLabels = new Set(questions.map((q) => q.label));
   const availableTemplates = templates.filter((t) => !usedLabels.has(t.label));
 
-  function quickAdd(templateLabel: string, avecPrecision: boolean) {
+  function quickAdd(templateLabel: string, avecPrecision: boolean, estOuverte: boolean) {
     if (inputRef.current) {
       inputRef.current.value = templateLabel;
       inputRef.current.focus();
     }
-    if (precisionRef.current) precisionRef.current.checked = avecPrecision;
+    setOuverte(estOuverte);
+    if (precisionRef.current) precisionRef.current.checked = !estOuverte && avecPrecision;
     setHasLabel(true);
   }
 
@@ -70,8 +73,13 @@ export function QuestionsManager({
             >
               <span className="min-w-0 flex-1">
                 {q.label}
-                {q.avec_precision && <span className="ml-2 text-xs text-text-muted">· si oui, « Précise : … »</span>}
+                {q.ouverte ? (
+                  <span className="ml-2 text-xs text-text-muted">· ✍️ réponse écrite</span>
+                ) : (
+                  q.avec_precision && <span className="ml-2 text-xs text-text-muted">· si oui, « Précise : … »</span>
+                )}
               </span>
+              {!q.ouverte && (
               <button
                 type="button"
                 disabled={enCours === q.id}
@@ -81,6 +89,7 @@ export function QuestionsManager({
               >
                 {q.avec_precision ? "✍️ Précision demandée" : "+ Demander de préciser"}
               </button>
+              )}
               <Button variant="ghost" taille="icone"
                 type="button"
                 onClick={() => removeQuestion(q.id)}
@@ -100,7 +109,7 @@ export function QuestionsManager({
             <button
               key={t.id}
               type="button"
-              onClick={() => quickAdd(t.label, t.avec_precision || demandeUnePrecision(t.label))}
+              onClick={() => quickAdd(t.label, t.avec_precision || demandeUnePrecision(t.label), t.ouverte)}
               className="rounded-full border border-border-strong px-3 py-1 text-xs font-medium text-text hover:border-coral/60 hover:text-text"
             >
               + {t.label}
@@ -112,7 +121,10 @@ export function QuestionsManager({
       <form
         ref={formRef}
         action={formAction}
-        onReset={() => setHasLabel(false)}
+        onReset={() => {
+          setHasLabel(false);
+          setOuverte(false);
+        }}
         className="flex flex-col gap-2"
       >
         <div className="flex gap-3">
@@ -129,10 +141,24 @@ export function QuestionsManager({
           {pending ? "Ajout..." : "Ajouter"}
         </Button>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input ref={precisionRef} type="checkbox" name="avec_precision" className="h-4 w-4 rounded border-border accent-coral" />
-          Si la réponse est oui, demander de préciser (ex. « Parles-tu une autre langue ? » → « wolof »)
-        </label>
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <legend className="sr-only">Type de réponse</legend>
+          <span className="font-medium">Réponse :</span>
+          <label className="flex items-center gap-1.5">
+            <input type="radio" name="type_reponse" value="oui_non" checked={!ouverte} onChange={() => setOuverte(false)} className="accent-coral" />
+            Oui / Non
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input type="radio" name="type_reponse" value="ouverte" checked={ouverte} onChange={() => setOuverte(true)} className="accent-coral" />
+            ✍️ Réponse écrite (ex. « De la part de qui viens-tu ? »)
+          </label>
+        </fieldset>
+        {!ouverte && (
+          <label className="flex items-center gap-2 text-sm">
+            <input ref={precisionRef} type="checkbox" name="avec_precision" className="h-4 w-4 rounded border-border accent-coral" />
+            Si la réponse est oui, demander de préciser (ex. « Parles-tu une autre langue ? » → « wolof »)
+          </label>
+        )}
       </form>
       {erreurPrecision && <p className="text-sm text-danger">{erreurPrecision}</p>}
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}

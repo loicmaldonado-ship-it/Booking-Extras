@@ -438,8 +438,8 @@ export function TriRapide({
                           {data!.questions.map((q) => (
                             <li key={q.label} className="flex justify-between gap-3">
                               <span className="text-text-muted">{q.label}</span>
-                              <span className={cn("text-right", q.reponse ? "text-turquoise" : "text-danger")}>
-                                {q.reponse ? "Oui" : "Non"}
+                              <span className={cn("text-right", q.reponse === null ? "text-text" : q.reponse ? "text-turquoise" : "text-danger")}>
+                                {q.reponse !== null && (q.reponse ? "Oui" : "Non")}
                                 {q.precision && <span className="block text-text">{q.precision}</span>}
                               </span>
                             </li>

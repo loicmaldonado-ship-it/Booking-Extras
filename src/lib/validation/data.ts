@@ -57,7 +57,7 @@ export type Planche = {
   // Taille, pointure, veste, pantalon (libellés traduits par la page).
   mesures: { cle: "taille" | "pointure" | "veste" | "pantalon"; valeur: string }[];
   photos: { url: string; label: string }[];
-  questions: { label: string; reponse: boolean; precision?: string | null }[];
+  questions: { label: string; reponse: boolean | null; precision?: string | null }[];
   // Jours de tournage : prévue (en cours de choix), déjà dans la journée
   // (booking), ou dite dispo.
   joursPrevus: string[];
@@ -264,7 +264,7 @@ async function planchesCandidatures(lien: LienValidation): Promise<{ planches: P
           .from("candidature_reponses")
           .select("candidature_id, reponse, precision_texte, annonce_questions(label, ordre)")
           .in("candidature_id", candidatureIds)
-          .returns<{ candidature_id: string; reponse: boolean; precision_texte: string | null; annonce_questions: { label: string; ordre: number | null } | null }[]>()
+          .returns<{ candidature_id: string; reponse: boolean | null; precision_texte: string | null; annonce_questions: { label: string; ordre: number | null } | null }[]>()
       : Promise.resolve({ data: [] }),
     supabase.from("annonce_dates").select("id, date").eq("annonce_id", annonceId),
     candidatureIds.length > 0
