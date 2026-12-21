@@ -431,9 +431,12 @@ export default async function CastingPage({
             pdfFilename: role.pdf_filename,
             nomsProfils: profils.flatMap((e) => (e.figurants ? [nomComplet(e.figurants)] : [])),
             profils: profils.flatMap((e) => (e.figurants ? [{ figurantId: e.figurant_id, nom: nomComplet(e.figurants) }] : [])),
-            initiales: profils
-              .slice(0, 3)
-              .map((e) => `${(e.figurants?.prenom ?? "?")[0] ?? ""}${(e.figurants?.nom ?? "")[0] ?? ""}`.toUpperCase()),
+            // Les 4 premiers visages de la carte repliée (même photo que la carte du profil, déjà signée pour la page).
+            visages: profils.slice(0, 4).map((e) => ({
+              nom: e.figurants ? nomComplet(e.figurants) : "",
+              initiales: `${(e.figurants?.prenom ?? "?")[0] ?? ""}${(e.figurants?.nom ?? "")[0] ?? ""}`.toUpperCase(),
+              photo: vignetteByEntry.get(e.id) ?? null,
+            })),
             // Clé obligatoire : la carte part du serveur comme un morceau à part et s'affiche au milieu d'autres
             // éléments ; sans elle, React signale une « key » manquante dans la liste des rôles.
             carte: (
