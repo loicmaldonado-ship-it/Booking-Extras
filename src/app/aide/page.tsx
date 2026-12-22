@@ -1211,8 +1211,10 @@ export default function AidePage() {
           onglet a ses propres castings, et <UI>+ Créer un rôle</UI> propose la catégorie de l&apos;onglet ouvert.
           Le bouton <UI>Partager au réal</UI> (en haut à droite) ouvre deux liens : un <strong className="text-text">lien séparé</strong> pour la
           catégorie de l&apos;onglet (le·la réal ne voit que les silhouettes, par exemple), et un lien{" "}
-          <UI>Tout le casting</UI> qui range les profils par catégorie (Rôles, Silhouettes, Doublures) dans{" "}
-          <UI>Profils validés</UI> puis <UI>Profils à valider</UI>. Tu choisis : un seul lien pour tout, ou plusieurs
+          <UI>Tout le casting</UI> qui sépare les parties comme ici : le·la réal clique sur <UI>Rôles</UI>,{" "}
+          <UI>Silhouettes</UI> ou <UI>Doublures</UI> en haut du lien (une partie à la fois, avec ses{" "}
+          <UI>Profils validés</UI> puis <UI>Profils à valider</UI>). Un bouton n&apos;apparaît qu&apos;à partir du
+          moment où un premier rôle de cette partie est visible au réal. Tu choisis : un seul lien pour tout, ou plusieurs
           liens séparés — chaque lien a ses propres réglages, son titre et son suivi, et les avis reçus restent sur le
           profil dans l&apos;espace casting.
         </Callout>
