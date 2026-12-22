@@ -10,10 +10,12 @@ export const FIGURANTS_PAR_PAGE = 60;
 export const RESULTATS_MAX = 60;
 
 // `liste=1` : la fiche a été ouverte depuis la liste (les liens Précédent / Suivant gardent ce contexte).
-export type ParamsListe = FigurantFilters & { vue?: string; page?: string; lancee?: string; liste?: string };
+// `cree=1` : fiche tout juste créée à la main (proposition d'inviter la personne), jamais un filtre.
+export type ParamsListe = FigurantFilters & { vue?: string; page?: string; lancee?: string; liste?: string; cree?: string };
 
 export function lireContexteListe(params: ParamsListe) {
-  const { vue, page, lancee, liste, ...bruts } = params;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `cree` retiré des filtres
+  const { vue, page, lancee, liste, cree, ...bruts } = params;
   const filters = Object.fromEntries(
     Object.entries(bruts).map(([cle, valeur]) => [cle, typeof valeur === "string" ? valeur.trim() : valeur])
   ) as FigurantFilters;

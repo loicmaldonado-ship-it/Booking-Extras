@@ -10,12 +10,15 @@ export function AccesCompteToggle({
   actif,
   projetId,
   peutRevoquer = false,
+  sansEnvoi = false,
 }: {
   figurantId: string;
   actif: boolean;
   projetId?: string | null;
   // Réservé aux comptes à accès complet (Loïc, Mathieu, Eléa).
   peutRevoquer?: boolean;
+  // Le bouton « ✉️ Inviter à créer son compte » est affiché à côté : pas de second bouton d'envoi.
+  sansEnvoi?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -45,9 +48,11 @@ export function AccesCompteToggle({
           </Button>
           )
         ) : (
+          !sansEnvoi && (
           <Button type="button" variant="secondary" disabled={pending} onClick={() => toggle(true)}>
             {pending ? "Envoi..." : "Envoyer le lien"}
           </Button>
+          )
         )}
       </div>
       {error && <p className="text-xs text-danger">{error}</p>}
