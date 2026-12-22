@@ -23,6 +23,7 @@ import { computeAge } from "@/lib/documents/fields";
 import { getDocumentTemplate } from "@/lib/documents/templates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
+import { partieAffichee, partiesVisibles } from "@/lib/casting/parties-lien";
 import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
 import { clePhotoReel, cleVideoReel, mensurationsDe, photosDuProfil, vignetteReel } from "@/lib/casting/reel-affichage";
@@ -84,7 +85,7 @@ export default async function PartageCastingPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ lang?: string; onglet?: string }>;
+  searchParams: Promise<{ lang?: string; onglet?: string; partie?: string }>;
 }) {
   const { token } = await params;
   const requete = await searchParams;
@@ -120,18 +121,23 @@ export default async function PartageCastingPage({
   // Rangés par catégorie (rôles, puis silhouettes, puis doublures), dans
   // l'ordre voulu par l'équipe à l'intérieur de chacune.
   const tousRolesVisibles = CATEGORIES.flatMap((c) => roles.filter((r) => r.visible_partage && r.categorie_cachet === c));
+  // Lien « tout le casting » : boutons Rôles / Silhouettes / Doublures, une partie à la fois (22/12/2026). Une partie
+  // n'apparaît qu'avec au moins un rôle visible ; par défaut la première (les rôles s'il y en a).
+  const parties = categorieLien === null ? partiesVisibles(tousRolesVisibles) : [];
+  const partieChoisie = partieAffichee(requete.partie, parties);
+  const rolesDeLaPartie = partieChoisie ? tousRolesVisibles.filter((r) => r.categorie_cachet === partieChoisie) : tousRolesVisibles;
 
   // Onglets de l'équipe (épisodes, sessions…) : s'il y en a, le lien les propose en haut pour ne voir qu'un épisode
   // à la fois — validés et profils à valider de cet épisode seulement. Sans onglet créé, la page reste inchangée.
   const idsOnglets = new Set(onglets.map((o) => o.id));
   const ongletDuRole = (r: (typeof roles)[number]) => (r.onglet_id && idsOnglets.has(r.onglet_id) ? r.onglet_id : null);
-  const ongletsUtiles = onglets.filter((o) => tousRolesVisibles.some((r) => ongletDuRole(r) === o.id));
-  const aDesRolesSansOnglet = tousRolesVisibles.some((r) => !ongletDuRole(r));
+  const ongletsUtiles = onglets.filter((o) => rolesDeLaPartie.some((r) => ongletDuRole(r) === o.id));
+  const aDesRolesSansOnglet = rolesDeLaPartie.some((r) => !ongletDuRole(r));
   const avecOnglets = ongletsUtiles.length > 0;
   const demande = ongletDemande(requete.onglet);
   const ongletChoisi =
     avecOnglets && demande && (demande === SANS_ONGLET ? aDesRolesSansOnglet : ongletsUtiles.some((o) => o.id === demande)) ? demande : null;
-  const rolesAvecProfils = tousRolesVisibles.filter(
+  const rolesAvecProfils = rolesDeLaPartie.filter(
     (r) => !ongletChoisi || (ongletChoisi === SANS_ONGLET ? !ongletDuRole(r) : ongletDuRole(r) === ongletChoisi)
   );
   const idsRolesAffiches = new Set(rolesAvecProfils.map((r) => r.id));
@@ -144,8 +150,9 @@ export default async function PartageCastingPage({
     entriesByRole.set(e.role_id, list);
   }
   const nbProfilsVisibles = (ids: Set<string>) => entries.filter((e) => e.visible_partage && ids.has(e.role_id)).length;
-  const lienOnglet = (id: string | null) => {
+  const lienOnglet = (id: string | null, partie: CategorieCachet | null = partieChoisie) => {
     const p = new URLSearchParams();
+    if (partie && parties.length > 1) p.set("partie", partie);
     if (id) p.set("onglet", id);
     if (lang === "en") p.set("lang", "en");
     const s = p.toString();
@@ -331,17 +338,39 @@ export default async function PartageCastingPage({
         )}
         <h1 className="mt-4 text-2xl font-semibold">{titre || (categorieLien ? `${CATEGORIE_CACHET_LABELS[categorieLien]}s — ${projetNomPublic(projet)}` : `Casting — ${projetNomPublic(projet)}`)}{nomOngletChoisi && <span className="text-text-muted"> · {nomOngletChoisi}</span>}</h1>
         <p className="mt-1 text-sm text-text-muted">{t(lang, "clique_profil")}</p>
+        {parties.length > 0 && (
+          <nav aria-label="Parties du casting" className="mt-4 flex flex-wrap gap-2">
+            {parties.map((p) => {
+              const actif = p === partieChoisie;
+              const n = nbProfilsVisibles(new Set(tousRolesVisibles.filter((r) => r.categorie_cachet === p).map((r) => r.id)));
+              return (
+                <a
+                  key={p}
+                  href={lienOnglet(null, p)}
+                  aria-current={actif ? "page" : undefined}
+                  className={
+                    actif
+                      ? "rounded-full border-2 border-text bg-text px-5 py-2 text-base font-bold text-ink"
+                      : "rounded-full border-2 border-border-strong px-5 py-2 text-base font-semibold text-text hover:border-text"
+                  }
+                >
+                  {t(lang, `partie_${p}`)} <span className="font-normal">({n})</span>
+                </a>
+              );
+            })}
+          </nav>
+        )}
         {avecOnglets && (
           <nav aria-label="Onglets" className="mt-4 flex flex-wrap gap-2">
             {[
-              { id: null as string | null, nom: t(lang, "onglet_tous"), n: nbProfilsVisibles(new Set(tousRolesVisibles.map((r) => r.id))) },
+              { id: null as string | null, nom: t(lang, "onglet_tous"), n: nbProfilsVisibles(new Set(rolesDeLaPartie.map((r) => r.id))) },
               ...ongletsUtiles.map((o) => ({
                 id: o.id as string | null,
                 nom: o.nom,
-                n: nbProfilsVisibles(new Set(tousRolesVisibles.filter((r) => ongletDuRole(r) === o.id).map((r) => r.id))),
+                n: nbProfilsVisibles(new Set(rolesDeLaPartie.filter((r) => ongletDuRole(r) === o.id).map((r) => r.id))),
               })),
               ...(aDesRolesSansOnglet
-                ? [{ id: SANS_ONGLET as string | null, nom: t(lang, "onglet_aucun"), n: nbProfilsVisibles(new Set(tousRolesVisibles.filter((r) => !ongletDuRole(r)).map((r) => r.id))) }]
+                ? [{ id: SANS_ONGLET as string | null, nom: t(lang, "onglet_aucun"), n: nbProfilsVisibles(new Set(rolesDeLaPartie.filter((r) => !ongletDuRole(r)).map((r) => r.id))) }]
                 : []),
             ].map((o) => {
               const actif = (o.id ?? null) === ongletChoisi;
