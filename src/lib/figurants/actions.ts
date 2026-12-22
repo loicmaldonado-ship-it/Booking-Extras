@@ -13,6 +13,7 @@ import { upsertAgent } from "@/lib/agents/upsert";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { comedienPoolIdFor, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
+import { envoyerInvitationCompte } from "@/lib/candidats/invitation";
 import type { Civilite, Genre, PhotoType, Pronom } from "./types";
 
 // All functions in this module are Server Actions and can be called without
@@ -206,7 +207,8 @@ export async function createFigurant(_prevState: unknown, formData: FormData) {
   }
 
   revalidatePath("/figurants");
-  redirect(`/figurants/${data.id}`);
+  // ?cree=1 : la fiche propose tout de suite d'inviter la personne à créer son compte (Loïc, 22/12/2026).
+  redirect(`/figurants/${data.id}?cree=1`);
 }
 
 async function saveFigurantUpdate(id: string, formData: FormData): Promise<{ error?: string }> {
@@ -540,4 +542,27 @@ export async function mergeFigurants(keepId: string, mergeId: string) {
   revalidatePath("/candidatures");
   revalidatePath(`/figurants/${keepId}`);
   return { success: true as const };
+}
+
+// Fiche créée à la main : mail « Crée ton compte » (adresse de support du site) pour que la personne complète
+// elle-même sa fiche — mensurations, photos, disponibilités (Loïc, 22/12/2026). Pas pour les fiches « Rôle ».
+export async function inviterACreerSonCompte(figurantId: string): Promise<{ error?: string; message?: string }> {
+  const accessError = await requireStaffFigurantAccess(figurantId);
+  if (accessError) return { error: accessError };
+  const { data: fiche } = await createAdminClient()
+    .from("figurants")
+    .select("email, est_comedien")
+    .eq("id", figurantId)
+    .maybeSingle();
+  if (!fiche) return { error: "Profil introuvable." };
+  if (fiche.est_comedien) return { error: "Les fiches « Rôle » passent par leur agent : pas d'invitation à créer un compte." };
+  const res = await envoyerInvitationCompte(figurantId, null, null, {
+    intro: "Notre équipe de casting a créé votre fiche dans sa base de profils. Créez votre compte pour la compléter vous-même.",
+  });
+  if (res === "pas_email") return { error: "Pas d'email sur la fiche : ajoute-le dans Modifier pour pouvoir l'inviter." };
+  if (res === "compte_existant") return { message: "Cette personne a déjà créé son compte : elle se connecte seule." };
+  if (res === "deja_envoyee") return { message: "Invitation déjà envoyée il y a moins de 10 minutes." };
+  if (typeof res === "object") return res.emailEnvoye ? { message: "Invitation envoyée.", error: res.erreur } : { error: res.erreur };
+  revalidatePath(`/figurants/${figurantId}`);
+  return { message: `Invitation envoyée à ${fiche.email} (lien valable 30 jours).` };
 }

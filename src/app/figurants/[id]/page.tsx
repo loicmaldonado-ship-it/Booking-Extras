@@ -1,4 +1,4 @@
-import { nomComplet } from "@/lib/noms";
+import { formatPrenom, nomComplet } from "@/lib/noms";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { AptitudesLecture } from "@/components/figurants/aptitudes-champs";
@@ -26,6 +26,7 @@ import { avecContactReserve, contactsReserves, voitProfilsSensibles } from "@/li
 import { CopyEmailButton } from "@/components/figurants/copy-email-button";
 import { AccesCompteToggle } from "@/components/figurants/acces-compte-toggle";
 import { SendEspacePersoButton } from "@/components/figurants/send-espace-perso-button";
+import { InviterCompteButton } from "@/components/figurants/inviter-compte-button";
 import { aCreeSonCompte } from "@/lib/candidats/mot-de-passe";
 import { getCurrentProjetId } from "@/lib/projet-context";
 import { AddDatesPanel } from "@/components/figurants/add-dates-panel";
@@ -200,7 +201,11 @@ export default async function FigurantDetailPage({
     return `/figurants${qs ? `?${qs}` : ""}`;
   })();
 
-  const aUnCompte = figurant.acces_compte && currentProjetId ? await aCreeSonCompte(figurant.id) : false;
+  const aUnCompte = await aCreeSonCompte(figurant.id);
+  // « ✉️ Inviter à créer son compte » (22/12/2026) : fiche sans compte, avec un email, hors fiches « Rôle ».
+  const peutInviter = !aUnCompte && !figurant.est_comedien && !!ficheRole.email;
+  const dejaInvite = (messages ?? []).some((m) => m.corps === "Invitation à créer son compte envoyée.");
+  const vientDEtreCreee = paramsListe.cree === "1";
   const equipeComedien =
     estComedienDeLEquipe(figurant, comedienPoolIdFor(profile)) ||
     (profile.isOwner && !figurant.est_comedien && (figurant.equipes_comedien ?? []).length > 0);
@@ -262,6 +267,23 @@ export default async function FigurantDetailPage({
           />
         )}
       </div>
+
+      {vientDEtreCreee && !aUnCompte && !figurant.est_comedien && (
+        <section
+          aria-label="Fiche créée"
+          className="flex flex-col gap-3 rounded-2xl border-2 border-border-strong bg-ink-raised p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <p className="font-semibold text-text">✓ Fiche créée</p>
+            <p className="text-sm text-text-muted">
+              {peutInviter
+                ? `Invite ${formatPrenom(figurant.prenom)} à créer son compte pour compléter sa fiche (mensurations, photos, disponibilités) et postuler aux annonces.`
+                : "Ajoute son email dans Modifier pour pouvoir l'inviter à créer son compte et compléter sa fiche."}
+            </p>
+          </div>
+          {peutInviter && <InviterCompteButton figurantId={figurant.id} dejaInvite={dejaInvite} />}
+        </section>
+      )}
 
       {/* En-tête de la fiche : le portrait en grand, le nom, les repères du casting et les actions. */}
       <header className="carte-cascade grid overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-sm md:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
@@ -554,9 +576,21 @@ export default async function FigurantDetailPage({
               actif={figurant.acces_compte}
               projetId={currentProjetId}
               peutRevoquer={aAccesComplet(profile)}
+              sansEnvoi={peutInviter}
             />
-            {figurant.acces_compte && currentProjetId && (
-              <SendEspacePersoButton figurantId={figurant.id} projetId={currentProjetId} email={figurant.email} aUnCompte={aUnCompte} />
+            {peutInviter ? (
+              <div className="flex flex-col gap-1">
+                <p className="text-sm text-text-muted">
+                  Pas encore de compte. Invite cette personne à en créer un : elle complètera sa fiche et pourra postuler.
+                  {dejaInvite ? " Une invitation est déjà partie (voir l'historique des messages)." : ""}
+                </p>
+                <InviterCompteButton figurantId={figurant.id} dejaInvite={dejaInvite} />
+              </div>
+            ) : (
+              figurant.acces_compte &&
+              currentProjetId && (
+                <SendEspacePersoButton figurantId={figurant.id} projetId={currentProjetId} email={figurant.email} aUnCompte={aUnCompte} />
+              )
             )}
             <p className="border-t border-border pt-3 text-sm text-text">
               <span className="text-text-muted">Dernière connexion : </span>

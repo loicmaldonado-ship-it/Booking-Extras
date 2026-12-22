@@ -440,6 +440,10 @@ export default function AidePage() {
               <UI>Comédien·ne</UI> pour créer un profil minimal (juste le nom) et faire apparaître sa{" "}
               <strong className="text-text">tranche d&apos;âge</strong> et les coordonnées de son{" "}
               <strong className="text-text">agent</strong> (nom, agence, email, téléphone), rattachées à la fiche.
+              Juste après la création (et tant que la personne n&apos;a pas de compte), la fiche propose{" "}
+              <UI>✉️ Inviter à créer son compte</UI> : elle reçoit par email le lien <UI>Crée ton compte</UI> (valable
+              30 jours) et complète elle-même ses mensurations, photos et disponibilités. Le bouton est aussi dans la
+              carte <UI>🔑 Espace personnel</UI> de la fiche.
             </>,
             <>
               Complète les <strong className="text-text">mensurations</strong> et ajoute ses{" "}
