@@ -7,6 +7,7 @@ import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { NewCastingRoleCard } from "@/components/casting/new-casting-role-card";
 import { creerOnglet, renommerOnglet, supprimerOnglet, rangerRoles } from "@/lib/casting/onglet-actions";
 import { setCastingRolePosition, updateCastingRoleVisiblePartage, updateCastingRolesVisiblePartage } from "@/lib/casting/actions";
@@ -94,6 +95,7 @@ export function CastingRolesListe({
   profilCible?: { roleId: string; figurantId: string } | null;
 }) {
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const [vue, setVue] = useState<Vue>("all");
   const [filtre, setFiltre] = useState<EtatRole | null>(null);
   const [recherche, setRecherche] = useState("");
@@ -231,10 +233,17 @@ export function CastingRolesListe({
   }
 
   // Ouvre (ou ferme) aux agents tous les rôles affichés.
-  function tousAgents(ouvert: boolean) {
+  async function tousAgents(ouvert: boolean) {
     const ids = visibles.map((it) => it.id);
     if (ids.length === 0) return;
-    if (!window.confirm(`${ouvert ? "Ouvrir" : "Fermer"} aux agents ${ids.length} rôle${ids.length > 1 ? "s" : ""} (ceux affichés ici) ?`)) return;
+    if (
+      !(await confirmer({
+        titre: `${ouvert ? "Ouvrir" : "Fermer"} aux agents ${ids.length} rôle${ids.length > 1 ? "s" : ""} (ceux affichés ici) ?`,
+        bouton: ouvert ? "Oui, ouvrir" : "Oui, fermer",
+        reversible: true,
+      }))
+    )
+      return;
     setErreur(null);
     setAgentsOuverts((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, ouvert])) }));
     startTransition(async () => {
@@ -244,11 +253,18 @@ export function CastingRolesListe({
   }
 
   // Visibilité en masse : les rôles affichés (onglet, filtres et recherche compris).
-  function tousVisibles(visible: boolean, profils: boolean) {
+  async function tousVisibles(visible: boolean, profils: boolean) {
     const ids = visibles.map((it) => it.id);
     if (ids.length === 0) return;
     const quoi = profils ? `les profils de ${ids.length} rôle${ids.length > 1 ? "s" : ""}` : `${ids.length} rôle${ids.length > 1 ? "s" : ""}`;
-    if (!window.confirm(`Rendre ${visible ? "visibles" : "invisibles"} sur le lien réal ${quoi} (ceux affichés ici) ?`)) return;
+    if (
+      !(await confirmer({
+        titre: `Rendre ${visible ? "visibles" : "invisibles"} sur le lien réal ${quoi} (ceux affichés ici) ?`,
+        bouton: visible ? "Oui, rendre visibles" : "Oui, rendre invisibles",
+        reversible: true,
+      }))
+    )
+      return;
     setErreur(null);
     if (!profils) setVisibilites((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, visible])) }));
     startTransition(async () => {
@@ -272,9 +288,15 @@ export function CastingRolesListe({
     });
   }
 
-  function supprimer() {
+  async function supprimer() {
     if (!ongletCourant) return;
-    if (!window.confirm(`Supprimer l'onglet « ${ongletCourant.nom} » ? Ses rôles ne sont pas supprimés : ils passent dans « Sans onglet ».`)) return;
+    if (
+      !(await confirmer({
+        titre: `Supprimer l'onglet « ${ongletCourant.nom} » ?`,
+        detail: "Ses rôles ne sont pas supprimés : ils passent dans « Sans onglet ».",
+      }))
+    )
+      return;
     startTransition(async () => {
       const res = await supprimerOnglet(ongletCourant.id);
       if (res.error) return setErreur(res.error);
@@ -471,6 +493,7 @@ export function CastingRolesListe({
   // ----- Vue grille : onglets + cartes -----
   return (
     <div className="flex flex-col gap-4">
+      {fenetre}
       <nav aria-label="Onglets du casting" className="flex flex-wrap items-end gap-1 border-b-2 border-border">
         {onglets.length > 0 && sansOnglet > 0 && onglet("none", "📥 Sans onglet", sansOnglet)}
         {onglets.map((o) => onglet(o.id, `🗂️ ${o.nom}`, nbDans(o.id)))}

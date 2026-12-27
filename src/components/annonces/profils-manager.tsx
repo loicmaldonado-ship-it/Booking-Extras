@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { addAnnonceProfil, removeAnnonceProfil } from "@/lib/annonces/profils";
 import { PROFILS_SUGGERES, emojiProfil, type AnnonceProfil } from "@/lib/annonces/profils-types";
 
@@ -13,6 +14,7 @@ export function ProfilsManager({ annonceId, profils }: { annonceId: string; prof
   const [aDeux, setADeux] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [retrait, startRetrait] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const [state, formAction, pending] = useActionState(async (avant: unknown, fd: FormData) => {
     const res = await addAnnonceProfil(annonceId, avant, fd);
     if (res.success) {
@@ -25,8 +27,15 @@ export function ProfilsManager({ annonceId, profils }: { annonceId: string; prof
   const pris = new Set(profils.map((p) => p.nom.toLowerCase()));
   const suggestions = PROFILS_SUGGERES.filter((s) => !pris.has(s.nom.toLowerCase()));
 
-  function retirer(p: AnnonceProfil) {
-    if (!window.confirm(`Retirer le profil « ${p.nom} » ? Les candidatures restent, sans ce profil.`)) return;
+  async function retirer(p: AnnonceProfil) {
+    if (
+      !(await confirmer({
+        titre: `Retirer le profil « ${p.nom} » ?`,
+        detail: "Les candidatures restent, sans ce profil.",
+        bouton: "Oui, retirer",
+      }))
+    )
+      return;
     setErreur(null);
     startRetrait(async () => {
       const res = await removeAnnonceProfil(p.id, annonceId);
@@ -37,6 +46,7 @@ export function ProfilsManager({ annonceId, profils }: { annonceId: string; prof
 
   return (
     <div className="flex flex-col gap-3">
+      {fenetre}
       {profils.length > 0 && (
         <ul className="flex flex-col gap-2">
           {profils.map((p) => (

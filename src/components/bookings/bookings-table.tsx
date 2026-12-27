@@ -544,6 +544,7 @@ export function BookingsTable({
   const arrives = useNouveaux(rows.map((r) => r.id));
   const [repliees, setRepliees] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [resetConvocationError, setResetConvocationError] = useState<string | null>(null);
@@ -831,7 +832,7 @@ export function BookingsTable({
     });
   }
 
-  function retirerSelection() {
+  async function retirerSelection() {
     const cibles = rows.filter((r) => selected.has(r.id));
     if (cibles.length === 0) return;
     const noms = cibles
@@ -839,7 +840,14 @@ export function BookingsTable({
       .map((r) => nomComplet(r.figurants).trim())
       .join(", ");
     const suite = cibles.length > 10 ? ` et ${cibles.length - 10} autre${cibles.length - 10 > 1 ? "s" : ""}` : "";
-    if (!confirm(`Retirer de la journée : ${noms}${suite} ?\n\n${cibles.length > 1 ? "Leurs bookings sont supprimés" : "Son booking est supprimé"} (aucun message n'est envoyé).`)) return;
+    if (
+      !(await confirmer({
+        titre: `Retirer de la journée : ${noms}${suite} ?`,
+        detail: `${cibles.length > 1 ? "Leurs bookings sont supprimés" : "Son booking est supprimé"} (aucun message n'est envoyé).`,
+        bouton: "Oui, retirer",
+      }))
+    )
+      return;
     startTransition(async () => {
       let retires = 0;
       for (const lot of paquets(cibles.map((r) => r.id))) {
@@ -866,7 +874,7 @@ export function BookingsTable({
 
   // Met la sélection de côté : retirés de la journée, ils rejoignent la
   // Réserve du projet (page Bookings), avec leur candidature d'origine.
-  function mettreEnReserve() {
+  async function mettreEnReserve() {
     const cibles = rows.filter((r) => selected.has(r.id));
     if (cibles.length === 0) return;
     const noms = cibles
@@ -874,7 +882,15 @@ export function BookingsTable({
       .map((r) => nomComplet(r.figurants).trim())
       .join(", ");
     const suite = cibles.length > 10 ? ` et ${cibles.length - 10} autre${cibles.length - 10 > 1 ? "s" : ""}` : "";
-    if (!confirm(`Mettre en réserve : ${noms}${suite} ?\n\n${cibles.length > 1 ? "Leurs bookings sont retirés de la journée" : "Son booking est retiré de la journée"} (aucun message n'est envoyé) et ${cibles.length > 1 ? "ils rejoignent" : "il rejoint"} la Réserve du projet.`)) return;
+    if (
+      !(await confirmer({
+        titre: `Mettre en réserve : ${noms}${suite} ?`,
+        detail: `${cibles.length > 1 ? "Leurs bookings sont retirés de la journée" : "Son booking est retiré de la journée"} (aucun message n'est envoyé) et ${cibles.length > 1 ? "ils rejoignent" : "il rejoint"} la Réserve du projet.`,
+        bouton: "Oui, mettre en réserve",
+        reversible: true,
+      }))
+    )
+      return;
     startTransition(async () => {
       let faits = 0;
       for (const lot of paquets(cibles.map((r) => r.id))) {
@@ -958,8 +974,6 @@ export function BookingsTable({
       if (result.matched.length > 0) router.refresh();
     });
   }
-
-  const { confirmer, fenetre } = useConfirmation();
 
   // Personnes dans l'ordre où leurs cartes sont affichées (pour passer de l'une à la suivante).
   function ordreDesPersonnes() {

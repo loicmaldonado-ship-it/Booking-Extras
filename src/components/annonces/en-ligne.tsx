@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { setAnnonceEnLigne } from "@/lib/annonces/actions";
 
 // Annonce masquée : bandeau en tête de la page de l'annonce, avec « Mettre en ligne ».
@@ -42,21 +43,33 @@ export function BandeauAnnonceMasquee({ id }: { id: string }) {
 export function MasquerAnnonceButton({ id }: { id: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   return (
-    <Button
-      type="button"
-      variant="secondary"
-      disabled={pending}
-      onClick={() => {
-        if (!window.confirm("Masquer l'annonce ? Elle disparaît du site et son lien n'accepte plus de candidature jusqu'à sa remise en ligne.")) return;
-        startTransition(async () => {
-          const res = await setAnnonceEnLigne(id, false);
-          if (res.error) window.alert(res.error);
-          router.refresh();
-        });
-      }}
-    >
-      {pending ? "…" : "Masquer l'annonce"}
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={pending}
+        onClick={async () => {
+          if (
+            !(await confirmer({
+              titre: "Masquer l'annonce ?",
+              detail: "Elle disparaît du site et son lien n'accepte plus de candidature jusqu'à sa remise en ligne.",
+              bouton: "Oui, masquer",
+              reversible: true,
+            }))
+          )
+            return;
+          startTransition(async () => {
+            const res = await setAnnonceEnLigne(id, false);
+            if (res.error) window.alert(res.error);
+            router.refresh();
+          });
+        }}
+      >
+        {pending ? "…" : "Masquer l'annonce"}
+      </Button>
+      {fenetre}
+    </>
   );
 }

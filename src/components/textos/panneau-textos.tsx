@@ -18,12 +18,22 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
   const [info, setInfo] = useState<{ ok: boolean; texte: string } | null>(null);
   const [copie, setCopie] = useState(false);
   const [pending, demarrer] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
 
   const actif = !!statut?.actif;
   const commande = cle ? `curl -fsSL ${origin}/relais-textos/installer.sh | bash -s -- ${origin} ${cle}` : null;
 
-  function generer() {
-    if (statut?.configure && !confirm("Une nouvelle clé désactive le relais déjà installé (il faudra relancer l'installation). Continuer ?")) return;
+  async function generer() {
+    if (
+      statut?.configure &&
+      !(await confirmer({
+        titre: "Générer une nouvelle clé ?",
+        detail: "Une nouvelle clé désactive le relais déjà installé (il faudra relancer l'installation).",
+        bouton: "Oui, continuer",
+        reversible: true,
+      }))
+    )
+      return;
     setInfo(null);
     demarrer(async () => {
       const res = await genererCleRelais();
@@ -48,8 +58,6 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
       router.refresh();
     });
   }
-
-  const { confirmer, fenetre } = useConfirmation();
 
   async function vider() {
     if (!(await confirmer({ titre: "Vider la file de textos ?", detail: "Les textos encore en attente ne partiront pas.", bouton: "Oui, vider la file" }))) return;

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { Input, Textarea } from "@/components/ui/field";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
 import { envoyerLiensAgents, supprimerModeleAgent, type ResultatEnvoiAgent } from "@/lib/casting/agents-actions";
@@ -59,6 +60,7 @@ export function EnvoiAgents({
   const Wrapper = dansFenetre ? "div" : Card;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const [coches, setCoches] = useState<Set<string>>(new Set());
   const [ajoutes, setAjoutes] = useState<Ajoute[]>([]);
   const [recherche, setRecherche] = useState("");
@@ -96,7 +98,7 @@ export function EnvoiAgents({
     setAjoutes((prev) => (prev.some((x) => x.baseId === a.id) ? prev : [...prev, { baseId: a.id, nom: a.nom, agence: a.agence, email: a.email }]));
   }
 
-  function envoyer() {
+  async function envoyer() {
     setErreur(null);
     setResultats(null);
     const cibles = [
@@ -109,8 +111,20 @@ export function EnvoiAgents({
     ];
     if (cibles.length === 0) return;
     const nbPdf = joindrePdf ? pdfRoles.length : 0;
-    const pdfTexte = nbPdf > 0 ? `\n\nAvec ${nbPdf} PDF en pièce jointe.` : "";
-    if (!window.confirm(`Envoyer le lien par email à ${cibles.length} agent${cibles.length > 1 ? "s" : ""} ?\n\n${noms.join("\n")}${pdfTexte}`)) return;
+    if (
+      !(await confirmer({
+        titre: `Envoyer le lien par email à ${cibles.length} agent${cibles.length > 1 ? "s" : ""} ?`,
+        detail: (
+          <div className="flex flex-col gap-2">
+            <p className="whitespace-pre-line">{noms.join("\n")}</p>
+            {nbPdf > 0 && <p>Avec {nbPdf} PDF en pièce jointe.</p>}
+          </div>
+        ),
+        bouton: "Oui, envoyer",
+        reversible: true,
+      }))
+    )
+      return;
     startTransition(async () => {
       const res = await envoyerLiensAgents(projetId, cibles, sujet, corps, repliques, joindrePdf);
       if (res.error) return setErreur(res.error);
@@ -126,6 +140,7 @@ export function EnvoiAgents({
 
   return (
     <Wrapper className={dansFenetre ? "flex flex-col gap-3" : "flex flex-col gap-3 p-4"}>
+      {fenetre}
       <div>
         {!dansFenetre && <h3 className="text-base font-semibold">✉️ Envoyer les liens par email</h3>}
         <p className="text-xs text-text-muted">
@@ -225,9 +240,17 @@ export function EnvoiAgents({
                   type="button"
                   variant="ghost"
                   disabled={pending}
-                  onClick={() => {
+                  onClick={async () => {
                     const m = modeles.find((x) => x.id === modeleId);
-                    if (!m || !window.confirm(`Retirer « ${m.nom} » de la liste des messages réutilisables ? Les mails déjà envoyés ne changent pas.`)) return;
+                    if (
+                      !m ||
+                      !(await confirmer({
+                        titre: `Retirer « ${m.nom} » de la liste des messages réutilisables ?`,
+                        detail: "Les mails déjà envoyés ne changent pas.",
+                        bouton: "Oui, retirer",
+                      }))
+                    )
+                      return;
                     startTransition(async () => {
                       const res = await supprimerModeleAgent(m.id);
                       if (res.error) setErreur(res.error);
