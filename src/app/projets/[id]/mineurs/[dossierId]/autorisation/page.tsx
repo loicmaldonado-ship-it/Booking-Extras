@@ -1,16 +1,41 @@
 import { notFound } from "next/navigation";
 import { getMinorPreparation } from "@/lib/drieets/data";
+import { MODELES_DRIEETS } from "@/lib/minors/commissions";
+import { ageOnDate } from "@/lib/minors/model";
+import { AutorisationDocument } from "@/components/minors/autorisation-document";
 import { PrintButton } from "@/components/documents/print-button";
-import { ButtonLink } from "@/components/ui/button";
+import { AnchorButton, ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
-const date = (v: string | null) => v ? v.split("-").reverse().join("/") : "—";
-export default async function MinorAuthorizationPage({ params, searchParams }: { params: Promise<{ id: string; dossierId: string }>; searchParams: Promise<{ representant?: string }> }) {
- const { id,dossierId } = await params;
- const number = (await searchParams).representant === "2" ? 2 : 1;
- const result = await getMinorPreparation(id,dossierId); if (!result) notFound();
- const data = result.data;
- const guardian = data ? number === 1 ? data.guardians.first : data.guardians.second : null;
- return <div className="flex max-w-3xl flex-col gap-6"><div className="print-hide"><ButtonLink variant="ghost" taille="petit" href={`/projets/${id}/mineurs`}>← Dossier mineur</ButtonLink></div><h1 className="text-2xl font-semibold">Préparation d’autorisation parentale {number}</h1>
- {result.errors.length > 0 ? <ul role="alert" className="list-disc pl-5">{result.errors.map(e => <li key={e}>{e}</li>)}</ul> : guardian && "absence_reason" in guardian ? <p>Le second représentant est dispensé selon l’exception documentée dans le dossier.</p> : data && guardian && <><PrintButton /><article className="flex flex-col gap-5 rounded-xl bg-white p-8 text-black"><p className="font-semibold">Modèle de préparation à faire valider par la production</p><p>Je soussigné·e {guardian.prenom} {guardian.nom}, demeurant {guardian.adresse}, représentant·e légal·e de {data.child.prenom} {data.child.nom}, né·e le {date(data.child.date_naissance)}, prépare mon autorisation pour sa participation au projet « {data.project.nom} », produit par {data.project.societe_production}.</p><p>Période prévue : du {date(data.dossier.tournage_debut)} au {date(data.dossier.tournage_fin)}.</p><p>Fonction prévue : {data.dossier.role_label}.</p><p>Conditions de rémunération prévues : {data.dossier.cachet_info}.</p><p>Conditions détaillées et pièces jointes validées par la production :<br />__________________________________________________<br />__________________________________________________</p><p>Contact du représentant : {guardian.telephone} · {guardian.email}.</p><p>Fait à ____________________, le ____________________.</p><p>Signature du représentant {number} :<br /><br /><br />__________________________________________________</p><p className="text-sm">Ce document préparatoire ne vaut pas autorisation signée. La production doit valider le modèle et les conditions, puis le représentant doit le signer. Le fichier signé devra être déposé et vérifié par l’équipe.</p></article></> }
- </div>;
+
+
+// Autorisation parentale pré-remplie, sur le modèle officiel de la DRIEETS d'Île-de-France (« Autorisation
+// parentale », page « Enfants du spectacle » du 22/11/2026) : mêmes rubriques, même engagement, mêmes signatures.
+// Ce que le site connaît est écrit ; le reste garde ses pointillés, à compléter à la main avant signature.
+export default async function MinorAuthorizationPage({ params }: { params: Promise<{ id: string; dossierId: string }> }) {
+  const { id, dossierId } = await params;
+  const result = await getMinorPreparation(id, dossierId);
+  if (!result) notFound();
+  const data = result.data;
+  const plusDe13 = data ? (ageOnDate(data.child.date_naissance, data.dossier.tournage_debut ?? undefined) ?? 0) >= 13 : false;
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <div className="print-hide flex flex-col gap-3">
+        <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${id}/mineurs?enfant=${data?.child.id ?? ""}#dossier`}>← Dossier de l’enfant</ButtonLink>
+        <h1 className="text-2xl font-semibold">Autorisation parentale pré-remplie</h1>
+        <p className="text-sm text-text-muted">Reprend le modèle officiel de la DRIEETS d’Île-de-France. Un seul document, signé par les deux représentants{plusDe13 ? " et par l’enfant (plus de 13 ans)" : ""}. Complète à la main les lignes en pointillés, puis fais signer.</p>
+        <AnchorButton variant="secondary" taille="petit" className="self-start" href={MODELES_DRIEETS[0].url} target="_blank" rel="noreferrer">⬇️ Modèle vierge officiel (Word, site de la DRIEETS)</AnchorButton>
+      </div>
+      {result.errors.length > 0 || !data ? (
+        <div role="alert" className="rounded-xl border-2 border-border-strong p-4">
+          <p className="font-semibold">Il manque des informations pour pré-remplir l’autorisation :</p>
+          <ul className="mt-2 list-disc pl-5 text-sm">{result.errors.map((e) => <li key={e}>{e}</li>)}</ul>
+        </div>
+      ) : (
+        <>
+          <PrintButton />
+          <AutorisationDocument data={data} />
+        </>
+      )}
+    </div>
+  );
 }

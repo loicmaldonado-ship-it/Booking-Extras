@@ -122,6 +122,7 @@ const NAV = [
   { id: "documents", label: "Documents" },
   { id: "tenues", label: "Tenues" },
   { id: "partage", label: "Partage" },
+  { id: "mineurs", label: "Mineurs / DRIEETS" },
   { id: "messagerie", label: "Messagerie" },
   { id: "equipe", label: "Équipe & boîte mail" },
   { id: "autres", label: "Modèles, Barème, RGPD" },
@@ -1962,6 +1963,65 @@ export default function AidePage() {
             </>,
           ]}
         />
+      </GuideChapter>
+
+      <GuideChapter
+        id="mineurs"
+        icon={Share2}
+        title="Mineurs / DRIEETS"
+        audiences={["chef", "assistant"]}
+        intro="Les dossiers des enfants d'un projet : les documents demandés, le lien de dépôt des parents, le lien de la production. Un enfant ne peut être booké qu'une fois son dossier complet."
+      >
+        <Steps
+          items={[
+            <>
+              Ouvre un projet, puis la tuile <UI>Mineurs</UI>. Dans <UI>⚙️ Réglages du projet</UI>, indique la{" "}
+              <strong className="text-text">période de tournage</strong> et choisis la{" "}
+              <strong className="text-text">commission DRIEETS</strong> dans le calendrier officiel : le site rappelle la
+              date limite de dépôt du dossier. Ces dates valent pour tous les enfants du projet.
+            </>,
+            <>
+              <strong className="text-text">Documents à fournir</strong> : coche les pièces demandées (livret de famille,
+              certificat de scolarité, avis médical…) ou ajoute la tienne. Elles concernent les moins de 16 ans ; de 16 à
+              17 ans, seule l&apos;autorisation parentale est demandée. Les modèles officiels de la DRIEETS sont en lien
+              juste dessous.
+            </>,
+            <>
+              <strong className="text-text">Enfants du projet</strong> : chaque carte dit en mots où en est le dossier
+              (ce qu&apos;il manque, combien de documents reçus, l&apos;état du lien des parents) et rappelle le{" "}
+              <strong className="text-text">temps de tournage autorisé</strong> pour son âge. <UI>＋ Ajouter un enfant</UI>{" "}
+              prend un profil mineur de la base ; <UI>＋ Créer un enfant qui n&apos;est pas dans la base</UI> crée sa
+              fiche, ses représentants légaux et son dossier d&apos;un coup.
+            </>,
+            <>
+              Dans le dossier ouvert, <UI>✉️ Envoyer aux parents</UI> (avec confirmation) écrit aux deux représentants
+              légaux : le lien de dépôt, la liste des documents, l&apos;explication sur le numéro de sécurité sociale de
+              l&apos;enfant avec la fiche jointe, et un avertissement sur la date d&apos;expiration. Le lien dure{" "}
+              <strong className="text-text">7 jours</strong> ; <UI>⏳ Allonger de 7 jours</UI> le prolonge sans changer
+              d&apos;adresse, <UI>✂️ Couper les liens</UI> l&apos;arrête.
+            </>,
+            <>
+              Les parents déposent chaque document dans sa case, en plusieurs fois s&apos;ils veulent, et téléchargent
+              l&apos;<strong className="text-text">autorisation parentale pré-remplie</strong> : une seule feuille,
+              signée par les deux représentants (et par l&apos;enfant de plus de 13 ans). De ton côté, chaque pièce
+              reçue se <strong className="text-text">valide ou se refuse</strong> dans le dossier.
+            </>,
+            <>
+              <UI>🎬 Lien pour la production</UI> : un seul lien pour tout le projet, sans compte. La production voit
+              tous les enfants, l&apos;état de chaque pièce, télécharge les documents et peut déposer une pièce
+              manquante. Elle ne valide rien et ne voit pas les coordonnées des parents. Créer un nouveau lien coupe
+              l&apos;ancien ; l&apos;adresse ne s&apos;affiche qu&apos;une fois, copie-la tout de suite.
+            </>,
+            <>
+              Dans <UI>Bookings</UI>, la carte d&apos;un·e mineur·e rappelle son temps de tournage autorisé. Tant que
+              son dossier n&apos;est pas complet, le site refuse de le ou la booker.
+            </>,
+          ]}
+        />
+        <Callout tone="yellow">
+          Les durées affichées sont celles du guide de la commission : elles sont indicatives, la commission décide au
+          cas par cas. Le site ne connaît pas les vacances scolaires : il affiche les deux durées.
+        </Callout>
       </GuideChapter>
 
       <GuideChapter

@@ -119,9 +119,10 @@ try {
   const debut = new Date(today); debut.setDate(debut.getDate() + 30);
   const comm = new Date(today); comm.setDate(comm.getDate() + 10);
   const iso = (d) => d.toISOString().slice(0, 10);
-  r = await call(staff, pageMineurs, MA, "saveMinorDates", [dossier, null], { tournage_debut: iso(fin), tournage_fin: iso(debut), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet" });
+  r = await call(staff, pageMineurs, MA, "saveMinorProjectSettings", [P, null], { tournage_debut: iso(fin), tournage_fin: iso(debut), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet" });
   check("LEG-03", "Période de tournage inversée : refus", /inversée/.test(r.result), r.result);
-  r = await call(staff, pageMineurs, MA, "saveMinorDates", [dossier, null], { tournage_debut: iso(debut), tournage_fin: iso(fin), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet journalier" });
+  r = await call(staff, pageMineurs, MA, "saveMinorProjectSettings", [P, null], { tournage_debut: iso(debut), tournage_fin: iso(fin), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet journalier" });
+  await call(staff, pageMineurs, MA, "saveMinorRole", [dossier, null], { role_label: "Écolière", cachet_info: "Cachet journalier" });
   check("LEG-03", "Dates de tournage et de commission DRIEETS enregistrées", sql(`select commission_date::text from minor_dossiers where id='${dossier}';`) === iso(comm), r.result);
   r = await call(staff, pageMineurs, MA, "addMinorRequirement", [P, null], { label: `Certificat médical ${M}`, required: "on" });
   const exigence = sql(`select id from minor_requirements where projet_id='${P}' and label='Certificat médical ${M}';`);
@@ -145,7 +146,7 @@ try {
   const lienProd = (r.result.match(/\/mineurs\/partage\/([0-9a-f]{64})/) || [])[1];
   const prod = await anon();
   const pageProd = await prod.goto(`${BASE}/mineurs/partage/${lienProd}`);
-  check("LEG-03", "Lien de partage production : dossier et autorisation validée visibles", pageProd.status() === 200 && /Autorisation parentale 1/.test(await prod.content()), pageProd.status());
+  check("LEG-03", "Lien de partage production : dossier et autorisation validée visibles", pageProd.status() === 200 && /Autorisation parentale/.test(await prod.content()), pageProd.status());
   const texte = async () => (await staff.content()).replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await staff.goto(`${BASE}/projets/${P}/mineurs/${dossier}/dossier`);
   const sansSociete = await texte();
@@ -160,7 +161,7 @@ try {
   const apresProd = await (await anon()).goto(`${BASE}/mineurs/partage/${lienProd}`);
   const pagesRevoquees = [apres, apresProd];
   const contenus = await Promise.all(pagesRevoquees.map((p) => p.text()));
-  check("LEG-02", "Liens révoqués : plus d'accès au dossier", contenus.every((t) => !t.includes(`${M}${enfantN}`) && !/Autorisation parentale 1/.test(t)), r.result);
+  check("LEG-02", "Liens révoqués : plus d'accès au dossier", contenus.every((t) => !t.includes(`${M}${enfantN}`) && !/Autorisation parentale/.test(t)), r.result);
 
   // ---------- LEG-05 : anonymisation ----------
   const D = iso(debut);

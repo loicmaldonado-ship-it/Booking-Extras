@@ -31,7 +31,7 @@ function page({valid=true}={}){
 test('production share signs only current active documents and never renders internal notes or child email',async()=>{
  const h=page();const html=renderToStaticMarkup(await h.render({params:Promise.resolve({token:'test-token'})}));
  assert.deepEqual(h.signed,['current-parent.pdf','current-extra.pdf']);
- assert.ok(html.includes('Certificat scolaire'));assert.ok(html.includes('Autorisation parentale 1'));
+ assert.ok(html.includes('Certificat scolaire'));assert.ok(html.includes('Autorisation parentale'));assert.ok(!html.includes('Autorisation parentale 1'));
  for(const secret of ['NE JAMAIS PARTAGER','child-private@example.test','stale-parent.pdf','expired.pdf','inactive.pdf'])assert.ok(!html.includes(secret),secret);
 });
 test('invalid production share stops before any file signing or privileged query',async()=>{

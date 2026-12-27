@@ -81,6 +81,7 @@ const PUBLIC_PREFIXES = [
   "/compte",
   "/mineurs/depot/",
   "/mineurs/partage/",
+  "/mineurs/production/",
 ];
 
 export function AppShell({
