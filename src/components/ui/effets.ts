@@ -170,18 +170,20 @@ export function lancerEnvol(vers: "casting" | "bookings", ids: string[], nombre:
     window.setTimeout(() => photo.remove(), retard + ENVOL_MS + 60);
   });
 
-  // À l'arrivée de la première photo : l'onglet saute et le nombre s'écrit dessous.
-  if (!aLEcran) return;
+  // À l'arrivée de la première photo : l'onglet saute et le nombre s'écrit dessous. Page défilée, onglet hors de
+  // l'écran : le nombre s'écrit en haut, là où les photos sortent, avec le nom de la section.
   window.setTimeout(() => {
-    onglet.classList.remove("onglet-recoit");
-    void onglet.offsetWidth;
-    onglet.classList.add("onglet-recoit");
+    if (aLEcran) {
+      onglet.classList.remove("onglet-recoit");
+      void onglet.offsetWidth;
+      onglet.classList.add("onglet-recoit");
+    }
     const plus = document.createElement("span");
     plus.className = "plus-envol";
     plus.setAttribute("aria-hidden", "true");
-    plus.textContent = `+${nombre}`;
-    plus.style.left = `${cibleX}px`;
-    plus.style.top = `${o.bottom - 6}px`;
+    plus.textContent = aLEcran ? `+${nombre}` : `+${nombre} · ${(onglet.textContent ?? "").trim()}`;
+    plus.style.left = `${aLEcran ? cibleX : Math.min(window.innerWidth - 90, Math.max(90, cibleX))}px`;
+    plus.style.top = `${aLEcran ? o.bottom - 6 : 6}px`;
     document.body.append(plus);
     window.setTimeout(() => {
       plus.remove();
