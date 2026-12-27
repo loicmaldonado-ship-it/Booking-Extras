@@ -692,6 +692,9 @@ nav[data-glissant] > a[data-ici] { background-color: transparent; }
 .bloc-bascule { position: absolute; z-index: -1; transform-origin: 0 0; pointer-events: none; }
 .bascule[data-glisse] > [aria-pressed="true"],
 .bascule[data-glisse] > [aria-selected="true"] { background-color: transparent !important; }
+/* Dans une bascule, le fond des boutons ne fond pas tout seul : c'est le bloc qui fait le trajet (sinon le fond du
+   bouton s'éteint puis se rallume autour du trajet). */
+.bascule > button { transition-property: color, border-color; }
 
 /* 7. Message d'équipe qui arrive : la bulle monte du bas, depuis son côté (les miens à droite). */
 @keyframes message-arrive { from { opacity: 0; transform: translateY(14px) scale(0.9); } to { opacity: 1; transform: none; } }
