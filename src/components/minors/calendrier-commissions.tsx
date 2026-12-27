@@ -4,7 +4,7 @@ import { Button, AnchorButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { PAGE_DRIEETS, ZONES_COMMISSION, anneesDe, type Commission, type ZoneCommission } from "@/lib/minors/commissions";
-import { chercherCalendrierCommissions, saveCommissionDates } from "@/lib/minors/actions";
+import { chercherCalendrierCommissions, saveCommissionDates } from "@/lib/minors/commissions-actions";
 
 type Ligne = { cle: number; reunion: string; butoir: string };
 let compteur = 0;
