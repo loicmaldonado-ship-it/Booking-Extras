@@ -28,15 +28,17 @@ export function CreerEnfant({ project }: { project: string }) {
   const [ouvert, setOuvert] = useState(false);
   const [naissance, setNaissance] = useState("");
   const [state, action, pending] = useActionState(creerEnfant.bind(null, project), {} as { error?: string; success?: string; enfant?: string });
+  // Envoi à la main : envoyé par « action », le formulaire serait vidé par React après la réponse, même sur une erreur.
+  const [, envoyer] = useTransition();
   return <>
     <Button type="button" variant="secondary" className="self-start" onClick={() => setOuvert(true)}>＋ Créer un enfant qui n’est pas dans la base</Button>
     {ouvert && <Modale titre="Créer un enfant" sousTitre="Sa fiche, ses représentants légaux et son dossier, d’un seul coup." onClose={() => setOuvert(false)} large>
-      {state.enfant ? <div className="flex flex-col gap-3"><p role="status" className="font-semibold">✓ {state.success}</p><ButtonLink className="self-start" href={`/projets/${project}/mineurs?enfant=${state.enfant}#dossier`}>Ouvrir son dossier</ButtonLink></div> : <form action={action} className="flex flex-col gap-4">
+      {state.enfant ? <div className="flex flex-col gap-3"><p role="status" className="font-semibold">✓ {state.success}</p><ButtonLink className="self-start" href={`/projets/${project}/mineurs?enfant=${state.enfant}#dossier`}>Ouvrir son dossier</ButtonLink></div> : <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); envoyer(() => action(fd)); }} className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Prénom" required><Input name="prenom" required maxLength={120} /></Field>
           <Field label="Nom de famille" required><Input name="nom" required maxLength={120} /></Field>
           <Field label="Date de naissance" required><Input type="date" name="date_naissance" required value={naissance} onChange={(e) => setNaissance(e.target.value)} /></Field>
-          <Field label="Email de l’enfant (s’il en a un, différent de ceux des parents)"><Input type="email" name="email" maxLength={254} /></Field>
+          <Field label="Email de l’enfant (différent de ceux des parents)" required><Input type="email" name="email" required maxLength={254} /></Field>
           <Field label="Adresse de l’enfant"><Input name="adresse" maxLength={300} /></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="Code postal"><Input name="code_postal" maxLength={10} /></Field><Field label="Ville"><Input name="ville" maxLength={120} /></Field></div>
         </div>

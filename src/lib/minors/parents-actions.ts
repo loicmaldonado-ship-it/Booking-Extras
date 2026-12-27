@@ -117,7 +117,8 @@ export async function creerEnfant(project: string, _prev: unknown, fd: FormData)
   const age = ageOnDate(birth);
   if (age === null) return { error: "Date de naissance invalide." };
   if (age >= 18) return { error: "Cette personne est majeure : pas de dossier mineur." };
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Adresse email de l’enfant invalide." };
+  // L'email de l'enfant est obligatoire : le dossier exige trois adresses différentes (enfant, représentant 1, représentant 2).
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Indique une adresse email pour l’enfant, différente de celles de ses représentants." };
   const admin = createAdminClient();
   const { data: creee, error } = await admin.from("figurants").insert({
     prenom, nom, date_naissance: birth, email: email || null, adresse: champ("adresse") || null, code_postal: champ("code_postal") || null, ville: champ("ville") || null,
