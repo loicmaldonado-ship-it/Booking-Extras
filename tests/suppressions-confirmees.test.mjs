@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const racine = new URL('../src/', import.meta.url).pathname;
@@ -86,6 +86,12 @@ test('étiquette « Es-tu sûr·e ? » : écrans de l’équipe seulement, jamai
   const code = lire(join(racine, 'components/ui/confirmation.tsx'));
   assert.match(code, /useConfirmation\(\{ etiquette = true \}/);
   assert.match(code, /src: "\/etiquettes\/es-tu-sur\.webp"/);
+  // 27/12/2026 : les étiquettes tournent — chaque image citée existe, et jamais la même deux fois de suite.
+  const images = [...code.matchAll(/src: "(\/etiquettes\/[^"]+\.webp)", largeur: (\d+), hauteur: (\d+)/g)];
+  assert.equal(images.length, 5);
+  for (const [, src] of images) assert.ok(existsSync(join(racine, '..', 'public', src)), src);
+  assert.match(code, /if \(paquet\[paquet\.length - 1\] === derniereEtiquette\) paquet\.unshift\(paquet\.pop\(\)!\);/);
+  assert.match(code, /if \(etiquette\) setImage\(etiquetteSuivante\(\)\);/);
   assert.match(code, /alt=""/);
   for (const ecran of ['components/candidats/mes-photos-panel.tsx', 'components/candidats/indisponibilites-panel.tsx', 'components/tenues/depot-tenues.tsx']) {
     assert.match(lire(join(racine, ecran)), /useConfirmation\(\{ etiquette: false \}\)/, ecran);

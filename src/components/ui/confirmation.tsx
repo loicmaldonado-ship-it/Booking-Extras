@@ -20,10 +20,37 @@ export type DemandeConfirmation = {
 
 // Étiquette (15/12/2026, idée de Loïc) : un regard en coin, détouré, posé à côté de la question. Écrans de l'équipe
 // seulement : les écrans des profils et les liens publics passent { etiquette: false }.
-const ETIQUETTE = { src: "/etiquettes/es-tu-sur.webp", largeur: 280, hauteur: 312 };
+// 27/12/2026 : plusieurs étiquettes qui tournent (photos données par Loïc), une au hasard à chaque ouverture.
+const ETIQUETTES = [
+  { src: "/etiquettes/es-tu-sur.webp", largeur: 280, hauteur: 312 },
+  { src: "/etiquettes/es-tu-sur-2.webp", largeur: 280, hauteur: 370 },
+  { src: "/etiquettes/es-tu-sur-3.webp", largeur: 280, hauteur: 386 },
+  { src: "/etiquettes/es-tu-sur-4.webp", largeur: 280, hauteur: 346 },
+  // Deux personnes côte à côte : affichée plus large, sinon les visages sont minuscules.
+  { src: "/etiquettes/es-tu-sur-5.webp", largeur: 280, hauteur: 208, large: true },
+];
+
+// Elles tournent comme un jeu de cartes : on les mélange, on les montre toutes une fois, puis on remélange — chacune
+// revient aussi souvent que les autres, et jamais la même deux fois de suite, d'une fenêtre à l'autre du site.
+let paquet: number[] = [];
+let derniereEtiquette = -1;
+function etiquetteSuivante(): number {
+  if (paquet.length === 0) {
+    paquet = ETIQUETTES.map((_, i) => i);
+    for (let i = paquet.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [paquet[i], paquet[j]] = [paquet[j], paquet[i]];
+    }
+    // La prochaine tirée est la dernière du paquet : si c'est celle qu'on vient de voir, on la glisse au fond.
+    if (paquet[paquet.length - 1] === derniereEtiquette) paquet.unshift(paquet.pop()!);
+  }
+  derniereEtiquette = paquet.pop()!;
+  return derniereEtiquette;
+}
 
 export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = {}) {
   const [demande, setDemande] = useState<DemandeConfirmation | null>(null);
+  const [image, setImage] = useState(0);
   const resoudre = useRef<((ok: boolean) => void) | null>(null);
 
   const confirmer = useCallback(
@@ -31,9 +58,10 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
       new Promise<boolean>((res) => {
         resoudre.current?.(false);
         resoudre.current = res;
+        if (etiquette) setImage(etiquetteSuivante());
         setDemande(d);
       }),
-    []
+    [etiquette]
   );
 
   function repondre(ok: boolean) {
@@ -53,12 +81,12 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
         {etiquette && (
           // eslint-disable-next-line @next/next/no-img-element -- petite image fixe du site, pas une photo de profil
           <img
-            src={ETIQUETTE.src}
-            width={ETIQUETTE.largeur}
-            height={ETIQUETTE.hauteur}
+            src={ETIQUETTES[image].src}
+            width={ETIQUETTES[image].largeur}
+            height={ETIQUETTES[image].hauteur}
             alt=""
             draggable={false}
-            className="etiquette-confirmation h-auto w-28 shrink-0 select-none sm:w-36"
+            className={`etiquette-confirmation h-auto shrink-0 select-none ${"large" in ETIQUETTES[image] ? "w-36 sm:w-52" : "w-28 sm:w-36"}`}
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-3">
