@@ -90,7 +90,7 @@ test('étiquette « Es-tu sûr·e ? » : écrans de l’équipe seulement, jamai
   const images = [...code.matchAll(/src: "(\/etiquettes\/[^"]+\.webp)", largeur: (\d+), hauteur: (\d+)/g)];
   assert.equal(images.length, 5);
   for (const [, src] of images) assert.ok(existsSync(join(racine, '..', 'public', src)), src);
-  assert.match(code, /if \(i === derniereEtiquette\) i = \(i \+ 1\) % ETIQUETTES\.length;/);
+  assert.match(code, /if \(paquet\[paquet\.length - 1\] === derniereEtiquette\) paquet\.unshift\(paquet\.pop\(\)!\);/);
   assert.match(code, /if \(etiquette\) setImage\(etiquetteSuivante\(\)\);/);
   assert.match(code, /alt=""/);
   for (const ecran of ['components/candidats/mes-photos-panel.tsx', 'components/candidats/indisponibilites-panel.tsx', 'components/tenues/depot-tenues.tsx']) {

@@ -29,13 +29,22 @@ const ETIQUETTES = [
   { src: "/etiquettes/es-tu-sur-5.webp", largeur: 280, hauteur: 208 },
 ];
 
-// Jamais la même deux fois de suite, d'une fenêtre à l'autre du site.
+// Elles tournent comme un jeu de cartes : on les mélange, on les montre toutes une fois, puis on remélange — chacune
+// revient aussi souvent que les autres, et jamais la même deux fois de suite, d'une fenêtre à l'autre du site.
+let paquet: number[] = [];
 let derniereEtiquette = -1;
 function etiquetteSuivante(): number {
-  let i = Math.floor(Math.random() * ETIQUETTES.length);
-  if (i === derniereEtiquette) i = (i + 1) % ETIQUETTES.length;
-  derniereEtiquette = i;
-  return i;
+  if (paquet.length === 0) {
+    paquet = ETIQUETTES.map((_, i) => i);
+    for (let i = paquet.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [paquet[i], paquet[j]] = [paquet[j], paquet[i]];
+    }
+    // La prochaine tirée est la dernière du paquet : si c'est celle qu'on vient de voir, on la glisse au fond.
+    if (paquet[paquet.length - 1] === derniereEtiquette) paquet.unshift(paquet.pop()!);
+  }
+  derniereEtiquette = paquet.pop()!;
+  return derniereEtiquette;
 }
 
 export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = {}) {
