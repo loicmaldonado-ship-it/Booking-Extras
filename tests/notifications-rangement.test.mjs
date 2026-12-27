@@ -76,8 +76,43 @@ test('cloche : « Traité » enregistré pour toute l’équipe, jamais hors de 
   // Mode support : on regarde sans toucher.
   assert.match(actions, /export async function markNotificationsTraitees[\s\S]{0,260}if \(await getSupportChefId\(profile\)\) return \{\};/);
   const cloche = lire('src/components/notifications-bell.tsx');
-  assert.match(cloche, /onClick=\{\(\) => markRead\(l\.items\)\} className=\{BOUTON_LIGNE\}>\s+<Check size=\{12\}[^>]*\/> Lu/);
+  assert.match(cloche, /onClick=\{\(\) => markRead\(l\.items\)\} className=\{BOUTON_LIGNE\}>\s+<Check size=\{16\}[^>]*\/> Lu/);
   assert.match(cloche, /\/> Traité/);
   assert.match(cloche, /S&apos;enlève quand tout est trié\./);
   assert.match(lire('supabase/migrations/20261210000004_notifications_traitees.sql'), /add column if not exists traite_at timestamptz;/);
+});
+
+test('liens partagés : la ligne dit ce que c’est (avis du réal, commentaires, tenues)', () => {
+  const p = (id, titre) => n(id, 'partage', `2026-12-10T1${id}:00:00Z`, { titre });
+  const titre = (...items) => rangerNotifications(items, annonces, projets, [], maintenant).aFaire[0].lignes[0].titre;
+  assert.equal(titre(p('1', 'Romain (Réalisation) : « Peut-être » pour Tess MALICZAK (Léa)'), p('2', 'Romain (Réalisation) : « Oui » pour Al DESCAMPS (Paul)')), '2 avis du réal');
+  assert.equal(titre(p('1', '💬 Romain sur Tess MALICZAK (Léa) : top'), p('2', '💬 Romain sur le lien : ok')), '2 commentaires sur des liens partagés');
+  assert.equal(
+    titre(p('1', 'Romain : « Non » pour A B (R)'), p('2', 'Romain : « Peut-être » pour C D (R)'), p('3', '💬 Romain sur A B (R) : bof'), p('4', '🧥 A B a déposé ses 3 propositions de tenues (12/12/2026)')),
+    '2 avis du réal, 1 commentaire et 1 retour sur les tenues'
+  );
+});
+
+test('cloche lisible : les 3 dernières « À faire » écrites sans déplier, rien de coupé, vrais boutons', async () => {
+  const { readFileSync } = await import('node:fs');
+  const cloche = readFileSync(new URL('../src/components/notifications-bell.tsx', import.meta.url), 'utf8');
+  assert.match(cloche, /const APERCU_A_FAIRE = 3;/);
+  assert.match(cloche, /partie\("⚡ À faire"[^\n]*APERCU_A_FAIRE\)/);
+  assert.match(cloche, /partie\("📬 Pour info"[^\n]*, 0\)/);
+  const rangee = cloche.slice(cloche.indexOf('function rangee('), cloche.indexOf('function ligne('));
+  assert.doesNotMatch(rangee, /truncate/, 'une notification est écrite en entier');
+  // Le chiffre posé sur la cloche reste petit ; dans le panneau, plus aucun texte minuscule.
+  const panneau = cloche.slice(cloche.indexOf('function rangee('), cloche.indexOf('<div ref={containerRef}')) + cloche.slice(cloche.indexOf('{open && ('));
+  assert.doesNotMatch(panneau, /text-\[1[01]px\]/, 'plus de texte minuscule dans le panneau');
+  // L'avis ou le commentaire du réal ouvre le Casting sur la carte du profil.
+  const reel = readFileSync(new URL('../src/lib/casting/reel.ts', import.meta.url), 'utf8');
+  assert.equal(reel.split('lien: profil.lienFiche').length - 1, 2);
+  assert.match(reel, /lienFiche: `\/casting\/aller\?profil=\$\{data\.figurant_id\}&role=\$\{data\.role_id\}&projet=\$\{projetId\}`/);
+  const aller = readFileSync(new URL('../src/app/casting/aller/route.ts', import.meta.url), 'utf8');
+  assert.match(aller, /UUID\.test\(role\) \? `&role=\$\{role\}` : ""/);
+  const page = readFileSync(new URL('../src/app/casting/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /e\.figurant_id === params\.profil && e\.role_id === params\.role/);
+  // Arrivée depuis une autre page : si la carte n'est pas à l'écran après le défilement, on y retourne.
+  const liste = readFileSync(new URL('../src/components/casting/casting-roles-liste.tsx', import.meta.url), 'utf8');
+  assert.match(liste, /if \(bottom > 0 && top < window\.innerHeight\) return;\s+el\.scrollIntoView\(\{ behavior: "auto", block: "center" \}\);/);
 });

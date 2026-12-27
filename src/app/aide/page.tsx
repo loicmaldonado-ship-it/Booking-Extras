@@ -283,7 +283,12 @@ export default function AidePage() {
                 comptes créés), et dans chacune un bloc par projet. Une seule ligne par annonce ou par sorte : « 2
                 nouvelles » ou « Nouveau » dit ce qui n&apos;est pas lu, la ligne d&apos;une annonce donne aussi le nombre de
                 candidatures <UI>à trier</UI>, et chaque ligne dit le jour (« aujourd&apos;hui 14h02 », « hier », « sam.
-                5/12 »). La flèche d&apos;une ligne montre le détail. Sous chaque ligne : <UI>✓ Lu</UI> (la ligne reste,
+                5/12 »). Dans <strong className="text-text">À faire</strong>, les 3 dernières notifications d&apos;une
+                ligne sont écrites directement dessous, en entier (« Romain : « Peut-être » pour Tess MALICZAK ») ;{" "}
+                <UI>Voir les 2 autres</UI> montre la suite. Dans <strong className="text-text">Pour info</strong>,{" "}
+                <UI>Voir les 37</UI> déplie le détail. Une ligne de liens partagés dit ce qu&apos;elle contient («&nbsp;4
+                avis du réal et 1 commentaire&nbsp;»), et un avis ou un commentaire du réal ouvre le Casting sur la carte
+                du profil. Sous chaque ligne : <UI>✓ Lu</UI> (la ligne reste,
                 sans « Nouveau ») et <UI>✓✓ Traité</UI> (la ligne s&apos;enlève du panneau et du tableau de bord). La
                 ligne d&apos;une annonce qui a encore des candidatures à trier n&apos;a pas de <UI>Traité</UI> : elle
                 s&apos;enlève toute seule une fois le tri fait. Ce qui est déjà lu et plus vieux qu&apos;hier est rangé
@@ -293,7 +298,7 @@ export default function AidePage() {
                 <strong className="text-text">Sons :</strong> deux notes claires quand une notification{" "}
                 <strong className="text-text">À faire</strong> arrive ; trois petites notes plus graves pour un message
                 ou un rappel de l&apos;équipe ; rien pour ce qui est <strong className="text-text">Pour info</strong>.
-                En haut du panneau, <UI>🔔 Son activé</UI> coupe les deux (<UI>🔕 Son coupé</UI> les remet),{" "}
+                En bas du panneau, <UI>🔔 Son activé</UI> coupe les deux (<UI>🔕 Son coupé</UI> les remet),{" "}
                 <UI>▶ Notification</UI> et <UI>▶ Équipe</UI> les font entendre. Le réglage vaut pour l&apos;appareil
                 sur lequel tu le fais. Les sons jouent aussi quand tu es sur un autre onglet ou dans une autre application,
                 tant que le site reste ouvert sur l&apos;ordinateur (dans la minute qui suit) ; sur téléphone, seulement

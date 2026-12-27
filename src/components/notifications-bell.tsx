@@ -37,9 +37,12 @@ const FILTERS: { key: NotificationType | "tous"; label: string }[] = [
 ];
 
 
-// « Lu » et « Traité » : toujours visibles sous la ligne, avec leur texte.
+// « Lu », « Traité », « Voir les autres » : de vrais boutons, lisibles, sous la ligne (27/12/2026).
 const BOUTON_LIGNE =
-  "flex items-center gap-1 rounded-full border border-border-strong bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-text transition-colors hover:border-text";
+  "flex items-center gap-1.5 rounded-full border-2 border-border-strong bg-ink px-3.5 py-1.5 text-sm font-semibold text-text transition-colors hover:border-text";
+
+// « À faire » : les dernières notifications d'une ligne sont écrites directement, sans avoir à déplier.
+const APERCU_A_FAIRE = 3;
 
 const VIDE: PanneauRange = { aFaire: [], pourInfo: [], ancien: [] };
 
@@ -175,7 +178,42 @@ export function NotificationsBell() {
     if (unreadCount > compteVu) setBalance((b) => b + 1);
   }
 
-  function ligne(l: LigneNotif, avecProjet = false) {
+  // Détail d'une ligne : une notification par rangée, écrite en entier (jamais coupée), avec son jour.
+  function rangee(n: AppNotification) {
+    const contenu = (
+      <>
+        <span className="min-w-0 flex-1 break-words">{n.titre}</span>
+        <span className="shrink-0 text-[13px] font-normal text-text-muted">{libelleJour(n.created_at, maintenant)}</span>
+      </>
+    );
+    const classe = cn(
+      "flex items-baseline justify-between gap-3 rounded-lg px-3 py-2 text-[15px] leading-snug text-text",
+      n.lu_at ? "font-normal" : "font-semibold"
+    );
+    return (
+      <li key={n.id}>
+        {n.lien ? (
+          <Link
+            href={n.lien}
+            onClick={() => {
+              markRead([n]);
+              setOpen(false);
+            }}
+            className={cn(classe, "hover:bg-ink-raised")}
+          >
+            {contenu}
+          </Link>
+        ) : (
+          <div className={classe}>{contenu}</div>
+        )}
+      </li>
+    );
+  }
+
+  // Une ligne = une sorte de notification pour une annonce ou un projet. « À faire » : les 3 dernières sont écrites
+  // directement dessous (27/12/2026 — Loïc : « un truc bien clair, pas des trucs tout petits ») ; « Pour info » et
+  // « Plus ancien » restent repliés.
+  function ligne(l: LigneNotif, { avecProjet = false, apercu = 0 }: { avecProjet?: boolean; apercu?: number } = {}) {
     const meta = TYPE_META[l.type];
     const Icon = meta.icon;
     const multiple = l.items.length > 1;
@@ -186,136 +224,110 @@ export function NotificationsBell() {
       l.type === "candidature" && l.annonceTitre && l.items.length > 0 ? l.titre : null,
       l.aTrier > 0 ? `${l.aTrier.toLocaleString("fr-FR")} à trier` : null,
     ].filter(Boolean);
+    const visibles = multiple ? (isOpen ? l.items : l.items.slice(0, apercu)) : [];
+    const caches = multiple ? l.items.length - visibles.length : 0;
     const contenu = (
-      <div className="flex min-w-0 flex-1 items-start gap-2.5">
-        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border", meta.tuile)}>
-          <Icon size={16} strokeWidth={2} />
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2", meta.tuile)}>
+          <Icon size={20} strokeWidth={2} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn("text-[13px] leading-snug", nouveau ? "font-bold text-text" : "text-text-muted")}>
+          <p className={cn("break-words text-base leading-snug", nouveau ? "font-bold text-text" : "font-medium text-text-muted")}>
             {avecProjet && <span className="text-text-muted">{l.projetNom} · </span>}
             {principal}
           </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-text-muted">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
             {nouveau && (
-              <span className="rounded-full bg-coral px-2 py-px text-[10px] font-bold text-ink">
+              <span className="rounded-md bg-coral px-2 py-0.5 text-xs font-bold text-ink">
                 {l.nbNonLus > 1 ? `${l.nbNonLus} nouvelles` : "Nouveau"}
               </span>
             )}
-            {details.length > 0 && <span>{details.join(" · ")}</span>}
+            {details.length > 0 && <span className="font-semibold text-text">{details.join(" · ")}</span>}
             {l.latestAt && <span>{multiple ? "dernière " : ""}{libelleJour(l.latestAt, maintenant)}</span>}
           </p>
         </div>
       </div>
     );
     return (
-      <div key={l.cle} className={cn(nouveau ? "bg-ink" : "bg-ink/60")}>
-        <div className="flex items-start gap-1 px-2.5 py-2 transition-colors hover:bg-ink-raised">
-          {l.lien ? (
-            <Link
-              href={l.lien}
-              onClick={() => {
-                markRead(l.items);
-                setOpen(false);
-              }}
-              className="flex min-w-0 flex-1"
-            >
-              {contenu}
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() => (multiple ? setExpanded(isOpen ? null : l.cle) : markRead(l.items))}
-              className="flex min-w-0 flex-1 text-left"
-            >
-              {contenu}
-            </button>
-          )}
-          {multiple && (
-            <button
-              type="button"
-              onClick={() => setExpanded(isOpen ? null : l.cle)}
-              aria-label={isOpen ? "Masquer le détail" : "Voir le détail"}
-              aria-expanded={isOpen}
-              className="-mr-1 flex shrink-0 items-center gap-0.5 rounded-full border border-border-strong px-1.5 py-0.5 text-[10px] text-text hover:border-text"
-            >
-              {l.items.length}
-              <ChevronDown size={12} className={cn("transition-transform", isOpen && "rotate-180")} />
-            </button>
-          )}
-        </div>
-        {l.items.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pb-2 pl-[3.25rem] pr-2.5">
-            {nouveau && (
-              <button type="button" onClick={() => markRead(l.items)} className={BOUTON_LIGNE}>
-                <Check size={12} strokeWidth={2.5} aria-hidden /> Lu
-              </button>
-            )}
-            {l.aTrier === 0 ? (
+      <div key={l.cle} className={cn("flex flex-col gap-2.5 px-4 py-3.5", nouveau ? "bg-ink" : "bg-ink/60")}>
+        {l.lien ? (
+          <Link
+            href={l.lien}
+            onClick={() => {
+              markRead(l.items);
+              setOpen(false);
+            }}
+            className="-m-1.5 flex min-w-0 rounded-xl p-1.5 transition-colors hover:bg-ink-raised"
+          >
+            {contenu}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => (multiple ? setExpanded(isOpen ? null : l.cle) : markRead(l.items))}
+            className="-m-1.5 flex min-w-0 rounded-xl p-1.5 text-left transition-colors hover:bg-ink-raised"
+          >
+            {contenu}
+          </button>
+        )}
+        {visibles.length > 0 && (
+          <ul className="flex flex-col divide-y divide-border rounded-xl border-2 border-border bg-ink-raised/60">{visibles.map(rangee)}</ul>
+        )}
+        {(l.items.length > 0 || multiple) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {multiple && (caches > 0 || isOpen) && l.items.length > apercu && (
               <button
                 type="button"
-                onClick={() => markTraite(l.items)}
-                title="Retire cette ligne du panneau, pour toute l'équipe"
+                onClick={() => setExpanded(isOpen ? null : l.cle)}
+                aria-expanded={isOpen}
                 className={BOUTON_LIGNE}
               >
-                <CheckCheck size={12} strokeWidth={2.5} aria-hidden /> Traité
+                {isOpen ? "Replier" : apercu > 0 ? `Voir les ${caches} autres` : `Voir les ${l.items.length}`}
+                <ChevronDown size={16} aria-hidden className={cn("transition-transform", isOpen && "rotate-180")} />
               </button>
-            ) : (
-              <span className="text-[11px] text-text-muted">S&apos;enlève quand tout est trié.</span>
             )}
+            {nouveau && (
+              <button type="button" onClick={() => markRead(l.items)} className={BOUTON_LIGNE}>
+                <Check size={16} strokeWidth={2.5} aria-hidden /> Lu
+              </button>
+            )}
+            {l.items.length > 0 &&
+              (l.aTrier === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => markTraite(l.items)}
+                  title="Retire cette ligne du panneau, pour toute l'équipe"
+                  className={BOUTON_LIGNE}
+                >
+                  <CheckCheck size={16} strokeWidth={2.5} aria-hidden /> Traité
+                </button>
+              ) : (
+                <span className="text-[13px] text-text-muted">S&apos;enlève quand tout est trié.</span>
+              ))}
           </div>
-        )}
-        {multiple && isOpen && (
-          <ul className="flex flex-col pb-1.5 pl-8 pr-2">
-            {l.items.map((n) => (
-              <li key={n.id}>
-                {n.lien ? (
-                  <Link
-                    href={n.lien}
-                    onClick={() => {
-                      markRead([n]);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      "flex items-baseline justify-between gap-2 rounded px-1.5 py-1 text-[11px] text-text hover:bg-ink-raised",
-                      !n.lu_at && "font-semibold"
-                    )}
-                  >
-                    <span className="truncate">{n.titre}</span>
-                    <span className="shrink-0 text-[10px] font-normal text-text-muted">{libelleJour(n.created_at, maintenant)}</span>
-                  </Link>
-                ) : (
-                  <div className={cn("flex items-baseline justify-between gap-2 px-1.5 py-1 text-[11px] text-text", !n.lu_at && "font-semibold")}>
-                    <span className="truncate">{n.titre}</span>
-                    <span className="shrink-0 text-[10px] font-normal text-text-muted">{libelleJour(n.created_at, maintenant)}</span>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
         )}
       </div>
     );
   }
 
   // Une partie = un bandeau de couleur (À faire : vert plein ; Pour info : violet) puis une carte en relief par projet.
-  function partie(titre: string, aide: string, blocs: BlocProjet[], bandeau: string) {
+  function partie(titre: string, aide: string, blocs: BlocProjet[], bandeau: string, apercu: number) {
     const nouveaux = blocs.flatMap((b) => b.lignes).reduce((t, l) => t + l.nbNonLus, 0);
     return (
-      <section className="flex flex-col gap-2.5 px-2.5 py-3">
-        <div className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 shadow-sm", bandeau)}>
-          <h3 className="text-sm font-bold">{titre}</h3>
-          <span className="text-[11px] font-semibold">{nouveaux > 0 ? `${nouveaux} nouvelle${nouveaux > 1 ? "s" : ""}` : aide}</span>
+      <section className="flex flex-col gap-3 px-3 py-3.5">
+        <div className={cn("flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 shadow-sm", bandeau)}>
+          <h3 className="text-lg font-bold">{titre}</h3>
+          <span className="text-sm font-semibold">{nouveaux > 0 ? `${nouveaux} nouvelle${nouveaux > 1 ? "s" : ""}` : aide}</span>
         </div>
         {blocs.map((b) => (
           <div
             key={b.projetId ?? "global"}
-            className="flex flex-col overflow-hidden rounded-xl border-2 border-border-strong bg-ink shadow-[0_2px_6px_rgba(24,15,38,0.12)]"
+            className="flex flex-col overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-[0_2px_6px_rgba(24,15,38,0.12)]"
           >
-            <p className="border-b-2 border-border bg-ink-raised px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-text">
+            <p className="border-b-2 border-border bg-ink-raised px-4 py-2 text-sm font-bold uppercase tracking-wide text-text">
               🎬 {b.projetNom}
             </p>
-            <div className="flex flex-col divide-y divide-border">{b.lignes.map((l) => ligne(l))}</div>
+            <div className="flex flex-col divide-y-2 divide-border">{b.lignes.map((l) => ligne(l, { apercu }))}</div>
           </div>
         ))}
       </section>
@@ -341,10 +353,87 @@ export function NotificationsBell() {
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-16 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-xl border border-border-strong bg-ink-raised-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[27rem]">
-          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-            <span className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold">Notifications</span>
+        <div className="fixed inset-x-3 top-16 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border-2 border-border-strong bg-ink-raised-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[calc(100vh-5.5rem)] sm:w-[36rem]">
+          <div className="flex items-center justify-between gap-3 border-b-2 border-border px-4 py-3">
+            <h2 className="text-xl font-bold max-sm:text-lg">Notifications</h2>
+            {unreadCount > 0 ? (
+              <button type="button" onClick={handleMarkAllRead} className={cn(BOUTON_LIGNE, "shrink-0 whitespace-nowrap max-sm:px-3")}>
+                <CheckCheck size={16} strokeWidth={2} aria-hidden />
+                Tout marquer <span className="max-sm:hidden">comme </span>lu
+              </button>
+            ) : (
+              <span className="text-sm text-text-muted">Tout est lu</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto border-b-2 border-border px-4 py-2.5">
+            {FILTERS.filter((f) => f.key === "tous" || nouveauxParType.has(f.key)).map((f) => {
+              const n = f.key === "tous" ? 0 : (nouveauxParType.get(f.key) ?? 0);
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFilter(f.key)}
+                  aria-pressed={filter === f.key}
+                  className={cn(
+                    "shrink-0 rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold transition-colors",
+                    filter === f.key ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink text-text hover:border-text"
+                  )}
+                >
+                  {f.label}
+                  {n > 0 ? ` · ${n}` : ""}
+                </button>
+              );
+            })}
+          </div>
+
+          {erreur && (
+            <p role="alert" className="border-b border-border bg-danger/10 px-4 py-2 text-sm font-semibold text-danger">
+              {erreur}
+            </p>
+          )}
+          <div className="flex-1 overflow-y-auto bg-ink-raised">
+            {aFaire.length === 0 && pourInfo.length === 0 && ancien.length === 0 ? (
+              <p className="px-4 py-10 text-center text-base text-text-muted">Aucune notification.</p>
+            ) : (
+              <>
+                {aFaire.length > 0 ? (
+                  partie("⚡ À faire", "castings, retours MES, commentaires, réponses", aFaire, "bg-coral text-ink", APERCU_A_FAIRE)
+                ) : (
+                  filter === "tous" && (
+                    <p className="mx-3 mt-3.5 rounded-xl border-2 border-dashed border-border-strong px-4 py-3 text-base font-semibold text-text">
+                      ⚡ À faire : rien pour l&apos;instant.
+                    </p>
+                  )
+                )}
+                {pourInfo.length > 0 && partie("📬 Pour info", "candidatures, comptes créés", pourInfo, "bg-[#4c3a78] text-ink", 0)}
+                {ancien.length > 0 && (
+                  <section className="mx-3 mb-3.5 mt-1 overflow-hidden rounded-2xl border-2 border-border bg-ink/70">
+                    <button
+                      type="button"
+                      onClick={() => setAncienOuvert((v) => !v)}
+                      aria-expanded={ancienOuvert}
+                      className="flex w-full items-center justify-between px-4 py-3 text-left text-base font-bold text-text-muted hover:bg-ink-raised"
+                    >
+                      Plus ancien (déjà lu) · {ancien.length}
+                      <ChevronDown size={18} className={cn("transition-transform", ancienOuvert && "rotate-180")} />
+                    </button>
+                    {ancienOuvert && (
+                      <div className="flex flex-col divide-y-2 divide-border border-t-2 border-border">{ancien.map((l) => ligne(l, { avecProjet: true }))}</div>
+                    )}
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Pied du panneau : le rappel « Lu / Traité » et le réglage du son, sortis de l'en-tête pour le laisser clair. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-border px-4 py-2.5 max-sm:px-3 max-sm:py-2">
+            <p className="text-[13px] text-text-muted max-sm:hidden">
+              <strong className="text-text">Lu</strong> : la ligne reste, sans « Nouveau ». <strong className="text-text">Traité</strong> : elle
+              s&apos;enlève, pour toute l&apos;équipe.
+            </p>
+            <span className="flex flex-wrap items-center gap-2">
               {/* Son des notifications : le bouton dit son état en toutes lettres ; l'activer le fait entendre. */}
               <button
                 type="button"
@@ -355,7 +444,7 @@ export function NotificationsBell() {
                 }}
                 title={son ? "Un petit son quand une notification « À faire » arrive, ou un message ou un rappel de l'équipe. Cliquer pour le couper." : "Aucun son. Cliquer pour l'activer."}
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "rounded-full border-2 px-3 py-1 text-sm font-semibold transition-colors max-sm:px-2.5 max-sm:text-[13px]",
                   son ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink text-text hover:border-text"
                 )}
               >
@@ -368,87 +457,12 @@ export function NotificationsBell() {
                     key={sorte}
                     type="button"
                     onClick={() => jouerSonNotif({ essai: true, sorte })}
-                    className="rounded-full border border-border-strong bg-ink px-2.5 py-1 text-xs font-semibold text-text transition-colors hover:border-text"
+                    className="rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-sm font-semibold text-text transition-colors hover:border-text max-sm:px-2.5 max-sm:text-[13px]"
                   >
                     {sorte === "cloche" ? "▶ Notification" : "▶ Équipe"}
                   </button>
                 ))}
             </span>
-            {unreadCount > 0 ? (
-              <button
-                type="button"
-                onClick={handleMarkAllRead}
-                className="flex items-center gap-1.5 rounded-full border border-border-strong px-2.5 py-1 text-xs font-semibold text-text transition-colors hover:border-text"
-              >
-                <CheckCheck size={13} strokeWidth={2} />
-                Tout marquer comme lu
-              </button>
-            ) : (
-              <span className="text-xs text-text-muted">Tout est lu</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-border px-2 py-2">
-            {FILTERS.filter((f) => f.key === "tous" || nouveauxParType.has(f.key)).map((f) => {
-              const n = f.key === "tous" ? 0 : (nouveauxParType.get(f.key) ?? 0);
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setFilter(f.key)}
-                  aria-pressed={filter === f.key}
-                  className={cn(
-                    "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                    filter === f.key ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-text"
-                  )}
-                >
-                  {f.label}
-                  {n > 0 ? ` · ${n}` : ""}
-                </button>
-              );
-            })}
-          </div>
-
-          {erreur && (
-            <p role="alert" className="border-b border-border bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
-              {erreur}
-            </p>
-          )}
-          <p className="border-b border-border px-3 py-1.5 text-[11px] text-text-muted">
-            <strong className="text-text">Lu</strong> : la ligne reste, sans « Nouveau ». <strong className="text-text">Traité</strong> : elle
-            s&apos;enlève, pour toute l&apos;équipe.
-          </p>
-          <div className="flex-1 overflow-y-auto bg-ink-raised">
-            {aFaire.length === 0 && pourInfo.length === 0 && ancien.length === 0 ? (
-              <p className="px-4 py-8 text-center text-xs text-text-muted">Aucune notification.</p>
-            ) : (
-              <>
-                {aFaire.length > 0 ? (
-                  partie("⚡ À faire", "castings, retours MES, commentaires, réponses", aFaire, "bg-coral text-ink")
-                ) : (
-                  filter === "tous" && (
-                    <p className="mx-2.5 mt-3 rounded-lg border-2 border-dashed border-border-strong px-3 py-2 text-xs font-semibold text-text">
-                      ⚡ À faire : rien pour l&apos;instant.
-                    </p>
-                  )
-                )}
-                {pourInfo.length > 0 && partie("📬 Pour info", "candidatures, comptes créés", pourInfo, "bg-[#4c3a78] text-ink")}
-                {ancien.length > 0 && (
-                  <section className="mx-2.5 mb-3 mt-1 overflow-hidden rounded-xl border-2 border-border bg-ink/70">
-                    <button
-                      type="button"
-                      onClick={() => setAncienOuvert((v) => !v)}
-                      aria-expanded={ancienOuvert}
-                      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-bold text-text-muted hover:bg-ink-raised"
-                    >
-                      Plus ancien (déjà lu) · {ancien.length}
-                      <ChevronDown size={14} className={cn("transition-transform", ancienOuvert && "rotate-180")} />
-                    </button>
-                    {ancienOuvert && <div className="flex flex-col divide-y divide-border border-t border-border">{ancien.map((l) => ligne(l, true))}</div>}
-                  </section>
-                )}
-              </>
-            )}
           </div>
         </div>
       )}

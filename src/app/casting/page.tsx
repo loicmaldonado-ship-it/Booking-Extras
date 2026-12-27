@@ -51,7 +51,7 @@ export const dynamic = "force-dynamic";
 export default async function CastingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string; presentiel?: string; journee?: string; profil?: string }>;
+  searchParams: Promise<{ switch?: string; mode?: string; statut?: string; cat?: string; presentiel?: string; journee?: string; profil?: string; role?: string }>;
 }) {
   const params = await searchParams;
   const supabase = createAdminClient();
@@ -112,7 +112,10 @@ export default async function CastingPage({
   const roleIdsParCategorie = new Map<CategorieCachet, Set<string>>(CATEGORIES.map((c) => [c, new Set<string>()]));
   for (const role of roles) roleIdsParCategorie.get(role.categorie_cachet)?.add(role.id);
   // ?profil=<id> (notification d'envoi, « aller à la fiche ») : on ouvre la catégorie du rôle où se trouve la personne.
-  const entreeCiblee = params.profil ? entries.find((e) => e.figurant_id === params.profil) : undefined;
+  // &role=<id> précise le rôle quand la personne est dans plusieurs (avis du réal) ; sinon le premier trouvé.
+  const entreeCiblee = params.profil
+    ? (entries.find((e) => e.figurant_id === params.profil && e.role_id === params.role) ?? entries.find((e) => e.figurant_id === params.profil))
+    : undefined;
   const categorieCiblee = entreeCiblee ? CATEGORIES.find((c) => roleIdsParCategorie.get(c)!.has(entreeCiblee.role_id)) : undefined;
   const categorie: CategorieCachet =
     categorieCiblee ??

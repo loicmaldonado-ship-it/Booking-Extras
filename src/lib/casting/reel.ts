@@ -27,14 +27,20 @@ async function lienCasting(token: string): Promise<{ id: string; projetId: strin
 async function profilVisible(projetId: string, entryId: string, categorie: string | null) {
   const { data } = await createAdminClient()
     .from("casting_entries")
-    .select("id, figurants(prenom, nom), casting_roles(nom, visible_partage, categorie_cachet)")
+    .select("id, figurant_id, role_id, figurants(prenom, nom), casting_roles(nom, visible_partage, categorie_cachet)")
     .eq("id", entryId)
     .eq("projet_id", projetId)
     .eq("visible_partage", true)
-    .maybeSingle<{ id: string; figurants: { prenom: string; nom: string } | null; casting_roles: { nom: string; visible_partage: boolean; categorie_cachet: string } | null }>();
+    .maybeSingle<{ id: string; figurant_id: string; role_id: string; figurants: { prenom: string; nom: string } | null; casting_roles: { nom: string; visible_partage: boolean; categorie_cachet: string } | null }>();
   if (!data || !data.casting_roles?.visible_partage) return null;
   if (categorie && data.casting_roles.categorie_cachet !== categorie) return null;
-  return { nom: nomComplet(data.figurants), role: data.casting_roles.nom };
+  // lienFiche : la notification bascule sur le projet et ouvre le Casting sur la carte de ce profil, dans CE rôle
+  // (une même personne peut être dans plusieurs rôles) — 27/12/2026.
+  return {
+    nom: nomComplet(data.figurants),
+    role: data.casting_roles.nom,
+    lienFiche: `/casting/aller?profil=${data.figurant_id}&role=${data.role_id}&projet=${projetId}`,
+  };
 }
 
 async function visiteur(lienId: string, visiteurId: string) {
@@ -107,7 +113,7 @@ export async function donnerAvis(token: string, visiteurId: string, entryId: str
   if (avant?.avis !== avis) {
     await createNotification("partage", `${qui(v)} : « ${AVIS_LIBELLES[avis]} » pour ${profil.nom} (${profil.role})`, {
       projetId: lien.projetId,
-      lien: "/casting",
+      lien: profil.lienFiche,
     });
   }
   return {};
@@ -143,7 +149,7 @@ export async function commenterProfil(token: string, visiteurId: string, entryId
   if (error) return { error: error.message };
   await createNotification("partage", `💬 ${qui(v)} sur ${profil.nom} (${profil.role}) : ${t.slice(0, 80)}`, {
     projetId: lien.projetId,
-    lien: "/casting",
+    lien: profil.lienFiche,
   });
   return {};
 }

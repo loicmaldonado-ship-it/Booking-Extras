@@ -34,10 +34,28 @@ function plural(n: number, singulier: string, pluriel: string) {
   return `${n.toLocaleString("fr-FR")} ${n > 1 ? pluriel : singulier}`;
 }
 
-function titreLigne(type: NotificationType, total: number): string {
+// Avis Oui / Peut-être / Non donné sur le lien réal (texte écrit par src/lib/casting/reel.ts).
+const AVIS_REAL = /: « (?:Oui|Peut-être|Non) » pour /;
+
+// Liens partagés : on dit ce que c'est (27/12/2026 — cinq « Peut-être » du réal s'appelaient « 5 commentaires »).
+function titrePartage(items: AppNotification[]): string {
+  const avis = items.filter((n) => AVIS_REAL.test(n.titre)).length;
+  const tenues = items.filter((n) => n.titre.startsWith("🧥")).length;
+  const commentaires = items.length - avis - tenues;
+  if (avis === 0 && tenues === 0) return plural(commentaires, "commentaire sur un lien partagé", "commentaires sur des liens partagés");
+  const morceaux = [
+    avis > 0 ? `${avis.toLocaleString("fr-FR")} avis du réal` : null,
+    commentaires > 0 ? plural(commentaires, "commentaire", "commentaires") : null,
+    tenues > 0 ? plural(tenues, "retour sur les tenues", "retours sur les tenues") : null,
+  ].filter((m): m is string => m !== null);
+  return morceaux.length > 1 ? `${morceaux.slice(0, -1).join(", ")} et ${morceaux[morceaux.length - 1]}` : morceaux[0];
+}
+
+function titreLigne(type: NotificationType, items: AppNotification[]): string {
+  const total = items.length;
   if (type === "candidature") return plural(total, "candidature reçue", "candidatures reçues");
   if (type === "casting") return plural(total, "envoi de casting", "envois de casting");
-  if (type === "partage") return plural(total, "commentaire sur un lien partagé", "commentaires sur des liens partagés");
+  if (type === "partage") return titrePartage(items);
   if (type === "validation") return plural(total, "retour de la MES", "retours de la MES");
   if (type === "compte_cree") return plural(total, "compte candidat créé", "comptes candidat créés");
   return plural(total, "réponse", "réponses");
@@ -118,7 +136,7 @@ export function rangerNotifications(
       l.titre = l.items[0].titre;
       l.lien = l.items[0].lien;
     } else {
-      l.titre = l.items.length > 0 ? titreLigne(l.type, l.items.length) : "";
+      l.titre = l.items.length > 0 ? titreLigne(l.type, l.items) : "";
       l.lien = annonceId
         ? `/candidatures?annonce_id=${annonceId}${l.aTrier > 0 ? "&onglet_id=a_trier" : ""}`
         : l.type === "casting"

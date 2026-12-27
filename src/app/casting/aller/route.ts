@@ -9,7 +9,9 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export async function GET(request: NextRequest) {
   const profil = request.nextUrl.searchParams.get("profil") ?? "";
   const projet = request.nextUrl.searchParams.get("projet") ?? "";
-  const cible = new URL(UUID.test(profil) ? `/casting?profil=${profil}` : "/casting", request.url);
+  // &role=… (avis du réal) : la personne peut être dans plusieurs rôles, on vise la carte de celui-là.
+  const role = request.nextUrl.searchParams.get("role") ?? "";
+  const cible = new URL(UUID.test(profil) ? `/casting?profil=${profil}${UUID.test(role) ? `&role=${role}` : ""}` : "/casting", request.url);
   const reponse = NextResponse.redirect(cible);
   const moi = await getCurrentProfile();
   if (!moi) return NextResponse.redirect(new URL("/login?next=%2Fcasting", request.url));
