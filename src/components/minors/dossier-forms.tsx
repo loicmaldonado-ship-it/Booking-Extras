@@ -66,10 +66,10 @@ export function MinorProjectSettingsForm({ project, reglages }: { project: strin
     <div className="flex flex-col gap-3 rounded-xl border-2 border-border p-4">
       <p className="text-sm font-semibold">Commission DRIEETS — calendrier officiel 2027</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Département du siège de la société de production">{ZONES_COMMISSION.map(z =>
-        <button key={z.zone} type="button" aria-pressed={zone === z.zone} onClick={() => setZone(z.zone)} className={`rounded-full border-2 px-3 py-1.5 text-sm font-semibold ${zone === z.zone ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink"}`}>{zone === z.zone ? "✓ " : ""}{z.label}</button>)}</div>
+        <button key={z.zone} type="button" aria-pressed={zone === z.zone} onClick={() => setZone(z.zone)} className={`rounded-full border-2 px-3 py-1.5 text-sm font-semibold ${zone === z.zone ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink"}`}>{z.label}</button>)}</div>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{commissionsDe(zone).map(c => { const choisie = commission === c.reunion; return <li key={c.reunion}>
         <button type="button" aria-pressed={choisie} onClick={() => setCommission(c.reunion)} className={`flex w-full flex-col rounded-xl border-2 px-3 py-2 text-left text-sm ${choisie ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink"}`}>
-          <span className="font-semibold">{choisie ? "✓ " : ""}{dateLongue(c.reunion)}</span>
+          <span className="font-semibold">{dateLongue(c.reunion)}</span>
           <span className="text-xs">Dépôt avant le {dateLongue(c.butoir)}</span>
         </button></li>; })}</ul>
       <Field label="Date de commission retenue (modifiable à la main)"><Input type="date" name="commission_date" value={commission} onChange={e => setCommission(e.target.value)} /></Field>
