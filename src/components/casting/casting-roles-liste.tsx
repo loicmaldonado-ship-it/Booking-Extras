@@ -1,6 +1,8 @@
 "use client";
 
 import { SelectMenu } from "@/components/ui/menu-choix";
+import { ResumeAvisReel } from "@/components/casting/avis-reel";
+import type { CompteAvis } from "@/lib/casting/avis";
 import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
@@ -46,6 +48,8 @@ export type ItemRole = {
   // Premiers profils de la carte repliée : visage (photo de la carte, sinon initiales) — 21/12/2026, Loïc : « qu'on
   // voit les visages des profils à l'intérieur ».
   visages: { nom: string; initiales: string; photo: string | null }[];
+  // Avis du réal reçus sur les profils du rôle (27/12/2026) : visibles sans ouvrir la carte.
+  avisReel: CompteAvis;
   // « Prénom NOM » de tous les profils du rôle : la recherche les trouve aussi (10/12/2026).
   nomsProfils: string[];
   // Les mêmes avec l'id du profil : « aller à la fiche » depuis la recherche ou une notification.
@@ -782,6 +786,7 @@ export function CastingRolesListe({
                     {CASTING_MODE_LABELS[it.mode]} · {it.nbProfils > 0 ? `${it.nbProfils} profil${it.nbProfils > 1 ? "s" : ""}` : "—"}
                   </span>
                 </span>
+                <ResumeAvisReel compte={it.avisReel} />
               </div>
             );
           })}

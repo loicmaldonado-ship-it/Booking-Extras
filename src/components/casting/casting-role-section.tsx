@@ -1,6 +1,8 @@
 "use client";
 
 import { SelectMenu } from "@/components/ui/menu-choix";
+import { AVIS_LIBELLES, AVIS_ORDRE, AVIS_SYMBOLES, type Avis } from "@/lib/casting/avis";
+import { AVIS_STYLE } from "@/components/casting/avis-reel";
 import type { GalleryPhoto } from "@/components/ui/zoomable-image";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ActionsSelectionRole, type PoigneeActionsSelection } from "@/components/casting/actions-selection-role";
@@ -122,6 +124,8 @@ export function CastingRoleSection({
   const [rangement, setRangement] = useState<Rangement>("reel");
   const [seulementEnvoyees, setSeulementEnvoyees] = useState(false);
   const [statutFiltre, setStatutFiltre] = useState<BookingStatut | null>(null);
+  // « Avis du réal » (27/12/2026) : ne garder que les profils notés Oui, Peut-être ou Non sur le lien réal.
+  const [avisFiltre, setAvisFiltre] = useState<Avis | null>(null);
   useEffect(() => {
     try {
       const memo = window.localStorage.getItem("casting-rangement-v2");
@@ -151,7 +155,10 @@ export function CastingRoleSection({
   // filtre retombe tout seul.
   const nbEnvoyees = entries.filter(selftapeEnvoyee).length;
   const filtreEnvoyees = seulementEnvoyees && nbEnvoyees > 0;
-  const entriesVues = filtreEnvoyees ? entries.filter(selftapeEnvoyee) : entries;
+  const aCetAvis = (e: CastingEntry, a: Avis) => (avisReelByEntry[e.id] ?? []).some((x) => x.avis === a);
+  const nbAvis = Object.fromEntries(AVIS_ORDRE.map((a) => [a, entries.filter((e) => aCetAvis(e, a)).length])) as Record<Avis, number>;
+  const filtreAvis = avisFiltre && nbAvis[avisFiltre] > 0 ? avisFiltre : null;
+  const entriesVues = entries.filter((e) => (!filtreEnvoyees || selftapeEnvoyee(e)) && (!filtreAvis || aCetAvis(e, filtreAvis)));
   const groupesTous = grouperParStatut(entriesVues, { tousLesStatuts: true });
   const filtreActif = statutFiltre && groupesTous.some((g) => g.statut === statutFiltre) ? statutFiltre : null;
   const visibles = filtreActif ? entriesVues.filter((e) => e.statut === filtreActif) : entriesVues;
@@ -492,6 +499,27 @@ export function CastingRoleSection({
                 >
                   🎥 Selftapes envoyées ({nbEnvoyees})
                 </button>
+              )}
+              {AVIS_ORDRE.some((a) => nbAvis[a] > 0) && (
+                <span className="flex flex-wrap items-center gap-1.5" aria-label="Filtrer sur l'avis du réal">
+                  <span className="text-xs font-bold text-text">🎬 Avis du réal :</span>
+                  {AVIS_ORDRE.filter((a) => nbAvis[a] > 0).map((a) => (
+                    <button
+                      key={a}
+                      type="button"
+                      onClick={() => setAvisFiltre((v) => (v === a ? null : a))}
+                      aria-pressed={filtreAvis === a}
+                      title={`Ne garder que les profils notés « ${AVIS_LIBELLES[a]} » par le·la réal`}
+                      className={cn(
+                        "rounded-full border-2 px-3 py-0.5 text-xs font-semibold text-text transition-colors",
+                        filtreAvis === a ? "border-text bg-text text-ink" : cn(AVIS_STYLE[a], "hover:border-text")
+                      )}
+                    >
+                      {filtreAvis === a ? "✓ " : ""}
+                      {AVIS_SYMBOLES[a]} {AVIS_LIBELLES[a]} ({nbAvis[a]})
+                    </button>
+                  ))}
+                </span>
               )}
               {filtreActif && (
                 <button
