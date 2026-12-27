@@ -1010,6 +1010,7 @@ export function CastingEntryManageCard({
   return (
     <div
       ref={carte}
+      data-envol={entry.id}
       className={cn(
         // Photo à gauche, réglages principaux à droite, le reste sur toute la largeur en dessous : pas de vide sous la photo.
         // Sur téléphone (moins de 480 px) : petite photo à gauche du nom, voir « .carte-casting » dans globals.css.

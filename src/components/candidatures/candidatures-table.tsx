@@ -783,6 +783,7 @@ export function CandidaturesTable({
               return (
                 <div
                   key={r.id}
+                  data-envol={r.figurants?.id}
                   style={cascade ? { transitionDelay: `${Math.min(index * 30, 360)}ms` } : undefined}
                   className={cn(
                     "carte-survol relative flex flex-col gap-2 rounded-2xl border-2 p-2.5 shadow-sm transition-colors",
@@ -976,6 +977,7 @@ export function CandidaturesTable({
                   return (
                     <tr
                       key={r.id}
+                      data-envol={r.figurants?.id}
                       className={cn(
                         "border-b border-border align-top last:border-0",
                         selected.has(r.id) && "bg-coral/10",

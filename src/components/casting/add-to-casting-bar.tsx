@@ -1,9 +1,10 @@
 "use client";
 
 import { SelectMenu } from "@/components/ui/menu-choix";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { lancerEnvol } from "@/components/ui/effets";
 import { addFigurantsToCastingRole, listCastingRolesForProjet } from "@/lib/casting/actions";
 import type { CategorieCachet } from "@/lib/casting/types";
 
@@ -38,6 +39,7 @@ export function AddToCastingBar({
   const [rolesData, setRolesData] = useState<RolesLoad | null>(null);
   const [roleId, setRoleId] = useState(roleParDefaut ?? "");
   const [pending, startTransition] = useTransition();
+  const barre = useRef<HTMLDivElement>(null);
   const [result, setResult] = useState<{ ok: number; deja: number; echecs: number } | string | null>(null);
   const roles = rolesData?.projetId === projetId ? rolesData.roles : [];
   const rolesLoading = Boolean(projetId) && rolesData?.projetId !== projetId;
@@ -67,13 +69,15 @@ export function AddToCastingBar({
         return;
       }
       setResult({ ok: res.ok ?? 0, deja: res.deja ?? 0, echecs: res.echecs ?? 0 });
+      // Les photos des profils ajoutés s'envolent vers l'onglet Casting.
+      lancerEnvol("casting", figurantIds, res.ok ?? 0, barre.current);
       router.refresh();
       onDone?.();
     });
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div ref={barre} className="flex flex-wrap items-end gap-3">
       <div className="flex flex-col gap-1">
         <label className="text-xs text-text-muted">Projet</label>
         <SelectMenu

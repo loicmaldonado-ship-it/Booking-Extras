@@ -1249,6 +1249,7 @@ export function BookingsTable({
     return (
       <tr
         key={r.id}
+        data-envol={r.figurant_id}
         className={cn(
           "border-b-2 border-l-4 border-border last:border-b-0 hover:bg-ink-raised-2",
           tone.rowBorderL,
@@ -1469,6 +1470,7 @@ export function BookingsTable({
     return (
       <div
         key={r.id}
+        data-envol={r.figurant_id}
         className={cn(
           "carte-survol relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors hover:border-coral/60",
           repliees.has(r.id) ? "ligne-repli" : arrives.has(r.id) && "ligne-arrivee",

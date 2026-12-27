@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { lancerEnvol } from "@/components/ui/effets";
 import { Input, Select } from "@/components/ui/field";
 import { envoyerValidesEnBooking } from "@/lib/casting/booking-actions";
 import { CACHETS, type Cachet } from "@/lib/candidatures/types";
@@ -38,6 +39,7 @@ export function EnvoyerEnBooking({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const cadre = useRef<HTMLDivElement>(null);
   const [debut, setDebut] = useState(dateDebut ?? "");
   const [fin, setFin] = useState(dateFin && dateFin !== dateDebut ? dateFin : "");
   const [fonction, setFonction] = useState(roleNom);
@@ -67,12 +69,14 @@ export function EnvoyerEnBooking({
         ton: "ok",
         texte: `${ok} booking${ok > 1 ? "s" : ""} créé${ok > 1 ? "s" : ""}${deja ? `, ${deja} déjà présent${deja > 1 ? "s" : ""}` : ""}. Retrouve-les dans Bookings.`,
       });
+      // Les photos des profils envoyés s'envolent vers l'onglet Bookings (cartes repérées par l'identifiant de la fiche casting).
+      lancerEnvol("bookings", idsValides, ok, cadre.current);
       router.refresh();
     });
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-ink px-3 py-2">
+    <div ref={cadre} className="flex flex-col gap-2 rounded-lg border border-border bg-ink px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-text-muted">→ Booking :</span>
         <label className="flex items-center gap-1 text-xs text-text-muted">

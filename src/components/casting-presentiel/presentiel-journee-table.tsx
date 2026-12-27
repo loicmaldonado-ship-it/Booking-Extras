@@ -347,6 +347,7 @@ export function PresentielJourneeTable({
           <div
             key={r.id}
             id={`efface-${r.id}`}
+            data-envol={r.id}
             className="carte-survol relative flex flex-col items-center gap-2 rounded-xl border border-border bg-ink-raised p-3 text-center"
           >
             <input
