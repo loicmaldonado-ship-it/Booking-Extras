@@ -22,7 +22,10 @@ export async function createMinorDossier(project: string, _prev: unknown, fd: Fo
   const { data: child } = await (await createServerSupabaseClient()).from("figurants").select("date_naissance").eq("id", childId).maybeSingle();
   const age = ageOnDate(child?.date_naissance);
   if (age === null || age >= 18) return { error: "Le profil doit avoir une date de naissance connue et être mineur." };
-  const { error } = await createAdminClient().from("minor_dossiers").upsert({ projet_id: project, figurant_id: childId }, { onConflict: "projet_id,figurant_id", ignoreDuplicates: true });
+  // Le dossier part avec les réglages du projet (période, commission).
+  const admin = createAdminClient();
+  const { data: reglages } = await admin.from("minor_project_settings").select("tournage_debut,tournage_fin,commission_date").eq("projet_id", project).maybeSingle();
+  const { error } = await admin.from("minor_dossiers").upsert({ projet_id: project, figurant_id: childId, ...(reglages ?? {}) }, { onConflict: "projet_id,figurant_id", ignoreDuplicates: true });
   if (error) return { error: "Création du dossier impossible." };
   refresh(project); redirect(`/projets/${project}/mineurs?enfant=${childId}`);
 }
@@ -36,6 +39,40 @@ export async function saveMinorDates(id: string, _prev: unknown, fd: FormData): 
   if (role.length > 200 || fee.length > 400) return { error: "Fonction ou conditions de rémunération trop longues." };
   const { error } = await createAdminClient().from("minor_dossiers").update({ role_label: role || null, cachet_info: fee || null, tournage_debut: start || null, tournage_fin: end || null, commission_date: commission || null }).eq("id", id);
   if (error) return { error: "Dates non enregistrées." }; refresh(access.dossier.projet_id); return { success: "Dates enregistrées." };
+}
+
+// Réglages du projet (27/12/2026) : période de tournage et commission DRIEETS, une fois pour tous les enfants.
+export async function saveMinorProjectSettings(project: string, _prev: unknown, fd: FormData): Promise<MinorResult> {
+  if (!uuid(project) || !hasSectionAccess(await getCurrentProfile(), "/mineurs") || await checkProjetAccess(project)) return { error: "Non autorisé." };
+  const start = str(fd, "tournage_debut"), end = str(fd, "tournage_fin"), commission = str(fd, "commission_date");
+  const valid = (v: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+  if (![start, end, commission].every(valid) || (start && end && end < start)) return { error: "Dates invalides ou période inversée." };
+  const { error } = await createAdminClient().rpc("save_minor_project_settings", { p_project: project, p_start: start || null, p_end: end || null, p_commission: commission || null });
+  if (error) return { error: "Réglages non enregistrés." }; refresh(project); return { success: "Réglages enregistrés pour tous les enfants du projet." };
+}
+
+// Fonction et cachet d'un enfant (les dates, elles, viennent des réglages du projet).
+export async function saveMinorRole(id: string, _prev: unknown, fd: FormData): Promise<MinorResult> {
+  const access = await staffDossier(id); if (!access) return { error: "Non autorisé." };
+  const role = str(fd, "role_label"), fee = str(fd, "cachet_info");
+  if (role.length > 200 || fee.length > 400) return { error: "Fonction ou conditions de rémunération trop longues." };
+  const { error } = await createAdminClient().from("minor_dossiers").update({ role_label: role || null, cachet_info: fee || null }).eq("id", id);
+  if (error) return { error: "Non enregistré." }; refresh(access.dossier.projet_id); return { success: "Enregistré." };
+}
+
+// Case cochée ou décochée dans « Documents à fournir ». Une pièce décochée garde sa ligne (et les fichiers déjà
+// déposés) : la recocher la remet telle quelle.
+export async function toggleMinorRequirement(project: string, label: string, on: boolean): Promise<MinorResult> {
+  if (!uuid(project) || !hasSectionAccess(await getCurrentProfile(), "/mineurs") || await checkProjetAccess(project)) return { error: "Non autorisé." };
+  const intitule = label.trim(); if (!intitule || intitule.length > 200) return { error: "Intitulé invalide." };
+  const admin = createAdminClient();
+  const { data: lignes, error: lecture } = await admin.from("minor_requirements").select("id").eq("projet_id", project).eq("label", intitule).order("created_at").limit(1);
+  if (lecture) return { error: "Document non modifié." };
+  const existante = lignes?.[0]?.id as string | undefined;
+  const { error } = existante
+    ? await admin.from("minor_requirements").update({ active: on }).eq("id", existante).eq("projet_id", project)
+    : on ? await admin.from("minor_requirements").insert({ projet_id: project, label: intitule, required: true }) : { error: null };
+  if (error) return { error: "Document non modifié." }; refresh(project); return {};
 }
 
 export async function saveMinorGuardians(id: string, _prev: unknown, fd: FormData): Promise<MinorResult> {

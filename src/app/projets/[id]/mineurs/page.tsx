@@ -1,17 +1,44 @@
-import Link from "@/components/ui/lien";
 import { notFound } from "next/navigation";
-import { Card, Badge } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentProfile, requireProjetAccess } from "@/lib/auth/session";
 import { hasSectionAccess } from "@/lib/auth/sections";
 import { ageOnDate, todayInParis } from "@/lib/minors/model";
 import { completerChoix } from "@/lib/figurants/choix";
-import { staffDossier, dossierContents, signedMinorFile, type MinorDossier } from "@/lib/minors/dossiers";
-import { CreateMinorDossierForm, MinorDatesForm, MinorGuardiansForm, MinorRequirementForm, MinorLinkForm, MinorReviewForm, RemoveMinorRequirement } from "@/components/minors/dossier-forms";
+import { nomComplet } from "@/lib/noms";
+import { formatDateShort } from "@/lib/format-date";
+import { staffDossier, dossierContents, signedMinorFile, type MinorDossier, type MinorRequirement } from "@/lib/minors/dossiers";
+import { PIECES_COURANTES, resumeDossier, type EtatPiece } from "@/lib/minors/pieces";
+import {
+  CreateMinorDossierForm,
+  MinorAutrePieceForm,
+  MinorGuardiansForm,
+  MinorLinkForm,
+  MinorPiecesCases,
+  MinorProjectSettingsForm,
+  MinorReviewForm,
+  MinorRoleForm,
+} from "@/components/minors/dossier-forms";
 import { AnchorButton, ButtonLink } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
-const states: Record<string, string> = { requested: "Manquante", received: "Reçue, à vérifier", validated: "Validée", refused: "Refusée" };
+
+const ETATS: Record<EtatPiece, string> = {
+  manquante: "✕ Manquante",
+  a_verifier: "👀 Reçue, à vérifier",
+  validee: "✓ Validée",
+  refusee: "✕ Refusée, à redéposer",
+  a_revalider: "↻ À revalider (coordonnées modifiées ou pièce expirée)",
+};
+// Texte noir sur fond clair + contour : l'état se lit au mot et au symbole, pas à la couleur.
+const ETAT_STYLE: Record<EtatPiece, string> = {
+  manquante: "border-danger bg-danger/10",
+  a_verifier: "border-yellow bg-yellow/30",
+  validee: "border-turquoise bg-turquoise/15",
+  refusee: "border-danger bg-danger/10",
+  a_revalider: "border-yellow bg-yellow/30",
+};
+const pastille = "rounded-md border-2 px-2 py-0.5 text-xs font-bold text-text";
 
 export default async function MinorProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ enfant?: string }> }) {
   const { id } = await params;
@@ -20,39 +47,185 @@ export default async function MinorProjectPage({ params, searchParams }: { param
   const admin = createAdminClient();
   const { data: project } = await admin.from("projets").select("id,nom").eq("id", id).maybeSingle(); if (!project) notFound();
   const today = todayInParis();
-  const [dossierResult, peopleResult] = await Promise.all([
+  const supabase = await createServerSupabaseClient();
+  const [dossierResult, peopleResult, reglagesResult, piecesResult] = await Promise.all([
     admin.from("minor_dossiers").select("*").eq("projet_id", id).order("created_at").returns<MinorDossier[]>(),
-    (await createServerSupabaseClient()).from("figurants").select("id,prenom,nom,date_naissance").eq("est_comedien", false).gte("date_naissance", `${Number(today.slice(0, 4)) - 18}-01-01`).order("nom").limit(1000),
+    supabase.from("figurants").select("id,prenom,nom,date_naissance").eq("est_comedien", false).gte("date_naissance", `${Number(today.slice(0, 4)) - 18}-01-01`).order("nom").limit(1000),
+    admin.from("minor_project_settings").select("tournage_debut,tournage_fin,commission_date").eq("projet_id", id).maybeSingle(),
+    admin.from("minor_requirements").select("id,label,required,active").eq("projet_id", id).eq("active", true).order("created_at").returns<MinorRequirement[]>(),
   ]);
-  if (dossierResult.error || peopleResult.error) throw new Error("Liste des dossiers temporairement indisponible.");
+  if (dossierResult.error || peopleResult.error || reglagesResult.error || piecesResult.error) throw new Error("Liste des dossiers temporairement indisponible.");
+  const dossiers = dossierResult.data ?? [];
+  const reglages = reglagesResult.data;
+  const piecesProjet = piecesResult.data ?? [];
+  const reglagesComplets = !!reglages?.tournage_debut && !!reglages.tournage_fin;
+  const reference = reglages?.tournage_debut ?? today;
+
   const peopleRows = await completerChoix(peopleResult.data, actor, (c) => ({ id: c.id, prenom: c.prenom, nom: c.nom, date_naissance: c.date_naissance as string }));
   const profiles = peopleRows.filter(p => { const age = ageOnDate(p.date_naissance); return age !== null && age < 18; });
-  const people = new Map(profiles.map(p => [p.id, p]));
+  const dejaOuverts = new Set(dossiers.map(d => d.figurant_id));
+
+  // Documents à fournir : les courants en cases à cocher, puis ceux ajoutés à la main (cochés).
+  const actifs = new Set(piecesProjet.map(p => p.label));
+  const courants = new Set<string>(PIECES_COURANTES);
+  const cases = [
+    ...PIECES_COURANTES.map(label => ({ label, coche: actifs.has(label) })),
+    ...[...actifs].filter(label => !courants.has(label)).map(label => ({ label, coche: true })),
+  ];
+
+  // Un état par enfant : ce qui manque, ce qui attend une vérification.
+  const { data: enfants } = dossiers.length
+    ? await supabase.from("figurants").select("id,prenom,nom,date_naissance").in("id", dossiers.map(d => d.figurant_id))
+    : { data: [] as { id: string; prenom: string; nom: string; date_naissance: string | null }[] };
+  const enfantDe = new Map((enfants ?? []).map(e => [e.id, e]));
+  const lignes = (await Promise.all(dossiers.map(async dossier => {
+    const enfant = enfantDe.get(dossier.figurant_id);
+    const content = await dossierContents(dossier);
+    const age = ageOnDate(enfant?.date_naissance, reference);
+    const moins16 = (age ?? 18) < 16;
+    const dispense2 = !!content.guardians && "absence_reason" in content.guardians.second;
+    const items = [
+      { key: "guardian_1", label: "Autorisation signée — représentant 1" },
+      ...(dispense2 ? [] : [{ key: "guardian_2", label: "Autorisation signée — représentant 2" }]),
+      ...(moins16 ? content.requirements.filter(r => r.required).map(r => ({ key: `extra_${r.id}`, label: r.label })) : []),
+    ];
+    const pieces = items.map(item => {
+      const document = content.documents.find(d => d.source_key === item.key);
+      const etat: EtatPiece = !document || document.state === "requested" || !document.storage_path ? "manquante"
+        : document.state === "received" ? "a_verifier"
+        : document.state === "refused" ? "refusee"
+        : document.validationCurrent ? "validee" : "a_revalider";
+      return { ...item, etat, document };
+    });
+    const resume = resumeDossier({
+      representantsComplets: !!content.guardians,
+      reglagesComplets: reglagesComplets && (!moins16 || !!reglages?.commission_date),
+      pieces,
+    });
+    return { dossier, enfant, content, age, moins16, pieces, resume };
+  }))).sort((a, b) => (a.enfant?.nom ?? "").localeCompare(b.enfant?.nom ?? "", "fr") || (a.enfant?.prenom ?? "").localeCompare(b.enfant?.prenom ?? "", "fr"));
+
   const requested = (await searchParams).enfant;
-  const selected = (dossierResult.data ?? []).find(d => d.figurant_id === requested) ?? dossierResult.data?.[0];
-  const access = selected ? await staffDossier(selected.id) : null;
-  const content = access ? await dossierContents(access.dossier) : null;
-  const fileUrls = content ? new Map(await Promise.all(content.documents.filter(d => d.storage_path).map(async d => [d.id, await signedMinorFile(d.storage_path!)] as const))) : new Map<string, string | null>();
-  const requiredItems = content ? [
-    { key: "guardian_1", label: "Autorisation signée — représentant 1", required: true },
-    ...(content.guardians && "absence_reason" in content.guardians.second ? [] : [{ key: "guardian_2", label: "Autorisation signée — représentant 2", required: true }]),
-    ...(access && (ageOnDate(access.child.date_naissance, access.dossier.tournage_debut ?? today) ?? 18) < 16 ? content.requirements.map(r => ({ key: `extra_${r.id}`, label: r.label, required: r.required })) : []),
-  ] : [];
-  return <div className="flex max-w-4xl flex-col gap-6">
+  const ouverte = lignes.find(l => l.dossier.figurant_id === requested);
+  const access = ouverte ? await staffDossier(ouverte.dossier.id) : null;
+  const fileUrls = ouverte && access
+    ? new Map(await Promise.all(ouverte.content.documents.filter(d => d.storage_path).map(async d => [d.id, await signedMinorFile(d.storage_path!)] as const)))
+    : new Map<string, string | null>();
+  const nbComplets = lignes.filter(l => l.resume.complet).length;
+
+  return <div className="flex max-w-5xl flex-col gap-6">
     <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${id}`}>← {project.nom}</ButtonLink>
-    <h1 className="text-3xl font-semibold">Mineurs / DRIEETS</h1>
-    <p className="text-sm text-text-muted">Un dossier par enfant et par projet. Les autorisations doivent être lues et validées par l’équipe avant tout booking. Les contrôles de booking utilisent l’âge et la validité des pièces au jour de tournage.</p>
-    <Card className="flex flex-col gap-4"><h2 className="text-lg font-semibold">Ouvrir un dossier</h2><CreateMinorDossierForm project={id} profiles={profiles.map(p => ({ id: p.id, label: `${p.prenom} ${p.nom}` }))} /><p className="text-xs text-text-muted">Si l’enfant n’apparaît pas, complète sa naissance dans Base Profils. Liste limitée à 1 000 profils.</p></Card>
-    {(dossierResult.data ?? []).length > 0 && <div className="flex flex-wrap gap-2">{dossierResult.data!.map(d => <Link key={d.id} href={`/projets/${id}/mineurs?enfant=${d.figurant_id}`} className="rounded-lg border border-border px-3 py-2 text-sm">{people.get(d.figurant_id) ? `${people.get(d.figurant_id)!.prenom} ${people.get(d.figurant_id)!.nom}` : "Dossier existant"}</Link>)}</div>}
-    {access && content && <>
-      <Card className="flex flex-col gap-4"><h2 className="text-xl font-semibold">{access.child.prenom} {access.child.nom}</h2><Badge tone={content.complete ? "turquoise" : "coral"}>{content.complete ? "Complet pour la date de début renseignée" : "Incomplet — booking refusé si les pièces requises manquent"}</Badge><p className="text-xs text-text-muted">La complétude est recalculée pour chaque date lors du booking, notamment autour d’un anniversaire ou d’une expiration. Une modification des représentants invalide les validations qui ne correspondent plus aux coordonnées actuelles.</p><ButtonLink variant="ghost" taille="petit" className="self-start" href={`/figurants/${access.child.id}`}>Fiche de l’enfant</ButtonLink><MinorDatesForm dossier={access.dossier} /><div className="flex flex-wrap gap-3 text-sm"><ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/dossier`}>Préparer le dossier DRIEETS</ButtonLink><ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/autorisation?representant=1`}>Préparer l’autorisation 1</ButtonLink><ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/autorisation?representant=2`}>Préparer l’autorisation 2</ButtonLink></div></Card>
-      <Card><MinorGuardiansForm key={JSON.stringify(content.guardians)} dossierId={access.dossier.id} birth={access.child.date_naissance ?? ""} initial={content.guardians} /></Card>
-      <Card className="flex flex-col gap-4"><h2 className="text-lg font-semibold">Pièces et autorisations</h2>{requiredItems.map(item => {
-        const document = content.documents.find(d => d.source_key === item.key);
-        return <section key={item.key} className="flex flex-col gap-3 rounded-xl border border-border p-4"><h3 className="font-medium">{item.label}{item.required ? " — obligatoire" : " — facultative"}</h3><p className="text-sm">{document ? document.state === "validated" && !document.validationCurrent ? "À revalider — coordonnées modifiées ou pièce expirée" : states[document.state] : "Manquante"}{document?.valid_until ? ` · Valable jusqu’au ${document.valid_until.split("-").reverse().join("/")}` : ""}</p>{document?.storage_path && <>{fileUrls.get(document.id) && <AnchorButton variant="ghost" taille="petit" className="self-start" href={fileUrls.get(document.id)!} referrerPolicy="no-referrer">Télécharger {document.filename ?? "la pièce"}</AnchorButton>}<p className="text-xs text-text-muted">Le lien de téléchargement expire après une minute. Recharge la page si nécessaire. Vérifie le contenu et la signature avant de valider.</p><MinorReviewForm key={`${document.id}:${document.state}:${document.internal_note}:${document.valid_until}:${document.storage_path}:${document.current_guardian_fingerprint}`} document={document} dossierId={access.dossier.id} /></>}</section>;
-      })}</Card>
-      <Card className="flex flex-col gap-4"><h2 className="text-lg font-semibold">Liens privés</h2><MinorLinkForm dossierId={access.dossier.id} /><p className="text-xs text-text-muted">Les liens parents permettent le dépôt de leur autorisation et des pièces du projet. Le lien production ne montre que les pièces validées encore valables. Aucun email réel n’est envoyé par cette version de test.</p></Card>
-    </>}
-    <Card className="flex flex-col gap-4"><h2 className="text-lg font-semibold">Pièces DRIEETS demandées aux moins de 16 ans</h2><p className="text-sm text-text-muted">Les deux autorisations parentales sont requises par défaut, sauf exception documentée du représentant 2. Ajoute les pièces demandées par la commission ou la production. Une nouvelle pièce obligatoire rend les dossiers incomplets tant qu’elle manque.</p><MinorRequirementForm project={id} />{content?.requirements.map(r => <div key={r.id} className="rounded border border-border p-3"><p className="mb-2">{r.label} — {r.required ? "obligatoire" : "facultative"}</p><RemoveMinorRequirement project={id} id={r.id} /></div>)}</Card>
+    <div>
+      <h1 className="text-3xl font-semibold">Mineurs / DRIEETS</h1>
+      <p className="mt-2 text-sm text-text-muted">Règle le projet une fois, puis suis le dossier de chaque enfant. Un enfant ne peut être ajouté à une journée de booking qu’une fois son dossier complet et validé.</p>
+    </div>
+
+    <Card className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-xl font-semibold">⚙️ Réglages du projet</h2>
+        <p className="mt-1 text-sm text-text-muted">Valables pour tous les enfants de {project.nom}.</p>
+      </div>
+      <section className="flex flex-col gap-3">
+        <h3 className="text-base font-semibold">Période de tournage et commission</h3>
+        <MinorProjectSettingsForm key={JSON.stringify(reglages)} project={id} reglages={reglages} />
+        {!reglagesComplets && <p className="text-sm font-semibold">⚠️ Sans période de tournage, aucun dossier ne peut être complet.</p>}
+      </section>
+      <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
+        <div>
+          <h3 className="text-base font-semibold">Documents à fournir</h3>
+          <p className="mt-1 text-sm text-text-muted">L’autorisation parentale signée de chaque représentant est toujours demandée, à tout âge. Coche ce qu’il faut en plus pour les moins de 16 ans (dossier DRIEETS) ; de 16 à 17 ans, seules les autorisations sont demandées.</p>
+        </div>
+        <MinorPiecesCases key={cases.map(c => `${c.label}:${c.coche}`).join("|")} project={id} pieces={cases} />
+        <MinorAutrePieceForm project={id} />
+      </section>
+    </Card>
+
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xl font-semibold">🧒 Enfants du projet</h2>
+        {lignes.length > 0 && <p className="text-sm font-semibold">{nbComplets} dossier{nbComplets > 1 ? "s" : ""} complet{nbComplets > 1 ? "s" : ""} sur {lignes.length}</p>}
+      </div>
+      {lignes.length === 0 && <p className="text-sm text-text-muted">Aucun enfant pour l’instant. Ajoute le premier ci-dessous.</p>}
+      <ul className="flex flex-col gap-3">{lignes.map(l => {
+        const estOuvert = ouverte?.dossier.id === l.dossier.id;
+        return <li key={l.dossier.id} className={`flex flex-col gap-2 rounded-2xl border-2 p-4 ${estOuvert ? "border-border-strong bg-ink" : "border-border bg-ink/70"}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-lg font-semibold">{l.enfant ? nomComplet(l.enfant) : "Profil non visible"}</p>
+              <p className="text-sm text-text-muted">{l.age !== null ? `${l.age} ans au début du tournage · ` : ""}{l.moins16 ? "moins de 16 ans : dossier DRIEETS" : "16-17 ans : autorisations parentales seulement"}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`${pastille} ${l.resume.complet ? ETAT_STYLE.validee : l.resume.manque.length > 0 ? ETAT_STYLE.manquante : ETAT_STYLE.a_verifier}`}>
+                {l.resume.complet ? "✓ Complet" : l.resume.manque.length > 0 ? `✕ Incomplet · ${l.resume.manque.length} à fournir` : "👀 Tout est reçu, à vérifier"}
+              </span>
+              {l.resume.aVerifier > 0 && l.resume.manque.length > 0 && <span className={`${pastille} ${ETAT_STYLE.a_verifier}`}>👀 {l.resume.aVerifier} à vérifier</span>}
+              {estOuvert
+                ? <ButtonLink variant="secondary" taille="petit" href={`/projets/${id}/mineurs`}>▲ Fermer</ButtonLink>
+                : <ButtonLink variant="secondary" taille="petit" href={`/projets/${id}/mineurs?enfant=${l.dossier.figurant_id}#dossier`}>Ouvrir le dossier ▾</ButtonLink>}
+            </div>
+          </div>
+          {l.resume.manque.length > 0 && <p className="text-sm"><span className="font-semibold">Il manque :</span> {l.resume.manque.join(" · ")}</p>}
+        </li>;
+      })}</ul>
+      <div className="flex flex-col gap-2 border-t-2 border-border pt-4">
+        <h3 className="text-base font-semibold">＋ Ajouter un enfant</h3>
+        <CreateMinorDossierForm project={id} profiles={profiles.filter(p => !dejaOuverts.has(p.id)).map(p => ({ id: p.id, label: nomComplet(p) }))} />
+        <p className="text-xs text-text-muted">Si l’enfant n’apparaît pas, complète sa date de naissance dans Base Profils.</p>
+      </div>
+    </Card>
+
+    {ouverte && access && <Card id="dossier" className="flex scroll-mt-24 flex-col gap-6 border-2 border-border-strong">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold">Dossier de {nomComplet(access.child)}</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            {reglagesComplets ? `Tournage du ${formatDateShort(reglages!.tournage_debut!)} au ${formatDateShort(reglages!.tournage_fin!)}` : "Période de tournage à régler plus haut"}
+            {ouverte.moins16 ? ` · Commission DRIEETS : ${reglages?.commission_date ? formatDateShort(reglages.commission_date) : "à régler plus haut"}` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink variant="secondary" taille="petit" href={`/figurants/${access.child.id}`}>Fiche de l’enfant</ButtonLink>
+          <ButtonLink variant="secondary" taille="petit" href={`/projets/${id}/mineurs`}>▲ Fermer</ButtonLink>
+        </div>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-lg font-semibold">Pièces et autorisations</h3>
+        {ouverte.pieces.map(piece => {
+          const document = piece.document;
+          const numero = piece.key === "guardian_1" ? 1 : piece.key === "guardian_2" ? 2 : null;
+          return <div key={piece.key} className="flex flex-col gap-3 rounded-xl border-2 border-border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-semibold">{piece.label}</h4>
+              <span className={`${pastille} ${ETAT_STYLE[piece.etat]}`}>{ETATS[piece.etat]}</span>
+            </div>
+            {document?.valid_until && <p className="text-sm">Valable jusqu’au {formatDateShort(document.valid_until)}</p>}
+            {numero && <ButtonLink variant="secondary" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/autorisation?representant=${numero}`}>🖨️ Autorisation pré-remplie à faire signer</ButtonLink>}
+            {document?.storage_path && <>
+              {fileUrls.get(document.id) && <AnchorButton variant="secondary" taille="petit" className="self-start" href={fileUrls.get(document.id)!} referrerPolicy="no-referrer">⬇️ Télécharger {document.filename ?? "la pièce"}</AnchorButton>}
+              <p className="text-xs text-text-muted">Le téléchargement est valable une minute : recharge la page si besoin. Lis la pièce et vérifie la signature avant de valider.</p>
+              <MinorReviewForm key={`${document.id}:${document.state}:${document.internal_note}:${document.valid_until}:${document.storage_path}:${document.current_guardian_fingerprint}`} document={document} dossierId={access.dossier.id} />
+            </>}
+          </div>;
+        })}
+        {ouverte.moins16 && <ButtonLink variant="secondary" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/dossier`}>🖨️ Récapitulatif du dossier DRIEETS</ButtonLink>}
+      </section>
+
+      <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
+        <h3 className="text-lg font-semibold">Liens privés</h3>
+        <p className="text-sm text-text-muted">Un lien de dépôt par représentant (autorisation signée et documents du projet), et un lien pour la production, qui ne montre que les pièces validées. Chaque lien dure 7 jours ; rien n’est envoyé automatiquement, copie le lien et transmets-le.</p>
+        <MinorLinkForm dossierId={access.dossier.id} />
+      </section>
+
+      <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
+        <h3 className="text-lg font-semibold">Fonction et cachet</h3>
+        <MinorRoleForm key={`${access.dossier.role_label}:${access.dossier.cachet_info}`} dossier={access.dossier} />
+      </section>
+
+      <section className="border-t-2 border-border pt-5">
+        <MinorGuardiansForm key={JSON.stringify(ouverte.content.guardians)} dossierId={access.dossier.id} birth={access.child.date_naissance ?? ""} initial={ouverte.content.guardians} />
+        <p className="mt-2 text-xs text-text-muted">Modifier les coordonnées d’un représentant annule la validation de son autorisation : elle devra être revalidée.</p>
+      </section>
+    </Card>}
   </div>;
 }

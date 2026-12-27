@@ -6,12 +6,12 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { GuardianFields } from "./guardian-fields";
 import type { GuardiansData } from "@/lib/minors/model";
 import type { MinorDossier, MinorDocument, MinorRequirement } from "@/lib/minors/dossiers";
-import { createMinorDossier, saveMinorDates, saveMinorGuardians, addMinorRequirement, createMinorLink, revokeMinorLinks, reviewMinorDocument, deleteMinorDocument, deactivateMinorRequirement, uploadMinorDocument, type MinorResult } from "@/lib/minors/actions";
+import { createMinorDossier, saveMinorDates, saveMinorProjectSettings, saveMinorRole, toggleMinorRequirement, saveMinorGuardians, addMinorRequirement, createMinorLink, revokeMinorLinks, reviewMinorDocument, deleteMinorDocument, deactivateMinorRequirement, uploadMinorDocument, type MinorResult } from "@/lib/minors/actions";
 
-function ActionForm({ action, label, children }: { action: (prev: unknown, fd: FormData) => Promise<MinorResult>; label: string; children: ReactNode }) {
+function ActionForm({ action, label, children, secondaire = false }: { action: (prev: unknown, fd: FormData) => Promise<MinorResult>; label: string; children: ReactNode; secondaire?: boolean }) {
   const [state, submit, pending] = useActionState(action, {} as MinorResult);
   return <form action={submit} className="flex flex-col gap-3">{children}
-    <Button type="submit" disabled={pending}>{pending ? "Enregistrement…" : label}</Button>
+    <Button type="submit" variant={secondaire ? "secondary" : undefined} className="self-start" disabled={pending}>{pending ? "Enregistrement…" : label}</Button>
     {state.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}
     {state.success && <p role="status" className="text-sm">{state.success}</p>}
     {state.url && <div className="break-all rounded border border-border p-3 text-sm"><a className="text-coral underline" href={state.url}>{state.url}</a><p>Copier ce lien privé vers le destinataire prévu. Ne pas le publier.</p></div>}
@@ -47,4 +47,44 @@ export function MinorReviewForm({ document, dossierId }: { document: MinorDocume
 }
 export function MinorUploadForm({ token, kind, requirements }: { token: string; kind: string; requirements: MinorRequirement[] }) {
   return <ActionForm action={uploadMinorDocument.bind(null, token)} label="Déposer le fichier"><Field label="Pièce à déposer" required><Select name="source_key" defaultValue={kind}><option value={kind}>Autorisation signée du représentant {kind === "guardian_1" ? "1" : "2"}</option>{requirements.map(r => <option key={r.id} value={`extra_${r.id}`}>{r.label}{r.required ? " — obligatoire" : " — facultative"}</option>)}</Select></Field><Field label="Fichier PDF ou photo (10 Mo maximum)" required><Input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required /></Field><p className="text-sm text-text-muted">Un nouveau dépôt remplace la pièce précédente et annule sa validation. Aucun fichier n’est visible publiquement.</p></ActionForm>;
+}
+
+// ——— Nouvel écran (27/12/2026) : réglages du projet, documents en cases à cocher ———
+export function MinorProjectSettingsForm({ project, reglages }: { project: string; reglages: { tournage_debut: string | null; tournage_fin: string | null; commission_date: string | null } | null }) {
+  return <ActionForm action={saveMinorProjectSettings.bind(null, project)} label="Enregistrer les réglages"><div className="grid gap-3 sm:grid-cols-3">
+    <Field label="Début du tournage"><Input type="date" name="tournage_debut" defaultValue={reglages?.tournage_debut ?? ""} /></Field>
+    <Field label="Fin du tournage"><Input type="date" name="tournage_fin" defaultValue={reglages?.tournage_fin ?? ""} /></Field>
+    <Field label="Commission DRIEETS"><Input type="date" name="commission_date" defaultValue={reglages?.commission_date ?? ""} /></Field>
+  </div></ActionForm>;
+}
+export function MinorRoleForm({ dossier }: { dossier: MinorDossier }) {
+  return <ActionForm action={saveMinorRole.bind(null, dossier.id)} label="Enregistrer" secondaire><div className="grid gap-3 sm:grid-cols-2">
+    <Field label="Fonction ou rôle prévu"><Input name="role_label" maxLength={200} defaultValue={dossier.role_label ?? ""} /></Field>
+    <Field label="Cachet et conditions de rémunération"><Input name="cachet_info" maxLength={400} defaultValue={dossier.cachet_info ?? ""} /></Field>
+  </div></ActionForm>;
+}
+// Une case par document : cochée = demandé à tous les enfants de moins de 16 ans du projet.
+export function MinorPiecesCases({ project, pieces }: { project: string; pieces: { label: string; coche: boolean }[] }) {
+  const [etat, setEtat] = useState(() => new Map(pieces.map(p => [p.label, p.coche])));
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [, start] = useTransition();
+  const basculer = (label: string, on: boolean) => {
+    setEtat(prev => new Map(prev).set(label, on)); setErreur(null);
+    start(async () => { const res = await toggleMinorRequirement(project, label, on); if (res.error) { setEtat(prev => new Map(prev).set(label, !on)); setErreur(res.error); } });
+  };
+  return <div className="flex flex-col gap-2">
+    <ul className="grid gap-2 sm:grid-cols-2">{pieces.map(p => { const coche = etat.get(p.label) ?? p.coche; return <li key={p.label}>
+      <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold ${coche ? "border-border-strong bg-ink" : "border-border bg-ink/60 text-text-muted"}`}>
+        <input type="checkbox" className="h-5 w-5 shrink-0" checked={coche} onChange={e => basculer(p.label, e.target.checked)} />
+        <span className="min-w-0 flex-1 break-words">{p.label}</span>
+        <span className="shrink-0 text-xs font-medium text-text-muted">{coche ? "Demandé" : "Pas demandé"}</span>
+      </label></li>; })}</ul>
+    {erreur && <p role="alert" className="text-sm text-danger">{erreur}</p>}
+  </div>;
+}
+export function MinorAutrePieceForm({ project }: { project: string }) {
+  return <ActionForm action={addMinorRequirement.bind(null, project)} label="＋ Ajouter ce document" secondaire>
+    <input type="hidden" name="required" value="on" />
+    <Field label="Un autre document à demander"><Input name="label" required maxLength={200} placeholder="Ex. avis du médecin, attestation d’assurance…" /></Field>
+  </ActionForm>;
 }
