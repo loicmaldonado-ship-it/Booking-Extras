@@ -1019,7 +1019,7 @@ export function CastingEntryManageCard({
           key={tampon}
           aria-hidden="true"
           onAnimationEnd={() => setTampon(0)}
-          className="tampon pointer-events-none absolute left-4 top-4 z-10 rounded-lg border-4 border-turquoise bg-ink px-3 py-1 text-2xl font-black uppercase tracking-widest text-text"
+          className="tampon pointer-events-none absolute left-6 top-16 z-10 rounded-lg border-4 border-turquoise bg-ink px-3 py-1 text-2xl font-black uppercase tracking-widest text-text"
         >
           ✓ Validé
         </span>
