@@ -75,7 +75,7 @@ test('notes d’une carte : « ✓ Enregistré » s’écrit après l’enregist
 test('message d’équipe : seules les bulles arrivées pendant qu’on regarde bougent (pas un changement de conversation)', () => {
   const fil = lire('src/components/equipe-fil/discussion-equipe.tsx');
   assert.match(fil, /const arrives = useNouveaux\(messages\.map\(\(m\) => m\.id\)\);/);
-  assert.match(fil, /arrives\.size <= 3 && arrives\.has\(id\)/);
+  assert.match(fil, /arrives\.size <= 3 && arrives\.has\(m\.id\) && \(!m\.deMoi \|\| !!m\.enAttente\)/);
 });
 
 test('calendriers : le jour choisi porte « data-choisi », sans coche ajoutée ni mouvement à l’ouverture', () => {
