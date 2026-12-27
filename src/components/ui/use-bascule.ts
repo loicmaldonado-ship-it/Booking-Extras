@@ -29,6 +29,8 @@ export function useBasculeGlissante(boite: RefObject<HTMLElement | null>, choix:
     avant.current = ici;
     if (memoire) gardees.set(memoire, ici);
     if (!depuis || depuis.choix === choix || typeof el.animate !== "function") return;
+    // Bascule pas affichée (fenêtre fermée) : aucune place à l'écran, rien à faire glisser.
+    if (ici.rect.width === 0 || depuis.rect.width === 0) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const base = el.getBoundingClientRect();
     const bloc = document.createElement("span");
