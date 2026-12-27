@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { nomComplet } from "@/lib/noms";
 import { getValeursAptitudes } from "@/lib/figurants/aptitudes-data";
 import { CHAMPS_APTITUDES, PARAM_APTITUDE, doublonsAptitude, resumeAptitudes } from "@/lib/figurants/aptitudes";
@@ -283,9 +284,16 @@ export default async function FigurantsPage({
       {/* 20/12/2026 — Loïc : « un compteur quand on fait une recherche dans Base Profils ». */}
       {peutChercher && (criteresActifs || typeRecherche) && !error && (
         <p role="status" className="flex flex-wrap items-baseline gap-x-2 text-text">
-          <span className="text-2xl font-bold tabular-nums">
-            {isCarte && libreService && (totalCount ?? 0) >= CARTE_MAX ? `${CARTE_MAX}+` : (totalCount ?? 0)}
-          </span>
+          {isCarte && libreService && (totalCount ?? 0) >= CARTE_MAX ? (
+            <span className="text-2xl font-bold tabular-nums">{CARTE_MAX}+</span>
+          ) : (
+            // Le nombre défile jusqu'au nouveau chiffre quand la recherche change (compteur CSS, voir globals.css) ;
+            // le vrai nombre est écrit à côté pour les lecteurs d'écran.
+            <>
+              <span aria-hidden="true" className="nombre-defile text-2xl font-bold tabular-nums" style={{ "--nombre": totalCount ?? 0 } as CSSProperties} />
+              <span className="sr-only">{totalCount ?? 0}</span>
+            </>
+          )}
           <span className="font-semibold">
             {(totalCount ?? 0) > 1 ? "profils trouvés" : "profil trouvé"}
             {isComediens ? " (Rôle)" : ""}
@@ -380,7 +388,7 @@ export default async function FigurantsPage({
             {f.tags.length > 0 && <div className="flex flex-wrap gap-1">{f.tags.map((t) => <Badge key={t} tone="yellow">{t}</Badge>)}</div>}
           </Card>
         ))}
-        {(figurants ?? []).length === 0 && !error && <p className="py-10 text-center text-text-muted">{criteresActifs ? "Aucun profil ne correspond à ces critères." : "Aucun profil pour l'instant."}</p>}
+        {(figurants ?? []).length === 0 && !error && <p className="liste-vide py-10 text-center text-text-muted">{criteresActifs ? "Aucun profil ne correspond à ces critères." : "Aucun profil pour l'instant."}</p>}
       </div>
       <Card className="hidden overflow-x-auto p-0 md:block">
         <table className="w-full min-w-[740px] text-sm">
@@ -453,7 +461,7 @@ export default async function FigurantsPage({
             ))}
             {(figurants ?? []).length === 0 && !error && (
               <tr>
-                <td colSpan={9} className="px-6 py-10 text-center text-text-muted">
+                <td colSpan={9} className="liste-vide px-6 py-10 text-center text-text-muted">
                   {criteresActifs ? "Aucun profil ne correspond à ces critères." : "Aucun profil pour l'instant."}
                 </td>
               </tr>

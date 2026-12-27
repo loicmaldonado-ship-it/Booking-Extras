@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useNouveaux } from "@/components/ui/use-nouveaux";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
 import { Badge } from "@/components/ui/card";
@@ -53,6 +54,8 @@ const POINT_AVIS: Record<Avis, string> = { oui: "bg-turquoise", peut_etre: "bg-y
 
 // Avis des autres personnes du lien sur ce profil : « ? Peut-être · Romain » — symbole et mot, jamais la couleur seule.
 function AvisDesAutres({ avis, lang, grand = false }: { avis: AvisReel[]; lang: Lang; grand?: boolean }) {
+  // Un avis qui arrive pendant que la page est ouverte se pose avec un petit rebond.
+  const arrives = useNouveaux(avis.map((a) => `${a.nom}-${a.role}-${a.avis}`));
   if (avis.length === 0) return null;
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -62,7 +65,12 @@ function AvisDesAutres({ avis, lang, grand = false }: { avis: AvisReel[]; lang: 
           <span
             key={`${a.nom}-${a.role}-${i}`}
             title={a.role ? `${a.nom} (${a.role})` : a.nom}
-            className={cn("rounded-md border-2 font-bold text-text", grand ? "px-2.5 py-1 text-sm" : "px-1.5 py-0.5 text-xs", AVIS_STYLE[a.avis])}
+            className={cn(
+              "rounded-md border-2 font-bold text-text",
+              grand ? "px-2.5 py-1 text-sm" : "px-1.5 py-0.5 text-xs",
+              AVIS_STYLE[a.avis],
+              arrives.has(`${a.nom}-${a.role}-${a.avis}`) && "avis-pose"
+            )}
           >
             {def.symbole} {t(lang, def.cle)} <span className="font-medium">· {a.nom}</span>
           </span>

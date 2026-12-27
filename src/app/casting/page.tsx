@@ -475,7 +475,7 @@ export default async function CastingPage({
 
       {rolesCategorie.length === 0 && (
         <Card>
-          <p className="text-sm text-text-muted">
+          <p className="liste-vide text-sm text-text-muted">
             Aucun casting dans « {CATEGORIE_CACHET_LABELS[categorie]}s » pour l&apos;instant — crée-en un ci-dessus, ou
             envoie une sélection depuis Base Profils, Bookings ou Candidatures (bouton « Envoyer au casting »).
           </p>

@@ -240,7 +240,7 @@ export default async function CandidaturesPage({
         </div>
 
         {listees.length === 0 && (
-          <p className="text-sm text-text-muted">
+          <p className="liste-vide text-sm text-text-muted">
             {duProjet ? "Aucune annonce sur ce projet pour l'instant." : "Aucune annonce pour l'instant."}
           </p>
         )}

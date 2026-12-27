@@ -60,6 +60,26 @@ function appliquerLu(r: PanneauRange, ids: Set<string>, now: string): PanneauRan
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const [rangement, setRangement] = useState<PanneauRange>(VIDE);
+  // Notification arrivée pendant que la page est ouverte : sa ligne descend dans le panneau et reste encadrée un
+  // instant (une seule fois, jamais pour celles déjà là au premier relevé).
+  const [charge, setCharge] = useState(false);
+  const [suivi, setSuivi] = useState<{ cle: string; connus: Set<string> | null }>({ cle: "", connus: null });
+  const [arrivees, setArrivees] = useState<Set<string>>(() => new Set());
+  const idsPanneau = [...rangement.aFaire, ...rangement.pourInfo].flatMap((b) => b.lignes).flatMap((l) => [l.cle, ...l.items.map((n) => n.id)]);
+  const clePanneau = idsPanneau.join(",");
+  if (charge && (suivi.connus === null || clePanneau !== suivi.cle)) {
+    const nouvelles = suivi.connus ? idsPanneau.filter((id) => !suivi.connus!.has(id)) : [];
+    setSuivi({ cle: clePanneau, connus: new Set([...(suivi.connus ?? []), ...idsPanneau]) });
+    if (nouvelles.length > 0) setArrivees(new Set(nouvelles));
+  }
+  const arriveeJouee = (id: string) => (e: React.AnimationEvent) => {
+    if (e.target !== e.currentTarget) return;
+    setArrivees((s) => {
+      const reste = new Set(s);
+      reste.delete(id);
+      return reste;
+    });
+  };
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<NotificationType | "tous">("tous");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -87,6 +107,7 @@ export function NotificationsBell() {
     relevePrecedent.current = { ids: new Set([...(relevePrecedent.current?.ids ?? []), ...idsNonLus]), compte: nonLusAFaire };
     setRangement(panel.rangement);
     setUnreadCount(panel.unreadCount);
+    setCharge(true);
   }
 
   useEffect(() => {
@@ -191,7 +212,7 @@ export function NotificationsBell() {
       n.lu_at ? "font-normal" : "font-semibold"
     );
     return (
-      <li key={n.id}>
+      <li key={n.id} className={arrivees.has(n.id) ? "ligne-arrivee rounded-lg" : undefined} onAnimationEnd={arriveeJouee(n.id)}>
         {n.lien ? (
           <Link
             href={n.lien}
@@ -249,7 +270,11 @@ export function NotificationsBell() {
       </div>
     );
     return (
-      <div key={l.cle} className={cn("flex flex-col gap-2.5 px-4 py-3.5", nouveau ? "bg-ink" : "bg-ink/60")}>
+      <div
+        key={l.cle}
+        className={cn("flex flex-col gap-2.5 px-4 py-3.5", nouveau ? "bg-ink" : "bg-ink/60", arrivees.has(l.cle) && "ligne-arrivee")}
+        onAnimationEnd={arriveeJouee(l.cle)}
+      >
         {l.lien ? (
           <Link
             href={l.lien}
@@ -394,7 +419,7 @@ export function NotificationsBell() {
           )}
           <div className="flex-1 overflow-y-auto bg-ink-raised">
             {aFaire.length === 0 && pourInfo.length === 0 && ancien.length === 0 ? (
-              <p className="px-4 py-10 text-center text-base text-text-muted">Aucune notification.</p>
+              <p className="liste-vide px-4 py-10 text-center text-base text-text-muted">Aucune notification.</p>
             ) : (
               <>
                 {aFaire.length > 0 ? (

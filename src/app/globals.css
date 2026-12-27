@@ -593,3 +593,62 @@ span[class*="rounded-full"][class*="px-"]:not(button span, a span) { border-radi
 @media (prefers-reduced-motion: reduce) {
   .etiquette-confirmation { animation: none; }
 }
+
+/* ---- Animations, cinquième série (27/12/2026, Loïc : « propose-moi d'autres animations pour tout le site »). ----
+   Mêmes règles : courtes, une par geste, jamais seules porteuses d'une information. */
+
+/* 1. Suppression confirmée : la carte s'efface en rétrécissant pendant que le serveur la retire (voir confirmation.tsx,
+   qui pose la classe sur le bloc « data-part » d'où vient le clic, et la retire si rien n'a été supprimé). */
+@keyframes part-suppression { to { opacity: 0.18; transform: scale(0.94); filter: grayscale(1); } }
+.part-en-suppression { animation: part-suppression 320ms ease-in forwards; pointer-events: none; }
+
+/* 2. Tampon : le mot « Validé » se pose sur la carte comme un coup de tampon, puis s'efface. Le statut reste écrit
+   dans son menu : le tampon ne fait qu'accompagner le geste. */
+@keyframes tampon {
+  0% { opacity: 0; transform: rotate(-9deg) scale(2.4); }
+  18% { opacity: 1; transform: rotate(-9deg) scale(0.92); }
+  26%, 75% { opacity: 1; transform: rotate(-9deg) scale(1); }
+  100% { opacity: 0; transform: rotate(-9deg) scale(1); }
+}
+.tampon { animation: tampon 1500ms ease-out forwards; }
+
+/* 3. Barre de sections : le bloc clair de la section ouverte glisse d'un onglet à l'autre (voir BarreSections). Une fois
+   l'onglet mesuré, c'est la pièce « bloc-onglet » qui porte le fond clair à la place de l'onglet lui-même. */
+nav[aria-label="Sections"] { position: relative; }
+nav[data-glissant] > .bloc-onglet { display: block; }
+nav[data-glissant] > a[data-ici] { background-color: transparent; }
+.onglet-glissant { transition: left 220ms ease-out, width 220ms ease-out; }
+
+/* 6. Photo qui vient d'être envoyée : elle passe du flou au net. */
+@keyframes photo-revelee { from { opacity: 0; filter: blur(12px); transform: scale(1.06); } to { opacity: 1; filter: none; transform: none; } }
+.photo-revelee { animation: photo-revelee 400ms ease-out; }
+
+/* 7. Nombre de résultats : il défile jusqu'au nouveau chiffre quand la recherche change. Le vrai nombre est écrit à
+   côté pour les lecteurs d'écran ; ici, le chiffre affiché est un compteur CSS, que le navigateur sait faire glisser. */
+@property --nombre { syntax: "<integer>"; inherits: false; initial-value: 0; }
+.nombre-defile { transition: --nombre 400ms ease-out; counter-reset: nombre var(--nombre); }
+.nombre-defile::after { content: counter(nombre); }
+
+/* 8. Avis du réal qui vient d'arriver : la pastille se pose avec un petit rebond. */
+@keyframes avis-pose { 0% { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.12); } 100% { transform: none; } }
+.avis-pose { animation: avis-pose 320ms ease-out; transform-origin: left center; }
+
+/* 9. Visages d'une carte de rôle : ils se soulèvent l'un après l'autre au survol de la carte ; celui qu'on pointe
+   grossit pour qu'on le reconnaisse (souris seulement). */
+@media (hover: hover) {
+  .visages > * { transition: transform 180ms ease-out; transition-delay: calc(var(--rang, 0) * 35ms); }
+  .carte-role:hover .visages > * { transform: translateY(-4px); }
+  .carte-role .visages > *:hover { position: relative; z-index: 1; transform: translateY(-4px) scale(1.45); transition-delay: 0ms; }
+}
+
+/* 10. Liste vide : un petit clap claque une fois devant le message. */
+@keyframes clap-vide { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 60% { transform: rotate(5deg); } }
+.liste-vide::before { content: "🎬"; display: inline-block; margin-right: 0.5em; transform-origin: 15% 85%; animation: clap-vide 600ms ease-out 250ms 1 backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .part-en-suppression { animation: none; opacity: 0.35; }
+  .tampon, .photo-revelee, .avis-pose, .liste-vide::before { animation: none; }
+  .tampon { display: none; }
+  .onglet-glissant, .nombre-defile, .visages > * { transition: none; }
+  .carte-role:hover .visages > *, .carte-role .visages > *:hover { transform: none; }
+}

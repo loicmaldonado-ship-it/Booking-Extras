@@ -4,7 +4,8 @@ import { SelectMenu } from "@/components/ui/menu-choix";
 import { ResumeAvisReel } from "@/components/casting/avis-reel";
 import type { CompteAvis } from "@/lib/casting/avis";
 import { MenuDeroulant } from "@/components/ui/menu-deroulant";
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { useGlissement } from "@/components/ui/use-glissement";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useConfirmation } from "@/components/ui/confirmation";
@@ -444,11 +445,16 @@ export function CastingRolesListe({
     return res.sort((a, b) => a.nom.localeCompare(b.nom, "fr") || a.roleNom.localeCompare(b.roleNom, "fr"));
   }, [items, recherche]);
 
+  // Numéro d'ordre changé : les cartes glissent jusqu'à leur nouvelle place.
+  const grille = useRef<HTMLDivElement>(null);
+  useGlissement(grille, visibles.map((it) => it.id));
+
   // Le rôle déployé : il prend la place de sa carte, sur toute la largeur.
   const blocOuvert = (it: ItemRole) => (
     <div
       key={it.id}
       id={`role-ouvert-${it.id}`}
+      data-glisse={it.id}
       className="col-span-full flex scroll-mt-4 flex-col gap-3 rounded-2xl border-2 border-coral/60 bg-ink p-3"
     >
       {/* Barre du rôle déplié : elle reste collée en haut de l'écran tant qu'on est dans ce rôle (13/12/2026, demande
@@ -696,14 +702,14 @@ export function CastingRolesListe({
 
       {visibles.length === 0 ? (
         <Card>
-          <p className="text-sm text-text-muted">
+          <p className="liste-vide text-sm text-text-muted">
             {items.length === 0
               ? "Aucun rôle ici pour l'instant : crée-en un ou importe un fichier ci-dessous."
               : "Aucun rôle ne correspond. Change d'onglet, efface la recherche ou le filtre."}
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div ref={grille} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibles.map((it) => {
             if (ouverts.has(it.id)) return blocOuvert(it);
             const etat = ETATS.find((e) => e.value === it.etat)!;
@@ -712,6 +718,7 @@ export function CastingRolesListe({
               <div
                 key={it.id}
                 id={`role-carte-${it.id}`}
+                data-glisse={it.id}
                 role="button"
                 tabIndex={0}
                 draggable
@@ -720,7 +727,7 @@ export function CastingRolesListe({
                 onClick={() => basculer(it.id)}
                 onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && basculer(it.id)}
                 className={cn(
-                  "flex min-h-28 cursor-pointer flex-col items-stretch gap-2 rounded-2xl border bg-ink-raised p-3 text-left transition-colors",
+                  "carte-role flex min-h-28 cursor-pointer flex-col items-stretch gap-2 rounded-2xl border bg-ink-raised p-3 text-left transition-colors",
                   ouverts.has(it.id) ? "border-2 border-coral" : "border-border hover:border-border-strong"
                 )}
               >
@@ -785,12 +792,13 @@ export function CastingRolesListe({
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
                 </span>
                 <span className="mt-auto flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1">
+                  <span className="visages flex items-center gap-1">
                     {it.visages.map((v, i) =>
                       v.photo ? (
                         // eslint-disable-next-line @next/next/no-img-element -- vignette signée (stockage privé), petite, chargée à la demande
                         <img
                           key={i}
+                          style={{ "--rang": i } as CSSProperties}
                           src={v.photo}
                           alt={v.nom}
                           title={v.nom}
@@ -801,6 +809,7 @@ export function CastingRolesListe({
                       ) : (
                         <span
                           key={i}
+                          style={{ "--rang": i } as CSSProperties}
                           title={v.nom}
                           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold"
                         >
@@ -809,7 +818,10 @@ export function CastingRolesListe({
                       )
                     )}
                     {it.nbProfils > it.visages.length && (
-                      <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold tabular-nums">
+                      <span
+                        style={{ "--rang": it.visages.length } as CSSProperties}
+                        className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold tabular-nums"
+                      >
                         +{it.nbProfils - it.visages.length}
                       </span>
                     )}
