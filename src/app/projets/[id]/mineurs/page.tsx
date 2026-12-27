@@ -11,6 +11,7 @@ import { formatDateShort } from "@/lib/format-date";
 import { staffDossier, dossierContents, signedMinorFile, type MinorDossier, type MinorRequirement } from "@/lib/minors/dossiers";
 import { MODELES_DRIEETS, PAGE_DRIEETS, type Commission } from "@/lib/minors/commissions";
 import { isOwner } from "@/lib/auth/owner";
+import { CreerEnfant, SuiviLienParents, etatLien, type LienParents } from "@/components/minors/parents";
 import { tempsTravail } from "@/lib/minors/temps-travail";
 import { TempsTravailMineur } from "@/components/minors/temps-travail";
 import { CalendrierCommissions } from "@/components/minors/calendrier-commissions";
@@ -87,6 +88,13 @@ export default async function MinorProjectPage({ params, searchParams }: { param
   const { data: enfants } = dossiers.length
     ? await supabase.from("figurants").select("id,prenom,nom,date_naissance").in("id", dossiers.map(d => d.figurant_id))
     : { data: [] as { id: string; prenom: string; nom: string; date_naissance: string | null }[] };
+  // Lien de dépôt des parents, par dossier : le plus récent qui n'a pas été coupé.
+  const { data: liens } = dossiers.length
+    ? await admin.from("minor_links").select("dossier_id,sent_at,sent_count,expires_at,created_at").in("dossier_id", dossiers.map(d => d.id)).in("kind", ["guardian_1", "guardian_2"]).is("revoked_at", null).order("created_at", { ascending: false })
+    : { data: [] as { dossier_id: string; sent_at: string | null; sent_count: number; expires_at: string; created_at: string }[] };
+  const maintenant = new Date().toISOString();
+  const lienDe = new Map<string, LienParents>();
+  for (const l of liens ?? []) if (!lienDe.has(l.dossier_id)) lienDe.set(l.dossier_id, { sent_at: l.sent_at, sent_count: l.sent_count, expires_at: l.expires_at, expire: l.expires_at <= maintenant });
   const enfantDe = new Map((enfants ?? []).map(e => [e.id, e]));
   const lignes = (await Promise.all(dossiers.map(async dossier => {
     const enfant = enfantDe.get(dossier.figurant_id);
@@ -112,7 +120,8 @@ export default async function MinorProjectPage({ params, searchParams }: { param
       reglagesComplets: reglagesComplets && (!moins16 || !!reglages?.commission_date),
       pieces,
     });
-    return { dossier, enfant, content, age, moins16, pieces, resume };
+    const recus = pieces.filter(p => p.etat === "a_verifier" || p.etat === "validee").length;
+    return { dossier, enfant, content, age, moins16, pieces, resume, recus, lien: lienDe.get(dossier.id) ?? null };
   }))).sort((a, b) => (a.enfant?.nom ?? "").localeCompare(b.enfant?.nom ?? "", "fr") || (a.enfant?.prenom ?? "").localeCompare(b.enfant?.prenom ?? "", "fr"));
 
   const requested = (await searchParams).enfant;
@@ -181,6 +190,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
                 : <ButtonLink variant="secondary" taille="petit" href={`/projets/${id}/mineurs?enfant=${l.dossier.figurant_id}#dossier`}>Ouvrir le dossier ▾</ButtonLink>}
             </div>
           </div>
+          <p className="text-sm"><span className="font-semibold">📎 {l.recus} document{l.recus > 1 ? "s" : ""} reçu{l.recus > 1 ? "s" : ""} sur {l.pieces.length}</span> · {etatLien(l.lien)}</p>
           {l.resume.manque.length > 0 && <p className="text-sm"><span className="font-semibold">Il manque :</span> {l.resume.manque.join(" · ")}</p>}
           {tempsTravail(l.age) && <p className="text-sm"><span className="font-semibold">⏱️ Temps de tournage :</span> {tempsTravail(l.age)!.court}</p>}
         </li>;
@@ -189,6 +199,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
         <h3 className="text-base font-semibold">＋ Ajouter un enfant</h3>
         <CreateMinorDossierForm project={id} profiles={profiles.filter(p => !dejaOuverts.has(p.id)).map(p => ({ id: p.id, label: nomComplet(p) }))} />
         <p className="text-xs text-text-muted">Si l’enfant n’apparaît pas, complète sa date de naissance dans Base Profils.</p>
+        <CreerEnfant project={id} />
       </div>
     </Card>
 
@@ -236,8 +247,14 @@ export default async function MinorProjectPage({ params, searchParams }: { param
       </section>
 
       <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
-        <h3 className="text-lg font-semibold">Liens privés</h3>
-        <p className="text-sm text-text-muted">Un lien de dépôt pour l’un ou l’autre représentant (ils déposent la même autorisation, signée par les deux, et les documents du projet), et un lien pour la production, qui ne montre que les pièces validées. Chaque lien dure 7 jours ; rien n’est envoyé automatiquement, copie le lien et transmets-le.</p>
+        <h3 className="text-lg font-semibold">✉️ Lien de dépôt des parents</h3>
+        <p className="text-sm text-text-muted">Le mail part aux deux représentants avec le lien, la liste des documents et la fiche sur le numéro de sécurité sociale de l’enfant. Les parents déposent au fur et à mesure ; le lien dure 7 jours et s’allonge d’ici.</p>
+        <SuiviLienParents dossierId={access.dossier.id} lien={ouverte.lien} parents={ouverte.content.guardians ? [nomComplet(ouverte.content.guardians.first), ...("absence_reason" in ouverte.content.guardians.second ? [] : [nomComplet(ouverte.content.guardians.second)])] : []} />
+      </section>
+
+      <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
+        <h3 className="text-lg font-semibold">Autres liens</h3>
+        <p className="text-sm text-text-muted">Un lien à copier toi-même : pour la production (elle ne voit que les pièces validées), ou un lien de dépôt sans mail. Valable 7 jours.</p>
         <MinorLinkForm dossierId={access.dossier.id} />
       </section>
 
