@@ -224,7 +224,7 @@ export function BarreSections({
     };
   }, [affichee, nbOnglets]);
   return (
-    <nav ref={barre} aria-label="Sections" className="print:hidden relative flex items-stretch overflow-x-auto bg-bande pl-2 sm:pl-5">
+    <nav ref={barre} aria-label="Sections" className="print:hidden flex items-stretch overflow-x-auto bg-bande pl-2 sm:pl-5">
       <span ref={bloc} aria-hidden="true" className="bloc-onglet pointer-events-none absolute inset-y-0 hidden bg-ink" />
       {/* Bande de couleur sur toute la largeur (13/12/2026, choix de Loïc). La section ouverte se reconnaît à son bloc
           clair ET à son trait dessous : jamais à la seule couleur. */}

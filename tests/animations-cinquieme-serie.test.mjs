@@ -34,6 +34,8 @@ test('tampon « Validé » : après la réponse du serveur, décoratif, le statu
 
 test('barre de sections : le bloc clair glisse, et l’onglet garde son fond tant que rien n’est mesuré', () => {
   const css = lire('src/app/globals.css');
+  // La pièce se place par rapport à la barre (et défile avec elle sur écran étroit).
+  assert.match(css, /nav\[aria-label="Sections"\] \{ position: relative; \}/);
   assert.match(css, /nav\[data-glissant\] > \.bloc-onglet \{ display: block; \}/);
   assert.match(css, /nav\[data-glissant\] > a\[data-ici\] \{ background-color: transparent; \}/);
   assert.match(css, /\.onglet-glissant \{ transition: left 220ms ease-out, width 220ms ease-out; \}/);

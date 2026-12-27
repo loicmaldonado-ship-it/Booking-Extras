@@ -614,6 +614,7 @@ span[class*="rounded-full"][class*="px-"]:not(button span, a span) { border-radi
 
 /* 3. Barre de sections : le bloc clair de la section ouverte glisse d'un onglet à l'autre (voir BarreSections). Une fois
    l'onglet mesuré, c'est la pièce « bloc-onglet » qui porte le fond clair à la place de l'onglet lui-même. */
+nav[aria-label="Sections"] { position: relative; }
 nav[data-glissant] > .bloc-onglet { display: block; }
 nav[data-glissant] > a[data-ici] { background-color: transparent; }
 .onglet-glissant { transition: left 220ms ease-out, width 220ms ease-out; }
