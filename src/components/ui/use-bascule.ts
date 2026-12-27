@@ -56,8 +56,9 @@ export function useBasculeGlissante(boite: RefObject<HTMLElement | null>, choix:
       ],
       { duration: 240, easing: "cubic-bezier(0.3, 0.9, 0.3, 1)" }
     );
+    // Pas d'annulation au démontage : le trajet dure un quart de seconde et se retire seul. (En développement, React
+    // rejoue les effets d'un composant qui vient d'apparaître : annuler ici couperait le trajet avant qu'on le voie.)
     trajet.onfinish = fin;
     trajet.oncancel = fin;
-    return () => trajet.cancel();
   }, [boite, choix, memoire]);
 }
