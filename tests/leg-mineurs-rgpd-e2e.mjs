@@ -119,9 +119,9 @@ try {
   const debut = new Date(today); debut.setDate(debut.getDate() + 30);
   const comm = new Date(today); comm.setDate(comm.getDate() + 10);
   const iso = (d) => d.toISOString().slice(0, 10);
-  r = await call(staff, pageMineurs, MA, "saveMinorDates", [dossier, null], { tournage_debut: iso(fin), tournage_fin: iso(debut), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet" });
+  r = await call(staff, pageMineurs, MA, "saveMinorProjectSettings", [P, null], { tournage_debut: iso(fin), tournage_fin: iso(debut), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet" });
   check("LEG-03", "Période de tournage inversée : refus", /inversée/.test(r.result), r.result);
-  r = await call(staff, pageMineurs, MA, "saveMinorDates", [dossier, null], { tournage_debut: iso(debut), tournage_fin: iso(fin), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet journalier" });
+  r = await call(staff, pageMineurs, MA, "saveMinorProjectSettings", [P, null], { tournage_debut: iso(debut), tournage_fin: iso(fin), commission_date: iso(comm), role_label: "Écolière", cachet_info: "Cachet journalier" });
   check("LEG-03", "Dates de tournage et de commission DRIEETS enregistrées", sql(`select commission_date::text from minor_dossiers where id='${dossier}';`) === iso(comm), r.result);
   r = await call(staff, pageMineurs, MA, "addMinorRequirement", [P, null], { label: `Certificat médical ${M}`, required: "on" });
   const exigence = sql(`select id from minor_requirements where projet_id='${P}' and label='Certificat médical ${M}';`);
