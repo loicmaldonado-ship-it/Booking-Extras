@@ -287,7 +287,7 @@ export default async function FigurantDetailPage({
 
       {/* En-tête de la fiche : le portrait en grand, le nom, les repères du casting et les actions. */}
       <header className="carte-cascade grid overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-sm md:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
-        <div className="relative mx-auto mt-5 aspect-[3/4] w-44 overflow-hidden rounded-2xl bg-ink-raised-2 md:m-0 md:aspect-auto md:h-full md:min-h-[370px] md:w-full md:rounded-none">
+        <div data-envol={id} className="relative mx-auto mt-5 aspect-[3/4] w-44 overflow-hidden rounded-2xl bg-ink-raised-2 md:m-0 md:aspect-auto md:h-full md:min-h-[370px] md:w-full md:rounded-none">
           {portrait?.url ? (
             <ZoomableImage
               src={portrait.url}

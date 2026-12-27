@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { createBookingsFromDropBulk } from "@/lib/bookings/actions";
 import { CACHETS, type Cachet } from "@/lib/candidatures/types";
 import { MultiDateCalendar } from "@/components/ui/multi-date-calendar";
+import { lancerEnvol } from "@/components/ui/effets";
 
 export function AddToJourneeBar({
   figurantIds,
@@ -34,6 +35,7 @@ export function AddToJourneeBar({
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ ok: number; deja: number; error?: string } | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const barre = useRef<HTMLDivElement>(null);
   const fieldId = useId();
 
   useEffect(() => {
@@ -76,6 +78,8 @@ export function AddToJourneeBar({
           fonctionFacultative
         );
         setResult({ ok: res.ok, deja: res.deja, error: res.error });
+        // Les photos des profils envoyés s'envolent vers l'onglet Bookings (rien ne part si rien n'a été ajouté).
+        lancerEnvol("bookings", figurantIds, res.ok, barre.current);
         if (res.ok > 0) router.refresh();
         // Never discard the user's dates or close this panel on partial/failed inserts.
         if (!res.error) {
@@ -89,7 +93,7 @@ export function AddToJourneeBar({
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div ref={barre} className="flex flex-wrap items-end gap-3">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${fieldId}-projet`} className="text-xs text-text-muted">Projet</label>
         <SelectMenu

@@ -170,6 +170,7 @@ export function ReservePanel({
               <div
                 key={p.id}
                 id={`efface-${p.id}`}
+                data-envol={p.figurantId}
                 className={cn(
                   "flex flex-col gap-2 rounded-xl border-2 p-2.5 transition-colors",
                   coche ? "border-coral bg-coral/10" : "border-border bg-ink-raised"

@@ -205,6 +205,7 @@ export function FigurantsCarte({
             return (
               <li
                 key={p.id}
+                data-envol={p.id}
                 className={cn(
                   "flex items-center gap-3 rounded-xl border p-3 text-sm",
                   selection.has(p.id) ? "border-coral bg-coral/10" : "border-border bg-ink-raised"

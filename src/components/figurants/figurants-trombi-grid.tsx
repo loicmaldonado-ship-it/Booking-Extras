@@ -120,6 +120,7 @@ export function FigurantsTrombiGrid({
         {figurants.map((f, i) => (
           <div
             key={f.id}
+            data-envol={f.id}
             className={cn(
               "carte-survol relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors",
               selected.has(f.id)
