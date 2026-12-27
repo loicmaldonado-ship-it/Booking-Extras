@@ -26,7 +26,8 @@ const ETIQUETTES = [
   { src: "/etiquettes/es-tu-sur-2.webp", largeur: 280, hauteur: 370 },
   { src: "/etiquettes/es-tu-sur-3.webp", largeur: 280, hauteur: 386 },
   { src: "/etiquettes/es-tu-sur-4.webp", largeur: 280, hauteur: 346 },
-  { src: "/etiquettes/es-tu-sur-5.webp", largeur: 280, hauteur: 208 },
+  // Deux personnes côte à côte : affichée plus large, sinon les visages sont minuscules.
+  { src: "/etiquettes/es-tu-sur-5.webp", largeur: 280, hauteur: 208, large: true },
 ];
 
 // Elles tournent comme un jeu de cartes : on les mélange, on les montre toutes une fois, puis on remélange — chacune
@@ -85,7 +86,7 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
             height={ETIQUETTES[image].hauteur}
             alt=""
             draggable={false}
-            className="etiquette-confirmation h-auto w-28 shrink-0 select-none sm:w-36"
+            className={`etiquette-confirmation h-auto shrink-0 select-none ${"large" in ETIQUETTES[image] ? "w-36 sm:w-52" : "w-28 sm:w-36"}`}
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-3">
