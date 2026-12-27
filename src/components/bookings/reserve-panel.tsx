@@ -69,7 +69,7 @@ export function ReservePanel({
   }
 
   async function retirer(ids: string[]) {
-    if (!(await confirmer({ titre: ids.length > 1 ? `Retirer ces ${ids.length} profils de la réserve ?` : "Retirer ce profil de la réserve ?", detail: "Les fiches restent dans la base.", bouton: "Oui, retirer", reversible: true }))) return;
+    if (!(await confirmer({ titre: ids.length > 1 ? `Retirer ces ${ids.length} profils de la réserve ?` : "Retirer ce profil de la réserve ?", detail: "Les fiches restent dans la base.", bouton: "Oui, retirer", reversible: true, efface: ids.map((id) => `efface-${id}`) }))) return;
     sortir(ids);
   }
 
@@ -169,6 +169,7 @@ export function ReservePanel({
             return (
               <div
                 key={p.id}
+                id={`efface-${p.id}`}
                 className={cn(
                   "flex flex-col gap-2 rounded-xl border-2 p-2.5 transition-colors",
                   coche ? "border-coral bg-coral/10" : "border-border bg-ink-raised"

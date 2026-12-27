@@ -169,7 +169,7 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm">
+    <div id={`efface-${besoin.id}`} className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm">
       <span className="font-medium">{besoin.fonction}</span>
       <Badge tone={complet ? "turquoise" : "yellow"}>
         <CompteurAnime n={count} />/{besoin.quantite}
@@ -181,7 +181,7 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
         ✎
       </Button>
       <form action={deleteBesoin.bind(null, besoin.id)}>
-        <BoutonEnvoiConfirme variant="ghostDanger" taille="icone" title="Supprimer ce besoin" demande={{ titre: "Supprimer ce besoin ?" }}>
+        <BoutonEnvoiConfirme variant="ghostDanger" taille="icone" title="Supprimer ce besoin" demande={{ titre: "Supprimer ce besoin ?", efface: `efface-${besoin.id}` }}>
           ×
         </BoutonEnvoiConfirme>
       </form>

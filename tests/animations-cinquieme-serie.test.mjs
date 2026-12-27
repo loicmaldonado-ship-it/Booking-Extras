@@ -13,9 +13,9 @@ test('suppression : le bloc désigné s’efface dès le « oui », et revient s
   const conf = lire('src/components/ui/confirmation.tsx');
   // Toujours désigné par l'appelant : jamais deviné d'après l'endroit du clic (une autre confirmation dans la même
   // carte effacerait la carte entière).
-  assert.match(conf, /efface\?: HTMLElement \| string \| null;/);
+  assert.match(conf, /efface\?: BlocEfface \| BlocEfface\[\];/);
   assert.doesNotMatch(conf, /activeElement|closest\(/);
-  assert.match(conf, /bloc\.classList\.add\("part-en-suppression"\);/);
+  assert.match(conf, /for \(const bloc of blocs\) \{\s+bloc\.classList\.add\("part-en-suppression"\);/);
   assert.match(conf, /window\.setTimeout\(\(\) => bloc\.classList\.remove\("part-en-suppression"\), 6000\);/);
   assert.match(lire('src/components/casting/casting-entry-manage-card.tsx'), /bouton: "Oui, retirer",\s+efface: carte\.current,/);
   assert.match(lire('src/components/figurants/photo-dropzones.tsx'), /efface: `photo-fiche-\$\{photoId\}`/);
@@ -90,4 +90,49 @@ test('moins de mouvement demandé : tout est coupé', () => {
   for (const c of ['.part-en-suppression', '.tampon', '.photo-revelee', '.avis-pose', '.liste-vide::before', '.onglet-glissant', '.nombre-defile', '.visages > *']) {
     assert.ok(coupe.includes(c), c);
   }
+});
+
+test('suppression qui s’efface : branchée sur les listes, vignettes et lignes du site (27/12, demande de Loïc)', () => {
+  // Chaque appel désigne son bloc par un « id » posé sur la ligne, la carte ou la vignette qui disparaît.
+  const sites = [
+    ['src/components/projets/indemnites-manager.tsx', 'ind.id'],
+    ['src/components/annonces/dates-manager.tsx', 'd.id'],
+    ['src/components/annonces/questions-manager.tsx', 'q.id'],
+    ['src/components/annonces/profils-manager.tsx', 'p.id'],
+    ['src/components/annonces/moodboard-panel.tsx', 'p.id'],
+    ['src/components/bareme/bareme-majorations-editor.tsx', 'majoration.id'],
+    ['src/components/bareme/bareme-cachets-editor.tsx', 'cachet.id'],
+    ['src/components/bookings/reserve-panel.tsx', 'p.id'],
+    ['src/components/bookings/besoins-panel.tsx', 'besoin.id'],
+    ['src/components/essayages/creneaux-panel.tsx', 'c.id'],
+    ['src/components/essayages/essayage-journee-table.tsx', 'r.id'],
+    ['src/components/casting-presentiel/presentiel-journee-table.tsx', 'r.id'],
+    ['src/components/casting-presentiel/bac-videos.tsx', 'v.id'],
+    ['src/components/tenues/tenues-journee.tsx', 'img.id'],
+    ['src/components/tenues/depot-tenues.tsx', 'p.id'],
+    ['src/components/pieces/pieces-jointes.tsx', 'p.id'],
+    ['src/components/admin/references-panel.tsx', 'reference.id'],
+    ['src/components/casting/gestion-agents.tsx', 'a.id'],
+    ['src/components/casting/boite-reception-agents.tsx', 'p.id'],
+    ['src/components/casting/vue-globale-fiche.tsx', 'v.cle'],
+    ['src/components/messages/messages-journee.tsx', 'envoi.id'],
+  ];
+  for (const [fichier, cle] of sites) {
+    const source = lire(fichier);
+    assert.ok(source.includes('id={`efface-${' + cle + '}`}'), `${fichier} : bloc sans id`);
+    assert.match(source, /efface: (`efface-|ids\.map)/, `${fichier} : demande sans « efface »`);
+  }
+  // Le bouton est dans un composant, la ligne dans la page qui l'affiche.
+  assert.match(lire('src/components/figurants/delete-lien-button.tsx'), /efface: `efface-\$\{lienId\}`/);
+  assert.ok(lire('src/app/figurants/[id]/page.tsx').includes('<li key={l.id} id={`efface-${l.id}`}'));
+  assert.match(lire('src/components/bookings/journee-delete-button.tsx'), /efface: `efface-\$\{journeeId\}`/);
+  assert.ok(lire('src/app/casting/presentiel/page.tsx').includes('id={`efface-${j.id}`}'));
+  // Retrait groupé de la réserve : tous les profils cochés s'effacent ensemble.
+  assert.match(lire('src/components/bookings/reserve-panel.tsx'), /efface: ids\.map\(\(id\) => `efface-\$\{id\}`\)/);
+  // Barème : c'est la ligne avec le bouton (chef·fes) qui porte l'id, pas la ligne en lecture seule.
+  assert.match(lire('src/components/bareme/bareme-cachets-editor.tsx'), /  return \(\n    <tr id=\{`efface-\$\{cachet\.id\}`\}/);
+});
+
+test('cloche : une ancienne ligne qui remonte n’est pas prise pour une arrivée', () => {
+  assert.match(lire('src/components/notifications-bell.tsx'), /\.\.\.rangement\.ancien\]\.flatMap\(\(l\) => \[/);
 });

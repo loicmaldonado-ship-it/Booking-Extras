@@ -295,6 +295,7 @@ export function CastingRolesListe({
       !(await confirmer({
         titre: `Supprimer l'onglet « ${ongletCourant.nom} » ?`,
         detail: "Ses rôles ne sont pas supprimés : ils passent dans « Sans onglet ».",
+        efface: `efface-onglet-${ongletCourant.id}`,
       }))
     )
       return;
@@ -311,6 +312,7 @@ export function CastingRolesListe({
     return (
       <button
         key={id}
+        id={`efface-onglet-${id}`}
         type="button"
         aria-pressed={actif}
         onClick={() => {

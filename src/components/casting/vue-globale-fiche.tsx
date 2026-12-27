@@ -287,6 +287,7 @@ export function FicheProfil<P extends Voisin>({
     const ok = await confirmer({
       titre: video ? `Supprimer la vidéo « ${m.label} » ?` : "Supprimer cette photo ?",
       detail: video ? "Elle est effacée de la selftape de ce profil." : "Elle est effacée des photos envoyées pour ce rôle.",
+      efface: `efface-${m.cle}`,
     });
     if (!ok) return;
     agir(
@@ -500,7 +501,7 @@ export function FicheProfil<P extends Voisin>({
             ) : (
               <div className={cn("grid gap-3 sm:grid-cols-2", seulementMedias && "lg:grid-cols-3")}>
                 {videos.map((v, i) => (
-                  <figure key={v.cle} className="flex flex-col gap-1.5">
+                  <figure key={v.cle} id={`efface-${v.cle}`} className="flex flex-col gap-1.5">
                     {v.path && (
                       <span className="flex items-center gap-1.5">
                         {videos.length > 1 && (
@@ -574,7 +575,7 @@ export function FicheProfil<P extends Voisin>({
             ) : (
               <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", seulementMedias && "lg:grid-cols-5")}>
                 {photos.map((p, i) => (
-                  <figure key={p.cle} className="flex flex-col gap-1">
+                  <figure key={p.cle} id={`efface-${p.cle}`} className="flex flex-col gap-1">
                     {/* Clic ou 🔍 : la photo en grand sur la page (← → pour les autres, Échap pour revenir), plus d'onglet. */}
                     <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-ink-raised-2">
                       <ZoomableImage

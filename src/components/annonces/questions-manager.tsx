@@ -57,7 +57,7 @@ export function QuestionsManager({
   const { confirmer, fenetre } = useConfirmation();
 
   async function removeQuestion(id: string) {
-    if (!(await confirmer({ titre: "Supprimer cette question de l'annonce ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette question de l'annonce ?", efface: `efface-${id}` }))) return;
     removeAnnonceQuestion(id, annonceId).then(() => router.refresh());
   }
 
@@ -69,6 +69,7 @@ export function QuestionsManager({
           {questions.map((q) => (
             <div
               key={q.id}
+              id={`efface-${q.id}`}
               className="flex items-center justify-between gap-2 rounded-lg border border-border bg-ink px-3 py-2 text-sm"
             >
               <span className="min-w-0 flex-1">

@@ -34,7 +34,7 @@ export function MoodboardPanel({ annonceId, photos }: { annonceId: string; photo
   const { confirmer, fenetre } = useConfirmation();
 
   async function remove(photoId: string) {
-    if (!(await confirmer({ titre: "Supprimer cette image du moodboard ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette image du moodboard ?", efface: `efface-${photoId}` }))) return;
     setError(null);
     setBusy(true);
     startTransition(async () => {
@@ -63,7 +63,7 @@ export function MoodboardPanel({ annonceId, photos }: { annonceId: string; photo
       {photos.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((p) => (
-            <div key={p.id} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-ink">
+            <div key={p.id} id={`efface-${p.id}`} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-ink">
               <Image src={p.url} alt="" fill sizes="(min-width: 640px) 33vw, 50vw" className="object-cover" />
               <button
                 type="button"

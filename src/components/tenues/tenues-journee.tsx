@@ -158,7 +158,7 @@ function Moodboard({ projetId, date, images, apres }: { projetId: string; date: 
   const { confirmer, fenetre } = useConfirmation();
 
   async function retirer(id: string) {
-    if (!(await confirmer({ titre: "Supprimer cette image du moodboard ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette image du moodboard ?", efface: `efface-${id}` }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await retirerImageMoodboard(id);
@@ -173,7 +173,7 @@ function Moodboard({ projetId, date, images, apres }: { projetId: string; date: 
       {images.length > 0 ? (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
           {images.map((img, i) => (
-            <div key={img.id} className="flex flex-col gap-1">
+            <div key={img.id} id={`efface-${img.id}`} className="flex flex-col gap-1">
               <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-ink-raised-2">
                 {img.url && <ZoomableImage src={img.url} alt={`Moodboard ${i + 1}`} gallery={galerie} index={i} sizes="160px" />}
               </div>

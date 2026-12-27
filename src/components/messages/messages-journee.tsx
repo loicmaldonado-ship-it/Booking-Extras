@@ -1312,6 +1312,7 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
       titre: `Supprimer le suivi de « ${envoi.titre} » ?`,
       detail: "Les messages restent dans l'historique de chaque profil ; seul le suivi (qui a répondu, qui est sans nouvelles) disparaît.",
       bouton: "Oui, supprimer le suivi",
+      efface: `efface-${envoi.id}`,
     });
     if (!ok) return;
     demarrer(async () => {
@@ -1428,6 +1429,7 @@ function SuiviEnvoi({ envoi, etatDe, rowParFigurant, onFiche, journeeLieu, publi
       {/* La bulle : le message et ce qu'il a donné, en une ligne. */}
       <button
         type="button"
+        id={`efface-${envoi.id}`}
         onClick={() => setOuvert(true)}
         aria-label={`Suivi de « ${envoi.titre} » : ${resume.join(", ")}. Ouvrir le détail`}
         className="bulle-envoi flex w-full max-w-[17rem] flex-col gap-0.5 rounded-2xl border-2 border-border-strong bg-ink px-3 py-2 text-left shadow-sm hover:border-text max-sm:max-w-none"

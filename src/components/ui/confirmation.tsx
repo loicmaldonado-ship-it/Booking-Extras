@@ -7,6 +7,8 @@ import { Modale } from "@/components/ui/modale";
 // Sécurité avant toute suppression (demande de Loïc, 15/12/2026, après un rôle supprimé d'un seul clic) : aucun
 // bouton du site ne supprime sans passer par cette fenêtre. « Annuler » est le choix par défaut (touche Entrée,
 // Échap, clic à côté) ; il faut cliquer « Oui, supprimer » pour que la suppression parte.
+type BlocEfface = HTMLElement | string | null | undefined;
+
 export type DemandeConfirmation = {
   // La question, avec ce qui va disparaître : « Supprimer cette photo ? »
   titre: string;
@@ -18,7 +20,8 @@ export type DemandeConfirmation = {
   reversible?: boolean;
   // Le bloc qui va disparaître (carte, photo) : l'élément lui-même ou son « id ». Il s'efface dès le « oui », sans
   // attendre le serveur, et revient si rien n'a été supprimé. Toujours désigné par l'appelant, jamais deviné.
-  efface?: HTMLElement | string | null;
+  // Plusieurs blocs d'un coup (retrait groupé) : un tableau.
+  efface?: BlocEfface | BlocEfface[];
 };
 
 // Étiquette (15/12/2026, idée de Loïc) : un regard en coin, détouré, posé à côté de la question. Écrans de l'équipe
@@ -56,14 +59,17 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
   const [image, setImage] = useState(0);
   const resoudre = useRef<((ok: boolean) => void) | null>(null);
   // Bloc désigné par la demande (« efface ») : il s'efface dès le « oui » (animations, cinquième série).
-  const part = useRef<HTMLElement | null>(null);
+  const parts = useRef<HTMLElement[]>([]);
 
   const confirmer = useCallback(
     (d: DemandeConfirmation) =>
       new Promise<boolean>((res) => {
         resoudre.current?.(false);
         resoudre.current = res;
-        part.current = typeof d.efface === "string" ? document.getElementById(d.efface) : (d.efface ?? null);
+        parts.current = [d.efface]
+          .flat()
+          .map((b) => (typeof b === "string" ? document.getElementById(b) : b))
+          .filter((b): b is HTMLElement => !!b);
         if (etiquette) setImage(etiquetteSuivante());
         setDemande(d);
       }),
@@ -71,12 +77,14 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
   );
 
   function repondre(ok: boolean) {
-    const bloc = part.current;
-    part.current = null;
-    if (ok && bloc) {
-      bloc.classList.add("part-en-suppression");
-      // Si la suppression n'a pas eu lieu (erreur, refus du serveur), le bloc est toujours là : il revient.
-      window.setTimeout(() => bloc.classList.remove("part-en-suppression"), 6000);
+    const blocs = parts.current;
+    parts.current = [];
+    if (ok) {
+      for (const bloc of blocs) {
+        bloc.classList.add("part-en-suppression");
+        // Si la suppression n'a pas eu lieu (erreur, refus du serveur), le bloc est toujours là : il revient.
+        window.setTimeout(() => bloc.classList.remove("part-en-suppression"), 6000);
+      }
     }
     resoudre.current?.(ok);
     resoudre.current = null;

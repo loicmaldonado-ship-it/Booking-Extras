@@ -58,7 +58,7 @@ export function DatesManager({
   const { confirmer, fenetre } = useConfirmation();
 
   async function remove(id: string) {
-    if (!(await confirmer({ titre: "Supprimer cette date de l'annonce ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette date de l'annonce ?", efface: `efface-${id}` }))) return;
     removeAnnonceDate(id, annonceId).then(() => router.refresh());
   }
 
@@ -70,6 +70,7 @@ export function DatesManager({
           {dates.map((d) => (
             <div
               key={d.id}
+              id={`efface-${d.id}`}
               className="flex items-center gap-2 rounded-full border border-border bg-ink px-3 py-1.5 text-sm"
             >
               <span>{formatDateShort(d.date)}</span>

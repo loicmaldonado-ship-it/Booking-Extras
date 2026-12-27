@@ -36,7 +36,7 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
   const { confirmer, fenetre } = useConfirmation({ etiquette: false });
 
   async function remove(date: string) {
-    if (!(await confirmer({ titre: "Retirer cette indisponibilité ?", bouton: "Oui, retirer", reversible: true }))) return;
+    if (!(await confirmer({ titre: "Retirer cette indisponibilité ?", bouton: "Oui, retirer", reversible: true, efface: `efface-indispo-${date}` }))) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -66,7 +66,7 @@ export function IndisponibilitesPanel({ indisponibilites }: { indisponibilites: 
       {upcoming.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {upcoming.map((i) => (
-            <li key={i.date} className="flex items-center justify-between gap-2 text-sm">
+            <li key={i.date} id={`efface-indispo-${i.date}`} className="flex items-center justify-between gap-2 text-sm">
               <span>
                 {formatDateShort(i.date)}
                 {i.motif && <span className="text-text-muted"> — {i.motif}</span>}

@@ -15,7 +15,7 @@ export function DeleteLienButton({ lienId, figurantId }: { lienId: string; figur
   const { confirmer, fenetre } = useConfirmation();
 
   async function supprimer() {
-    if (!(await confirmer({ titre: "Supprimer ce lien ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer ce lien ?", efface: `efface-${lienId}` }))) return;
     setError(null);
     startTransition(async () => {
       try {

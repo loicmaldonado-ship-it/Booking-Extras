@@ -108,6 +108,7 @@ export function GestionAgents({
       !(await confirmer({
         titre: `Supprimer l'agent « ${a.nom} » ?`,
         detail: "Son lien ne marchera plus et ses propositions en attente seront effacées. Les profils déjà acceptés restent.",
+        efface: `efface-${a.id}`,
       }))
     )
       return;
@@ -195,7 +196,7 @@ export function GestionAgents({
         <p className="text-sm text-text-muted">Aucun agent pour l&apos;instant. Crée le premier avec « ➕ Nouvel agent » : tu obtiens un lien à lui envoyer.</p>
       ) : (
         agents.map((a) => (
-          <Card key={a.id} className={cn("flex flex-col gap-2 p-4", !a.actif && "opacity-60")}>
+          <Card key={a.id} id={`efface-${a.id}`} className={cn("flex flex-col gap-2 p-4", !a.actif && "opacity-60")}>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h3 className="text-base font-semibold">{a.nom}</h3>
               {a.agence && <span className="text-sm text-text-muted">{a.agence}</span>}

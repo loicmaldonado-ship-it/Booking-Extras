@@ -43,7 +43,7 @@ test('aucun écran n’appelle une action de suppression sans sécurité', () =>
 test('les exceptions existent toujours et délèguent bien', () => {
   for (const court of Object.keys(EXCEPTIONS)) assert.ok(lire(join(racine, court)).length > 0, court);
   assert.match(lire(join(racine, 'components/essayages/creneaux-panel.tsx')), /await confirmer\(\{ titre: `Supprimer le créneau/);
-  assert.match(lire(join(racine, 'components/bookings/journee-delete-button.tsx')), /await confirmer\(\{ titre: "Supprimer cette journée vide \?" \}\)/);
+  assert.match(lire(join(racine, 'components/bookings/journee-delete-button.tsx')), /await confirmer\(\{ titre: "Supprimer cette journée vide \?", efface: `efface-\$\{journeeId\}` \}\)/);
 });
 
 // Demande de Loïc (27/12/2026) : la fenêtre du site (avec sa photo « Es-tu sûr·e ? ») partout, jamais la petite

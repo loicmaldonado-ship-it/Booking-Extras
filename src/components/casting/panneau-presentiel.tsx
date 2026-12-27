@@ -38,7 +38,7 @@ export function ListeJourneesPresentiel({
         const nbProfils = j.creneaux.reduce((n, c) => n + c.occupants.length, 0);
         const places = j.creneaux.reduce((n, c) => n + c.capacite, 0);
         return (
-          <section key={j.id} className="flex flex-col gap-2 rounded-xl border border-border-strong bg-ink p-3">
+          <section key={j.id} id={`efface-${j.id}`} className="flex flex-col gap-2 rounded-xl border border-border-strong bg-ink p-3">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-semibold first-letter:uppercase">📅 {formatDateLong(j.date)}</h3>
               <span className="text-sm text-text-muted">

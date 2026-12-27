@@ -18,7 +18,7 @@ export function JourneeDeleteButton({
   async function remove(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (!(await confirmer({ titre: "Supprimer cette journée vide ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette journée vide ?", efface: `efface-${journeeId}` }))) return;
     startTransition(async () => {
       const result = await action(journeeId);
       if (result?.error) alert(result.error);

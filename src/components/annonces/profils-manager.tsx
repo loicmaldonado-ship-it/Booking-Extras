@@ -33,6 +33,7 @@ export function ProfilsManager({ annonceId, profils }: { annonceId: string; prof
         titre: `Retirer le profil « ${p.nom} » ?`,
         detail: "Les candidatures restent, sans ce profil.",
         bouton: "Oui, retirer",
+        efface: `efface-${p.id}`,
       }))
     )
       return;
@@ -50,7 +51,7 @@ export function ProfilsManager({ annonceId, profils }: { annonceId: string; prof
       {profils.length > 0 && (
         <ul className="flex flex-col gap-2">
           {profils.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-ink px-3 py-2 text-sm">
+            <li key={p.id} id={`efface-${p.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-ink px-3 py-2 text-sm">
               <span>
                 {emojiProfil(p)} {p.nom}
                 {p.a_deux && <span className="ml-2 text-xs text-text-muted">à deux : la personne saisit aussi son ou sa partenaire</span>}
