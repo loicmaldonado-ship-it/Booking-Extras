@@ -78,11 +78,9 @@ export function AddToJourneeBar({
           fonctionFacultative
         );
         setResult({ ok: res.ok, deja: res.deja, error: res.error });
-        if (res.ok > 0) {
-          // Les photos des profils envoyés s'envolent vers l'onglet Bookings.
-          lancerEnvol("bookings", figurantIds, res.ok, barre.current);
-          router.refresh();
-        }
+        // Les photos des profils envoyés s'envolent vers l'onglet Bookings (rien ne part si rien n'a été ajouté).
+        lancerEnvol("bookings", figurantIds, res.ok, barre.current);
+        if (res.ok > 0) router.refresh();
         // Never discard the user's dates or close this panel on partial/failed inserts.
         if (!res.error) {
           setDates([]);

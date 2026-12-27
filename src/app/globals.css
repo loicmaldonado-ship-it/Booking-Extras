@@ -764,8 +764,11 @@ button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); out
   .cible-depot, .cible-depot-dessus, .carte-pivot, .barre-role-ouvert { transition: none; }
   .cible-depot-dessus { transform: none; }
   .confettis, .avion-envoi, .bloc-bascule { display: none; }
+  .envol-photo, .plus-envol { display: none; }
+  .onglet-recoit { animation: none; }
 }
 @media print { .confettis, .avion-envoi { display: none; } }
+@media print { .envol-photo, .plus-envol { display: none; } }
 
 /* Envoi en casting ou en booking : les photos des profils s'envolent vers l'onglet de la barre de sections, qui saute
    avec « +3 » (effets.ts, lancerEnvol). La boîte file de côté, la photo dedans monte et rapetisse. */
@@ -795,8 +798,3 @@ button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); out
   80% { opacity: 1; transform: translateY(4px) scale(1); }
   100% { opacity: 0; transform: translateY(12px) scale(1); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .envol-photo, .plus-envol { display: none; }
-  .onglet-recoit { animation: none; }
-}
-@media print { .envol-photo, .plus-envol { display: none; } }

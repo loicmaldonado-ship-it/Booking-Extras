@@ -19,13 +19,14 @@ test("l'envol part des cartes désignées par l'écran et vise l'onglet de la ba
 });
 
 test("rien ne vole si la personne a demandé moins de mouvement, ni à l'impression", () => {
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s+\.envol-photo, \.plus-envol \{ display: none; \}\s+\.onglet-recoit \{ animation: none; \}/);
+  const calme = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(calme, /\.envol-photo, \.plus-envol \{ display: none; \}\s+\.onglet-recoit \{ animation: none; \}/);
   assert.match(css, /@media print \{ \.envol-photo, \.plus-envol \{ display: none; \} \}/);
 });
 
-test("les trois envois lancent l'envol seulement quand quelque chose est parti", () => {
+test("les trois envois lancent l'envol avec le nombre vraiment ajouté (zéro : rien ne part)", () => {
   const journee = lire("src/components/bookings/add-to-journee-bar.tsx");
-  assert.match(journee, /if \(res\.ok > 0\) \{[^}]*lancerEnvol\("bookings", figurantIds, res\.ok, barre\.current\);/s);
+  assert.match(journee, /lancerEnvol\("bookings", figurantIds, res\.ok, barre\.current\);/);
   const casting = lire("src/components/casting/add-to-casting-bar.tsx");
   assert.match(casting, /lancerEnvol\("casting", figurantIds, res\.ok \?\? 0, barre\.current\);/);
   const depuisCasting = lire("src/components/casting/envoyer-en-booking.tsx");
