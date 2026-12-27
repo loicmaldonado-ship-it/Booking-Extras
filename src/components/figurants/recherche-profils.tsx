@@ -70,7 +70,7 @@ export function RechercheProfils({
 
   // Genre : le fond du choix glisse d'un bouton à l'autre.
   const bascule = useRef<HTMLDivElement>(null);
-  useBasculeGlissante(bascule, valeurs.genre ?? "");
+  useBasculeGlissante(bascule, valeurs.genre ?? "", "genre-base-profils");
 
   return (
     <form

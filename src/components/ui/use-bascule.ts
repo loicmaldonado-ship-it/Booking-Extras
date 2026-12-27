@@ -6,8 +6,15 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 // lieu de sauter (animations, sixième série). La boîte porte la classe « bascule » ; le choix actif est celui qui a
 // aria-pressed ou aria-selected à « true ». Le fond qui glisse n'existe que le temps du trajet : avant et après, c'est
 // le bouton lui-même qui porte sa couleur, et son texte dit toujours le choix.
-export function useBasculeGlissante(boite: RefObject<HTMLElement | null>, choix: string) {
-  const avant = useRef<{ choix: string; rect: DOMRect; fond: string } | null>(null);
+//
+// « memoire » : nom de la bascule quand son choix recharge l'écran (le genre, dans la recherche de la Base Profils :
+// le formulaire est reconstruit à chaque recherche). Le dernier choix est alors gardé quelques secondes hors du
+// composant, pour que le fond parte bien de l'ancien bouton.
+type Trace = { choix: string; rect: DOMRect; fond: string; quand: number };
+const gardees = new Map<string, Trace>();
+
+export function useBasculeGlissante(boite: RefObject<HTMLElement | null>, choix: string, memoire?: string) {
+  const avant = useRef<Trace | null>(null);
   useLayoutEffect(() => {
     const el = boite.current;
     const actif = el?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-selected="true"]');
@@ -16,9 +23,11 @@ export function useBasculeGlissante(boite: RefObject<HTMLElement | null>, choix:
       return;
     }
     const style = getComputedStyle(actif);
-    const ici = { choix, rect: actif.getBoundingClientRect(), fond: style.backgroundColor };
-    const depuis = avant.current;
+    const ici = { choix, rect: actif.getBoundingClientRect(), fond: style.backgroundColor, quand: performance.now() };
+    const gardee = memoire ? gardees.get(memoire) : undefined;
+    const depuis = avant.current ?? (gardee && ici.quand - gardee.quand < 5000 ? gardee : null);
     avant.current = ici;
+    if (memoire) gardees.set(memoire, ici);
     if (!depuis || depuis.choix === choix || typeof el.animate !== "function") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const base = el.getBoundingClientRect();
@@ -50,5 +59,5 @@ export function useBasculeGlissante(boite: RefObject<HTMLElement | null>, choix:
     trajet.onfinish = fin;
     trajet.oncancel = fin;
     return () => trajet.cancel();
-  }, [boite, choix]);
+  }, [boite, choix, memoire]);
 }

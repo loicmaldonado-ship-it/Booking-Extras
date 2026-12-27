@@ -60,7 +60,7 @@ test('barre de chargement : elle avance au lieu de passer en boucle', () => {
 
 test('bascule qui glisse : Mail / Texto et genre, le texte du bouton porte toujours le choix', () => {
   assert.match(lire('src/components/messages/messages-journee.tsx'), /useBasculeGlissante\(bascule, canal\);/);
-  assert.match(lire('src/components/figurants/recherche-profils.tsx'), /useBasculeGlissante\(bascule, valeurs\.genre \?\? ""\);/);
+  assert.match(lire('src/components/figurants/recherche-profils.tsx'), /useBasculeGlissante\(bascule, valeurs\.genre \?\? "", "genre-base-profils"\);/);
   const bascule = lire('src/components/ui/use-bascule.ts');
   assert.match(bascule, /bloc\.setAttribute\("aria-hidden", "true"\)/);
   assert.match(bascule, /trajet\.onfinish = fin;/);
