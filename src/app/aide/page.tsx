@@ -501,7 +501,7 @@ export default function AidePage() {
               title: "Vue Liste",
               body: "Pour filtrer par ville, véhicule, genre, âge ou compte Myrole — et, dans « Code postal & mensurations », par code postal ou n'importe quelle mensuration de la fiche (taille, poids, tours, veste/pantalon...).",
             },
-            { title: "Vue Trombinoscope", body: "Pour parcourir les photos rapidement, comme un book." },
+            { title: "Vue Trombinoscope", body: "Pour parcourir les photos rapidement, comme un book. « 🔄 Infos », dans le coin d'une photo, retourne la carte : âge, taille, poids, ville, aptitudes et castings en cours au dos ; « 🔄 Photo » la remet à l'endroit." },
             {
               title: "📍 Vue Carte",
               body: "Les profils placés sur une carte d'après leur adresse, chacun avec son portrait (initiales sans photo), de même à côté du nom dans les listes des cartes (les adresses sont localisées au premier affichage, quelques secondes). Les repères proches se regroupent : zoome pour les séparer. Clique un repère pour ouvrir la fiche ou le sélectionner, ou bouge la carte puis « Sélectionner la zone visible » pour choisir d'un coup tous les profils d'un quartier, puis envoie-les en booking ou au casting. Les filtres (âge, taille, ville…) s'appliquent aussi à la carte.",

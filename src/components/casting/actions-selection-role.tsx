@@ -1,5 +1,6 @@
 "use client";
 
+import { lancerVague } from "@/components/ui/effets";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { AIDE_NOM_AGENT, agentRecoitLeMail, prenomPourMail, sujetPourMail } from "@/lib/casting/nom-dans-mail";
@@ -372,6 +373,7 @@ export function ActionsSelectionRole({
     setBulkStatutError(null);
     const entryIds = entries.filter((e) => selected.has(e.id)).map((e) => e.id);
     startTransition(async () => {
+      lancerVague();
       const result = await updateCastingEntriesStatutBulk(entryIds, bulkStatut);
       if (result?.error) setBulkStatutError(result.error);
       else {

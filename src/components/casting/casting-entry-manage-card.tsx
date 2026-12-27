@@ -46,6 +46,7 @@ import { Modale } from "@/components/ui/modale";
 import type { PhotoVignette } from "@/lib/casting/vignette";
 import { updateFigurantAgent } from "@/lib/figurants/actions";
 import { MenuStatut } from "@/components/ui/menu-statut";
+import { lancerConfettis } from "@/components/ui/effets";
 import type { BookingStatut } from "@/lib/bookings/types";
 import { CASTING_MODE_LABELS, CASTING_STATUTS, castingStatutTone, type CastingEntry, type CastingMode } from "@/lib/casting/types";
 import type { CastingEntryPhoto } from "@/lib/casting/data";
@@ -946,7 +947,10 @@ export function CastingEntryManageCard({
   function changeStatut(statut: BookingStatut) {
     startStatutTransition(async () => {
       const res = await updateCastingEntryStatut(entry.id, statut);
-      if (statut === "valide" && !res?.error) setTampon((n) => n + 1);
+      if (statut === "valide" && !res?.error) {
+        setTampon((n) => n + 1);
+        lancerConfettis(carte.current);
+      }
     });
   }
 

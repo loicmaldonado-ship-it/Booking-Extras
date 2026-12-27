@@ -558,7 +558,7 @@ export function BacVideos({
                       estChoisie
                         ? "border-text ring-2 ring-text"
                         : "border-border-strong",
-                      glissees?.includes(v.id) && "opacity-50",
+                      glissees?.includes(v.id) && "en-glisse",
                     )}
                   >
                     <button
@@ -703,6 +703,8 @@ export function BacVideos({
                       }}
                       className={cn(
                         "rounded-xl border-2 transition-colors",
+                        glissees && "cible-depot",
+                        glissees && dessus && "cible-depot-dessus",
                         dessus
                           ? "border-dashed border-text bg-ink-raised"
                           : suggere

@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
+import { useNouveaux } from "@/components/ui/use-nouveaux";
 import { cn } from "@/lib/cn";
 import { AvatarPresence } from "@/components/equipe/avatar-presence";
 import { signalerSaisie } from "@/lib/releve-client";
@@ -48,6 +49,12 @@ export const ListeMessages = memo(function ListeMessages({
   const [choixOuvert, setChoixOuvert] = useState<string | null>(null);
   const dernierId = messages.length > 0 ? messages[messages.length - 1].id : null;
   const saisie = phraseSaisie(ecrivent);
+  // Bulles arrivées pendant que la fenêtre est ouverte : elles montent du bas. Un changement de conversation remplace
+  // toute la liste : au-delà de trois d'un coup, ce n'est pas une arrivée, rien ne bouge.
+  const arrives = useNouveaux(messages.map((m) => m.id));
+  // Mon propre message bouge une seule fois, quand je l'envoie (bulle « envoi… ») : la bulle définitive qui la remplace
+  // ensuite ne rejoue rien.
+  const arrivee = (m: MessageEquipe) => arrives.size <= 3 && arrives.has(m.id) && (!m.deMoi || !!m.enAttente);
 
   // Toujours calée sur le dernier message quand il en arrive un (ou que quelqu'un se met à écrire) ; une réaction
   // posée plus haut ne fait pas descendre la liste sous les doigts.
@@ -63,7 +70,7 @@ export const ListeMessages = memo(function ListeMessages({
         </p>
       ) : (
         messages.map((m) => (
-          <div key={m.id} className={cn("flex max-w-[88%] flex-col gap-0.5", m.deMoi ? "self-end items-end" : "self-start items-start")}>
+          <div key={m.id} className={cn("flex max-w-[88%] flex-col gap-0.5", m.deMoi ? "self-end items-end" : "self-start items-start", arrivee(m) && "message-arrive", arrivee(m) && m.deMoi && "de-moi")}>
             <span className="flex items-center gap-1.5 text-xs font-semibold text-text">
               {/* La petite tête de la personne (ses initiales si elle n'a pas de photo), à côté de son nom. */}
               <AvatarPresence avatarUrl={m.photo} nom={m.auteur} email={null} online={false} size={24} />

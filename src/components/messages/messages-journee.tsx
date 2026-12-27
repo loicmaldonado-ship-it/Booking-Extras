@@ -1,7 +1,9 @@
 "use client";
 
 import { SelectMenu } from "@/components/ui/menu-choix";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useBasculeGlissante } from "@/components/ui/use-bascule";
+import { lancerAvion } from "@/components/ui/effets";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
 import { Card } from "@/components/ui/card";
@@ -282,6 +284,8 @@ export function MessagesJournee({
     onEcrire: (c) => {
       setCanal(c);
       setEcrire(true);
+      // Téléphone / iPad debout : le panneau plein écran se referme, sinon la fenêtre d'écriture s'ouvrait derrière lui.
+      setPanneauMobile(false);
     },
     envois,
     etatDe,
@@ -868,6 +872,9 @@ function Ecrire({
   const [retirees, setRetirees] = useState<string[]>([]);
   const pieces = (modeleId ? (piecesModeles[modeleId] ?? []) : []).filter((p) => !retirees.includes(p.id));
   const [etape, setEtape] = useState<"ecrire" | "confirmer" | "iphone" | "fait">("ecrire");
+  // Mail / Texto : le fond du choix glisse de l'un à l'autre.
+  const bascule = useRef<HTMLDivElement>(null);
+  useBasculeGlissante(bascule, canal);
   const [bilan, setBilan] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [progression, setProgression] = useState<string | null>(null);
@@ -935,6 +942,7 @@ function Ecrire({
         }
       }
       setProgression(null);
+      if (envoyes > 0) lancerAvion(document.activeElement);
       const pasPartis = echecs ? `⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : ouvre sa bulle pour voir pourquoi` : "";
       setBilan(
         envoyes === 0
@@ -973,6 +981,7 @@ function Ecrire({
           liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été mis en file, mais ${suivi.error} Vérifie avant de réessayer.`);
+        if (res.enFile > 0) lancerAvion(document.activeElement);
         setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");
         router.refresh();
@@ -1023,7 +1032,7 @@ function Ecrire({
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         {/* À gauche : le message. */}
         <section className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-ink p-1" role="tablist" aria-label="Mail ou texto">
+          <div ref={bascule} className="bascule grid grid-cols-2 gap-1 rounded-xl bg-ink p-1" role="tablist" aria-label="Mail ou texto">
             {(["email", "texto"] as const).map((c) => (
               <button
                 key={c}

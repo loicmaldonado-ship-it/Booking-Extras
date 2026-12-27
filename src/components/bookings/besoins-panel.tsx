@@ -1,5 +1,6 @@
 "use client";
 
+import { lancerConfettis } from "@/components/ui/effets";
 import { BoutonEnvoiConfirme } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -92,6 +93,11 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
   const [pending, demarrer] = useTransition();
   const complet = count >= besoin.quantite;
   const devenuComplet = useDevientVrai(complet);
+  // Le besoin vient d'être rempli : des confettis partent de sa pastille (« ✓ Complet » reste écrit).
+  const pastille = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (devenuComplet) lancerConfettis(pastille.current);
+  }, [devenuComplet]);
   const renomme = normalize(fonction) !== normalize(besoin.fonction) && fonction.trim() !== "";
 
   function ouvrir() {
@@ -169,7 +175,7 @@ function BesoinPastille({ besoin, count }: { besoin: JourneeBesoin; count: numbe
   }
 
   return (
-    <div id={`efface-${besoin.id}`} className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm">
+    <div ref={pastille} id={`efface-${besoin.id}`} className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm">
       <span className="font-medium">{besoin.fonction}</span>
       <Badge tone={complet ? "turquoise" : "yellow"}>
         <CompteurAnime n={count} />/{besoin.quantite}

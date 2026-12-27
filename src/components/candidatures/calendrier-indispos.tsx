@@ -90,9 +90,10 @@ export function CalendrierIndispos({ dates }: { dates: { id: string; date: strin
                     onClick={() => basculer(id)}
                     aria-pressed={indispo}
                     data-forme="libre"
+                    data-choisi={indispo}
                     aria-label={`${formatDateShort(iso)} : ${indispo ? "pas disponible" : "disponible"}`}
                     className={cn(
-                      "flex aspect-square w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-colors",
+                      "jour-calendrier flex aspect-square w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-colors",
                       indispo
                         ? "border-danger bg-danger text-white line-through"
                         : "border-turquoise/60 bg-turquoise/10 text-text hover:border-danger"

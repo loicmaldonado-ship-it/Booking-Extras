@@ -96,8 +96,9 @@ function Mois({
               onClick={(e) => onClic(d, e.shiftKey)}
               aria-pressed={choisi}
               data-forme="libre"
+              data-choisi={choisi}
               aria-label={d}
-              className={classes}
+              className={cn("jour-calendrier", classes)}
             >
               {jourDe(d)}
             </button>

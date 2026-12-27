@@ -1,5 +1,6 @@
 "use client";
 
+import { lancerAvion, lancerVague } from "@/components/ui/effets";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
@@ -787,6 +788,7 @@ export function BookingsTable({
     if (bulkHeure) changes.heure_convocation = bulkHeure;
     if (Object.keys(changes).length === 0) return;
     const ids = Array.from(selected);
+    if (changes.statut) lancerVague();
     startTransition(async () => {
       try {
         // Par paquets de 150 (limite d'une action groupée) : une grande sélection passe en plusieurs appels.
@@ -1105,6 +1107,7 @@ export function BookingsTable({
       );
       setSendPending(false);
       setSendResult(result);
+      if (result.sent > 0) lancerAvion(document.activeElement);
       if (result.failed === 0 && !result.unmarked && !result.partiels) {
         setSelected(new Set());
         setMessageMode("none");
@@ -1144,6 +1147,7 @@ export function BookingsTable({
       setProgressionLibre(null);
       setSendPending(false);
       setSendResult({ sent, failed });
+      if (sent > 0) lancerAvion(document.activeElement);
       if (sent > 0) enregistrerDernierMessage("journee-libre", libreSubject, libreMessage);
       if (failed === 0) {
         setSelected(new Set());

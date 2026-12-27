@@ -318,14 +318,18 @@ fieldset {
 .trait-chargement > span {
   position: absolute;
   inset: 0;
-  width: 40%;
+  /* Sixième série (27/12/2026) : le trait ne passe plus en boucle, il avance — vite au début, puis de plus en plus
+     lentement tant que la page n'est pas là — comme une barre de chargement. Il disparaît à l'arrivée de la page. */
+  transform-origin: left center;
+  transform: scaleX(0);
   background: var(--color-text);
-  animation: trait-passe 900ms ease-in-out 120ms infinite;
+  animation: trait-avance 8s cubic-bezier(0.1, 0.7, 0.1, 1) 120ms forwards;
 }
 @keyframes trait-apparait { to { opacity: 1; } }
-@keyframes trait-passe { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes trait-avance { 0% { transform: scaleX(0); } 12% { transform: scaleX(0.5); } 100% { transform: scaleX(0.94); } }
 @media (prefers-reduced-motion: reduce) {
   .trait-chargement > span { animation: none; width: 100%; }
+  .trait-chargement > span { transform: none; }
 }
 @media print { .trait-chargement { display: none; } }
 
@@ -652,3 +656,113 @@ nav[data-glissant] > a[data-ici] { background-color: transparent; }
   .onglet-glissant, .nombre-defile, .visages > * { transition: none; }
   .carte-role:hover .visages > *, .carte-role .visages > *:hover { transform: none; }
 }
+
+
+/* ---- Animations, sixième série (27/12/2026, Loïc : « allez, on essaye encore d'autres animations ? », puis trois
+   « plus spectaculaires » : confettis, carte qui se retourne, message qui s'envole). ----
+   Mêmes règles : courtes, une par action, le texte dit toujours l'état, tout est coupé si la personne a demandé moins
+   de mouvement. (La barre de chargement en haut de page est plus haut, avec « trait-chargement ».) */
+
+/* 1. Rôle qui se déplie : le bloc se déroule depuis sa barre de titre au lieu d'apparaître d'un coup. Pas de
+   « transform » ici : le bloc glisse déjà à sa place (use-glissement), les deux ne doivent pas se marcher dessus. */
+@keyframes role-deplie {
+  from { opacity: 0.4; clip-path: inset(0 0 calc(100% - 3.25rem) 0 round 1rem); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 1rem); }
+}
+.role-deplie { animation: role-deplie 300ms cubic-bezier(0.2, 0.8, 0.3, 1); }
+
+/* 2. Champ enregistré tout seul (notes, renommage) : « ✓ Enregistré » se pose à côté du champ puis s'efface. */
+@keyframes champ-enregistre {
+  0% { opacity: 0; transform: scale(0.5); }
+  12% { opacity: 1; transform: scale(1.15); }
+  20%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+.champ-enregistre { display: inline-block; transform-origin: left center; animation: champ-enregistre 2200ms ease-out forwards; }
+
+/* 3. Glisser-déposer : la carte qu'on tient s'estompe sur place, les endroits où la poser s'annoncent par un contour
+   en pointillé qui respire, celui qu'on survole grossit. */
+.en-glisse { opacity: 0.45; outline: 2px dashed var(--color-text); outline-offset: 2px; }
+@keyframes cible-depot { 0%, 100% { outline-color: var(--color-border-strong); } 50% { outline-color: var(--color-text); } }
+.cible-depot { outline: 2px dashed var(--color-border-strong); outline-offset: 1px; animation: cible-depot 1100ms ease-in-out infinite; transition: transform 150ms ease-out; }
+.cible-depot-dessus { outline-style: solid; outline-color: var(--color-text); animation: none; transform: scale(1.06); }
+
+/* 6. Bascule (Mail / Texto, genre) : le fond du choix actif glisse d'un choix à l'autre (voir use-bascule.ts). */
+.bascule { position: relative; isolation: isolate; }
+.bloc-bascule { position: absolute; z-index: -1; transform-origin: 0 0; pointer-events: none; }
+.bascule[data-glisse] > [aria-pressed="true"],
+.bascule[data-glisse] > [aria-selected="true"] { background-color: transparent !important; }
+/* Dans une bascule, le fond des boutons ne fond pas tout seul : c'est le bloc qui fait le trajet (sinon le fond du
+   bouton s'éteint puis se rallume autour du trajet). */
+.bascule > button { transition-property: color, border-color; }
+
+/* 7. Message d'équipe qui arrive : la bulle monte du bas, depuis son côté (les miens à droite). */
+@keyframes message-arrive { from { opacity: 0; transform: translateY(14px) scale(0.9); } to { opacity: 1; transform: none; } }
+.message-arrive { animation: message-arrive 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15); transform-origin: left bottom; }
+.message-arrive.de-moi { transform-origin: right bottom; }
+
+/* 8. Jour choisi dans un calendrier : il se pose d'un rebond, avec un halo qui s'éteint — à l'aller comme au retour.
+   « --pose » passe de 0 à 1 avec « data-choisi » ; le sinus vaut 0 aux deux bouts et 1 au milieu. C'est une
+   transition : rien ne bouge à l'ouverture du calendrier, seulement au clic. Le halo est un « outline » (les anneaux
+   du site, comme celui d'aujourd'hui, sont des ombres : il ne les écrase pas). */
+@property --pose { syntax: "<number>"; inherits: false; initial-value: 0; }
+button.jour-calendrier {
+  transition: --pose 340ms ease-out, background-color 150ms, border-color 150ms, color 150ms;
+  scale: calc(1 + 0.2 * sin(var(--pose) * 180deg));
+  outline: calc(7px * sin(var(--pose) * 180deg)) solid rgb(24 15 38 / 0.22);
+}
+button.jour-calendrier[data-choisi="true"] { --pose: 1; }
+button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+
+/* 9. Barre du rôle déplié : quand elle s'accroche en haut de l'écran, une ombre se pose dessous pour la détacher de
+   ce qui défile (voir barre-accrochee.tsx). */
+.barre-role-ouvert { transition: box-shadow 200ms ease-out, border-radius 200ms ease-out; }
+.barre-role-ouvert[data-accrochee] { box-shadow: 0 10px 18px -10px rgb(24 15 38 / 0.45); border-radius: 0; }
+
+/* 10. Statut changé en masse : chaque pastille se pose à son tour (le retard vient de sa place à l'écran). */
+@keyframes statut-vague { 0% { opacity: 0.25; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.08); } 100% { transform: none; } }
+.statut-vague { animation: statut-vague 420ms ease-out backwards; }
+
+/* Confettis (rôle validé, besoin complet) : ils jaillissent puis retombent. Trois formes, quatre tons du site. */
+.confettis { position: fixed; z-index: 300; width: 0; height: 0; pointer-events: none; }
+.confettis > span {
+  position: absolute; left: -4px; top: -6px; width: 8px; height: 12px; border-radius: 2px; opacity: 0;
+  background: var(--color-coral);
+  animation: confetti 1300ms cubic-bezier(0.15, 0.7, 0.3, 1) var(--d, 0ms) forwards;
+}
+.confettis > span[data-forme="1"] { width: 9px; height: 9px; border-radius: 50%; }
+.confettis > span[data-forme="2"] { width: 5px; height: 15px; }
+.confettis > span[data-ton="1"] { background: var(--color-yellow-fluo); outline: 1px solid var(--color-text); }
+.confettis > span[data-ton="2"] { background: var(--color-text); }
+.confettis > span[data-ton="3"] { background: var(--color-yellow); }
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.1), calc(var(--y) + 90px)) rotate(calc(var(--r) * 1.6)); }
+}
+
+/* Carte qui se retourne (Base Profils) : la photo pivote, les infos sont au dos. */
+.carte-pivot-scene { perspective: 900px; }
+.carte-pivot { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 520ms cubic-bezier(0.3, 0.9, 0.3, 1.05); }
+.carte-pivot[data-retournee="true"] { transform: rotateY(180deg); }
+.carte-pivot > .face { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.carte-pivot > .face-dos { transform: rotateY(180deg); }
+
+/* Message qui s'envole : un avion en papier quitte le bouton d'envoi vers le haut de l'écran. */
+.avion-envoi { position: fixed; z-index: 300; color: var(--color-text); pointer-events: none; animation: avion-envoi 1100ms cubic-bezier(0.4, 0, 0.7, 0.4) forwards; }
+@keyframes avion-envoi {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5) rotate(8deg); }
+  15% { opacity: 1; transform: translate(10px, -14px) scale(1.1) rotate(0deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(min(46vw, 520px), -62vh) scale(1.5) rotate(-14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-deplie, .message-arrive, .statut-vague, .cible-depot { animation: none; }
+  button.jour-calendrier { transition: none; scale: none; outline: none; }
+  .champ-enregistre { animation: none; }
+  .cible-depot, .cible-depot-dessus, .carte-pivot, .barre-role-ouvert { transition: none; }
+  .cible-depot-dessus { transform: none; }
+  .confettis, .avion-envoi, .bloc-bascule { display: none; }
+}
+@media print { .confettis, .avion-envoi { display: none; } }

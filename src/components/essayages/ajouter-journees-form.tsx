@@ -106,8 +106,9 @@ export function AjouterJourneesForm({
               disabled={isExisting}
               onClick={() => toggle(date)}
               title={isExisting ? "Journée déjà créée" : undefined}
+              data-choisi={isSelected}
               className={cn(
-                "aspect-square rounded-lg text-sm transition-colors",
+                "jour-calendrier aspect-square rounded-lg text-sm transition-colors",
                 isExisting
                   ? "cursor-default bg-ink-raised-2/40 text-text-muted/50"
                   : isSelected

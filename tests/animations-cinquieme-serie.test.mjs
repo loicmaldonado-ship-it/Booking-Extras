@@ -28,7 +28,7 @@ test('tampon « Validé » : après la réponse du serveur, décoratif, le statu
   const css = lire('src/app/globals.css');
   assert.match(css, /\.tampon \{ animation: tampon 1500ms ease-out forwards; \}/);
   const carte = lire('src/components/casting/casting-entry-manage-card.tsx');
-  assert.match(carte, /if \(statut === "valide" && !res\?\.error\) setTampon\(\(n\) => n \+ 1\);/);
+  assert.match(carte, /if \(statut === "valide" && !res\?\.error\) \{\s+setTampon\(\(n\) => n \+ 1\);/);
   assert.match(carte, /aria-hidden="true"\s+onAnimationEnd=\{\(\) => setTampon\(0\)\}\s+className="tampon pointer-events-none /);
 });
 
