@@ -109,8 +109,9 @@ export function AvailabilityCalendar({
               type="button"
               disabled={isPast || readOnly}
               onClick={() => toggle(date)}
+              data-choisi={isUnavailable}
               className={cn(
-                "aspect-square rounded-lg text-sm transition-colors",
+                "jour-calendrier aspect-square rounded-lg text-sm transition-colors",
                 isPast
                   ? "text-text-muted/30"
                   : isUnavailable

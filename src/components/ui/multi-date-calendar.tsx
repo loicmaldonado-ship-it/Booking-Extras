@@ -94,8 +94,9 @@ export function MultiDateCalendar({
               disabled={isPast}
               onClick={() => onToggle(iso)}
               title={iso}
+              data-choisi={isSelected}
               className={cn(
-                "aspect-square rounded-lg text-sm font-medium transition-colors",
+                "jour-calendrier aspect-square rounded-lg text-sm font-medium transition-colors",
                 isPast
                   ? "text-text-muted/30"
                   : isSelected

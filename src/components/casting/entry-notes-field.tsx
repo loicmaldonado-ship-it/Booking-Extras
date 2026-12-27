@@ -15,12 +15,15 @@ export function EntryNotesField({
   const [value, setValue] = useState(initialValue ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Nombre d'enregistrements réussis : chaque nouveau fait rejouer « ✓ Enregistré » (sixième série d'animations).
+  const [enregistre, setEnregistre] = useState(0);
 
   function save() {
     if (value === (initialValue ?? "")) return;
     startTransition(async () => {
       const result = await onSave(value);
       setError(result.error ?? null);
+      if (!result.error) setEnregistre((n) => n + 1);
     });
   }
 
@@ -36,6 +39,11 @@ export function EntryNotesField({
       />
       {error && <span role="alert" className="text-[10px] text-danger">{error}</span>}
       {pending && <span className="text-[10px] text-text-muted">Enregistrement...</span>}
+      {!pending && !error && enregistre > 0 && (
+        <span key={enregistre} role="status" className="champ-enregistre text-[10px] font-semibold text-text">
+          ✓ Enregistré
+        </span>
+      )}
     </div>
   );
 }

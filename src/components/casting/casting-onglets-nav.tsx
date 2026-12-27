@@ -1,5 +1,6 @@
 import Link from "@/components/ui/lien";
 import { cn } from "@/lib/cn";
+import { CompteurAnime } from "@/components/ui/compteur-anime";
 import { CATEGORIE_CACHET_LABELS, type CategorieCachet } from "@/lib/casting/types";
 
 const CATEGORIES = Object.keys(CATEGORIE_CACHET_LABELS) as CategorieCachet[];
@@ -28,9 +29,9 @@ export function CastingOngletsNav({
     <nav className="flex flex-wrap gap-2 max-sm:-mx-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1" aria-label="Onglets du casting">
       {CATEGORIES.map((c) => (
         <Link key={c} href={`/casting?cat=${c}`} aria-current={actif === c ? "page" : undefined} className={classe(actif === c)}>
-          {CATEGORIE_CACHET_LABELS[c]}s · {comptes[c].roles}
+          {CATEGORIE_CACHET_LABELS[c]}s · <CompteurAnime n={comptes[c].roles} />
           <span className={cn("ml-1.5 text-xs font-medium", actif === c ? "text-ink/80" : "text-text-muted")}>
-            ({comptes[c].profils} profil{comptes[c].profils > 1 ? "s" : ""})
+            (<CompteurAnime n={comptes[c].profils} /> profil{comptes[c].profils > 1 ? "s" : ""})
           </span>
         </Link>
       ))}

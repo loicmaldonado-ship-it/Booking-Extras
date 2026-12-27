@@ -6,6 +6,8 @@ import type { CompteAvis } from "@/lib/casting/avis";
 import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useGlissement } from "@/components/ui/use-glissement";
+import { BarreAccrochee } from "@/components/ui/barre-accrochee";
+import { CompteurAnime } from "@/components/ui/compteur-anime";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useConfirmation } from "@/components/ui/confirmation";
@@ -110,6 +112,9 @@ export function CastingRolesListe({
   // Rôle qu'on vient d'ouvrir : l'écran défile pour le caler en haut, une seule fois.
   const aDefiler = useRef<string | null>(null);
   const [panneau, setPanneau] = useState<"nouveau" | "renommer" | null>(null);
+  // Glisser un rôle vers un onglet : la carte tenue s'estompe, les onglets où la poser s'annoncent.
+  const [tenu, setTenu] = useState<string | null>(null);
+  const [survole, setSurvole] = useState<Vue | null>(null);
   const [nomSaisi, setNomSaisi] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   // Rangements faits à l'écran, affichés tout de suite avant le retour du serveur.
@@ -320,15 +325,24 @@ export function CastingRolesListe({
           setPanneau(null);
           setOuverts(new Set());
         }}
-        onDragOver={(e) => id !== "all" && e.preventDefault()}
+        onDragOver={(e) => {
+          if (id === "all") return;
+          e.preventDefault();
+          if (survole !== id) setSurvole(id);
+        }}
+        onDragLeave={() => setSurvole((s) => (s === id ? null : s))}
         onDrop={(e) => {
           if (id === "all") return;
           e.preventDefault();
+          setTenu(null);
+          setSurvole(null);
           const roleId = e.dataTransfer.getData("text/plain");
           if (roleId) ranger([roleId], id === "none" ? null : id);
         }}
         className={cn(
           "-mb-0.5 flex items-center gap-1.5 rounded-t-xl border-2 px-3.5 py-2 text-sm font-medium transition-colors",
+          tenu && id !== "all" && "cible-depot",
+          tenu && survole === id && "cible-depot-dessus",
           actif
             ? "border-border border-b-ink bg-ink text-text"
             : "border-transparent text-text-muted hover:bg-ink-raised hover:text-text"
@@ -336,7 +350,7 @@ export function CastingRolesListe({
       >
         {label}
         <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] tabular-nums", actif ? "bg-coral/15 text-coral" : "bg-ink-raised-2")}>
-          {n}
+          <CompteurAnime n={n} />
         </span>
       </button>
     );
@@ -457,12 +471,12 @@ export function CastingRolesListe({
       key={it.id}
       id={`role-ouvert-${it.id}`}
       data-glisse={it.id}
-      className="col-span-full flex scroll-mt-4 flex-col gap-3 rounded-2xl border-2 border-coral/60 bg-ink p-3"
+      className="role-deplie col-span-full flex scroll-mt-4 flex-col gap-3 rounded-2xl border-2 border-coral/60 bg-ink p-3"
     >
       {/* Barre du rôle déplié : elle reste collée en haut de l'écran tant qu'on est dans ce rôle (13/12/2026, demande
           de Loïc : « fixer le haut quand c'est déplié pour qu'on puisse rapidement replier »). Elle dit quel rôle on
           regarde et porte le repli, sans remonter. */}
-      <div className="barre-role-ouvert sticky top-0 z-20 -mx-3 -mt-3 flex flex-wrap items-center gap-2 rounded-t-2xl border-b-2 border-border-strong bg-ink px-3 py-2">
+      <BarreAccrochee className="barre-role-ouvert sticky top-0 z-20 -mx-3 -mt-3 flex flex-wrap items-center gap-2 rounded-t-2xl border-b-2 border-border-strong bg-ink px-3 py-2">
         <button type="button" className={boutonClair} onClick={() => basculer(it.id)}>
           ▲ Replier
         </button>
@@ -475,7 +489,7 @@ export function CastingRolesListe({
             ▲ Tout replier ({ouverts.size})
           </button>
         )}
-      </div>
+      </BarreAccrochee>
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex-1" />
         <label className="flex items-center gap-2 text-sm">
@@ -724,13 +738,21 @@ export function CastingRolesListe({
                 role="button"
                 tabIndex={0}
                 draggable
-                onDragStart={(e) => e.dataTransfer.setData("text/plain", it.id)}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/plain", it.id);
+                  setTenu(it.id);
+                }}
+                onDragEnd={() => {
+                  setTenu(null);
+                  setSurvole(null);
+                }}
                 aria-expanded={ouverts.has(it.id)}
                 onClick={() => basculer(it.id)}
                 onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && basculer(it.id)}
                 className={cn(
                   "carte-role flex min-h-28 cursor-pointer flex-col items-stretch gap-2 rounded-2xl border bg-ink-raised p-3 text-left transition-colors",
-                  ouverts.has(it.id) ? "border-2 border-coral" : "border-border hover:border-border-strong"
+                  ouverts.has(it.id) ? "border-2 border-coral" : "border-border hover:border-border-strong",
+                  tenu === it.id && "en-glisse"
                 )}
               >
                 <span className="flex items-start gap-3">

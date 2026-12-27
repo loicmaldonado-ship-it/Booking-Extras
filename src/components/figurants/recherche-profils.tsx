@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useBasculeGlissante } from "@/components/ui/use-bascule";
 import Link from "@/components/ui/lien";
 import { useRouter } from "next/navigation";
 import { MapPin, Search, X } from "lucide-react";
@@ -67,6 +68,10 @@ export function RechercheProfils({
     lancer();
   }
 
+  // Genre : le fond du choix glisse d'un bouton à l'autre.
+  const bascule = useRef<HTMLDivElement>(null);
+  useBasculeGlissante(bascule, valeurs.genre ?? "");
+
   return (
     <form
       autoComplete="off"
@@ -105,7 +110,7 @@ export function RechercheProfils({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex max-w-full overflow-x-auto rounded-full border-2 border-border-strong" role="group" aria-label="Genre">
+        <div ref={bascule} className="bascule flex max-w-full overflow-x-auto rounded-full border-2 border-border-strong" role="group" aria-label="Genre">
           {[{ value: "", label: "Tous" }, ...genres.map((g) => ({ value: g, label: g }))].map((g) => {
             const actif = (valeurs.genre ?? "") === g.value;
             return (

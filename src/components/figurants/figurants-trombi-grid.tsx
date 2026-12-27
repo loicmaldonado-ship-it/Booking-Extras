@@ -51,6 +51,15 @@ export function FigurantsTrombiGrid({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Fenêtre d'action ouverte, avec les profils cochés à ce moment-là (elle garde le résultat affiché après l'envoi).
   const [outil, setOutil] = useState<{ type: "booking" | "casting"; ids: string[] } | null>(null);
+  // Cartes retournées : la photo pivote et montre les infos au dos (sixième série d'animations).
+  const [retournees, setRetournees] = useState<Set<string>>(new Set());
+  const retourner = (id: string) =>
+    setRetournees((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const allSelected = figurants.length > 0 && selected.size === figurants.length;
 
   function toggle(id: string) {
@@ -126,7 +135,9 @@ export function FigurantsTrombiGrid({
               className="absolute left-2 top-2 z-10 h-4 w-4 rounded border-border accent-coral"
             />
             <div className="flex w-full flex-col items-center gap-2">
-              <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-ink-raised-2">
+              <div className="carte-pivot-scene relative aspect-square w-full rounded-lg">
+                <div className="carte-pivot rounded-lg" data-retournee={retournees.has(f.id)}>
+                <div className="face bg-ink-raised-2" inert={retournees.has(f.id)}>
                 <Link href={`/figurants/${f.id}${ficheSuffixe}`} aria-label={`Voir le profil de ${nomComplet(f)}`} className="absolute inset-0">
                 {f.portraitUrl && (
                   <Image
@@ -142,6 +153,37 @@ export function FigurantsTrombiGrid({
                   const gallery = toGalleryPhotos(f.photos);
                   return <ZoomButton src={f.portraitUrl!} gallery={gallery} index={galleryIndexOfUrl(gallery, f.portraitUrl)} />;
                 })()}
+                  <button
+                    type="button"
+                    onClick={() => retourner(f.id)}
+                    aria-label={`Retourner la carte de ${nomComplet(f)} pour lire ses infos`}
+                    className="absolute bottom-1.5 right-1.5 rounded-full border border-border-strong bg-ink py-0.5 pl-2 pr-2 text-[11px] font-semibold text-text hover:border-text max-sm:py-1.5 max-sm:text-xs"
+                  >
+                    ↻ Infos
+                  </button>
+                </div>
+                <div className="face face-dos flex flex-col gap-1 border-2 border-border-strong bg-ink p-2 text-left" inert={!retournees.has(f.id)}>
+                  <p className="text-sm font-semibold leading-tight">{nomComplet(f)}</p>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
+                    <dt className="text-text-muted">Âge</dt><dd>{f.age != null ? `${f.age} ans` : "—"}</dd>
+                    <dt className="text-text-muted">Taille</dt><dd>{f.tailleCm ? `${f.tailleCm} cm` : "—"}</dd>
+                    <dt className="text-text-muted">Poids</dt><dd>{f.poidsKg ? `${f.poidsKg} kg` : "—"}</dd>
+                    <dt className="text-text-muted">Ville</dt><dd className="truncate">{f.ville ?? "—"}</dd>
+                  </dl>
+                  <div className="min-h-0 flex-1 overflow-y-auto text-xs">
+                    {f.aptitudes && <p>{f.aptitudes}</p>}
+                    {f.castings && f.castings.length > 0 && <p className="mt-1 font-medium">🎬 {f.castings.join(", ")}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => retourner(f.id)}
+                    aria-label={`Revenir à la photo de ${nomComplet(f)}`}
+                    className="self-end rounded-full border border-border-strong bg-ink py-0.5 pl-2 pr-2 text-[11px] font-semibold text-text hover:border-text max-sm:py-1.5 max-sm:text-xs"
+                  >
+                    ↻ Photo
+                  </button>
+                </div>
+                </div>
               </div>
               <Link href={`/figurants/${f.id}${ficheSuffixe}`} className="flex flex-col items-center gap-2">
                 <div className="text-sm font-medium">{nomComplet(f)}</div>
