@@ -284,6 +284,8 @@ export function MessagesJournee({
     onEcrire: (c) => {
       setCanal(c);
       setEcrire(true);
+      // Téléphone / iPad debout : le panneau plein écran se referme, sinon la fenêtre d'écriture s'ouvrait derrière lui.
+      setPanneauMobile(false);
     },
     envois,
     etatDe,
