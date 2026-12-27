@@ -20,10 +20,27 @@ export type DemandeConfirmation = {
 
 // Étiquette (15/12/2026, idée de Loïc) : un regard en coin, détouré, posé à côté de la question. Écrans de l'équipe
 // seulement : les écrans des profils et les liens publics passent { etiquette: false }.
-const ETIQUETTE = { src: "/etiquettes/es-tu-sur.webp", largeur: 280, hauteur: 312 };
+// 27/12/2026 : plusieurs étiquettes qui tournent (photos données par Loïc), une au hasard à chaque ouverture.
+const ETIQUETTES = [
+  { src: "/etiquettes/es-tu-sur.webp", largeur: 280, hauteur: 312 },
+  { src: "/etiquettes/es-tu-sur-2.webp", largeur: 280, hauteur: 370 },
+  { src: "/etiquettes/es-tu-sur-3.webp", largeur: 280, hauteur: 386 },
+  { src: "/etiquettes/es-tu-sur-4.webp", largeur: 280, hauteur: 346 },
+  { src: "/etiquettes/es-tu-sur-5.webp", largeur: 280, hauteur: 208 },
+];
+
+// Jamais la même deux fois de suite, d'une fenêtre à l'autre du site.
+let derniereEtiquette = -1;
+function etiquetteSuivante(): number {
+  let i = Math.floor(Math.random() * ETIQUETTES.length);
+  if (i === derniereEtiquette) i = (i + 1) % ETIQUETTES.length;
+  derniereEtiquette = i;
+  return i;
+}
 
 export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = {}) {
   const [demande, setDemande] = useState<DemandeConfirmation | null>(null);
+  const [image, setImage] = useState(0);
   const resoudre = useRef<((ok: boolean) => void) | null>(null);
 
   const confirmer = useCallback(
@@ -31,9 +48,10 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
       new Promise<boolean>((res) => {
         resoudre.current?.(false);
         resoudre.current = res;
+        if (etiquette) setImage(etiquetteSuivante());
         setDemande(d);
       }),
-    []
+    [etiquette]
   );
 
   function repondre(ok: boolean) {
@@ -53,9 +71,9 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
         {etiquette && (
           // eslint-disable-next-line @next/next/no-img-element -- petite image fixe du site, pas une photo de profil
           <img
-            src={ETIQUETTE.src}
-            width={ETIQUETTE.largeur}
-            height={ETIQUETTE.hauteur}
+            src={ETIQUETTES[image].src}
+            width={ETIQUETTES[image].largeur}
+            height={ETIQUETTES[image].hauteur}
             alt=""
             draggable={false}
             className="etiquette-confirmation h-auto w-28 shrink-0 select-none sm:w-36"
