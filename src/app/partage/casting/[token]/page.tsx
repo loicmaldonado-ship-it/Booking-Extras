@@ -28,6 +28,8 @@ import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { projetNomPublic } from "@/lib/projets/types";
 import { clePhotoReel, cleVideoReel, mensurationsDe, photosDuProfil, vignetteReel } from "@/lib/casting/reel-affichage";
 import { ordonnerPhotos } from "@/lib/casting/ordre-photos";
+import { getAvisDuLien } from "@/lib/casting/reel-data";
+import { trierParAvis, type Avis } from "@/lib/casting/avis";
 
 // Salle de visionnage : thème « Tamisé » propre à cette page (14/12/2026, choix de Loïc sur le prototype : le
 // nouveau design du site, « un poil moins clair »). Les couleurs du site sont des variables, redéfinies ici seulement
@@ -256,8 +258,14 @@ export default async function PartageCastingPage({
   const valides = rolesAvecProfils.flatMap((role) =>
     (entriesByRole.get(role.id) ?? []).filter((e) => e.statut === "valide").map((e) => construire(e, role, true))
   );
+  // Dans chaque rôle : les « Oui » d'abord, puis les « Peut-être », puis sans avis, puis les « Non » (27/12/2026).
+  // Rangé à l'ouverture de la page : un avis donné pendant le visionnage ne déplace rien sous les doigts du réal.
+  const avisDuLien = options.avis ? await getAvisDuLien(token) : new Map<string, Avis[]>();
   const enCours = rolesAvecProfils.flatMap((role) =>
-    (entriesByRole.get(role.id) ?? []).filter((e) => e.statut !== "valide").map((e) => construire(e, role, true))
+    trierParAvis(
+      (entriesByRole.get(role.id) ?? []).filter((e) => e.statut !== "valide"),
+      (e) => avisDuLien.get(e.id) ?? []
+    ).map((e) => construire(e, role, true))
   );
   const groupesValides = parCategorie(valides, categorieDuProfil);
   // « Profils à valider » reste en mode casting : un bloc par rôle (nom, date)

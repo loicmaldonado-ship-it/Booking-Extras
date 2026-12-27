@@ -35,3 +35,18 @@ export async function getRetourReel(projetId: string): Promise<{
   for (const c of commentaires ?? []) commentairesParEntry[c.casting_entry_id] = (commentairesParEntry[c.casting_entry_id] ?? 0) + 1;
   return { avisParEntry, commentairesParEntry };
 }
+
+// Lien réal : les avis donnés sur CE lien, par profil — pour ranger les profils (Oui, Peut-être, sans avis, Non).
+export async function getAvisDuLien(token: string): Promise<Map<string, Avis[]>> {
+  const supabase = createAdminClient();
+  const parEntry = new Map<string, Avis[]>();
+  const { data: lien } = await supabase.from("partage_liens").select("id").eq("token", token).eq("type", "casting").maybeSingle();
+  if (!lien) return parEntry;
+  const { data } = await supabase
+    .from("casting_avis")
+    .select("entry_id, avis")
+    .eq("lien_id", lien.id)
+    .returns<{ entry_id: string; avis: Avis }[]>();
+  for (const a of data ?? []) parEntry.set(a.entry_id, [...(parEntry.get(a.entry_id) ?? []), a.avis]);
+  return parEntry;
+}

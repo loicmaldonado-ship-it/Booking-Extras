@@ -20,7 +20,8 @@ import { FigurantEditModal } from "@/components/figurants/figurant-edit-modal";
 import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { envoyerVideo, declencherAllegement, formatTaille, formatRestant, type Progression } from "@/lib/media/upload-video";
 import { cn } from "@/lib/cn";
-import { AVIS_LIBELLES, type AvisReel } from "@/lib/casting/avis";
+import type { AvisReel } from "@/lib/casting/avis";
+import { AvisReelProfil } from "@/components/casting/avis-reel";
 import { LIBELLE_PHOTO_SUPPLEMENTAIRE } from "@/lib/casting/photos-profil";
 import { mediasMasques } from "@/lib/casting/medias-masques";
 import {
@@ -1087,6 +1088,8 @@ export function CastingEntryManageCard({
           🎬 Vidéos / photos
         </span>
       </button>
+      {/* Avis du réal en tête de carte, sous le nom (27/12/2026) : avant, de petites pastilles en bas passaient inaperçues. */}
+      <AvisReelProfil avis={avisReel} />
       {/* Pastille « selftape envoyée » (13/12/2026, demande de Loïc) : visible d'un coup d'œil en tête de carte, quel que
           soit le statut posé par l'équipe. Texte + pictogramme, jamais la couleur seule. Sous le nom plutôt que sur la
           photo : la photo est trop étroite sur ordinateur, la pastille y était coupée. */}
@@ -1119,20 +1122,8 @@ export function CastingEntryManageCard({
           📏 Fiche mensu
         </ButtonLink>
       )}
-      {(avisReel.length > 0 || commentairesReel > 0) && (
-        <div className="flex flex-wrap gap-1.5" aria-label="Retour du·de la réal">
-          {avisReel.map((a) => (
-            <span
-              key={`${a.nom}-${a.role}`}
-              title={`${a.nom}${a.role ? ` (${a.role})` : ""} : ${AVIS_LIBELLES[a.avis]}`}
-              className={cn(
-                "rounded-full px-2.5 py-1 text-xs font-semibold text-white",
-                a.avis === "oui" ? "bg-turquoise" : a.avis === "non" ? "bg-danger" : "bg-yellow"
-              )}
-            >
-              {a.avis === "oui" ? "✓" : a.avis === "non" ? "✕" : "?"} {a.nom}
-            </span>
-          ))}
+      {commentairesReel > 0 && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Commentaires du·de la réal">
           {commentairesReel > 0 && (
             <span className="rounded-full border border-border-strong px-2.5 py-1 text-xs font-medium" title="Voir dans le fil du lien réal (💬)">
               💬 {commentairesReel}

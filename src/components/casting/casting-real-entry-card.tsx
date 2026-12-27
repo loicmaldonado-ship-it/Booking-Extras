@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 import { t, DEFAULT_LANG, type Lang } from "@/lib/i18n/partage";
 import { dateHeure, ts } from "@/lib/i18n/suivi";
 import type { ReponseCasting } from "@/lib/casting/types";
-import type { Avis } from "@/lib/casting/avis";
+import type { Avis, AvisReel } from "@/lib/casting/avis";
+import { AVIS_STYLE } from "@/components/casting/avis-reel";
 import { AccueilVisiteur } from "@/components/partage/visiteur";
 import { useReel } from "@/components/casting/reel-context";
 import { commenterProfil, commentairesProfil, type CommentaireProfil } from "@/lib/casting/reel";
@@ -49,6 +50,27 @@ const AVIS: { valeur: Avis; cle: "oui" | "avis_peut_etre" | "non"; symbole: stri
 ];
 
 const POINT_AVIS: Record<Avis, string> = { oui: "bg-turquoise", peut_etre: "bg-yellow", non: "bg-danger" };
+
+// Avis des autres personnes du lien sur ce profil : « ? Peut-être · Romain » — symbole et mot, jamais la couleur seule.
+function AvisDesAutres({ avis, lang, grand = false }: { avis: AvisReel[]; lang: Lang; grand?: boolean }) {
+  if (avis.length === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {avis.map((a, i) => {
+        const def = AVIS.find((x) => x.valeur === a.avis)!;
+        return (
+          <span
+            key={`${a.nom}-${a.role}-${i}`}
+            title={a.role ? `${a.nom} (${a.role})` : a.nom}
+            className={cn("rounded-md border-2 font-bold text-text", grand ? "px-2.5 py-1 text-sm" : "px-1.5 py-0.5 text-xs", AVIS_STYLE[a.avis])}
+          >
+            {def.symbole} {t(lang, def.cle)} <span className="font-medium">· {a.nom}</span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 // Mon avis sur un profil : trois cases à cocher (Oui / Peut-être / Non), un
 // nouveau toucher sur la case cochée la décoche. Le prénom n'est demandé
@@ -106,6 +128,12 @@ function AvisProfil({ entryId, lang }: { entryId: string; lang: Lang }) {
           );
         })}
       </div>
+      {(reel.avisAutres[entryId] ?? []).length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-text-muted">{t(lang, "avis_des_autres")}</span>
+          <AvisDesAutres avis={reel.avisAutres[entryId]} lang={lang} grand />
+        </div>
+      )}
       {reel.apercu && <p className="text-xs text-text-muted">{t(lang, "apercu_avis")}</p>}
       {sansIdentite && demanderNom && <AccueilVisiteur inline focus lang={lang} />}
       {erreur && <p className="text-xs text-danger">{erreur}</p>}
@@ -574,6 +602,12 @@ export function CastingRealEntryCard({
   // La fiche s'ouvre aussi sans vidéo/photo dès qu'il y a des infos à lire.
   const peutOuvrir = hasMedia || item.reponses.length > 0 || item.age !== null || item.mensurations.length > 0 || !!item.ville || (item.langues ?? []).length > 0;
   const monAvis = reel?.mesAvis[item.id] ?? null;
+  // Un profil déjà validé n'a plus besoin d'avis : on n'y affiche pas non plus ceux des autres.
+  // Sous le nom : mon avis d'abord (« Moi »), puis celui des autres, tous écrits de la même façon.
+  const avisAutres =
+    reel?.avisActifs && !item.valide
+      ? [...(monAvis ? [{ nom: t(lang, "avis_moi"), role: "", avis: monAvis }] : []), ...(reel.avisAutres[item.id] ?? [])]
+      : [];
   const taille = item.mensurations.find((m) => m.cle === "mens_taille")?.valeur ?? null;
   const ligneInfos = [item.age !== null ? t(lang, "age_ans", { n: String(item.age) }) : null, item.ville, taille].filter(Boolean).join(" · ");
 
@@ -644,6 +678,7 @@ export function CastingRealEntryCard({
               {t(lang, "langues_label")} : {item.langues!.join(", ")}
             </span>
           )}
+          <AvisDesAutres avis={avisAutres} lang={lang} />
           <div className="flex flex-wrap gap-1.5">
             {!masquerRole && (item.role ?? roleLabel) && <Badge>{item.role ?? roleLabel}</Badge>}
             {afficherStatut && (

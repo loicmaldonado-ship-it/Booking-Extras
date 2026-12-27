@@ -1,4 +1,5 @@
 import { BoutonActivite } from "@/components/equipe-fil/bouton-activite";
+import { compterAvisProfils } from "@/lib/casting/avis";
 import { nomComplet } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
@@ -437,6 +438,7 @@ export default async function CastingPage({
               initiales: `${(e.figurants?.prenom ?? "?")[0] ?? ""}${(e.figurants?.nom ?? "")[0] ?? ""}`.toUpperCase(),
               photo: vignetteByEntry.get(e.id) ?? null,
             })),
+            avisReel: compterAvisProfils(profils.map((e) => retourReel.avisParEntry[e.id] ?? [])),
             // Clé obligatoire : la carte part du serveur comme un morceau à part et s'affiche au milieu d'autres
             // éléments ; sans elle, React signale une « key » manquante dans la liste des rôles.
             carte: (

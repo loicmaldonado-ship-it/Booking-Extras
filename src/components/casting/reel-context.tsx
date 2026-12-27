@@ -4,9 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useSearchParams } from "next/navigation";
 import type { Lang } from "@/lib/i18n/partage";
 import { useVisiteur, type Visiteur } from "@/components/partage/visiteur";
-import { donnerAvis, lireMesAvis } from "@/lib/casting/reel";
+import { donnerAvis, lireAvisDesAutres, lireMesAvis } from "@/lib/casting/reel";
 import { signalerVisitePartage } from "@/lib/partage/suivi";
-import type { Avis } from "@/lib/casting/avis";
+import type { Avis, AvisReel } from "@/lib/casting/avis";
 
 // Ce que le lien réal permet (réglé côté équipe) et mes avis, partagés entre
 // les cartes du trombinoscope et la fenêtre de visionnage.
@@ -19,6 +19,8 @@ type ReelCtx = {
   apercu: boolean;
   moi: Visiteur | null;
   mesAvis: Record<string, Avis>;
+  // Avis des autres personnes du lien, par profil (prénom, rôle, avis) : lus à l'ouverture de la page.
+  avisAutres: Record<string, AvisReel[]>;
   donner: (entryId: string, avis: Avis | null) => Promise<string | null>;
 };
 
@@ -46,10 +48,19 @@ export function ReelProvider({
   const moi = apercu ? null : vrai;
   const [mesAvis, setMesAvis] = useState<Record<string, Avis>>({});
 
+  const [avisAutres, setAvisAutres] = useState<Record<string, AvisReel[]>>({});
+
   useEffect(() => {
     if (!avisActifs || !moi) return;
     lireMesAvis(token, moi.id).then(setMesAvis);
   }, [avisActifs, moi, token]);
+
+  // Les avis des autres se voient même avant d'avoir donné son prénom, et dans l'aperçu de l'équipe.
+  const monId = moi?.id ?? null;
+  useEffect(() => {
+    if (!avisActifs) return;
+    lireAvisDesAutres(token, monId).then(setAvisAutres);
+  }, [avisActifs, monId, token]);
 
   // Re-toucher le même bouton retire l'avis. Mise à jour immédiate, annulée
   // si l'enregistrement échoue ; renvoie le message d'erreur éventuel.
@@ -82,8 +93,8 @@ export function ReelProvider({
   );
 
   const valeur = useMemo(
-    () => ({ token, lang, avisActifs, commentairesActifs, apercu, moi, mesAvis, donner }),
-    [token, lang, avisActifs, commentairesActifs, apercu, moi, mesAvis, donner]
+    () => ({ token, lang, avisActifs, commentairesActifs, apercu, moi, mesAvis, avisAutres, donner }),
+    [token, lang, avisActifs, commentairesActifs, apercu, moi, mesAvis, avisAutres, donner]
   );
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;
 }

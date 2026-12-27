@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications/create";
 import { nomComplet } from "@/lib/noms";
 import { getReelOptions, type OptionsReel } from "@/lib/partage/data";
-import { AVIS_LIBELLES, type Avis } from "@/lib/casting/avis";
+import { AVIS_LIBELLES, type Avis, type AvisReel } from "@/lib/casting/avis";
 
 // Retour du·de la réal sur le lien casting : avis Oui / Peut-être / Non et
 // commentaires par profil, chacun si l'équipe l'a activé sur le lien.
@@ -61,6 +61,27 @@ export async function lireMesAvis(token: string, visiteurId: string): Promise<Re
     .eq("visiteur_id", visiteurId)
     .returns<{ entry_id: string; avis: Avis }[]>();
   return Object.fromEntries((data ?? []).map((a) => [a.entry_id, a.avis]));
+}
+
+// Avis des autres personnes passées par ce lien (27/12/2026 — Loïc : chaque réal voit l'avis de l'autre). On ne renvoie
+// que le prénom, le rôle et l'avis : jamais l'identifiant d'un·e visiteur·se, qui permettrait de répondre à sa place.
+// Sans identité (pas encore de prénom, ou aperçu de l'équipe), tous les avis du lien sont « ceux des autres ».
+export async function lireAvisDesAutres(token: string, visiteurId: string | null): Promise<Record<string, AvisReel[]>> {
+  const lien = await lienCasting(token);
+  if (!lien || !lien.options.avis) return {};
+  if (visiteurId !== null && !VISITEUR_RE.test(visiteurId)) return {};
+  const { data } = await createAdminClient()
+    .from("casting_avis")
+    .select("entry_id, visiteur_id, visiteur_nom, visiteur_role, avis")
+    .eq("lien_id", lien.id)
+    .order("updated_at")
+    .returns<{ entry_id: string; visiteur_id: string; visiteur_nom: string; visiteur_role: string; avis: Avis }[]>();
+  const parEntry: Record<string, AvisReel[]> = {};
+  for (const a of data ?? []) {
+    if (a.visiteur_id === visiteurId) continue;
+    (parEntry[a.entry_id] ??= []).push({ nom: a.visiteur_nom, role: a.visiteur_role, avis: a.avis });
+  }
+  return parEntry;
 }
 
 // null retire l'avis (re-toucher le même bouton).

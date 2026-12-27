@@ -121,7 +121,7 @@ test('carte et rôle : pastille « Selftape envoyée » sous le nom, compte par 
   // Texte et pictogramme (jamais la couleur seule), avec la date d'envoi.
   assert.match(carte, /🎥 Selftape envoyée · \{formatDayMonth\(entry\.submitted_at!\)\}/);
   const role = readFileSync(new URL('../src/components/casting/casting-role-section.tsx', import.meta.url), 'utf8');
-  assert.match(role, /const entriesVues = filtreEnvoyees \? entries\.filter\(selftapeEnvoyee\) : entries;/);
+  assert.match(role, /const entriesVues = entries\.filter\(\(e\) => \(!filtreEnvoyees \|\| selftapeEnvoyee\(e\)\) && \(!filtreAvis \|\| aCetAvis\(e, filtreAvis\)\)\);/);
   assert.match(role, /🎥 Selftapes envoyées \(\{nbEnvoyees\}\)/);
   assert.match(role, /aria-pressed=\{filtreEnvoyees\}/);
   assert.match(role, /selftape\{nbEnvoyeesDe\(g\.entries\) > 1 \? "s" : ""\} envoyée/);
