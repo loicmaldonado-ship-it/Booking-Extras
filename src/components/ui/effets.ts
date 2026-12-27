@@ -54,11 +54,17 @@ export function lancerAvion(depuis?: Element | null) {
 // Changement de statut en masse : pendant quelques secondes, les pastilles de statut qui changent se posent l'une après
 // l'autre, en vague, au lieu de toutes en même temps (voir menu-statut.tsx).
 let vagueJusqua = 0;
+// Place (à l'écran) de la première pastille de la vague : les suivantes se posent d'autant plus tard qu'elles en sont
+// loin, vers le bas ou vers la droite.
+let vagueDepart: number | null = null;
 export function lancerVague() {
   vagueJusqua = Date.now() + 6000;
+  vagueDepart = null;
 }
 export function retardDeVague(el: Element): number | null {
   if (Date.now() > vagueJusqua || calme()) return null;
   const r = el.getBoundingClientRect();
-  return Math.min(700, Math.max(0, Math.round(r.top * 0.5 + r.left * 0.2)));
+  const place = r.top * 0.5 + r.left * 0.2;
+  vagueDepart ??= place;
+  return Math.min(700, Math.max(0, Math.round(place - vagueDepart)));
 }
