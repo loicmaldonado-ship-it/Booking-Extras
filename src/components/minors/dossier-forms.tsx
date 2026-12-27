@@ -7,6 +7,9 @@ import { GuardianFields } from "./guardian-fields";
 import type { GuardiansData } from "@/lib/minors/model";
 import type { MinorDossier, MinorDocument, MinorRequirement } from "@/lib/minors/dossiers";
 import { createMinorDossier, saveMinorDates, saveMinorProjectSettings, saveMinorRole, toggleMinorRequirement, saveMinorGuardians, addMinorRequirement, createMinorLink, revokeMinorLinks, reviewMinorDocument, deleteMinorDocument, deactivateMinorRequirement, uploadMinorDocument, type MinorResult } from "@/lib/minors/actions";
+import { ZONES_COMMISSION, commissionDu, commissionsDe, type ZoneCommission } from "@/lib/minors/commissions";
+import { PRECISIONS_PIECES } from "@/lib/minors/pieces";
+const dateLongue = (v: string) => new Date(`${v}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 function ActionForm({ action, label, children, secondaire = false }: { action: (prev: unknown, fd: FormData) => Promise<MinorResult>; label: string; children: ReactNode; secondaire?: boolean }) {
   const [state, submit, pending] = useActionState(action, {} as MinorResult);
@@ -51,10 +54,27 @@ export function MinorUploadForm({ token, kind, requirements }: { token: string; 
 
 // ——— Nouvel écran (27/12/2026) : réglages du projet, documents en cases à cocher ———
 export function MinorProjectSettingsForm({ project, reglages }: { project: string; reglages: { tournage_debut: string | null; tournage_fin: string | null; commission_date: string | null } | null }) {
-  return <ActionForm action={saveMinorProjectSettings.bind(null, project)} label="Enregistrer les réglages"><div className="grid gap-3 sm:grid-cols-3">
-    <Field label="Début du tournage"><Input type="date" name="tournage_debut" defaultValue={reglages?.tournage_debut ?? ""} /></Field>
-    <Field label="Fin du tournage"><Input type="date" name="tournage_fin" defaultValue={reglages?.tournage_fin ?? ""} /></Field>
-    <Field label="Commission DRIEETS"><Input type="date" name="commission_date" defaultValue={reglages?.commission_date ?? ""} /></Field>
+  const initiale = reglages?.commission_date ?? "";
+  const [commission, setCommission] = useState(initiale);
+  const [zone, setZone] = useState<ZoneCommission>(commissionDu(initiale)?.zone ?? "idf");
+  const officielle = commissionDu(commission, zone) ?? commissionDu(commission);
+  return <ActionForm action={saveMinorProjectSettings.bind(null, project)} label="Enregistrer les réglages"><div className="flex flex-col gap-4">
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Début du tournage"><Input type="date" name="tournage_debut" defaultValue={reglages?.tournage_debut ?? ""} /></Field>
+      <Field label="Fin du tournage"><Input type="date" name="tournage_fin" defaultValue={reglages?.tournage_fin ?? ""} /></Field>
+    </div>
+    <div className="flex flex-col gap-3 rounded-xl border-2 border-border p-4">
+      <p className="text-sm font-semibold">Commission DRIEETS — calendrier officiel 2027</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Département du siège de la société de production">{ZONES_COMMISSION.map(z =>
+        <button key={z.zone} type="button" aria-pressed={zone === z.zone} onClick={() => setZone(z.zone)} className={`rounded-full border-2 px-3 py-1.5 text-sm font-semibold ${zone === z.zone ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink"}`}>{zone === z.zone ? "✓ " : ""}{z.label}</button>)}</div>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{commissionsDe(zone).map(c => { const choisie = commission === c.reunion; return <li key={c.reunion}>
+        <button type="button" aria-pressed={choisie} onClick={() => setCommission(c.reunion)} className={`flex w-full flex-col rounded-xl border-2 px-3 py-2 text-left text-sm ${choisie ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink"}`}>
+          <span className="font-semibold">{choisie ? "✓ " : ""}{dateLongue(c.reunion)}</span>
+          <span className="text-xs">Dépôt avant le {dateLongue(c.butoir)}</span>
+        </button></li>; })}</ul>
+      <Field label="Date de commission retenue (modifiable à la main)"><Input type="date" name="commission_date" value={commission} onChange={e => setCommission(e.target.value)} /></Field>
+      <p className="text-sm font-semibold">{!commission ? "Aucune commission choisie." : officielle ? `Dossier complet à déposer au plus tard le ${dateLongue(officielle.butoir)}. Les dossiers incomplets ne sont pas présentés en commission.` : "⚠️ Cette date ne figure pas au calendrier officiel 2027 : vérifie-la."}</p>
+    </div>
   </div></ActionForm>;
 }
 export function MinorRoleForm({ dossier }: { dossier: MinorDossier }) {
@@ -74,9 +94,9 @@ export function MinorPiecesCases({ project, pieces }: { project: string; pieces:
   };
   return <div className="flex flex-col gap-2">
     <ul className="grid gap-2 sm:grid-cols-2">{pieces.map(p => { const coche = etat.get(p.label) ?? p.coche; return <li key={p.label}>
-      <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold ${coche ? "border-border-strong bg-ink" : "border-border bg-ink/60 text-text-muted"}`}>
+      <label className={`flex h-full cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-sm font-semibold ${coche ? "border-border-strong bg-ink" : "border-border bg-ink/60 text-text-muted"}`}>
         <input type="checkbox" className="h-5 w-5 shrink-0" checked={coche} onChange={e => basculer(p.label, e.target.checked)} />
-        <span className="min-w-0 flex-1 break-words">{p.label}</span>
+        <span className="min-w-0 flex-1 break-words">{p.label}{PRECISIONS_PIECES[p.label] && <span className="mt-0.5 block text-xs font-normal text-text-muted">{PRECISIONS_PIECES[p.label]}</span>}</span>
         <span className="shrink-0 text-xs font-medium text-text-muted">{coche ? "Demandé" : "Pas demandé"}</span>
       </label></li>; })}</ul>
     {erreur && <p role="alert" className="text-sm text-danger">{erreur}</p>}

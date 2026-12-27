@@ -9,6 +9,7 @@ import { completerChoix } from "@/lib/figurants/choix";
 import { nomComplet } from "@/lib/noms";
 import { formatDateShort } from "@/lib/format-date";
 import { staffDossier, dossierContents, signedMinorFile, type MinorDossier, type MinorRequirement } from "@/lib/minors/dossiers";
+import { MODELES_DRIEETS, PAGE_DRIEETS } from "@/lib/minors/commissions";
 import { PIECES_COURANTES, resumeDossier, type EtatPiece } from "@/lib/minors/pieces";
 import {
   CreateMinorDossierForm,
@@ -138,6 +139,12 @@ export default async function MinorProjectPage({ params, searchParams }: { param
         <MinorPiecesCases key={cases.map(c => `${c.label}:${c.coche}`).join("|")} project={id} pieces={cases} />
         <MinorAutrePieceForm project={id} />
       </section>
+      <section className="flex flex-col gap-2 border-t-2 border-border pt-5">
+        <h3 className="text-base font-semibold">Modèles officiels de la DRIEETS</h3>
+        <p className="text-sm text-text-muted">À transmettre aux parents, à l’école ou au médecin. L’autorisation parentale se pré-remplit toute seule dans le dossier de chaque enfant.</p>
+        <ul className="flex flex-col gap-1 text-sm">{MODELES_DRIEETS.map(m => <li key={m.url}><a className="font-semibold underline" href={m.url} target="_blank" rel="noreferrer">⬇️ {m.label}</a></li>)}</ul>
+        <a className="text-sm font-semibold underline" href={PAGE_DRIEETS} target="_blank" rel="noreferrer">Page de la DRIEETS : dépôt en ligne par département ↗</a>
+      </section>
     </Card>
 
     <Card className="flex flex-col gap-4">
@@ -200,7 +207,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
               <span className={`${pastille} ${ETAT_STYLE[piece.etat]}`}>{ETATS[piece.etat]}</span>
             </div>
             {document?.valid_until && <p className="text-sm">Valable jusqu’au {formatDateShort(document.valid_until)}</p>}
-            {numero && <ButtonLink variant="secondary" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/autorisation?representant=${numero}`}>🖨️ Autorisation pré-remplie à faire signer</ButtonLink>}
+            {numero && <ButtonLink variant="secondary" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/autorisation`}>🖨️ Autorisation pré-remplie (modèle DRIEETS) à faire signer</ButtonLink>}
             {document?.storage_path && <>
               {fileUrls.get(document.id) && <AnchorButton variant="secondary" taille="petit" className="self-start" href={fileUrls.get(document.id)!} referrerPolicy="no-referrer">⬇️ Télécharger {document.filename ?? "la pièce"}</AnchorButton>}
               <p className="text-xs text-text-muted">Le téléchargement est valable une minute : recharge la page si besoin. Lis la pièce et vérifie la signature avant de valider.</p>

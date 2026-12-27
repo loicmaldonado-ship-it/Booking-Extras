@@ -1,15 +1,21 @@
-// Documents que la commission ou la production demandent le plus souvent pour un enfant de moins de 16 ans : proposés
-// en cases à cocher dans les réglages du projet (27/12/2026). Les deux autorisations parentales ne sont pas dans cette
-// liste : elles sont toujours demandées. Tout autre document s'ajoute à la main.
+// Pièces justificatives par enfant du formulaire officiel « DRIEETS-IDF-Enfants du Spectacle » (démarche en ligne,
+// lu le 27/12/2026), proposées en cases à cocher dans les réglages du projet. L'autorisation parentale n'est pas
+// dans cette liste : elle est toujours demandée. Tout autre document s'ajoute à la main.
 export const PIECES_COURANTES = [
-  "Certificat de scolarité",
-  "Livret de famille",
-  "Pièce d’identité de l’enfant",
-  "Pièces d’identité des représentants légaux",
-  "Certificat médical",
-  "Attestation de sécurité sociale",
-  "RIB",
+  "Livret de famille ou acte de naissance (à jour)",
+  "Certificat de scolarité ou avis pédagogique",
+  "Avis médical d’aptitude",
+  "Avis favorable de l’enfant (s’il a plus de 13 ans)",
+  "Projet de contrat de travail",
+  "Justificatif d’une situation particulière d’autorité parentale",
 ] as const;
+// Précision affichée sous la case (règles écrites dans le formulaire officiel).
+export const PRECISIONS_PIECES: Record<string, string> = {
+  "Certificat de scolarité ou avis pédagogique": "L’avis pédagogique est requis à partir de 4 jours d’absence scolaire.",
+  "Avis médical d’aptitude": "Thalie Santé pour un rôle ou une figuration de 5 jours et plus ; sinon un médecin généraliste en exercice (pédiatre avant 3 ans).",
+  "Avis favorable de l’enfant (s’il a plus de 13 ans)": "Se signe aussi au bas de l’autorisation parentale, avec la mention « avis favorable ».",
+  "Justificatif d’une situation particulière d’autorité parentale": "Retrait de l’autorité parentale, tutelle, etc.",
+};
 
 export type PieceDemandee = { key: string; label: string };
 export type EtatPiece = "manquante" | "a_verifier" | "validee" | "refusee" | "a_revalider";
