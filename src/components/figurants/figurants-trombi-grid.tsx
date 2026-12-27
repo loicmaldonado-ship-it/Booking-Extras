@@ -159,10 +159,10 @@ export function FigurantsTrombiGrid({
                     aria-label={`Retourner la carte de ${nomComplet(f)} pour lire ses infos`}
                     className="absolute bottom-1.5 right-1.5 rounded-full border border-border-strong bg-ink py-0.5 pl-2 pr-2 text-[11px] font-semibold text-text hover:border-text max-sm:py-1.5 max-sm:text-xs"
                   >
-                    ↻ Infos
+                    🔄 Infos
                   </button>
                 </div>
-                <div className="face face-dos flex flex-col gap-1 border-2 border-border-strong bg-ink p-2 text-left" inert={!retournees.has(f.id)}>
+                <div className="face face-dos flex flex-col gap-1 border-2 border-border-strong bg-ink p-2 pt-8 text-left" inert={!retournees.has(f.id)}>
                   <p className="text-sm font-semibold leading-tight">{nomComplet(f)}</p>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
                     <dt className="text-text-muted">Âge</dt><dd>{f.age != null ? `${f.age} ans` : "—"}</dd>
@@ -180,7 +180,7 @@ export function FigurantsTrombiGrid({
                     aria-label={`Revenir à la photo de ${nomComplet(f)}`}
                     className="self-end rounded-full border border-border-strong bg-ink py-0.5 pl-2 pr-2 text-[11px] font-semibold text-text hover:border-text max-sm:py-1.5 max-sm:text-xs"
                   >
-                    ↻ Photo
+                    🔄 Photo
                   </button>
                 </div>
                 </div>

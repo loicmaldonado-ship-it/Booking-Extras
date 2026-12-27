@@ -105,8 +105,8 @@ test('carte qui se retourne (Base Profils) : deux faces, celle qu’on ne voit p
   assert.match(grille, /className="carte-pivot rounded-lg" data-retournee=\{retournees\.has\(f\.id\)\}/);
   assert.match(grille, /className="face bg-ink-raised-2" inert=\{retournees\.has\(f\.id\)\}/);
   assert.match(grille, /inert=\{!retournees\.has\(f\.id\)\}/);
-  assert.match(grille, /↻ Infos/);
-  assert.match(grille, /↻ Photo/);
+  assert.match(grille, /🔄 Infos/);
+  assert.match(grille, /🔄 Photo/);
 });
 
 test('message qui s’envole : seulement pour un envoi (pas « Copié » ni « Enregistré »), une fois par envoi', () => {
