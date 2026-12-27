@@ -107,4 +107,9 @@ test('cloche lisible : les 3 dernières « À faire » écrites sans déplier, r
   // L'avis ou le commentaire du réal ouvre le Casting sur la carte du profil.
   const reel = readFileSync(new URL('../src/lib/casting/reel.ts', import.meta.url), 'utf8');
   assert.equal(reel.split('lien: profil.lienFiche').length - 1, 2);
+  assert.match(reel, /lienFiche: `\/casting\/aller\?profil=\$\{data\.figurant_id\}&role=\$\{data\.role_id\}&projet=\$\{projetId\}`/);
+  const aller = readFileSync(new URL('../src/app/casting/aller/route.ts', import.meta.url), 'utf8');
+  assert.match(aller, /UUID\.test\(role\) \? `&role=\$\{role\}` : ""/);
+  const page = readFileSync(new URL('../src/app/casting/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /e\.figurant_id === params\.profil && e\.role_id === params\.role/);
 });
