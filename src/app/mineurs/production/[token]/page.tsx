@@ -7,6 +7,7 @@ import { ageOnDate, todayInParis } from "@/lib/minors/model";
 import { nomComplet } from "@/lib/noms";
 import { formatDateShort } from "@/lib/format-date";
 import { DepotPiece } from "@/components/minors/parents";
+import { ApercuPiece } from "@/components/minors/apercu-piece";
 import { TempsTravailMineur } from "@/components/minors/temps-travail";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dossiers des enfants — Booking Extras", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
@@ -77,6 +78,7 @@ export default async function ProductionMineurs({ params }: { params: Promise<{ 
           <h3 className="font-semibold">{p.label}</h3>
           <span className={`${pastille} ${STYLE[p.etat]}`}>{ETATS[p.etat]}</span>
         </div>
+        {p.url && <ApercuPiece dossierId={l.dossier.id} token={token} cle={p.key} titre={`${p.label} — ${nomComplet(l.enfant)}`} />}
         {p.url && <AnchorButton variant="secondary" taille="petit" className="self-start" href={p.url} referrerPolicy="no-referrer">⬇️ Télécharger {p.fichier ?? "la pièce"}</AnchorButton>}
         {p.etat !== "validee" && <DepotPiece token={token} cle={p.key} deja={p.etat === "recue"} dossierProduction={l.dossier.id} />}
       </div>)}

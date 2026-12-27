@@ -11,6 +11,7 @@ import { formatDateShort } from "@/lib/format-date";
 import { staffDossier, dossierContents, signedMinorFile, type MinorDossier, type MinorRequirement } from "@/lib/minors/dossiers";
 import { MODELES_DRIEETS, PAGE_DRIEETS, type Commission } from "@/lib/minors/commissions";
 import { isOwner } from "@/lib/auth/owner";
+import { ApercuPiece } from "@/components/minors/apercu-piece";
 import { CreerEnfant, LienProduction, SuiviLienParents } from "@/components/minors/parents";
 import { etatLien, type LienParents } from "@/lib/minors/lien-parents";
 import { tempsTravail } from "@/lib/minors/temps-travail";
@@ -242,6 +243,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
             {document?.valid_until && <p className="text-sm">Valable jusqu’au {formatDateShort(document.valid_until)}</p>}
             {numero && <ButtonLink variant="secondary" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/autorisation`}>🖨️ Autorisation pré-remplie (modèle DRIEETS) à faire signer</ButtonLink>}
             {document?.storage_path && <>
+              {fileUrls.get(document.id) && <ApercuPiece dossierId={access.dossier.id} documentId={document.id} titre={piece.label} />}
               {fileUrls.get(document.id) && <AnchorButton variant="secondary" taille="petit" className="self-start" href={fileUrls.get(document.id)!} referrerPolicy="no-referrer">⬇️ Télécharger {document.filename ?? "la pièce"}</AnchorButton>}
               <p className="text-xs text-text-muted">Le téléchargement est valable une minute : recharge la page si besoin. Lis la pièce et vérifie la signature avant de valider.</p>
               <MinorReviewForm key={`${document.id}:${document.state}:${document.internal_note}:${document.valid_until}:${document.storage_path}:${document.current_guardian_fingerprint}`} document={document} dossierId={access.dossier.id} />
