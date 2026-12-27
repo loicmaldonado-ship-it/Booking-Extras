@@ -50,4 +50,5 @@ test('lien réal : l’avis des autres est montré avec leur prénom, jamais leu
   assert.match(carte, /\{def\.symbole\} \{t\(lang, def\.cle\)\} <span className="font-medium">· \{a\.nom\}<\/span>/, 'symbole + mot + prénom');
   assert.match(carte, /<AvisDesAutres avis=\{avisAutres\} lang=\{lang\} \/>/);
   assert.match(carte, /t\(lang, "avis_des_autres"\)/);
+  assert.match(carte, /monAvis \? \[\{ nom: t\(lang, "avis_moi"\), role: "", avis: monAvis \}\] : \[\]/, 'mon avis écrit aussi sous le nom');
 });

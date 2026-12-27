@@ -603,7 +603,11 @@ export function CastingRealEntryCard({
   const peutOuvrir = hasMedia || item.reponses.length > 0 || item.age !== null || item.mensurations.length > 0 || !!item.ville || (item.langues ?? []).length > 0;
   const monAvis = reel?.mesAvis[item.id] ?? null;
   // Un profil déjà validé n'a plus besoin d'avis : on n'y affiche pas non plus ceux des autres.
-  const avisAutres = reel?.avisActifs && !item.valide ? (reel.avisAutres[item.id] ?? []) : [];
+  // Sous le nom : mon avis d'abord (« Moi »), puis celui des autres, tous écrits de la même façon.
+  const avisAutres =
+    reel?.avisActifs && !item.valide
+      ? [...(monAvis ? [{ nom: t(lang, "avis_moi"), role: "", avis: monAvis }] : []), ...(reel.avisAutres[item.id] ?? [])]
+      : [];
   const taille = item.mensurations.find((m) => m.cle === "mens_taille")?.valeur ?? null;
   const ligneInfos = [item.age !== null ? t(lang, "age_ans", { n: String(item.age) }) : null, item.ville, taille].filter(Boolean).join(" · ");
 
