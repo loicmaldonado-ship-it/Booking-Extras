@@ -52,6 +52,7 @@ import { formatDateTime as formatMessageDateTime, formatDelai, formatDateLong } 
 import type { Genre, PhotoType } from "@/lib/figurants/types";
 import { toGalleryPhotos, galleryIndexOfUrl } from "@/lib/figurants/photo-labels";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
+import { TempsTravailMineur } from "@/components/minors/temps-travail";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
 import { texteAvecLiens, type PieceJointe } from "@/lib/pieces/types";
 import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
@@ -1312,6 +1313,7 @@ export function BookingsTable({
             </div>
           )}
           <div className="truncate text-xs text-text-muted">{ageEtVille(r)}</div>
+          <TempsTravailMineur compact className="mt-1" naissance={r.figurants?.date_naissance} date={r.date} />
           {rowDelai && (
             <div className={cn("text-[10px]", rowDelai.muted ? "text-yellow" : "text-turquoise")}>{rowDelai.text}</div>
           )}
@@ -1508,6 +1510,7 @@ export function BookingsTable({
           </div>
           <BadgeMesBooking mes={r.mes} />
           {ageEtVille(r) && <div className="-mt-1 text-xs text-text-muted">{ageEtVille(r)}</div>}
+          <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
           <div className="flex flex-wrap justify-center gap-1" title="A répondu : à la proposition de booking (passe en CONFIRMÉ) / à la convocation (BIEN REÇU)">
             <label
               onClick={(e) => {

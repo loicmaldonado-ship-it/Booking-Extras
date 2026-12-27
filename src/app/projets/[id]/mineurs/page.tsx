@@ -11,6 +11,8 @@ import { formatDateShort } from "@/lib/format-date";
 import { staffDossier, dossierContents, signedMinorFile, type MinorDossier, type MinorRequirement } from "@/lib/minors/dossiers";
 import { MODELES_DRIEETS, PAGE_DRIEETS, type Commission } from "@/lib/minors/commissions";
 import { isOwner } from "@/lib/auth/owner";
+import { tempsTravail } from "@/lib/minors/temps-travail";
+import { TempsTravailMineur } from "@/components/minors/temps-travail";
 import { CalendrierCommissions } from "@/components/minors/calendrier-commissions";
 import { PIECES_COURANTES, resumeDossier, type EtatPiece } from "@/lib/minors/pieces";
 import {
@@ -180,6 +182,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
             </div>
           </div>
           {l.resume.manque.length > 0 && <p className="text-sm"><span className="font-semibold">Il manque :</span> {l.resume.manque.join(" · ")}</p>}
+          {tempsTravail(l.age) && <p className="text-sm"><span className="font-semibold">⏱️ Temps de tournage :</span> {tempsTravail(l.age)!.court}</p>}
         </li>;
       })}</ul>
       <div className="flex flex-col gap-2 border-t-2 border-border pt-4">
@@ -204,6 +207,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
         </div>
       </div>
 
+      <TempsTravailMineur naissance={access.child.date_naissance} date={reference} />
       <section className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold">Pièces et autorisations</h3>
         {ouverte.pieces.map(piece => {
