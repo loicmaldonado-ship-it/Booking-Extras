@@ -62,7 +62,7 @@ export async function chercherCalendrierCommissions(): Promise<{ error?: string;
   if (!await proprietaire()) return { error: "Non autorisé." };
   let html: string;
   try {
-    const res = await fetch(PAGE_DRIEETS, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000) });
+    const res = await fetch(PAGE_DRIEETS, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(25000) });
     if (!res.ok) return { error: "Le site de la DRIEETS ne répond pas. Réessaie plus tard." };
     html = (await res.text()).slice(0, 2_000_000);
   } catch { return { error: "Le site de la DRIEETS ne répond pas. Réessaie plus tard." }; }

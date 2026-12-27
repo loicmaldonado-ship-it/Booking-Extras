@@ -26,11 +26,11 @@ export function CalendrierCommissions({ commissions, calendrierUrl }: { commissi
 
   const charger = (a: number) => { setAnnee(a); setLignes({ idf: lignesDe(commissions, "idf", a), "92": lignesDe(commissions, "92", a) }); setMessage(null); };
   const ouvrir = () => { charger(annee); setTrouve(null); setOuvert(true); lancerRecherche(); };
-  const lancerRecherche = () => chercher(async () => {
+  const lancerRecherche = () => { setMessage(null); chercher(async () => {
     const res = await chercherCalendrierCommissions();
     if (res.error || !res.url) { setTrouve(null); setMessage({ texte: res.error ?? "Recherche impossible.", erreur: true }); return; }
     setTrouve({ url: res.url, nouveau: !!res.nouveau });
-  });
+  }); };
   const modifier = (zone: ZoneCommission, cle: number, champ: "reunion" | "butoir", valeur: string) =>
     setLignes((prev) => ({ ...prev, [zone]: prev[zone].map((l) => (l.cle === cle ? { ...l, [champ]: valeur } : l)) }));
   const ajouter = (zone: ZoneCommission) => setLignes((prev) => ({ ...prev, [zone]: [...prev[zone], { cle: ++compteur, reunion: "", butoir: "" }] }));
