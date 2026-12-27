@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { mergeFigurants } from "@/lib/figurants/actions";
 import type { PossibleDuplicate } from "@/lib/figurants/duplicates";
 
@@ -26,12 +27,16 @@ export function DuplicateWarning({
   const [pending, startTransition] = useTransition();
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const { confirmer, fenetre } = useConfirmation();
 
-  function merge(keepId: string, mergeId: string, label: string) {
+  async function merge(keepId: string, mergeId: string, label: string) {
     if (
-      !window.confirm(
-        `Fusionner avec « ${label} » ? Toutes les candidatures, bookings, essayages et messages seront réunis sur une seule fiche, l'autre sera supprimée. Cette action est irréversible.`
-      )
+      !(await confirmer({
+        titre: `Fusionner avec « ${label} » ?`,
+        detail:
+          "Toutes les candidatures, bookings, essayages et messages seront réunis sur une seule fiche, l'autre sera supprimée. Cette action est irréversible.",
+        bouton: "Oui, fusionner",
+      }))
     )
       return;
     setError(null);
@@ -47,6 +52,7 @@ export function DuplicateWarning({
 
   return (
     <div className="flex flex-col gap-2">
+      {fenetre}
       {error && <p className="text-xs text-danger">{error}</p>}
       {visible.map((d) => (
         <Card key={d.figurant.id} className="flex flex-col gap-2 border-yellow/50 bg-yellow/10">

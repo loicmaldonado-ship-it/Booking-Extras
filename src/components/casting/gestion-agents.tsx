@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { Input } from "@/components/ui/field";
 import { afficherRepliquesATous, creerAgent, majAgent, supprimerAgent } from "@/lib/casting/agents-actions";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
@@ -41,6 +42,7 @@ export function GestionAgents({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const [nom, setNom] = useState("");
   const [agence, setAgence] = useState("");
   const [email, setEmail] = useState("");
@@ -78,14 +80,19 @@ export function GestionAgents({
   }
 
   // Répliques d'essai pour tous les agents d'un coup (ce que voient des personnes extérieures : on confirme).
-  function repliquesPourTous(afficher: boolean) {
+  async function repliquesPourTous(afficher: boolean) {
     const n = agents.length;
     if (
-      !window.confirm(
+      !(await confirmer(
         afficher
-          ? `Montrer les répliques d'essai à ${n} agent${n > 1 ? "s" : ""} ? Ils les verront dès maintenant sur leur lien.`
-          : `Cacher les répliques d'essai à ${n} agent${n > 1 ? "s" : ""} ?`
-      )
+          ? {
+              titre: `Montrer les répliques d'essai à ${n} agent${n > 1 ? "s" : ""} ?`,
+              detail: "Ils les verront dès maintenant sur leur lien.",
+              bouton: "Oui, montrer",
+              reversible: true,
+            }
+          : { titre: `Cacher les répliques d'essai à ${n} agent${n > 1 ? "s" : ""} ?`, bouton: "Oui, cacher", reversible: true }
+      ))
     )
       return;
     setErreur(null);
@@ -96,8 +103,14 @@ export function GestionAgents({
     });
   }
 
-  function supprimer(a: AgentLigne) {
-    if (!window.confirm(`Supprimer l'agent « ${a.nom} » ? Son lien ne marchera plus et ses propositions en attente seront effacées. Les profils déjà acceptés restent.`)) return;
+  async function supprimer(a: AgentLigne) {
+    if (
+      !(await confirmer({
+        titre: `Supprimer l'agent « ${a.nom} » ?`,
+        detail: "Son lien ne marchera plus et ses propositions en attente seront effacées. Les profils déjà acceptés restent.",
+      }))
+    )
+      return;
     startTransition(async () => {
       const res = await supprimerAgent(a.id);
       if (res.error) setErreur(res.error);
@@ -117,6 +130,7 @@ export function GestionAgents({
 
   return (
     <section className="flex flex-col gap-3">
+      {fenetre}
       {erreur && <p className="text-sm text-danger">{erreur}</p>}
       {partie === "nouveau" ? (
       <div className="flex flex-col gap-3">

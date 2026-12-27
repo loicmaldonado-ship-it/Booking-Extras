@@ -10,6 +10,7 @@ import { nomComplet } from "@/lib/noms";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "@/components/ui/image";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { BoutonGalerie, type GalleryPhoto } from "@/components/ui/zoomable-image";
 import { CaseSelection } from "@/components/ui/case-selection";
 import { ContactIcons } from "@/components/ui/contact-icons";
@@ -897,6 +898,7 @@ export function CastingEntryManageCard({
   const [statutPending, startStatutTransition] = useTransition();
   const [modePending, startModeTransition] = useTransition();
   const [visiblePending, startVisibleTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const todayIso = new Date().toISOString().slice(0, 10);
 
   // Profil envoyé par un agent (08/12/2026, demande de Loïc) : sans coordonnées personnelles, 📞 💬 ✉️ appellent
@@ -907,7 +909,7 @@ export function CastingEntryManageCard({
   const contactParAgent = !f?.telephone && !f?.email && !!(f?.agent_telephone || f?.agent_email);
   const liensFiche = liensPourCarte(f?.figurant_liens);
 
-  function removeEntry() {
+  async function removeEntry() {
     // Retirer efface aussi ce que la personne a envoyé pour ce rôle : on demande avant, en disant quoi.
     const nb = [
       photos.length > 0 ? `${photos.length} photo${photos.length > 1 ? "s" : ""}` : null,
@@ -916,9 +918,19 @@ export function CastingEntryManageCard({
     const perdu = nb.length > 0 ? ` (${nb.join(" et ")})` : "";
     const nom = entry.figurants ? nomComplet(entry.figurants) : "ce profil";
     if (
-      !window.confirm(
-        `Retirer ${nom} de ce rôle ?\n\nSes photos, vidéos et notes pour ce rôle${perdu} seront supprimées définitivement, et ça ne se rattrape pas. Sa fiche dans la base reste.\n\nPour la garder sans l'afficher, change plutôt son statut (Annulé, Indisponible…).`
-      )
+      !(await confirmer({
+        titre: `Retirer ${nom} de ce rôle ?`,
+        detail: (
+          <div className="flex flex-col gap-2">
+            <p>
+              Ses photos, vidéos et notes pour ce rôle{perdu} seront supprimées définitivement, et ça ne se rattrape pas. Sa
+              fiche dans la base reste.
+            </p>
+            <p>Pour la garder sans l&apos;afficher, change plutôt son statut (Annulé, Indisponible…).</p>
+          </div>
+        ),
+        bouton: "Oui, retirer",
+      }))
     )
       return;
     startTransition(async () => {
@@ -933,7 +945,7 @@ export function CastingEntryManageCard({
     });
   }
 
-  function changeMode(mode: CastingMode) {
+  async function changeMode(mode: CastingMode) {
     if (mode === entry.mode) return;
     // Selftape et présentiel ne se mélangent pas : passer en selftape retire le profil du planning présentiel
     // (son jour et son heure disparaissent), après confirmation.
@@ -941,7 +953,15 @@ export function CastingEntryManageCard({
     if (place) {
       const quand = `${jourCourt(place.date)}${place.heureDebut ? ` à ${place.heureDebut.replace(":", "h")}` : ""}`;
       const nom = entry.figurants ? nomComplet(entry.figurants) : "Ce profil";
-      if (!window.confirm(`${nom} est convoqué·e en présentiel le ${quand}.\n\nPasser en selftape le·la sort du présentiel (jour et heure supprimés). Continuer ?`)) return;
+      if (
+        !(await confirmer({
+          titre: `${nom} est convoqué·e en présentiel le ${quand}.`,
+          detail: "Passer en selftape le·la sort du présentiel (jour et heure supprimés). Continuer ?",
+          bouton: "Oui, passer en selftape",
+          reversible: true,
+        }))
+      )
+        return;
     }
     startModeTransition(async () => {
       // Le serveur sort le profil du planning présentiel quand il passe en selftape.
@@ -987,6 +1007,7 @@ export function CastingEntryManageCard({
         selected ? "border-coral bg-coral/10" : "border-border bg-ink-raised"
       )}
     >
+      {fenetre}
       {onToggleSelect && <CaseSelection coche={!!selected} onToggle={onToggleSelect} nom={nomComplet(entry.figurants)} />}
       {/* Grande photo (la vignette du rôle) : un clic ouvre toutes ses photos en grand — celles envoyées pour le rôle
           et celles de son profil, comme sur le lien réal. */}

@@ -75,6 +75,7 @@ export function BoiteReceptionAgents({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [onglet, setOnglet] = useState<string>(TOUS);
@@ -115,7 +116,7 @@ export function BoiteReceptionAgents({
   const parRole = new Map<string, PropositionRecue[]>();
   for (const p of enAttenteVue) parRole.set(p.roleId, [...(parRole.get(p.roleId) ?? []), p]);
 
-  function traiter(p: PropositionRecue, accepter: boolean) {
+  async function traiter(p: PropositionRecue, accepter: boolean) {
     setErreur(null);
     setMessage(null);
     const roleId = rolesChoisis[p.id] ?? p.roleId;
@@ -123,9 +124,11 @@ export function BoiteReceptionAgents({
     if (
       !accepter &&
       p.dansLeCasting &&
-      !window.confirm(
-        `Refuser ${nomProfil(p)} ?\n\nLe profil sera retiré de « ${p.roleNom} » dans le Casting, avec les photos de cette proposition (sa fiche aussi si elle n'a servi qu'à ça). Ça ne se rattrape pas.`
-      )
+      !(await confirmer({
+        titre: `Refuser ${nomProfil(p)} ?`,
+        detail: `Le profil sera retiré de « ${p.roleNom} » dans le Casting, avec les photos de cette proposition (sa fiche aussi si elle n'a servi qu'à ça). Ça ne se rattrape pas.`,
+        bouton: "Oui, refuser",
+      }))
     )
       return;
     startTransition(async () => {
@@ -187,8 +190,6 @@ export function BoiteReceptionAgents({
       router.refresh();
     });
   }
-
-  const { confirmer, fenetre } = useConfirmation();
 
   async function retirerPhoto(p: PropositionRecue, chemin: string) {
     if (!(await confirmer({ titre: "Supprimer cette photo de la proposition ?" }))) return;
@@ -557,6 +558,7 @@ function RetourAgent({
   refuses: { nom: string; role: string }[];
 }) {
   const [pending, startTransition] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
   const parDefaut = corpsRetourAgentParDefaut(retenus, refuses);
   // null = on suit le message composé ; dès que tu écris, ton texte reste (même si d'autres profils sont traités).
   const [sujetSaisi, setSujetSaisi] = useState<string | null>(null);
@@ -566,9 +568,9 @@ function RetourAgent({
   const corps = corpsSaisi ?? parDefaut;
   const peutEnvoyer = !!agent.email && !pending;
 
-  function envoyer() {
+  async function envoyer() {
     if (!agent.email) return;
-    if (!window.confirm(`Envoyer ce message à ${agent.nom} (${agent.email}) ?`)) return;
+    if (!(await confirmer({ titre: `Envoyer ce message à ${agent.nom} (${agent.email}) ?`, bouton: "Oui, envoyer", reversible: true }))) return;
     setResultat(null);
     startTransition(async () => {
       const res = await envoyerRetourAgent(agent.id, sujet, corps);
@@ -579,6 +581,7 @@ function RetourAgent({
   return (
     <details className="rounded-lg border border-border-strong px-3 py-2">
       <summary className="cursor-pointer text-sm font-semibold">✉️ Faire un retour à {agent.nom} par email</summary>
+      {fenetre}
       <div className="mt-2 flex flex-col gap-2">
         <p className="text-xs text-text-muted">
           {agent.email ? `Part à ${agent.email}.` : "Cet agent n'a pas d'adresse email : ajoute-la dans sa fiche pour pouvoir lui écrire."} Le message est

@@ -31,7 +31,7 @@ test('refus : retiré du rôle ; la fiche n’est supprimée que si elle n’a s
   assert.match(f, /\(autresRoles\.count \?\? 1\) > 0 \|\| \(bookings\.count \?\? 1\) > 0 \|\| \(candidatures\.count \?\? 1\) > 0/);
   const a = lire('src/lib/casting/agents-actions.ts');
   assert.match(a, /await retirerProfilDeProposition\(supabase, p\);/);
-  assert.match(lire('src/components/casting/boite-reception-agents.tsx'), /window\.confirm\(/);
+  assert.match(lire('src/components/casting/boite-reception-agents.tsx'), /await confirmer\(\{\s+titre: `Refuser \$\{nomProfil\(p\)\} \?`/);
 });
 
 test('boîte de réception : « Retenir » pour un profil déjà dans le Casting ; import de page recopié sur la fiche', () => {

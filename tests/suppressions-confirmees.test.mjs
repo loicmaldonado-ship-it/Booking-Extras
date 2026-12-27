@@ -15,8 +15,8 @@ const NOM = /export async function ((?:delete|supprimer|retirer|remove|effacer|v
 const actions = new Set(fichiers(join(racine, 'lib'), '.ts').flatMap((f) => [...lire(f).matchAll(NOM)].map((m) => m[1])));
 
 // Ce qui compte comme une sécurité avant de supprimer : la fenêtre commune, ou une confirmation déjà en place
-// (deuxième bouton « Oui, supprimer », mot à écrire, question du navigateur).
-const SECURITE = /useConfirmation|BoutonEnvoiConfirme|confirmation=\{\{|confirm\(|aSupprimer|aRetirer|confirmeSuppression|setConfirme\(|confirmerSuppression|Confirmer la suppression|Oui, couper le lien|SupprimerRole/;
+// (deuxième bouton « Oui, supprimer », mot à écrire). Plus jamais la question du navigateur : voir le test plus bas.
+const SECURITE = /useConfirmation|BoutonEnvoiConfirme|confirmation=\{\{|aSupprimer|aRetirer|confirmeSuppression|setConfirme\(|confirmerSuppression|Confirmer la suppression|Oui, couper le lien|SupprimerRole/;
 
 // Appels qui ne sont pas un bouton de suppression : chacun avec sa raison.
 const EXCEPTIONS = {
@@ -43,7 +43,19 @@ test('aucun écran n’appelle une action de suppression sans sécurité', () =>
 test('les exceptions existent toujours et délèguent bien', () => {
   for (const court of Object.keys(EXCEPTIONS)) assert.ok(lire(join(racine, court)).length > 0, court);
   assert.match(lire(join(racine, 'components/essayages/creneaux-panel.tsx')), /await confirmer\(\{ titre: `Supprimer le créneau/);
-  assert.match(lire(join(racine, 'components/bookings/journee-delete-button.tsx')), /confirm\("Supprimer cette journée vide \?"\)/);
+  assert.match(lire(join(racine, 'components/bookings/journee-delete-button.tsx')), /await confirmer\(\{ titre: "Supprimer cette journée vide \?" \}\)/);
+});
+
+// Demande de Loïc (27/12/2026) : la fenêtre du site (avec sa photo « Es-tu sûr·e ? ») partout, jamais la petite
+// fenêtre grise du navigateur.
+test('aucune fenêtre du navigateur : toutes les confirmations passent par la fenêtre du site', () => {
+  const NAVIGATEUR = /(?:window\.|[^.\w])confirm\(/;
+  const fautifs = [...fichiers(racine, '.tsx'), ...fichiers(racine, '.ts')]
+    .filter((f) => NAVIGATEUR.test(lire(f)))
+    .map((f) => f.slice(racine.length));
+  assert.deepEqual(fautifs, [], 'remplace confirm() par useConfirmation (src/components/ui/confirmation.tsx)');
+  // Le retrait d'un profil d'un rôle (le plus courant) passe bien par la fenêtre du site.
+  assert.match(lire(join(racine, 'components/casting/casting-entry-manage-card.tsx')), /await confirmer\(\{\s+titre: `Retirer \$\{nom\} de ce rôle \?`/);
 });
 
 test('la fenêtre commune : Annuler par défaut, rien ne part sans « Oui »', () => {

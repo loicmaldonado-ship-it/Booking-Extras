@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "@/components/ui/lien";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { Modale } from "@/components/ui/modale";
 import { telephoneInternational, type DestinataireTexto } from "@/lib/textos/telephone";
 import { mettreEnFileTextos, noterTextosEnvoyesIphone } from "@/lib/textos/actions";
@@ -36,6 +37,7 @@ export function EnvoyerTextos({
   const [ouvert, setOuvert] = useState(ouvertInitial);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, demarrer] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
 
   const valides = destinataires
     .map((d) => ({ ...d, tel: telephoneInternational(d.telephone) }))
@@ -61,9 +63,16 @@ export function EnvoyerTextos({
     window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(NOM_RACCOURCI)}`;
   }
 
-  function depuisMac() {
+  async function depuisMac() {
     setMessage(null);
-    if (!confirm(`Envoyer ${valides.length} texto${valides.length > 1 ? "s" : ""} depuis ton Mac ?`)) return;
+    if (
+      !(await confirmer({
+        titre: `Envoyer ${valides.length} texto${valides.length > 1 ? "s" : ""} depuis ton Mac ?`,
+        bouton: "Oui, envoyer",
+        reversible: true,
+      }))
+    )
+      return;
     demarrer(async () => {
       const res = await mettreEnFileTextos(valides.map((d) => ({ nom: d.nom, telephone: d.tel, texte: d.texte })));
       if (res.error) {
@@ -80,6 +89,7 @@ export function EnvoyerTextos({
 
   return (
     <>
+      {fenetre}
       {!sansBouton && (
         <Button
           type="button"

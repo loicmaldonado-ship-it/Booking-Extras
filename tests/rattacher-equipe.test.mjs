@@ -9,7 +9,7 @@ test('rattacher une cheffe à mon équipe : propriétaire seulement, cheffe non 
   assert.match(corps,/comedien_pool_id: rattacher \? equipe : null/);
   assert.match(corps,/moi\.comedienPoolId \?\? moi\.id/);
   const bouton=readFileSync(new URL('../src/components/admin/rattacher-equipe-button.tsx',import.meta.url),'utf8');
-  assert.match(bouton,/confirm\(/);
+  assert.match(bouton,/await confirmer\(\{ \.\.\.demande, reversible: true \}\)/);
 });
 
 test('rattacher : sa base privée et ses modèles rejoignent l’équipe avant le rattachement, seulement depuis sa propre équipe', ()=>{

@@ -4,6 +4,7 @@ import { useActionState, useRef, useState, useTransition, startTransition } from
 import Image from "@/components/ui/image";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { Field, Input, Select } from "@/components/ui/field";
 import { prepareImage, ACCEPT_IMAGES } from "@/lib/media/compress-image";
 import {
@@ -124,6 +125,7 @@ function ReferenceLigne({ reference, premiere, derniere, onError }: { reference:
   const [edition, setEdition] = useState(false);
   const [pending, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
+  const { confirmer, fenetre } = useConfirmation();
 
   function deplacer(sens: "haut" | "bas") {
     setErreur(null);
@@ -186,8 +188,8 @@ function ReferenceLigne({ reference, premiere, derniere, onError }: { reference:
         <button
           type="button"
           disabled={pending}
-          onClick={() => {
-            if (confirm(`Supprimer « ${reference.titre} » des références ?`)) {
+          onClick={async () => {
+            if (await confirmer({ titre: `Supprimer « ${reference.titre} » des références ?` })) {
               onError(null);
               demarrer(async () => {
                 try {
@@ -203,6 +205,7 @@ function ReferenceLigne({ reference, premiere, derniere, onError }: { reference:
         </button>
       </div>
       {erreur && <p role="alert" className="text-xs text-danger">{erreur}</p>}
+      {fenetre}
     </Card>
   );
 }

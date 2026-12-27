@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "@/components/ui/lien";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useConfirmation } from "@/components/ui/confirmation";
 import { Input, Textarea } from "@/components/ui/field";
 import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { VARIABLES_PDT } from "@/lib/bookings/pdt";
@@ -269,10 +270,11 @@ export function BandeauJourneeBasculee({
 }) {
   const router = useRouter();
   const [pending, demarrer] = useTransition();
+  const { confirmer, fenetre } = useConfirmation();
 
-  function supprimer() {
+  async function supprimer() {
     const detail = restants > 0 ? ` et ses ${restants} booking${restants > 1 ? "s" : ""} restant${restants > 1 ? "s" : ""}` : "";
-    if (!confirm(`Supprimer la journée du ${formatDateShort(date)}${detail} ?`)) return;
+    if (!(await confirmer({ titre: `Supprimer la journée du ${formatDateShort(date)}${detail} ?` }))) return;
     demarrer(async () => {
       const res = await supprimerJourneeBasculee(projetId, date);
       if (res.error) alert(res.error);
@@ -282,6 +284,7 @@ export function BandeauJourneeBasculee({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm">
+      {fenetre}
       <p>
         🔀 PDT modifié : journée basculée au{" "}
         <Link href={`/bookings/documents?projet_id=${projetId}&date=${pdtVers}`} className="font-semibold text-coral hover:underline">
