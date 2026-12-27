@@ -83,7 +83,17 @@ export function lancerEnvol(vers: "casting" | "bookings", ids: string[], nombre:
   if (!onglet) return;
   const o = onglet.getBoundingClientRect();
   const aLEcran = o.bottom > 0 && o.top < window.innerHeight;
-  const cibleX = Math.min(window.innerWidth - 24, Math.max(24, o.left + o.width / 2));
+  // Écran étroit : la barre défile de côté et l'onglet d'arrivée peut être caché. Elle glisse alors jusqu'à lui, et les
+  // photos visent la place où il sera.
+  const barre = onglet.closest("nav");
+  let decalage = 0;
+  if (barre) {
+    const b = barre.getBoundingClientRect();
+    if (o.left < b.left + 8) decalage = o.left - b.left - 8;
+    else if (o.right > b.right - 8) decalage = o.right - b.right + 8;
+    if (decalage !== 0) barre.scrollBy({ left: decalage, behavior: "smooth" });
+  }
+  const cibleX = Math.min(window.innerWidth - 24, Math.max(24, o.left - decalage + o.width / 2));
   const cibleY = aLEcran ? o.top + o.height / 2 : -40;
 
   // Une photo de départ par profil : la première carte de ce profil visible à l'écran.
