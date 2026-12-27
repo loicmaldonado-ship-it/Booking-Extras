@@ -7,7 +7,7 @@ import { GuardianFields } from "./guardian-fields";
 import type { GuardiansData } from "@/lib/minors/model";
 import type { MinorDossier, MinorDocument, MinorRequirement } from "@/lib/minors/dossiers";
 import { createMinorDossier, saveMinorDates, saveMinorProjectSettings, saveMinorRole, toggleMinorRequirement, saveMinorGuardians, addMinorRequirement, createMinorLink, revokeMinorLinks, reviewMinorDocument, deleteMinorDocument, deactivateMinorRequirement, uploadMinorDocument, type MinorResult } from "@/lib/minors/actions";
-import { ZONES_COMMISSION, commissionDu, commissionsDe, type ZoneCommission } from "@/lib/minors/commissions";
+import { ZONES_COMMISSION, commissionDu, commissionsDe, type Commission, type ZoneCommission } from "@/lib/minors/commissions";
 import { PRECISIONS_PIECES } from "@/lib/minors/pieces";
 const dateLongue = (v: string) => new Date(`${v}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -53,27 +53,28 @@ export function MinorUploadForm({ token, kind, requirements }: { token: string; 
 }
 
 // ——— Nouvel écran (27/12/2026) : réglages du projet, documents en cases à cocher ———
-export function MinorProjectSettingsForm({ project, reglages }: { project: string; reglages: { tournage_debut: string | null; tournage_fin: string | null; commission_date: string | null } | null }) {
+export function MinorProjectSettingsForm({ project, reglages, commissions, outils }: { project: string; reglages: { tournage_debut: string | null; tournage_fin: string | null; commission_date: string | null } | null; commissions: Commission[]; outils?: ReactNode }) {
   const initiale = reglages?.commission_date ?? "";
   const [commission, setCommission] = useState(initiale);
-  const [zone, setZone] = useState<ZoneCommission>(commissionDu(initiale)?.zone ?? "idf");
-  const officielle = commissionDu(commission, zone) ?? commissionDu(commission);
+  const [zone, setZone] = useState<ZoneCommission>(commissionDu(commissions, initiale)?.zone ?? "idf");
+  const officielle = commissionDu(commissions, commission, zone) ?? commissionDu(commissions, commission);
+  const aVenir = commissionsDe(commissions, zone);
   return <ActionForm action={saveMinorProjectSettings.bind(null, project)} label="Enregistrer les réglages"><div className="flex flex-col gap-4">
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Début du tournage"><Input type="date" name="tournage_debut" defaultValue={reglages?.tournage_debut ?? ""} /></Field>
       <Field label="Fin du tournage"><Input type="date" name="tournage_fin" defaultValue={reglages?.tournage_fin ?? ""} /></Field>
     </div>
     <div className="flex flex-col gap-3 rounded-xl border-2 border-border p-4">
-      <p className="text-sm font-semibold">Commission DRIEETS — calendrier officiel 2027</p>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Commission DRIEETS — calendrier officiel</p>{outils}</div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Département du siège de la société de production">{ZONES_COMMISSION.map(z =>
         <button key={z.zone} type="button" aria-pressed={zone === z.zone} onClick={() => setZone(z.zone)} className={`rounded-full border-2 px-3 py-1.5 text-sm font-semibold ${zone === z.zone ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink"}`}>{z.label}</button>)}</div>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{commissionsDe(zone).map(c => { const choisie = commission === c.reunion; return <li key={c.reunion}>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{aVenir.map(c => { const choisie = commission === c.reunion; return <li key={c.reunion}>
         <button type="button" aria-pressed={choisie} onClick={() => setCommission(c.reunion)} className={`flex w-full flex-col rounded-xl border-2 px-3 py-2 text-left text-sm ${choisie ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink"}`}>
           <span className="font-semibold">{dateLongue(c.reunion)}</span>
           <span className="text-xs">Dépôt avant le {dateLongue(c.butoir)}</span>
         </button></li>; })}</ul>
       <Field label="Date de commission retenue (modifiable à la main)"><Input type="date" name="commission_date" value={commission} onChange={e => setCommission(e.target.value)} /></Field>
-      <p className="text-sm font-semibold">{!commission ? "Aucune commission choisie." : officielle ? `Dossier complet à déposer au plus tard le ${dateLongue(officielle.butoir)}. Les dossiers incomplets ne sont pas présentés en commission.` : "⚠️ Cette date ne figure pas au calendrier officiel 2027 : vérifie-la."}</p>
+      <p className="text-sm font-semibold">{!commission ? "Aucune commission choisie." : officielle ? `Dossier complet à déposer au plus tard le ${dateLongue(officielle.butoir)}. Les dossiers incomplets ne sont pas présentés en commission.` : "⚠️ Cette date ne figure pas au calendrier officiel enregistré : vérifie-la."}</p>
     </div>
   </div></ActionForm>;
 }

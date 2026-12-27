@@ -1,27 +1,24 @@
-// Calendrier officiel des réunions de la commission des enfants du spectacle d'Île-de-France, année 2027
-// (DRIEETS, mis à jour le 23/09/2026) :
-// https://idf.drieets.gouv.fr/sites/dreets-idf/files/2026-09/CALENDRIER%20des%20commission%20enfants%20du%20spectacle%202027.pdf
-// La société dépose dans le département de son siège ; une société étrangère dépose à Paris. « Les dossiers
-// incomplets ne sont pas présentés en commission. » À remplacer chaque année quand la DRIEETS publie le suivant.
+// Commissions des enfants du spectacle d'Île-de-France (DRIEETS). Les dates vivent en base
+// (minor_commission_dates), modifiables depuis l'écran Mineurs par les comptes propriétaires : la DRIEETS publie
+// son calendrier en image dans un PDF, illisible par un programme, d'où la saisie à la main avec le PDF à côté.
+// La société dépose dans le département de son siège ; une société étrangère dépose à Paris.
 export type ZoneCommission = "idf" | "92";
-export const ZONES_COMMISSION: { zone: ZoneCommission; label: string }[] = [
-  { zone: "idf", label: "Siège en 75, 77, 78, 91, 93, 94 ou 95" },
-  { zone: "92", label: "Siège dans le 92" },
+export type Commission = { zone: ZoneCommission; reunion: string; butoir: string };
+export const ZONES_COMMISSION: { zone: ZoneCommission; label: string; court: string }[] = [
+  { zone: "idf", label: "Siège en 75, 77, 78, 91, 93, 94 ou 95", court: "75, 77, 78, 91, 93, 94, 95" },
+  { zone: "92", label: "Siège dans le 92", court: "92" },
 ];
-// [date de réunion, date butoir pour le dépôt des dossiers]
-const BUTOIRS = ["2026-12-01", "2027-01-04", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-03", "2027-06-01", "2027-07-01", "2027-09-01", "2027-10-04", "2027-11-02"];
-const REUNIONS: Record<ZoneCommission, string[]> = {
-  idf: ["2027-01-07", "2027-02-04", "2027-03-04", "2027-04-01", "2027-05-13", "2027-06-10", "2027-07-08", "2027-09-09", "2027-10-07", "2027-11-04", "2027-12-02"],
-  "92": ["2027-01-05", "2027-02-02", "2027-03-02", "2027-03-30", "2027-05-11", "2027-06-08", "2027-07-06", "2027-09-07", "2027-10-05", "2027-11-02", "2027-11-30"],
-};
-export const COMMISSIONS: { zone: ZoneCommission; reunion: string; butoir: string }[] = (Object.keys(REUNIONS) as ZoneCommission[])
-  .flatMap((zone) => REUNIONS[zone].map((reunion, i) => ({ zone, reunion, butoir: BUTOIRS[i] })));
+export const commissionsDe = (liste: Commission[], zone: ZoneCommission) => liste.filter((c) => c.zone === zone).sort((a, b) => a.reunion.localeCompare(b.reunion));
+export const commissionDu = (liste: Commission[], date: string | null | undefined, zone?: ZoneCommission) =>
+  liste.find((c) => c.reunion === date && (!zone || c.zone === zone)) ?? null;
+export const anneesDe = (liste: Commission[]) => [...new Set(liste.map((c) => Number(c.reunion.slice(0, 4))))].sort();
 
-export const commissionsDe = (zone: ZoneCommission) => COMMISSIONS.filter((c) => c.zone === zone);
-// La réunion officielle qui tombe ce jour-là (une date ne figure que dans une des deux colonnes, sauf le 2 novembre
-// qui est aussi une date butoir : on ne regarde que les réunions).
-export const commissionDu = (date: string | null | undefined, zone?: ZoneCommission) =>
-  COMMISSIONS.find((c) => c.reunion === date && (!zone || c.zone === zone)) ?? null;
+// Dans la page de la DRIEETS, les adresses des fichiers « calendrier » (le plus récent d'abord, tel que la page les donne).
+export function liensCalendrier(html: string, base: string): string[] {
+  const liens = [...html.matchAll(/href="([^"]+)"/gi)].map((m) => m[1].replace(/&amp;/g, "&")).filter((h) => /calendrier/i.test(decodeURIComponent(h)) && /\.(pdf|docx?|odt)(\?|$)/i.test(h));
+  const absolus = liens.flatMap((h) => { try { const u = new URL(h, base); return u.protocol === "https:" && u.hostname === new URL(base).hostname ? [u.href] : []; } catch { return []; } });
+  return [...new Set(absolus)];
+}
 
 // Démarches en ligne de dépôt, une par département (page DRIEETS du 22/11/2026).
 export const PAGE_DRIEETS = "https://idf.drieets.gouv.fr/enfants-du-spectacle-une-demarche-numerique-par-departement-dile-de-france";

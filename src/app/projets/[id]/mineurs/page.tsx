@@ -9,7 +9,9 @@ import { completerChoix } from "@/lib/figurants/choix";
 import { nomComplet } from "@/lib/noms";
 import { formatDateShort } from "@/lib/format-date";
 import { staffDossier, dossierContents, signedMinorFile, type MinorDossier, type MinorRequirement } from "@/lib/minors/dossiers";
-import { MODELES_DRIEETS, PAGE_DRIEETS } from "@/lib/minors/commissions";
+import { MODELES_DRIEETS, PAGE_DRIEETS, type Commission } from "@/lib/minors/commissions";
+import { isOwner } from "@/lib/auth/owner";
+import { CalendrierCommissions } from "@/components/minors/calendrier-commissions";
 import { PIECES_COURANTES, resumeDossier, type EtatPiece } from "@/lib/minors/pieces";
 import {
   CreateMinorDossierForm,
@@ -49,13 +51,18 @@ export default async function MinorProjectPage({ params, searchParams }: { param
   const { data: project } = await admin.from("projets").select("id,nom").eq("id", id).maybeSingle(); if (!project) notFound();
   const today = todayInParis();
   const supabase = await createServerSupabaseClient();
-  const [dossierResult, peopleResult, reglagesResult, piecesResult] = await Promise.all([
+  const [dossierResult, peopleResult, reglagesResult, piecesResult, commissionsResult, calendrierResult] = await Promise.all([
     admin.from("minor_dossiers").select("*").eq("projet_id", id).order("created_at").returns<MinorDossier[]>(),
     supabase.from("figurants").select("id,prenom,nom,date_naissance").eq("est_comedien", false).gte("date_naissance", `${Number(today.slice(0, 4)) - 18}-01-01`).order("nom").limit(1000),
     admin.from("minor_project_settings").select("tournage_debut,tournage_fin,commission_date").eq("projet_id", id).maybeSingle(),
     admin.from("minor_requirements").select("id,label,required,active").eq("projet_id", id).eq("active", true).order("created_at").returns<MinorRequirement[]>(),
+    admin.from("minor_commission_dates").select("zone,reunion,butoir").order("reunion").returns<Commission[]>(),
+    admin.from("minor_commission_calendar").select("url").maybeSingle(),
   ]);
-  if (dossierResult.error || peopleResult.error || reglagesResult.error || piecesResult.error) throw new Error("Liste des dossiers temporairement indisponible.");
+  // Calendrier des commissions : on ne propose que les réunions de l'année en cours et des suivantes.
+  const toutesCommissions = commissionsResult.data ?? [];
+  const commissions = toutesCommissions.filter(c => c.reunion.slice(0, 4) >= today.slice(0, 4) || c.reunion === reglagesResult.data?.commission_date);
+  if (dossierResult.error || peopleResult.error || reglagesResult.error || piecesResult.error || commissionsResult.error) throw new Error("Liste des dossiers temporairement indisponible.");
   const dossiers = dossierResult.data ?? [];
   const reglages = reglagesResult.data;
   const piecesProjet = piecesResult.data ?? [];
@@ -128,7 +135,8 @@ export default async function MinorProjectPage({ params, searchParams }: { param
       </div>
       <section className="flex flex-col gap-3">
         <h3 className="text-base font-semibold">Période de tournage et commission</h3>
-        <MinorProjectSettingsForm key={JSON.stringify(reglages)} project={id} reglages={reglages} />
+        <MinorProjectSettingsForm key={JSON.stringify([reglages, commissions])} project={id} reglages={reglages} commissions={commissions}
+          outils={isOwner(actor) ? <CalendrierCommissions commissions={toutesCommissions} calendrierUrl={calendrierResult.data?.url ?? null} /> : undefined} />
         {!reglagesComplets && <p className="text-sm font-semibold">⚠️ Sans période de tournage, aucun dossier ne peut être complet.</p>}
       </section>
       <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
