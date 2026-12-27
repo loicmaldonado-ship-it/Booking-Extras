@@ -84,7 +84,7 @@ export default async function CastingPresentielPage({
           <p className="text-sm text-text-muted">Clique une journée pour y ajouter des profils et organiser le planning.</p>
           <div className="flex flex-wrap gap-3">
             {journees.map((j) => (
-              <div key={j.id} className="relative">
+              <div key={j.id} id={`efface-${j.id}`} className="relative">
                 {j.total === 0 && <JourneeDeleteButton journeeId={j.id} action={deletePresentielJournee} />}
                 <Link
                   href={`/casting/presentiel/journee?projet_id=${j.projet_id}&date=${j.date}`}

@@ -53,7 +53,7 @@ function MajorationRow({ majoration, isChef }: { majoration: BaremeMajoration; i
   }
 
   return (
-    <tr className="border-b border-border last:border-0">
+    <tr id={`efface-${majoration.id}`} className="border-b border-border last:border-0">
       <td className="px-6 py-3">
         {majoration.label}
         {majoration.cinema_uniquement && (
@@ -93,7 +93,7 @@ function MajorationRow({ majoration, isChef }: { majoration: BaremeMajoration; i
           <button
             type="button"
             onClick={async () => {
-              if (!(await confirmer({ titre: "Supprimer cette majoration ?" }))) return;
+              if (!(await confirmer({ titre: "Supprimer cette majoration ?", efface: `efface-${majoration.id}` }))) return;
               startTransition(async () => {
                 const res = await deleteBaremeMajoration(majoration.id);
                 if (res?.error) alert(res.error);

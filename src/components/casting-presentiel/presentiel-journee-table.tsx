@@ -125,7 +125,7 @@ export function PresentielJourneeTable({
   const { confirmer, fenetre: fenetreSuppression } = useConfirmation();
 
   async function remove(id: string) {
-    if (!(await confirmer({ titre: "Retirer ce profil de la journée de présentiel ?", bouton: "Oui, retirer" }))) return;
+    if (!(await confirmer({ titre: "Retirer ce profil de la journée de présentiel ?", bouton: "Oui, retirer", efface: `efface-${id}` }))) return;
     startTransition(async () => {
       const result = await removePresentielEntry(id);
       setRoleError(result.error ?? null);
@@ -346,6 +346,7 @@ export function PresentielJourneeTable({
         {rows.map((r, i) => (
           <div
             key={r.id}
+            id={`efface-${r.id}`}
             className="carte-survol relative flex flex-col items-center gap-2 rounded-xl border border-border bg-ink-raised p-3 text-center"
           >
             <input

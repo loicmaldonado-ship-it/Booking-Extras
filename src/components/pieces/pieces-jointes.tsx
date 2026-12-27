@@ -72,7 +72,7 @@ export function PiecesJointes({
   const { confirmer, fenetre } = useConfirmation();
 
   async function retirer(id: string) {
-    if (!(await confirmer({ titre: "Supprimer cette pièce jointe ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette pièce jointe ?", efface: `efface-${id}` }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await supprimerPiece(id);
@@ -123,7 +123,7 @@ export function PiecesJointes({
       ) : (
         <ul className="flex flex-col gap-1.5">
           {pieces.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 text-sm">
+            <li key={p.id} id={`efface-${p.id}`} className="flex items-center gap-2 text-sm">
               {p.mime === "application/pdf" ? <FileText size={16} className="shrink-0 text-text-muted" /> : <ImageIcon size={16} className="shrink-0 text-text-muted" />}
               <a href={`/piece/${p.token}`} target="_blank" rel="noreferrer" className="min-w-0 truncate hover:underline">
                 {p.nom}

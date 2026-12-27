@@ -36,7 +36,7 @@ export function IndemnitesManager({ projetId, indemnites }: { projetId: string; 
   const { confirmer, fenetre } = useConfirmation();
 
   async function remove(id: string) {
-    if (!(await confirmer({ titre: "Supprimer cette indemnité ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette indemnité ?", efface: `efface-${id}` }))) return;
     startTransition(async () => {
       const result = await deleteProjetIndemnite(id);
       setError(result?.error ?? null);
@@ -52,6 +52,7 @@ export function IndemnitesManager({ projetId, indemnites }: { projetId: string; 
           {indemnites.map((ind) => (
             <div
               key={ind.id}
+              id={`efface-${ind.id}`}
               className="flex items-center justify-between gap-2 rounded-lg border border-border bg-ink px-3 py-2 text-sm"
             >
               <span>

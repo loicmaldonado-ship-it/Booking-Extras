@@ -128,6 +128,7 @@ export function BoiteReceptionAgents({
         titre: `Refuser ${nomProfil(p)} ?`,
         detail: `Le profil sera retiré de « ${p.roleNom} » dans le Casting, avec les photos de cette proposition (sa fiche aussi si elle n'a servi qu'à ça). Ça ne se rattrape pas.`,
         bouton: "Oui, refuser",
+        efface: `efface-${p.id}`,
       }))
     )
       return;
@@ -192,7 +193,7 @@ export function BoiteReceptionAgents({
   }
 
   async function retirerPhoto(p: PropositionRecue, chemin: string) {
-    if (!(await confirmer({ titre: "Supprimer cette photo de la proposition ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette photo de la proposition ?", efface: `efface-${chemin}` }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await retirerPhotoProposition(p.id, chemin);
@@ -374,7 +375,7 @@ export function BoiteReceptionAgents({
                 const autreRole = roleChoisi !== p.roleId;
                 const nomRoleChoisi = roles.find((r) => r.id === roleChoisi)?.nom ?? p.roleNom;
                 return (
-                  <Card key={p.id} className="flex flex-col gap-3 p-4">
+                  <Card key={p.id} id={`efface-${p.id}`} className="flex flex-col gap-3 p-4">
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <h4 className="text-base font-semibold">{nomProfil(p)}</h4>
                       <span className="text-xs text-text-muted">
@@ -385,7 +386,7 @@ export function BoiteReceptionAgents({
                     {p.photos.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
                         {p.photos.map((ph, i) => (
-                          <div key={ph.chemin} className="relative">
+                          <div key={ph.chemin} id={`efface-${ph.chemin}`} className="relative">
                             {/* eslint-disable-next-line @next/next/no-img-element -- URL signée du stockage */}
                             <img src={ph.url} alt="" className="h-40 w-32 rounded-lg object-cover" />
                             <ZoomButton src={ph.url} gallery={p.photos.map((x) => ({ src: x.url }))} index={i} />

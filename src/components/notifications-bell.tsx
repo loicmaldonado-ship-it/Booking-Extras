@@ -65,7 +65,12 @@ export function NotificationsBell() {
   const [charge, setCharge] = useState(false);
   const [suivi, setSuivi] = useState<{ cle: string; connus: Set<string> | null }>({ cle: "", connus: null });
   const [arrivees, setArrivees] = useState<Set<string>>(() => new Set());
-  const idsPanneau = [...rangement.aFaire, ...rangement.pourInfo].flatMap((b) => b.lignes).flatMap((l) => [l.cle, ...l.items.map((n) => n.id)]);
+  // Les lignes déjà rangées dans « Déjà vu » comptent comme connues : une ancienne qui remonte parce qu'une nouvelle
+  // la rejoint n'est pas encadrée, seule la nouvelle l'est.
+  const idsPanneau = [...[...rangement.aFaire, ...rangement.pourInfo].flatMap((b) => b.lignes), ...rangement.ancien].flatMap((l) => [
+    l.cle,
+    ...l.items.map((n) => n.id),
+  ]);
   const clePanneau = idsPanneau.join(",");
   if (charge && (suivi.connus === null || clePanneau !== suivi.cle)) {
     const nouvelles = suivi.connus ? idsPanneau.filter((id) => !suivi.connus!.has(id)) : [];

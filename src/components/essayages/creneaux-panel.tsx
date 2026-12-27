@@ -81,6 +81,7 @@ export function CreneauxPanel({
     return (
       <div
 
+        id={`efface-${c.id}`}
         className="flex items-center gap-2 rounded-full border border-border bg-ink px-4 py-2 text-sm"
       >
         <span className="font-medium">
@@ -92,7 +93,7 @@ export function CreneauxPanel({
         <span className="text-xs text-text-muted">
           {counts.femmes}F · {counts.hommes}H · {counts.nb}NB
         </span>
-        <Button variant="ghost" taille="icone" type="button" disabled={removePending} onClick={async () => { if (await confirmer({ titre: `Supprimer le créneau ${heureLabel(c.heure_debut)}–${heureLabel(c.heure_fin)} ?` })) startRemove(async () => {
+        <Button variant="ghost" taille="icone" type="button" disabled={removePending} onClick={async () => { if (await confirmer({ titre: `Supprimer le créneau ${heureLabel(c.heure_debut)}–${heureLabel(c.heure_fin)} ?`, efface: `efface-${c.id}` })) startRemove(async () => {
           const result = await removeCreneau(c.id);
           setRemoveError(result.error ?? null);
           router.refresh();

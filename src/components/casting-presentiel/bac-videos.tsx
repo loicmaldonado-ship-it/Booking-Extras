@@ -269,6 +269,7 @@ export function BacVideos({
         titre: "Supprimer cette vidéo du bac ?",
         detail:
           "Elle est effacée définitivement, sans être rangée chez personne.",
+        efface: `efface-${video.id}`,
       }))
     )
       return;
@@ -539,6 +540,7 @@ export function BacVideos({
                 return (
                   <div
                     key={v.id}
+                    id={`efface-${v.id}`}
                     draggable={!pending}
                     onDragStart={(e) => {
                       // Glisser une vidéo cochée emporte toutes les vidéos cochées.

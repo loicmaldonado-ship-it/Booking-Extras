@@ -175,7 +175,7 @@ export function EssayageJourneeTable({
   const { confirmer, fenetre } = useConfirmation();
 
   async function remove(id: string) {
-    if (!(await confirmer({ titre: "Retirer cette personne de la journée d'essayage ?", bouton: "Oui, retirer" }))) return;
+    if (!(await confirmer({ titre: "Retirer cette personne de la journée d'essayage ?", bouton: "Oui, retirer", efface: `efface-${id}` }))) return;
     startTransition(async () => {
       const result = await removeEssayageFromJournee(id);
       if (result?.error) { setSendError(result.error); return; }
@@ -319,6 +319,7 @@ export function EssayageJourneeTable({
         {rows.map((r, i) => (
           <div
             key={r.id}
+            id={`efface-${r.id}`}
             className="relative flex flex-col items-center gap-2 rounded-xl border border-border bg-ink-raised p-3 text-center"
           >
             <input

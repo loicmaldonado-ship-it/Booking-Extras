@@ -620,7 +620,7 @@ export default async function FigurantDetailPage({
             ) : (
               <ul className="flex flex-col gap-2">
                 {liens.map((l) => (
-                  <li key={l.id} className="flex items-center justify-between gap-2 text-sm">
+                  <li key={l.id} id={`efface-${l.id}`} className="flex items-center justify-between gap-2 text-sm">
                     <a href={l.url} target="_blank" rel="noreferrer" className="min-w-0 break-all font-medium text-text hover:text-coral">
                       {l.label} — {l.url}
                     </a>

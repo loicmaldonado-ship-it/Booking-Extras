@@ -62,7 +62,7 @@ export function DepotTenues({ token, demande: d, moodboard }: { token: string; d
   const { confirmer, fenetre } = useConfirmation({ etiquette: false });
 
   async function retirer(id: string) {
-    if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette photo ?", efface: `efface-${id}` }))) return;
     setErreur(null);
     startTransition(async () => {
       const res = await retirerPhotoTenue(token, id);
@@ -143,7 +143,7 @@ export function DepotTenues({ token, demande: d, moodboard }: { token: string; d
         {d.photos.length > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {d.photos.map((p, i) => (
-              <div key={p.id} className="flex flex-col gap-1.5">
+              <div key={p.id} id={`efface-${p.id}`} className="flex flex-col gap-1.5">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-ink-raised-2">
                   {p.url && <ZoomableImage src={p.url} alt={`Ma tenue ${i + 1}`} gallery={galerie} index={galerie.findIndex((g) => g.src === p.url)} sizes="240px" />}
                 </div>

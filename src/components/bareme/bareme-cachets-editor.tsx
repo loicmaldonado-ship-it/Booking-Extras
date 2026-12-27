@@ -37,7 +37,7 @@ function CachetRow({ cachet, isChef }: { cachet: BaremeCachet; isChef: boolean }
   }
 
   return (
-    <tr className="border-b border-border last:border-0">
+    <tr id={`efface-${cachet.id}`} className="border-b border-border last:border-0">
       <td className="px-6 py-3 font-medium">{cachet.cachet}</td>
       <td className="px-3 py-2">
         <input
@@ -67,7 +67,7 @@ function CachetRow({ cachet, isChef }: { cachet: BaremeCachet; isChef: boolean }
           <button
             type="button"
             onClick={async () => {
-              if (!(await confirmer({ titre: "Supprimer ce tarif ?" }))) return;
+              if (!(await confirmer({ titre: "Supprimer ce tarif ?", efface: `efface-${cachet.id}` }))) return;
               startTransition(async () => {
                 const res = await deleteBaremeCachet(cachet.id);
                 if (res?.error) alert(res.error);

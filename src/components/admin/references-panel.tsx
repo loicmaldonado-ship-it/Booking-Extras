@@ -146,7 +146,7 @@ function ReferenceLigne({ reference, premiere, derniere, onError }: { reference:
   }
 
   return (
-    <Card className={reference.visible ? "flex items-center gap-4" : "flex items-center gap-4 opacity-60"}>
+    <Card id={`efface-${reference.id}`} className={reference.visible ? "flex items-center gap-4" : "flex items-center gap-4 opacity-60"}>
       <div className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-ink-raised-2">
         {reference.afficheUrl && <Image src={reference.afficheUrl} alt="" fill sizes="56px" className="object-cover" />}
       </div>
@@ -189,7 +189,7 @@ function ReferenceLigne({ reference, premiere, derniere, onError }: { reference:
           type="button"
           disabled={pending}
           onClick={async () => {
-            if (await confirmer({ titre: `Supprimer « ${reference.titre} » des références ?` })) {
+            if (await confirmer({ titre: `Supprimer « ${reference.titre} » des références ?`, efface: `efface-${reference.id}` })) {
               onError(null);
               demarrer(async () => {
                 try {
