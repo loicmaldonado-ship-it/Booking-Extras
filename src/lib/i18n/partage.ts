@@ -150,6 +150,7 @@ const DICT = {
   oui: { fr: "Oui", en: "Yes" },
   non: { fr: "Non", en: "No" },
   mon_avis: { fr: "Mon avis", en: "My opinion" },
+  avis_des_autres: { fr: "Avis des autres", en: "Others' opinions" },
   avis_peut_etre: { fr: "Peut-être", en: "Maybe" },
   retirer_avis: { fr: "Toucher à nouveau pour retirer", en: "Tap again to remove" },
   mot_profil: { fr: "Un mot sur ce profil…", en: "A note on this profile…" },

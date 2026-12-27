@@ -1243,6 +1243,10 @@ export default function AidePage() {
           essais en onglets, les photos, la fiche, puis son avis et ses commentaires ; flèches ‹ › pour passer au
           profil suivant du rôle. La barre du lecteur se masque toute seule pendant la lecture (elle revient au mouvement ou en pause). L&apos;avis et les commentaires par profil sont activés par défaut ; l&apos;avis Oui / Peut-être / Non disparaît sur un profil déjà validé. Les profils
           s&apos;affichent en cartes de taille raisonnable, même quand il n&apos;y en a qu&apos;un. Le prénom du·de la réal n&apos;est demandé qu&apos;au premier avis ou commentaire.
+          Sur le lien, chaque réal voit aussi l&apos;avis des autres, avec leur prénom (<UI>? Peut-être · Romain</UI>,
+          sous le nom du profil et dans sa fiche), et dans chaque rôle les profils se rangent d&apos;après les avis : les{" "}
+          <UI>Oui</UI> d&apos;abord, puis les <UI>Peut-être</UI>, puis ceux sans avis, et à la fin ceux qui n&apos;ont
+          que des <UI>Non</UI>. Le rangement se fait à l&apos;ouverture de la page : pendant le visionnage, rien ne bouge.
           De ton côté, les avis se voient à trois endroits : sur la carte repliée du rôle (<UI>🎬 Avis du réal : ? 3
           Peut-être</UI>), en tête de la carte du profil, sous son nom (<UI>? Peut-être · Martine</UI>), et en filtre
           dans le rôle ouvert (<UI>🎬 Avis du réal : ✓ Oui / ? Peut-être / ✕ Non</UI>, à côté de <UI>Voir</UI>) pour
