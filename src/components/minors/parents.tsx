@@ -8,6 +8,7 @@ import { MinorActionButton } from "./dossier-forms";
 import { allongerLienParents, creerEnfant, envoyerLienParents } from "@/lib/minors/parents-actions";
 import { revokeMinorLinks, uploadMinorDocument } from "@/lib/minors/actions";
 import { etatLien, type LienParents } from "@/lib/minors/lien-parents";
+import { allongerLienProduction, couperLienProduction, creerLienProduction, deposerPieceProduction } from "@/lib/minors/production-actions";
 
 // Suivi du lien de dépôt : envoyer / renvoyer aux parents, allonger, couper.
 export function SuiviLienParents({ dossierId, lien, parents }: { dossierId: string; lien: LienParents; parents: string[] }) {
@@ -48,7 +49,7 @@ export function CreerEnfant({ project }: { project: string }) {
 }
 
 // Page des parents : une zone de dépôt par document (glisser le fichier ou le choisir).
-export function DepotPiece({ token, cle, deja }: { token: string; cle: string; deja: boolean }) {
+export function DepotPiece({ token, cle, deja, dossierProduction }: { token: string; cle: string; deja: boolean; dossierProduction?: string }) {
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
   const [survol, setSurvol] = useState(false);
   const [envoi, envoyer] = useTransition();
@@ -58,7 +59,7 @@ export function DepotPiece({ token, cle, deja }: { token: string; cle: string; d
     const fd = new FormData(); fd.set("source_key", cle); fd.set("file", fichier);
     setMessage(null);
     envoyer(async () => {
-      try { const res = await uploadMinorDocument(token, null, fd); setMessage({ texte: res.error ?? "Document bien reçu. Notre équipe va le vérifier.", erreur: !!res.error }); }
+      try { const res = dossierProduction ? await deposerPieceProduction(token, dossierProduction, cle, fd) : await uploadMinorDocument(token, null, fd); setMessage({ texte: res.error ?? "Document bien reçu. Notre équipe va le vérifier.", erreur: !!res.error }); }
       catch { setMessage({ texte: "Le dépôt a été interrompu. Réessayez.", erreur: true }); }
       if (champ.current) champ.current.value = "";
     });
@@ -72,5 +73,28 @@ export function DepotPiece({ token, cle, deja }: { token: string; cle: string; d
       <input ref={champ} type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={envoi} onChange={(e) => deposer(e.target.files?.[0])} />
     </label>
     {message && <p role={message.erreur ? "alert" : "status"} className="text-sm font-semibold">{message.erreur ? "⚠️ " : "✓ "}{message.texte}</p>}
+  </div>;
+}
+
+// Lien production du projet : créer (l'adresse s'affiche une fois, à copier), allonger, couper.
+export function LienProduction({ project, lien }: { project: string; lien: { expires_at: string; expire: boolean } | null }) {
+  const [cree, setCree] = useState<{ url?: string; error?: string } | null>(null);
+  const [copie, setCopie] = useState(false);
+  const [envoi, envoyer] = useTransition();
+  const actif = !!lien && !lien.expire;
+  const fin = lien ? new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date(lien.expires_at)) : "";
+  return <div className="flex flex-col gap-3">
+    <p className="text-sm font-semibold">{!lien ? "🔗 Pas de lien production pour ce projet" : lien.expire ? `⌛ Lien production expiré depuis le ${fin}` : `🔗 Lien production en cours, valable jusqu’au ${fin}`}</p>
+    {cree?.url && <div className="flex flex-col gap-2 rounded-xl border-2 border-border-strong p-3">
+      <p className="text-sm font-semibold">Copie ce lien maintenant et envoie-le à la production : il ne sera plus affiché.</p>
+      <p className="break-all text-sm">{cree.url}</p>
+      <Button type="button" variant="secondary" taille="petit" className="self-start" onClick={async () => { await navigator.clipboard.writeText(cree.url!); setCopie(true); }}>{copie ? "✓ Lien copié" : "📋 Copier le lien"}</Button>
+    </div>}
+    {cree?.error && <p role="alert" className="text-sm font-semibold">⚠️ {cree.error}</p>}
+    <div className="flex flex-wrap items-start gap-2">
+      <Button type="button" variant="secondary" disabled={envoi} onClick={() => envoyer(async () => { setCopie(false); setCree(await creerLienProduction(project)); })}>{envoi ? "Création…" : actif ? "🔗 Créer un nouveau lien (coupe l’ancien)" : "🔗 Créer le lien production"}</Button>
+      {lien && <MinorActionButton action={() => allongerLienProduction(project)}>⏳ Allonger de 7 jours</MinorActionButton>}
+      {actif && <MinorActionButton action={() => couperLienProduction(project)} confirmation={{ titre: "Couper le lien production ?", detail: "La production ne pourra plus ouvrir le dossier des enfants. Les pièces restent dans les dossiers.", bouton: "Oui, couper le lien", reversible: true }}>✂️ Couper le lien</MinorActionButton>}
+    </div>
   </div>;
 }

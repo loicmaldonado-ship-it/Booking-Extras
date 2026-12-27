@@ -11,7 +11,7 @@ import { formatDateShort } from "@/lib/format-date";
 import { staffDossier, dossierContents, signedMinorFile, type MinorDossier, type MinorRequirement } from "@/lib/minors/dossiers";
 import { MODELES_DRIEETS, PAGE_DRIEETS, type Commission } from "@/lib/minors/commissions";
 import { isOwner } from "@/lib/auth/owner";
-import { CreerEnfant, SuiviLienParents } from "@/components/minors/parents";
+import { CreerEnfant, LienProduction, SuiviLienParents } from "@/components/minors/parents";
 import { etatLien, type LienParents } from "@/lib/minors/lien-parents";
 import { tempsTravail } from "@/lib/minors/temps-travail";
 import { TempsTravailMineur } from "@/components/minors/temps-travail";
@@ -96,6 +96,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
   const maintenant = new Date().toISOString();
   const lienDe = new Map<string, LienParents>();
   for (const l of liens ?? []) if (!lienDe.has(l.dossier_id)) lienDe.set(l.dossier_id, { sent_at: l.sent_at, sent_count: l.sent_count, expires_at: l.expires_at, expire: l.expires_at <= maintenant });
+  const { data: lienProduction } = await admin.from("minor_project_links").select("expires_at").eq("projet_id", id).is("revoked_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
   const enfantDe = new Map((enfants ?? []).map(e => [e.id, e]));
   const lignes = (await Promise.all(dossiers.map(async dossier => {
     const enfant = enfantDe.get(dossier.figurant_id);
@@ -204,6 +205,14 @@ export default async function MinorProjectPage({ params, searchParams }: { param
       </div>
     </Card>
 
+    <Card className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-xl font-semibold">🎬 Lien pour la production</h2>
+        <p className="mt-1 text-sm text-text-muted">Un seul lien pour tout le projet : la production voit tous les enfants, où en est chaque dossier, télécharge les pièces et peut déposer une pièce manquante. Elle ne valide rien : la vérification reste à ton équipe.</p>
+      </div>
+      <LienProduction project={id} lien={lienProduction ? { expires_at: lienProduction.expires_at, expire: lienProduction.expires_at <= maintenant } : null} />
+    </Card>
+
     {ouverte && access && <Card id="dossier" className="flex scroll-mt-24 flex-col gap-6 border-2 border-border-strong">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -255,7 +264,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
 
       <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
         <h3 className="text-lg font-semibold">Autres liens</h3>
-        <p className="text-sm text-text-muted">Un lien à copier toi-même : pour la production (elle ne voit que les pièces validées), ou un lien de dépôt sans mail. Valable 7 jours.</p>
+        <p className="text-sm text-text-muted">Un lien à copier toi-même : un lien de dépôt sans mail, ou l’ancien lien production limité à cet enfant (pièces validées seulement). Valable 7 jours.</p>
         <MinorLinkForm dossierId={access.dossier.id} />
       </section>
 
