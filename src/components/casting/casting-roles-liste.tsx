@@ -384,6 +384,16 @@ export function CastingRolesListe({
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("ring-4", "ring-coral");
       setTimeout(() => el.classList.remove("ring-4", "ring-coral"), 2500);
+      // En arrivant d'une autre page (clic dans la cloche), le changement de page remonte tout en haut et coupe le
+      // défilement : la carte s'entourait mais restait hors de l'écran (27/12/2026). On vérifie, et on y retourne.
+      let retours = 0;
+      const verifier = () => {
+        const { top, bottom } = el.getBoundingClientRect();
+        if (bottom > 0 && top < window.innerHeight) return;
+        el.scrollIntoView({ behavior: "auto", block: "center" });
+        if (++retours < 4) setTimeout(verifier, 400);
+      };
+      setTimeout(verifier, 700);
     };
     chercher();
   }, [ouverts]);

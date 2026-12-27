@@ -112,4 +112,7 @@ test('cloche lisible : les 3 dernières « À faire » écrites sans déplier, r
   assert.match(aller, /UUID\.test\(role\) \? `&role=\$\{role\}` : ""/);
   const page = readFileSync(new URL('../src/app/casting/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /e\.figurant_id === params\.profil && e\.role_id === params\.role/);
+  // Arrivée depuis une autre page : si la carte n'est pas à l'écran après le défilement, on y retourne.
+  const liste = readFileSync(new URL('../src/components/casting/casting-roles-liste.tsx', import.meta.url), 'utf8');
+  assert.match(liste, /if \(bottom > 0 && top < window\.innerHeight\) return;\s+el\.scrollIntoView\(\{ behavior: "auto", block: "center" \}\);/);
 });
