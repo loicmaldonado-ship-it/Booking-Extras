@@ -37,10 +37,10 @@ begin begin
  begin delete from public.minor_dossiers where id=dossier; raise exception using errcode='ZX002',message='Dossier supprimé avec fichiers sensibles'; exception when check_violation then null; end;
  begin delete from public.figurants where id=child; raise exception using errcode='ZX002',message='Profil supprimé laissant fichiers orphelins'; exception when check_violation then null; end;
  insert into public.figurant_messages(figurant_id,projet_id,booking_id,sender,corps,categorie) values(child,project,booking,'staff','Fixture convocation','convocation');
- update public.minor_documents set valid_until=shooting-1 where id=document;
+ update public.minor_documents set valid_until=shooting-1 where id=first_document;
  begin insert into public.figurant_messages(figurant_id,projet_id,booking_id,sender,corps,categorie) values(child,project,booking,'staff','Fixture refusée','convocation'); raise exception using errcode='ZX002',message='Convocation mineur après expiration acceptée'; exception when check_violation then null; end;
  begin update public.bookings set date=shooting+1 where id=booking; raise exception using errcode='ZX002',message='Autorisation expirée acceptée'; exception when check_violation then null; end;
- update public.minor_documents set valid_until=shooting+5 where id=document;
+ update public.minor_documents set valid_until=shooting+5 where id=first_document;
  perform public.save_minor_guardians(child,parents);
  assert original_hash=public.minor_guardian_fingerprint(child,1::smallint),'Coordonnées inchangées invalidées';
  perform public.save_minor_guardians(child,jsonb_set(parents,'{first,email}','"changed@example.test"'));

@@ -145,7 +145,7 @@ try {
   const lienProd = (r.result.match(/\/mineurs\/partage\/([0-9a-f]{64})/) || [])[1];
   const prod = await anon();
   const pageProd = await prod.goto(`${BASE}/mineurs/partage/${lienProd}`);
-  check("LEG-03", "Lien de partage production : dossier et autorisation validée visibles", pageProd.status() === 200 && /Autorisation parentale 1/.test(await prod.content()), pageProd.status());
+  check("LEG-03", "Lien de partage production : dossier et autorisation validée visibles", pageProd.status() === 200 && /Autorisation parentale/.test(await prod.content()), pageProd.status());
   const texte = async () => (await staff.content()).replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await staff.goto(`${BASE}/projets/${P}/mineurs/${dossier}/dossier`);
   const sansSociete = await texte();
@@ -160,7 +160,7 @@ try {
   const apresProd = await (await anon()).goto(`${BASE}/mineurs/partage/${lienProd}`);
   const pagesRevoquees = [apres, apresProd];
   const contenus = await Promise.all(pagesRevoquees.map((p) => p.text()));
-  check("LEG-02", "Liens révoqués : plus d'accès au dossier", contenus.every((t) => !t.includes(`${M}${enfantN}`) && !/Autorisation parentale 1/.test(t)), r.result);
+  check("LEG-02", "Liens révoqués : plus d'accès au dossier", contenus.every((t) => !t.includes(`${M}${enfantN}`) && !/Autorisation parentale/.test(t)), r.result);
 
   // ---------- LEG-05 : anonymisation ----------
   const D = iso(debut);

@@ -94,9 +94,9 @@ export default async function MinorProjectPage({ params, searchParams }: { param
     const age = ageOnDate(enfant?.date_naissance, reference);
     const moins16 = (age ?? 18) < 16;
     const dispense2 = !!content.guardians && "absence_reason" in content.guardians.second;
+    // Une seule autorisation par enfant (modèle DRIEETS) : la même feuille, signée par les deux représentants.
     const items = [
-      { key: "guardian_1", label: "Autorisation signée — représentant 1" },
-      ...(dispense2 ? [] : [{ key: "guardian_2", label: "Autorisation signée — représentant 2" }]),
+      { key: "guardian_1", label: dispense2 ? "Autorisation parentale signée" : "Autorisation parentale signée par les deux représentants" },
       ...(moins16 ? content.requirements.filter(r => r.required).map(r => ({ key: `extra_${r.id}`, label: r.label })) : []),
     ];
     const pieces = items.map(item => {
@@ -144,7 +144,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
       <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
         <div>
           <h3 className="text-base font-semibold">Documents à fournir</h3>
-          <p className="mt-1 text-sm text-text-muted">L’autorisation parentale signée de chaque représentant est toujours demandée, à tout âge. Coche ce qu’il faut en plus pour les moins de 16 ans (dossier DRIEETS) ; de 16 à 17 ans, seules les autorisations sont demandées.</p>
+          <p className="mt-1 text-sm text-text-muted">L’autorisation parentale, une seule feuille signée par les deux représentants, est toujours demandée, à tout âge. Coche ce qu’il faut en plus pour les moins de 16 ans (dossier DRIEETS) ; de 16 à 17 ans, seule l’autorisation est demandée.</p>
         </div>
         <MinorPiecesCases key={cases.map(c => `${c.label}:${c.coche}`).join("|")} project={id} pieces={cases} />
         <MinorAutrePieceForm project={id} />
@@ -169,7 +169,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-lg font-semibold">{l.enfant ? nomComplet(l.enfant) : "Profil non visible"}</p>
-              <p className="text-sm text-text-muted">{l.age !== null ? `${l.age} ans au début du tournage · ` : ""}{l.moins16 ? "moins de 16 ans : dossier DRIEETS" : "16-17 ans : autorisations parentales seulement"}</p>
+              <p className="text-sm text-text-muted">{l.age !== null ? `${l.age} ans au début du tournage · ` : ""}{l.moins16 ? "moins de 16 ans : dossier DRIEETS" : "16-17 ans : autorisation parentale seulement"}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className={`${pastille} ${l.resume.complet ? ETAT_STYLE.validee : l.resume.manque.length > 0 ? ETAT_STYLE.manquante : ETAT_STYLE.a_verifier}`}>
@@ -212,7 +212,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
         <h3 className="text-lg font-semibold">Pièces et autorisations</h3>
         {ouverte.pieces.map(piece => {
           const document = piece.document;
-          const numero = piece.key === "guardian_1" ? 1 : piece.key === "guardian_2" ? 2 : null;
+          const numero = piece.key === "guardian_1" ? 1 : null;
           return <div key={piece.key} className="flex flex-col gap-3 rounded-xl border-2 border-border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-semibold">{piece.label}</h4>
@@ -227,12 +227,17 @@ export default async function MinorProjectPage({ params, searchParams }: { param
             </>}
           </div>;
         })}
+        {(() => { const ancienne = ouverte.content.documents.find(d => d.source_key === "guardian_2" && d.storage_path); return ancienne && fileUrls.get(ancienne.id) ? <div className="flex flex-col gap-2 rounded-xl border-2 border-border p-4">
+          <h4 className="font-semibold">Ancienne autorisation du représentant 2</h4>
+          <p className="text-sm text-text-muted">Déposée avant le passage à une seule autorisation. Elle ne compte plus dans le dossier, mais reste consultable.</p>
+          <AnchorButton variant="secondary" taille="petit" className="self-start" href={fileUrls.get(ancienne.id)!} referrerPolicy="no-referrer">⬇️ Télécharger {ancienne.filename ?? "la pièce"}</AnchorButton>
+        </div> : null; })()}
         {ouverte.moins16 && <ButtonLink variant="secondary" taille="petit" className="self-start" href={`/projets/${id}/mineurs/${access.dossier.id}/dossier`}>🖨️ Récapitulatif du dossier DRIEETS</ButtonLink>}
       </section>
 
       <section className="flex flex-col gap-3 border-t-2 border-border pt-5">
         <h3 className="text-lg font-semibold">Liens privés</h3>
-        <p className="text-sm text-text-muted">Un lien de dépôt par représentant (autorisation signée et documents du projet), et un lien pour la production, qui ne montre que les pièces validées. Chaque lien dure 7 jours ; rien n’est envoyé automatiquement, copie le lien et transmets-le.</p>
+        <p className="text-sm text-text-muted">Un lien de dépôt pour l’un ou l’autre représentant (ils déposent la même autorisation, signée par les deux, et les documents du projet), et un lien pour la production, qui ne montre que les pièces validées. Chaque lien dure 7 jours ; rien n’est envoyé automatiquement, copie le lien et transmets-le.</p>
         <MinorLinkForm dossierId={access.dossier.id} />
       </section>
 
@@ -243,7 +248,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
 
       <section className="border-t-2 border-border pt-5">
         <MinorGuardiansForm key={JSON.stringify(ouverte.content.guardians)} dossierId={access.dossier.id} birth={access.child.date_naissance ?? ""} initial={ouverte.content.guardians} />
-        <p className="mt-2 text-xs text-text-muted">Modifier les coordonnées d’un représentant annule la validation de son autorisation : elle devra être revalidée.</p>
+        <p className="mt-2 text-xs text-text-muted">Modifier les coordonnées d’un représentant annule la validation de l’autorisation : elle devra être revalidée.</p>
       </section>
     </Card>}
   </div>;
