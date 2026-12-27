@@ -101,7 +101,9 @@ test('cloche lisible : les 3 dernières « À faire » écrites sans déplier, r
   assert.match(cloche, /partie\("📬 Pour info"[^\n]*, 0\)/);
   const rangee = cloche.slice(cloche.indexOf('function rangee('), cloche.indexOf('function ligne('));
   assert.doesNotMatch(rangee, /truncate/, 'une notification est écrite en entier');
-  assert.doesNotMatch(cloche, /text-\[1[01]px\]/, 'plus de texte minuscule dans le panneau');
+  // Le chiffre posé sur la cloche reste petit ; dans le panneau, plus aucun texte minuscule.
+  const panneau = cloche.slice(cloche.indexOf('function rangee('), cloche.indexOf('<div ref={containerRef}')) + cloche.slice(cloche.indexOf('{open && ('));
+  assert.doesNotMatch(panneau, /text-\[1[01]px\]/, 'plus de texte minuscule dans le panneau');
   // L'avis ou le commentaire du réal ouvre le Casting sur la carte du profil.
   const reel = readFileSync(new URL('../src/lib/casting/reel.ts', import.meta.url), 'utf8');
   assert.equal(reel.split('lien: profil.lienFiche').length - 1, 2);
