@@ -96,30 +96,40 @@ export function lancerEnvol(vers: "casting" | "bookings", ids: string[], nombre:
   const cibleX = Math.min(window.innerWidth - 24, Math.max(24, o.left - decalage + o.width / 2));
   const cibleY = aLEcran ? o.top + o.height / 2 : -40;
 
-  // Une photo de départ par profil : la première carte de ce profil visible à l'écran.
+  // Une photo de départ par profil. Carte visible à l'écran : la photo part de sa place. Carte plus bas dans la page,
+  // ou sans photo : une vignette (la photo si elle existe, sinon une silhouette) part du bouton d'envoi.
+  const b = depuis && depuis !== document.body ? depuis.getBoundingClientRect() : null;
+  const boutonX = b && b.width > 0 ? b.left + b.width / 2 : window.innerWidth / 2;
+  const boutonY = b && b.width > 0 ? b.top + b.height / 2 : window.innerHeight * 0.6;
+  const combien = Math.min(nombre, ENVOL_MAX);
   const voulus = new Set(ids);
   const vus = new Set<string>();
-  const departs: { boite: DOMRect; image: HTMLImageElement | null }[] = [];
+  const departs: { boite: DOMRect; image: HTMLImageElement | null; surPlace: boolean }[] = [];
   for (const el of document.querySelectorAll<HTMLElement>("[data-envol]")) {
     const id = el.dataset.envol ?? "";
-    if (!voulus.has(id) || vus.has(id) || departs.length >= Math.min(nombre, ENVOL_MAX)) continue;
-    const image = Array.from(el.querySelectorAll("img")).find((i) => i.getBoundingClientRect().width > 0) ?? null;
-    const boite = (image ?? el).getBoundingClientRect();
-    if (boite.width === 0 || boite.bottom < 0 || boite.top > window.innerHeight) continue;
+    if (!voulus.has(id) || vus.has(id) || departs.length >= combien) continue;
+    // Seulement une photo déjà chargée : une carte loin dans la page n'a pas encore la sienne.
+    const image = Array.from(el.querySelectorAll("img")).find((i) => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 0) ?? null;
+    if (!image) continue;
     vus.add(id);
-    departs.push({ boite, image });
+    const boite = image.getBoundingClientRect();
+    const surPlace = boite.bottom > 0 && boite.top < window.innerHeight;
+    departs.push({ boite, image, surPlace });
   }
-  if (departs.length === 0) {
-    const b = depuis && depuis !== document.body ? depuis.getBoundingClientRect() : null;
-    const x = b && b.width > 0 ? b.left + b.width / 2 : window.innerWidth / 2;
-    const y = b && b.width > 0 ? b.top + b.height / 2 : window.innerHeight * 0.6;
-    for (let i = 0; i < Math.min(nombre, 3); i++) departs.push({ boite: new DOMRect(x - 22 + (i - 1) * 30, y - 27, 44, 54), image: null });
+  // Profils sans photo : au plus trois silhouettes, pour que quelque chose parte toujours.
+  for (let i = departs.length; i < Math.min(combien, Math.max(departs.length, 3)); i++) {
+    departs.push({ boite: new DOMRect(0, 0, 44, 54), image: null, surPlace: false });
   }
+  // Les vignettes qui partent du bouton s'étalent en éventail autour de lui.
+  const duBouton = departs.filter((d) => !d.surPlace);
+  duBouton.forEach((d, i) => {
+    d.boite = new DOMRect(boutonX - 22 + (i - (duBouton.length - 1) / 2) * 34, boutonY - 27, 44, 54);
+  });
 
   departs.forEach(({ boite, image }, i) => {
     // Une grande photo part en vignette : au plus 120 px de large, au milieu de la photo d'origine.
-    const largeur = image ? Math.min(boite.width, 120) : 44;
-    const hauteur = image ? largeur * Math.min(1.25, boite.height / boite.width) : 54;
+    const largeur = Math.min(boite.width, 120);
+    const hauteur = largeur * Math.min(1.25, boite.height / boite.width);
     const x = boite.left + boite.width / 2;
     const y = boite.top + boite.height / 2;
     const photo = document.createElement("span");
