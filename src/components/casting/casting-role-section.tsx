@@ -511,8 +511,9 @@ export function CastingRoleSection({
                       aria-pressed={filtreAvis === a}
                       title={`Ne garder que les profils notés « ${AVIS_LIBELLES[a]} » par le·la réal`}
                       className={cn(
-                        "rounded-full border-2 px-3 py-0.5 text-xs font-semibold text-text transition-colors",
-                        filtreAvis === a ? "border-text bg-text text-ink" : cn(AVIS_STYLE[a], "hover:border-text")
+                        "rounded-full border-2 px-3 py-0.5 text-xs font-semibold transition-colors",
+                        // Actif : même style que les autres filtres actifs (couleur pleine + ✓ devant).
+                        filtreAvis === a ? "border-coral bg-coral text-ink" : cn(AVIS_STYLE[a], "text-text hover:border-text")
                       )}
                     >
                       {filtreAvis === a ? "✓ " : ""}
