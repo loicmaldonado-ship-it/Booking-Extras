@@ -1,6 +1,7 @@
 "use client";
 
 import { useConfirmation } from "@/components/ui/confirmation";
+import { useNouveaux } from "@/components/ui/use-nouveaux";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
@@ -84,9 +85,11 @@ export function PhotoDropzones({
   }
 
   const { confirmer, fenetre } = useConfirmation();
+  // Photo qui vient d'être envoyée : elle passe du flou au net.
+  const arrivees = useNouveaux(toutesLesPhotos.map((p) => p.id));
 
   async function remove(photoId: string) {
-    if (!(await confirmer({ titre: "Supprimer cette photo de la fiche ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette photo de la fiche ?", efface: `photo-fiche-${photoId}` }))) return;
     startTransition(async () => {
       await deletePhoto(photoId, figurantId);
       router.refresh();
@@ -136,11 +139,13 @@ export function PhotoDropzones({
                   </div>
                 ) : photo?.url ? (
                   <Image
+                    key={photo.id}
+                    id={`photo-fiche-${photo.id}`}
                     src={photo.url}
                     alt={slot.label}
                     fill
                     sizes="(min-width: 768px) 20vw, (min-width: 640px) 33vw, 50vw"
-                    className="object-cover"
+                    className={cn("object-cover", arrivees.has(photo.id) && "photo-revelee")}
                   />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-center text-xs text-text-muted">

@@ -930,6 +930,7 @@ export function CastingEntryManageCard({
           </div>
         ),
         bouton: "Oui, retirer",
+        efface: carte.current,
       }))
     )
       return;
@@ -939,9 +940,13 @@ export function CastingEntryManageCard({
     });
   }
 
+  // « Validé » : le mot se pose sur la carte comme un coup de tampon (le statut reste écrit dans son menu).
+  const [tampon, setTampon] = useState(0);
+  const carte = useRef<HTMLDivElement>(null);
   function changeStatut(statut: BookingStatut) {
     startStatutTransition(async () => {
-      await updateCastingEntryStatut(entry.id, statut);
+      const res = await updateCastingEntryStatut(entry.id, statut);
+      if (statut === "valide" && !res?.error) setTampon((n) => n + 1);
     });
   }
 
@@ -1000,6 +1005,7 @@ export function CastingEntryManageCard({
 
   return (
     <div
+      ref={carte}
       className={cn(
         // Photo à gauche, réglages principaux à droite, le reste sur toute la largeur en dessous : pas de vide sous la photo.
         // Sur téléphone (moins de 480 px) : petite photo à gauche du nom, voir « .carte-casting » dans globals.css.
@@ -1008,6 +1014,16 @@ export function CastingEntryManageCard({
       )}
     >
       {fenetre}
+      {tampon > 0 && (
+        <span
+          key={tampon}
+          aria-hidden="true"
+          onAnimationEnd={() => setTampon(0)}
+          className="tampon pointer-events-none absolute left-4 top-4 z-10 rounded-lg border-4 border-turquoise bg-ink px-3 py-1 text-2xl font-black uppercase tracking-widest text-text"
+        >
+          ✓ Validé
+        </span>
+      )}
       {onToggleSelect && <CaseSelection coche={!!selected} onToggle={onToggleSelect} nom={nomComplet(entry.figurants)} />}
       {/* Grande photo (la vignette du rôle) : un clic ouvre toutes ses photos en grand — celles envoyées pour le rôle
           et celles de son profil, comme sur le lien réal. */}

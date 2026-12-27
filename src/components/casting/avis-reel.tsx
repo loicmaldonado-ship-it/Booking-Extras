@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { useNouveaux } from "@/components/ui/use-nouveaux";
 import { AVIS_LIBELLES, AVIS_ORDRE, AVIS_SYMBOLES, type Avis, type AvisReel, type CompteAvis } from "@/lib/casting/avis";
 
 // Avis du réal (lien réal) bien visibles dans le Casting (27/12/2026). Texte noir sur fond clair + contour de couleur,
@@ -27,6 +28,12 @@ export function ResumeAvisReel({ compte, className }: { compte: CompteAvis; clas
 
 // Sur la carte d'un profil : un bloc par réal, « ? Peut-être — Prénom ».
 export function AvisReelProfil({ avis }: { avis: AvisReel[] }) {
+  return <AvisReelPoses avis={avis} />;
+}
+
+// Un avis qui arrive (ou qui change) pendant que la page est ouverte se pose avec un petit rebond.
+function AvisReelPoses({ avis }: { avis: AvisReel[] }) {
+  const arrives = useNouveaux(avis.map((a) => `${a.nom}-${a.role}-${a.avis}`));
   if (avis.length === 0) return null;
   return (
     <div className="flex flex-col gap-1 self-start" aria-label="Avis du réal">
@@ -36,7 +43,7 @@ export function AvisReelProfil({ avis }: { avis: AvisReel[] }) {
           <span
             key={`${a.nom}-${a.role}`}
             title={`${a.nom}${a.role ? ` (${a.role})` : ""} : ${AVIS_LIBELLES[a.avis]}`}
-            className={cn("rounded-md border-2 px-2.5 py-1 text-sm font-bold text-text", AVIS_STYLE[a.avis])}
+            className={cn("rounded-md border-2 px-2.5 py-1 text-sm font-bold text-text", AVIS_STYLE[a.avis], arrives.has(`${a.nom}-${a.role}-${a.avis}`) && "avis-pose")}
           >
             {AVIS_SYMBOLES[a.avis]} {AVIS_LIBELLES[a.avis]} <span className="font-medium">· {a.nom}</span>
           </span>

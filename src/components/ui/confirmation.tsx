@@ -16,6 +16,9 @@ export type DemandeConfirmation = {
   bouton?: string;
   // Rien n'est effacé pour de bon (retirer d'une liste, désactiver un lien) : pas de « ne peut pas être annulée ».
   reversible?: boolean;
+  // Le bloc qui va disparaître (carte, photo) : l'élément lui-même ou son « id ». Il s'efface dès le « oui », sans
+  // attendre le serveur, et revient si rien n'a été supprimé. Toujours désigné par l'appelant, jamais deviné.
+  efface?: HTMLElement | string | null;
 };
 
 // Étiquette (15/12/2026, idée de Loïc) : un regard en coin, détouré, posé à côté de la question. Écrans de l'équipe
@@ -52,12 +55,15 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
   const [demande, setDemande] = useState<DemandeConfirmation | null>(null);
   const [image, setImage] = useState(0);
   const resoudre = useRef<((ok: boolean) => void) | null>(null);
+  // Bloc désigné par la demande (« efface ») : il s'efface dès le « oui » (animations, cinquième série).
+  const part = useRef<HTMLElement | null>(null);
 
   const confirmer = useCallback(
     (d: DemandeConfirmation) =>
       new Promise<boolean>((res) => {
         resoudre.current?.(false);
         resoudre.current = res;
+        part.current = typeof d.efface === "string" ? document.getElementById(d.efface) : (d.efface ?? null);
         if (etiquette) setImage(etiquetteSuivante());
         setDemande(d);
       }),
@@ -65,6 +71,13 @@ export function useConfirmation({ etiquette = true }: { etiquette?: boolean } = 
   );
 
   function repondre(ok: boolean) {
+    const bloc = part.current;
+    part.current = null;
+    if (ok && bloc) {
+      bloc.classList.add("part-en-suppression");
+      // Si la suppression n'a pas eu lieu (erreur, refus du serveur), le bloc est toujours là : il revient.
+      window.setTimeout(() => bloc.classList.remove("part-en-suppression"), 6000);
+    }
     resoudre.current?.(ok);
     resoudre.current = null;
     setDemande(null);

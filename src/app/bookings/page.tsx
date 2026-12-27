@@ -115,7 +115,7 @@ export default async function BookingsPage({
 
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Journées de tournage</h2>
-        <p className="text-sm text-text-muted">
+        <p className="liste-vide text-sm text-text-muted">
           Aucune journée pour l&apos;instant sur ce projet. Clique les jours de tournage dans le calendrier, puis « Créer » :
           la première journée s&apos;ouvre aussitôt.
         </p>

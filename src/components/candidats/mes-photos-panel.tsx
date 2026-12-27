@@ -1,6 +1,7 @@
 "use client";
 
 import { useConfirmation } from "@/components/ui/confirmation";
+import { useNouveaux } from "@/components/ui/use-nouveaux";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -60,9 +61,11 @@ export function MesPhotosPanel({ photos }: { photos: PhotoWithUrl[] }) {
   }
 
   const { confirmer, fenetre } = useConfirmation({ etiquette: false });
+  // Photo qui vient d'être envoyée : elle passe du flou au net.
+  const arrivees = useNouveaux(photos.map((p) => p.id));
 
   async function remove(photoId: string) {
-    if (!(await confirmer({ titre: "Supprimer cette photo ?" }))) return;
+    if (!(await confirmer({ titre: "Supprimer cette photo ?", efface: `ma-photo-${photoId}` }))) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -86,14 +89,14 @@ export function MesPhotosPanel({ photos }: { photos: PhotoWithUrl[] }) {
       {photos.length > 0 && (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {photos.map((p) => (
-            <div key={p.id} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-ink">
+            <div key={p.id} id={`ma-photo-${p.id}`} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-ink">
               {p.url && (
                 <Image
                   src={p.url}
                   alt={TYPE_LABELS[p.type]}
                   fill
                   sizes="(min-width: 640px) 25vw, 33vw"
-                  className="object-cover"
+                  className={arrivees.has(p.id) ? "photo-revelee object-cover" : "object-cover"}
                 />
               )}
               {p.url && (

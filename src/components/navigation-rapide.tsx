@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/ui/lien";
 import type { LucideIcon } from "lucide-react";
@@ -195,8 +195,37 @@ export function BarreSections({
   useEffect(() => {
     barre.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [courante]);
+  // Le bloc clair de la section ouverte est une pièce à part, qui glisse d'un onglet à l'autre (27/12/2026). Tant que
+  // la page n'a pas mesuré l'onglet (premier affichage), c'est l'onglet lui-même qui porte le fond clair.
+  const bloc = useRef<HTMLSpanElement>(null);
+  const nbOnglets = quotidien.length + (ailleurs ? 1 : 0);
+  useLayoutEffect(() => {
+    const nav = barre.current;
+    const piece = bloc.current;
+    if (!nav || !piece) return;
+    const placer = () => {
+      const onglet = nav.querySelector<HTMLElement>("a[data-ici]");
+      if (!onglet) {
+        nav.removeAttribute("data-glissant");
+        return;
+      }
+      piece.style.left = `${onglet.offsetLeft}px`;
+      piece.style.width = `${onglet.offsetWidth}px`;
+      nav.setAttribute("data-glissant", "");
+    };
+    placer();
+    // Le glissement ne commence qu'après la première mise en place : rien ne bouge à l'ouverture de la page.
+    const image = requestAnimationFrame(() => piece.classList.add("onglet-glissant"));
+    const taille = new ResizeObserver(placer);
+    taille.observe(nav);
+    return () => {
+      cancelAnimationFrame(image);
+      taille.disconnect();
+    };
+  }, [affichee, nbOnglets]);
   return (
-    <nav ref={barre} aria-label="Sections" className="print:hidden flex items-stretch overflow-x-auto bg-bande pl-2 sm:pl-5">
+    <nav ref={barre} aria-label="Sections" className="print:hidden relative flex items-stretch overflow-x-auto bg-bande pl-2 sm:pl-5">
+      <span ref={bloc} aria-hidden="true" className="bloc-onglet pointer-events-none absolute inset-y-0 hidden bg-ink" />
       {/* Bande de couleur sur toute la largeur (13/12/2026, choix de Loïc). La section ouverte se reconnaît à son bloc
           clair ET à son trait dessous : jamais à la seule couleur. */}
       {[...quotidien, ...(ailleurs ? [ailleurs] : [])].map((e) => {
@@ -208,6 +237,7 @@ export function BarreSections({
             ici={ouverte}
             href={lien(e.href)}
             aria-current={ouverte ? "page" : undefined}
+            data-ici={ici ? "" : undefined}
             onClick={(clic) => {
               // Clic simple seulement : avec une touche (nouvel onglet du navigateur), la page ne change pas ici.
               if (!ouverte && clic.button === 0 && !clic.metaKey && !clic.ctrlKey && !clic.shiftKey && !clic.altKey) {
@@ -215,7 +245,7 @@ export function BarreSections({
               }
             }}
             className={cn(
-              "flex shrink-0 items-center gap-2 whitespace-nowrap px-[22px] py-3.5 text-[15px] font-bold text-text transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text max-sm:px-3.5 max-sm:py-3 max-sm:text-sm",
+              "relative flex shrink-0 items-center gap-2 whitespace-nowrap px-[22px] py-3.5 text-[15px] font-bold text-text transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text max-sm:px-3.5 max-sm:py-3 max-sm:text-sm",
               ici ? "bg-ink underline decoration-bande-trait decoration-[3px] underline-offset-[7px]" : "hover:bg-white/45"
             )}
           >

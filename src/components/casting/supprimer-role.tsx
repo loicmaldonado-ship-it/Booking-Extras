@@ -45,9 +45,13 @@ export function SupprimerRole({
   function supprimer() {
     if (!pret) return;
     setErreur(null);
+    // Le rôle s'efface tout de suite ; il revient si le serveur refuse (nom à retaper, erreur).
+    const bloc = document.getElementById(`role-ouvert-${roleId}`) ?? document.getElementById(`role-carte-${roleId}`);
+    bloc?.classList.add("part-en-suppression");
     startTransition(async () => {
       const res = await deleteCastingRole(roleId, demandeLeNom ? saisi : undefined);
       if (res?.confirmation) setTrouve(res.confirmation);
+      if (res?.error || res?.confirmation) bloc?.classList.remove("part-en-suppression");
       if (res?.error) setErreur(res.error);
       else fermer();
     });
