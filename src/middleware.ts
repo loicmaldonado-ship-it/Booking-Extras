@@ -35,6 +35,7 @@ const PUBLIC_PREFIXES = [
   "/compte",
   "/mineurs/depot/",
   "/mineurs/partage/",
+  "/mineurs/production/",
   "/piece/",
   // Image d'aperçu des liens partagés (titre seul, signé) : lue par Mail, Messages, WhatsApp sans compte.
   "/apercu-lien",
