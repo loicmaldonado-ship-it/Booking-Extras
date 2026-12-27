@@ -355,11 +355,11 @@ export function NotificationsBell() {
       {open && (
         <div className="fixed inset-x-3 top-16 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border-2 border-border-strong bg-ink-raised-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[calc(100vh-5.5rem)] sm:w-[36rem]">
           <div className="flex items-center justify-between gap-3 border-b-2 border-border px-4 py-3">
-            <h2 className="text-xl font-bold">Notifications</h2>
+            <h2 className="text-xl font-bold max-sm:text-lg">Notifications</h2>
             {unreadCount > 0 ? (
-              <button type="button" onClick={handleMarkAllRead} className={BOUTON_LIGNE}>
+              <button type="button" onClick={handleMarkAllRead} className={cn(BOUTON_LIGNE, "shrink-0 whitespace-nowrap max-sm:px-3")}>
                 <CheckCheck size={16} strokeWidth={2} aria-hidden />
-                Tout marquer comme lu
+                Tout marquer <span className="max-sm:hidden">comme </span>lu
               </button>
             ) : (
               <span className="text-sm text-text-muted">Tout est lu</span>
@@ -428,8 +428,8 @@ export function NotificationsBell() {
           </div>
 
           {/* Pied du panneau : le rappel « Lu / Traité » et le réglage du son, sortis de l'en-tête pour le laisser clair. */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-border px-4 py-2.5">
-            <p className="text-[13px] text-text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-border px-4 py-2.5 max-sm:px-3 max-sm:py-2">
+            <p className="text-[13px] text-text-muted max-sm:hidden">
               <strong className="text-text">Lu</strong> : la ligne reste, sans « Nouveau ». <strong className="text-text">Traité</strong> : elle
               s&apos;enlève, pour toute l&apos;équipe.
             </p>
@@ -444,7 +444,7 @@ export function NotificationsBell() {
                 }}
                 title={son ? "Un petit son quand une notification « À faire » arrive, ou un message ou un rappel de l'équipe. Cliquer pour le couper." : "Aucun son. Cliquer pour l'activer."}
                 className={cn(
-                  "rounded-full border-2 px-3 py-1 text-sm font-semibold transition-colors",
+                  "rounded-full border-2 px-3 py-1 text-sm font-semibold transition-colors max-sm:px-2.5 max-sm:text-[13px]",
                   son ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink text-text hover:border-text"
                 )}
               >
@@ -457,7 +457,7 @@ export function NotificationsBell() {
                     key={sorte}
                     type="button"
                     onClick={() => jouerSonNotif({ essai: true, sorte })}
-                    className="rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-sm font-semibold text-text transition-colors hover:border-text"
+                    className="rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-sm font-semibold text-text transition-colors hover:border-text max-sm:px-2.5 max-sm:text-[13px]"
                   >
                     {sorte === "cloche" ? "▶ Notification" : "▶ Équipe"}
                   </button>
