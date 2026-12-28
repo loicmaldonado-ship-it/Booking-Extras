@@ -37,7 +37,10 @@ export async function parcoursDuProfil(
     .eq("figurant_id", figurantId);
   let qPresentiels = supabase
     .from("casting_presentiel_entries")
-    .select("projet_id, created_at, convocation_envoyee_le, casting_roles(nom), casting_presentiel_journees(date), projets(nom, nom_code), ajoute:profiles!casting_presentiel_entries_ajoute_par_fkey(prenom, nom)")
+    // Plusieurs liens existent vers ces tables (clés composées par projet) : chaque jointure nomme le sien.
+    .select(
+      "projet_id, created_at, convocation_envoyee_le, casting_roles!casting_presentiel_entries_role_id_fkey(nom), casting_presentiel_journees!casting_presentiel_entries_journee_id_fkey(date), projets!casting_presentiel_entries_projet_id_fkey(nom, nom_code), ajoute:profiles!casting_presentiel_entries_ajoute_par_fkey(prenom, nom)"
+    )
     .eq("figurant_id", figurantId);
   let qEssayages = supabase.from("essayages").select("projet_id, date, projets(nom, nom_code)").eq("figurant_id", figurantId);
   if (mesProjets) {
