@@ -21,6 +21,7 @@ test('parcours : en bref — journées tournées, dernière, à venir, castings,
       booking({ id: 'b2', date: '2026-12-19' }),
       booking({ id: 'b3', date: '2027-01-05', projet_id: 'p2', fonction: 'Passant' }),
       booking({ id: 'b4', date: '2026-12-12', statut: 'annulé', updated_at: '2026-12-11T09:00:00Z' }),
+      booking({ id: 'b5', date: '2026-12-13', statut: 'indisponible', updated_at: '2026-12-11T09:30:00Z' }),
     ],
     castings: [{ projet_id: 'p2', role: 'Le voisin', statut: 'valide', statutLabel: 'Validé', created_at: '2026-12-02T10:00:00Z', submitted_at: null, ajoutePar: 'Loïc MALDONADO' }],
   });
@@ -30,10 +31,10 @@ test('parcours : en bref — journées tournées, dernière, à venir, castings,
     'Dernière : 19/12/2026 · HG (Client de bar)',
     '1 à venir · prochaine le 05/01/2027 · Autre film',
     '1 casting, dont 1 validé',
-    '1 annulation ou indisponibilité',
+    '2 annulations ou indisponibilités',
   ]);
   const hg = p.projets.find((x) => x.id === 'p1');
-  assert.deepEqual(hg.resume, ['3 journées (2 tournées, 1 annulée) · Client de bar']);
+  assert.deepEqual(hg.resume, ['4 journées (2 tournées, 1 annulée, 1 indisponible) · Client de bar']);
   assert.ok(hg.evenements.some((e) => e.texte === 'A tourné le 19/12/2026 — Client de bar'));
   assert.ok(hg.evenements.some((e) => e.texte === 'Annulé·e pour le 12/12/2026 — Client de bar' && e.quand === '2026-12-11T09:00:00Z'));
 });

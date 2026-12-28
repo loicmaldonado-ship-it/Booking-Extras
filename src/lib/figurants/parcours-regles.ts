@@ -150,14 +150,15 @@ export function construireParcours(d: DonneesParcours): Parcours {
     const journees = d.bookings.filter((b) => b.projet_id === id);
     const tournees = journees.filter((b) => aTourne(b, d.aujourdhui)).length;
     const aVenir = journees.filter((b) => b.date >= d.aujourdhui && !SORTIES.has(b.statut)).length;
-    const sorties = journees.filter((b) => SORTIES.has(b.statut)).length;
+    const indispos = journees.filter((b) => b.statut === "indisponible").length;
+    const sorties = journees.filter((b) => SORTIES.has(b.statut)).length - indispos;
     // Journée passée qui n'a jamais été confirmée : on ne sait pas si la personne a tourné — on le dit tel quel.
     const sansConfirmation = journees.filter((b) => b.date < d.aujourdhui && b.statut !== "confirmé" && !SORTIES.has(b.statut)).length;
     const fonctions = [...new Set(journees.map((b) => b.fonction?.trim()).filter((f): f is string => !!f))];
     const castings = d.castings.filter((c) => c.projet_id === id);
     const resume: string[] = [];
     if (journees.length > 0) {
-      const detail = [tournees > 0 ? pluriel(tournees, "tournée", "tournées") : null, aVenir > 0 ? `${aVenir} à venir` : null, sorties > 0 ? pluriel(sorties, "annulée", "annulées") : null, sansConfirmation > 0 ? `${pluriel(sansConfirmation, "passée", "passées")} sans confirmation` : null]
+      const detail = [tournees > 0 ? pluriel(tournees, "tournée", "tournées") : null, aVenir > 0 ? `${aVenir} à venir` : null, sorties > 0 ? pluriel(sorties, "annulée", "annulées") : null, indispos > 0 ? pluriel(indispos, "indisponible", "indisponibles") : null, sansConfirmation > 0 ? `${pluriel(sansConfirmation, "passée", "passées")} sans confirmation` : null]
         .filter(Boolean)
         .join(", ");
       resume.push(`${pluriel(journees.length, "journée", "journées")}${detail ? ` (${detail})` : ""}${fonctions.length > 0 ? ` · ${fonctions.join(", ")}` : ""}`);

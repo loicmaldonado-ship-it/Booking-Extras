@@ -452,6 +452,14 @@ export default function AidePage() {
               carte <UI>🔑 Espace personnel</UI> de la fiche.
             </>,
             <>
+              En haut de chaque fiche, <UI>🗂️ Parcours</UI> dit d&apos;un coup d&apos;œil ce que la personne a fait chez
+              nous : nombre de projets, journées tournées, la dernière, celles à venir, castings, annulations.
+              Dessous, une carte par projet (fonctions, journées, casting) ; <UI>Voir le fil</UI> déplie le détail
+              daté — a postulé, ajouté·e au casting, selftape reçue, booké·e, convocation, réponse, a tourné. Le nom
+              de la personne de l&apos;équipe est écrit à côté du geste quand le site le connaît (messages envoyés,
+              ajouts au casting). Tu n&apos;y vois que tes projets.
+            </>,
+            <>
               Complète les <strong className="text-text">mensurations</strong> et ajoute ses{" "}
               <strong className="text-text">photos</strong> — portrait, pied, selfie, et si besoin des photos
               en tenue.
