@@ -112,7 +112,8 @@ test('carte qui se retourne (Base Profils) : deux faces, celle qu’on ne voit p
 test('message qui s’envole : seulement pour un envoi (pas « Copié » ni « Enregistré »), une fois par envoi', () => {
   const libelle = lire('src/components/ui/libelle-envoi.tsx');
   assert.match(libelle, /const vole = avion \?\? \/envoy\/i\.test\(envoye\);/);
-  assert.match(libelle, /if \(etat === "envoye" && precedent\.current !== "envoye" && vole\) lancerAvion\(libelle\.current\);/);
+  // Huitième série : la feuille du message se plie et devient l'avion ; sans feuille à l'écran, l'avion part du bouton.
+  assert.match(libelle, /if \(etat === "envoye" && precedent\.current !== "envoye" && vole\) lancerLettre\(libelle\.current\);/);
   // Envois groupés : un avion par destinataire (septième série), toujours seulement si quelque chose est parti.
   assert.match(lire('src/components/messages/messages-journee.tsx'), /if \(envoyes > 0\) lancerAvions\(choisis\.map\(\(r\) => r\.figurant_id \?\? ""\), document\.activeElement\);/);
   assert.match(lire('src/components/bookings/bookings-table.tsx'), /if \(result\.sent > 0\) lancerAvions\(convocationAEnvoyer\.map\(\(r\) => r\.figurant_id \?\? ""\), document\.activeElement\);/);

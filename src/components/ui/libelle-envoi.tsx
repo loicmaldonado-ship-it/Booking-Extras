@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { lancerAvion } from "@/components/ui/effets";
+import { lancerLettre } from "@/components/ui/effets";
 
 // Libellé d'un bouton d'envoi : son texte habituel, puis « Envoi… » (points qui respirent), puis « ✓ Envoyé » avec une
 // coche qui se dessine. Le retour reste sur le bouton cliqué (pas de bandeau flottant) et le texte dit toujours l'état.
@@ -14,7 +14,8 @@ export function LibelleEnvoi({
   children: ReactNode;
   enCours?: string;
   envoye?: string;
-  // Avion en papier qui quitte le bouton au moment où le message part : par défaut, seulement quand le libellé parle
+  // Au moment où le message part : la feuille du message se plie et devient l'avion (le champ marqué `data-lettre`
+  // dans la fenêtre de ce bouton) ; sans champ à l'écran, l'avion en papier quitte le bouton : par défaut, seulement quand le libellé parle
   // d'un envoi (« Envoyé », « Mail envoyé »), pas pour « Copié » ni « Enregistré ».
   avion?: boolean;
 }) {
@@ -22,7 +23,7 @@ export function LibelleEnvoi({
   const precedent = useRef(etat);
   const vole = avion ?? /envoy/i.test(envoye);
   useEffect(() => {
-    if (etat === "envoye" && precedent.current !== "envoye" && vole) lancerAvion(libelle.current);
+    if (etat === "envoye" && precedent.current !== "envoye" && vole) lancerLettre(libelle.current);
     precedent.current = etat;
   }, [etat, vole]);
   if (etat === "envoi") {

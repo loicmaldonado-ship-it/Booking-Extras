@@ -816,7 +816,11 @@ export function CastingRolesListe({
                   </button>
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
                 </span>
-                <span className="mt-auto flex items-center justify-between gap-2">
+                <span
+                  className="mt-auto flex items-center justify-between gap-2"
+                  // Milieu de la rangée de visages : au survol ils s'ouvrent en éventail autour de lui (globals.css).
+                  style={{ "--milieu": (Math.min(it.nbProfils, it.visages.length + 1) - 1) / 2 } as CSSProperties}
+                >
                   <span className="visages flex items-center gap-1">
                     {it.visages.map((v, i) =>
                       v.photo ? (

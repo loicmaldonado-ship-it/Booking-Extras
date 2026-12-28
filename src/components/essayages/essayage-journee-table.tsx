@@ -1,5 +1,6 @@
 "use client";
 
+import { noterDepartPhoto } from "@/components/ui/effets";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { nomComplet, formatPrenom } from "@/lib/noms";
 import { useState, useTransition } from "react";
@@ -340,8 +341,8 @@ export function EssayageJourneeTable({
               ×
             </button>
             <div className="flex w-full flex-col items-center gap-2">
-              <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-ink-raised-2">
-                <Link href={`/figurants/${r.figurant_id}`} aria-label={`Voir le profil de ${r.figurants ? nomComplet(r.figurants) : "cette personne"}`} className="absolute inset-0">
+              <div data-envol={r.figurant_id} className="relative aspect-square w-full overflow-hidden rounded-lg bg-ink-raised-2">
+                <Link href={`/figurants/${r.figurant_id}`} onClick={() => noterDepartPhoto(r.figurant_id)} aria-label={`Voir le profil de ${r.figurants ? nomComplet(r.figurants) : "cette personne"}`} className="absolute inset-0">
                   {r.portraitUrl && <Image src={r.portraitUrl} alt="" fill className="object-cover" />}
                 </Link>
                 {r.portraitUrl && (() => {
@@ -349,7 +350,7 @@ export function EssayageJourneeTable({
                   return <ZoomButton src={r.portraitUrl!} gallery={gallery} index={galleryIndexOfUrl(gallery, r.portraitUrl)} />;
                 })()}
               </div>
-              <Link href={`/figurants/${r.figurant_id}`} className="flex flex-col items-center gap-2">
+              <Link href={`/figurants/${r.figurant_id}`} onClick={() => noterDepartPhoto(r.figurant_id)} className="flex flex-col items-center gap-2">
                 <div className="text-sm font-medium">
                   {r.figurants ? nomComplet(r.figurants) : "—"}
                 </div>

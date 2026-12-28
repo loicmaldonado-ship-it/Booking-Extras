@@ -1,5 +1,6 @@
 "use client";
 
+import { useNouveaux } from "@/components/ui/use-nouveaux";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,8 @@ const boutonLigne =
 // Page Partage : tous les liens ouverts, projet par projet. Pour chacun : ce qu'il montre, qui l'a ouvert, un aperçu
 // de ce que voient les collègues, ses réglages, et de quoi le couper (toujours avec confirmation).
 export function LiensActifs({ projets, liens }: { projets: Projet[]; liens: LienActif[] }) {
+  // Lien qui vient d'être créé : sa ligne sort d'une fente comme un ticket de cinéma, avec le talon « Nouveau lien ».
+  const nouveaux = useNouveaux(liens.map((l) => l.cle));
   const router = useRouter();
   const [recherche, setRecherche] = useState("");
   const [genre, setGenre] = useState<GenreLien | null>(null);
@@ -191,7 +194,7 @@ export function LiensActifs({ projets, liens }: { projets: Projet[]; liens: Lien
               <div className="flex flex-col gap-3">
                 {casting.length > 0 && <h3 className="text-sm font-bold uppercase tracking-wide text-text">Booking</h3>}
                 {booking.map((l) => (
-                  <LigneLien key={l.cle} lien={l} onRegler={() => setFenetre({ cle: l.cle, mode: "regler" })} onCouper={() => setFenetre({ cle: l.cle, mode: "couper" })} />
+                  <LigneLien key={l.cle} lien={l} nouveau={nouveaux.has(l.cle)} onRegler={() => setFenetre({ cle: l.cle, mode: "regler" })} onCouper={() => setFenetre({ cle: l.cle, mode: "couper" })} />
                 ))}
               </div>
             )}
@@ -199,7 +202,7 @@ export function LiensActifs({ projets, liens }: { projets: Projet[]; liens: Lien
               <div className="flex flex-col gap-3">
                 <h3 className="text-sm font-bold uppercase tracking-wide text-text">Casting</h3>
                 {casting.map((l) => (
-                  <LigneLien key={l.cle} lien={l} onRegler={() => setFenetre({ cle: l.cle, mode: "regler" })} onCouper={() => setFenetre({ cle: l.cle, mode: "couper" })} />
+                  <LigneLien key={l.cle} lien={l} nouveau={nouveaux.has(l.cle)} onRegler={() => setFenetre({ cle: l.cle, mode: "regler" })} onCouper={() => setFenetre({ cle: l.cle, mode: "couper" })} />
                 ))}
               </div>
             )}
@@ -316,12 +319,14 @@ function Resume({ lien }: { lien: LienActif }) {
   );
 }
 
-function LigneLien({ lien, onRegler, onCouper }: { lien: LienActif; onRegler: () => void; onCouper: () => void }) {
+function LigneLien({ lien, nouveau, onRegler, onCouper }: { lien: LienActif; nouveau: boolean; onRegler: () => void; onCouper: () => void }) {
   const [copie, setCopie] = useState(false);
   const g = GENRES[lien.genre];
   return (
+    <div className={nouveau ? "ticket-sort" : undefined}>
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-ink-raised p-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="flex min-w-0 flex-col gap-1.5">
+        {nouveau && <span className="ticket-talon">Nouveau lien</span>}
         <p className="text-base font-bold text-text">
           {g.icone} {lien.titre}
           {lien.creeLe && <span className="ml-2 text-xs font-medium text-text-muted">créé le {jourParis(lien.creeLe)}</span>}
@@ -355,6 +360,7 @@ function LigneLien({ lien, onRegler, onCouper }: { lien: LienActif; onRegler: ()
           ✂️ Couper le lien
         </button>
       </div>
+    </div>
     </div>
   );
 }

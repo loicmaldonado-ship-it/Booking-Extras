@@ -3,7 +3,8 @@
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
 import { nomComplet, formatPrenom } from "@/lib/noms";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, useTransition } from "react";
+import { arriverPhoto, noterDepartPhoto, repartirPhoto } from "@/components/ui/effets";
 import { cn } from "@/lib/cn";
 import { createPortal } from "react-dom";
 import Image from "@/components/ui/image";
@@ -236,14 +237,18 @@ function PreviewModal({
   items,
   index,
   onIndexChange,
-  onClose,
+  onClose: fermerFenetre,
   ficheSuffixe = "",
+  carte,
 }: {
   items: PreviewItem[];
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
   ficheSuffixe?: string;
+  // Carte d'où l'aperçu a été ouvert : { profil, repère `data-envol` de sa carte } (dans le Casting, la carte porte
+  // l'id de la fiche casting, pas celui du profil).
+  carte?: { id: string; envol: string };
 }) {
   const hasMultiple = items.length > 1;
   const item = items[index] ?? items[0];
@@ -254,6 +259,18 @@ function PreviewModal({
     setIndexVu(index);
     setSens(index === (indexVu + 1) % items.length ? "suivant" : "precedent");
   }
+
+  // La photo de la carte file jusqu'à celle de l'aperçu à l'ouverture, et retourne à sa carte à la fermeture.
+  const idOuvert = item?.id;
+  useLayoutEffect(() => {
+    if (idOuvert) arriverPhoto(idOuvert);
+    // Seulement à l'ouverture : un profil suivant / précédent glisse déjà depuis le côté.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onClose = useCallback(() => {
+    if (idOuvert) repartirPhoto(idOuvert, carte && carte.id === idOuvert ? carte.envol : idOuvert);
+    fermerFenetre();
+  }, [idOuvert, carte, fermerFenetre]);
 
   const goPrev = useCallback(
     () => onIndexChange((index - 1 + items.length) % items.length),
@@ -321,7 +338,7 @@ function PreviewModal({
         )}
       >
         <div className="flex items-center gap-3">
-          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-ink-raised-2">
+          <div data-photo-fiche={item.id} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-ink-raised-2">
             {item.portraitUrl && <Image src={item.portraitUrl} alt="" fill sizes="64px" className="object-cover" />}
           </div>
           <div className="flex flex-1 flex-col gap-0.5">
@@ -332,6 +349,7 @@ function PreviewModal({
           </div>
           <Link
             href={`/figurants/${item.id}${ficheSuffixe}`}
+            onClick={() => noterDepartPhoto(item.id, carte && carte.id === item.id ? carte.envol : item.id)}
             className="shrink-0 text-xs font-medium text-coral hover:underline"
           >
             Fiche complète →
@@ -384,7 +402,10 @@ export function PreviewButton({
   index,
   className = "flex h-6 w-6 items-center justify-center rounded-full border border-border-strong bg-ink text-xs text-text hover:border-coral/60 hover:text-text",
   ficheSuffixe = "",
+  envol,
 }: {
+  // Repère `data-envol` de la carte qui porte ce bouton, quand ce n'est pas l'id du profil (Casting, Présentiel).
+  envol?: string;
   items: PreviewItem[];
   index: number;
   className?: string;
@@ -402,6 +423,8 @@ export function PreviewButton({
           e.preventDefault();
           e.stopPropagation();
           setCurrent(index);
+          const profil = items[index]?.id;
+          if (profil) noterDepartPhoto(profil, envol ?? profil);
           setOpen(true);
         }}
         className={className}
@@ -410,7 +433,7 @@ export function PreviewButton({
       >
         👁️
       </button>
-      {open && <PreviewModal items={items} index={current} onIndexChange={setCurrent} onClose={() => setOpen(false)} ficheSuffixe={ficheSuffixe} />}
+      {open && <PreviewModal items={items} index={current} onIndexChange={setCurrent} onClose={() => setOpen(false)} ficheSuffixe={ficheSuffixe} carte={items[index] ? { id: items[index].id, envol: envol ?? items[index].id } : undefined} />}
     </>
   );
 }

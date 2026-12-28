@@ -3,7 +3,8 @@
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useBasculeGlissante } from "@/components/ui/use-bascule";
-import { lancerAvions, lancerVagueCoches } from "@/components/ui/effets";
+import { useRetourAvion } from "@/components/ui/use-retour-avion";
+import { lancerAvions, lancerLettre, lancerRangement, lancerVagueCoches } from "@/components/ui/effets";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
 import { Card } from "@/components/ui/card";
@@ -178,6 +179,8 @@ export function MessagesJournee({
   );
   const rowParFigurant = useMemo(() => new Map(rows.map((r) => [r.figurant_id ?? "", r])), [rows]);
   const [cochés, setCochés] = useState<Set<string>>(new Set());
+  // Réponse arrivée pendant que la page est affichée : un avion revient se poser sur la carte.
+  useRetourAvion(rows);
   const [filtre, setFiltre] = useState("tous");
   const [vue, setVue] = useState<"trombi" | "liste">(() => {
     try {
@@ -600,7 +603,10 @@ function ProfilsJournee({
               <button
                 key={v}
                 type="button"
-                onClick={() => onVue(v)}
+                onClick={() => {
+                  if (v !== vue) lancerRangement();
+                  onVue(v);
+                }}
                 className={cn("px-3 py-1 font-medium", vue === v ? "bg-coral text-ink" : "bg-ink text-text hover:text-coral")}
               >
                 {v === "trombi" ? "🖼️ Trombi" : "☰ Liste"}
@@ -946,7 +952,8 @@ function Ecrire({
         }
       }
       setProgression(null);
-      // Un avion décolle de la carte de chaque destinataire.
+      // La feuille du message se plie, et un avion décolle de la carte de chaque destinataire.
+      if (envoyes > 0) lancerLettre(document.activeElement, false);
       if (envoyes > 0) lancerAvions(choisis.map((r) => r.figurant_id ?? ""), document.activeElement);
       const pasPartis = echecs ? `⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : ouvre sa bulle pour voir pourquoi` : "";
       setBilan(
@@ -986,6 +993,7 @@ function Ecrire({
           liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été mis en file, mais ${suivi.error} Vérifie avant de réessayer.`);
+        if (res.enFile > 0) lancerLettre(document.activeElement, false);
         if (res.enFile > 0) lancerAvions(choisis.map((r) => r.figurant_id ?? ""), document.activeElement);
         setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");
@@ -1091,7 +1099,7 @@ function Ecrire({
           )}
           <label className="flex flex-col gap-1 text-sm font-medium">
             {texto ? "Texto" : "Message"}
-            <Textarea rows={texto ? 6 : 12} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
+            <Textarea data-lettre rows={texto ? 6 : 12} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
             <span className="text-xs font-normal text-text-muted">
               {"{prenom} {date} {lieu} {fonction} {cachet} {signature}"} sont remplacés pour chaque personne
               {texto ? ` · ${corps.length} caractères` : ""}
@@ -1785,7 +1793,7 @@ function FicheProfil({
       )}
 
       <div className="flex flex-col gap-2 rounded-xl bg-ink-raised p-3">
-        <Textarea rows={2} value={reponse} onChange={(e) => setReponse(e.target.value)} placeholder={`Répondre à ${prenom}…`} />
+        <Textarea data-lettre rows={2} value={reponse} onChange={(e) => setReponse(e.target.value)} placeholder={`Répondre à ${prenom}…`} />
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"

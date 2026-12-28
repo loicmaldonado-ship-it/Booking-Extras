@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { cartesALEcran, lancerEnvolVers } from "@/components/ui/effets";
 import Link from "@/components/ui/lien";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,14 @@ export function DupliquerJournee({
   const [bilan, setBilan] = useState<{ copies: number; dejaLa: number; indispos: number; journeeCreee: boolean } | null>(null);
   const [pending, demarrer] = useTransition();
 
-  function fermer() {
+  // `surPlace` : on reste sur la journée d'origine. Si des profils ont été recopiés, leurs photos suivent alors le
+  // nouvel onglet, une fois qu'il a glissé à sa place (rangee-journees.tsx) : « +40 » s'écrit dessus.
+  function fermer(surPlace = true) {
+    if (surPlace && bilan && bilan.copies > 0 && nouvelleDate) {
+      const cible = `[data-cible-envol="jour-${nouvelleDate}"]`;
+      const copies = bilan.copies;
+      window.setTimeout(() => lancerEnvolVers([cible], cartesALEcran(), copies), 820);
+    }
     setOuvert(false);
     setNouvelleDate("");
     setErreur(null);
@@ -58,7 +66,7 @@ export function DupliquerJournee({
         <Modale
           titre="📋 Dupliquer la journée"
           sousTitre={`Copie du ${formatDateLong(date)} : lieu, convocation, besoins${avecProfils ? " et profils" : ""}.`}
-          onClose={fermer}
+          onClose={() => fermer()}
           bloquee={pending}
         >
           {bilan ? (
@@ -83,7 +91,7 @@ export function DupliquerJournee({
               )}
               <Link
                 href={`/bookings/documents?projet_id=${projetId}&date=${nouvelleDate}`}
-                onClick={fermer}
+                onClick={() => fermer(false)}
                 className="self-start rounded-full bg-coral px-4 py-2 text-sm font-semibold text-ink"
               >
                 Ouvrir la journée du {formatDateShort(nouvelleDate)} →
@@ -128,7 +136,7 @@ export function DupliquerJournee({
               )}
               {erreur && <p className="text-sm text-danger">{erreur}</p>}
               <div className="flex justify-end gap-2 border-t border-border pt-3">
-                <Button type="button" variant="ghost" onClick={fermer} disabled={pending}>
+                <Button type="button" variant="ghost" onClick={() => fermer()} disabled={pending}>
                   Annuler
                 </Button>
                 <Button type="button" onClick={dupliquer} disabled={pending || !nouvelleDate}>

@@ -1274,7 +1274,7 @@ export function CastingEntryManageCard({
         ) : (
           <ContactIcons telephone={f?.telephone} email={f?.email} variant="inline" />
         )}
-        {previewItems && previewIndex !== undefined && <PreviewButton items={previewItems} index={previewIndex} />}
+        {previewItems && previewIndex !== undefined && <PreviewButton items={previewItems} index={previewIndex} envol={entry.id} />}
         <button
           type="button"
           onClick={() => setEditOpen(true)}

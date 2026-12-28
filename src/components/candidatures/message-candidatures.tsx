@@ -110,6 +110,7 @@ export function MessageCandidatures({
       <div className="flex flex-col gap-3">
         <Input value={sujet} onChange={(e) => setSujet(e.target.value)} placeholder="Sujet (mail)" aria-label="Sujet" />
         <textarea
+          data-lettre
           value={corps}
           onChange={(e) => setCorps(e.target.value)}
           rows={8}

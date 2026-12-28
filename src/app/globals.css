@@ -641,7 +641,12 @@ nav[data-glissant] > a[data-ici] { background-color: transparent; }
    grossit pour qu'on le reconnaisse (souris seulement). */
 @media (hover: hover) {
   .visages > * { transition: transform 180ms ease-out; transition-delay: calc(var(--rang, 0) * 35ms); }
-  .carte-role:hover .visages > * { transform: translateY(-4px); }
+  /* Huitième série : au survol de la carte, les visages ne font plus que se soulever, ils s'ouvrent en éventail,
+     comme une main de cartes (--rang et --milieu sont posés par la carte). */
+  .carte-role:hover .visages > * {
+    --ecart: calc(var(--rang, 0) - var(--milieu, 0));
+    transform: translateY(calc(-9px + var(--ecart) * var(--ecart) * 1.6px)) rotate(calc(var(--ecart) * 7deg));
+  }
   .carte-role .visages > *:hover { position: relative; z-index: 1; transform: translateY(-4px) scale(1.45); transition-delay: 0ms; }
 }
 
@@ -768,6 +773,9 @@ button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); out
   .onglet-recoit, .carte-recoit, .coche-vague, .carte-vague, .affiche-deroule, .affiche-tampon { animation: none; }
   .affiche-rouleau { display: none; }
   .imprimante-feuille { transition: none; }
+  .photo-vol, .lettre-pli, .avion-retour, .bouquet-reaction { display: none; }
+  .ticket-sort, .ticket-sort > *, .ticket-talon { animation: none; }
+  .ticket-sort::before { display: none; }
 }
 @media print { .confettis, .avion-envoi { display: none; } }
 @media print { .envol-photo, .plus-envol { display: none; } }
@@ -860,4 +868,59 @@ button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); out
   to { opacity: 1; transform: rotate(-7deg) scale(1); }
 }
 @media print { .imprimante { display: none; } }
+
+/* ---- Animations, huitième série (28/12/2026, Loïc : quatrième liste, les huit). ---- */
+/* 1. La photo qui s'agrandit : la photo de la carte file jusqu'à la photo de la fiche (effets.ts, arriverPhoto). */
+.photo-vol { position: fixed; z-index: 1300; overflow: hidden; pointer-events: none; background: var(--color-ink-raised-2); box-shadow: 0 10px 28px rgb(0 0 0 / 0.3); }
+.photo-vol img { width: 100%; height: 100%; object-fit: cover; }
+/* 2. La lettre qui se plie : la feuille du message, avec ses deux plis, avant de devenir l'avion. */
+.lettre-pli {
+  position: fixed; z-index: 1200; pointer-events: none; border: 2px solid var(--color-border-strong); border-radius: 8px;
+  background:
+    linear-gradient(to bottom, transparent calc(33.3% - 1px), var(--color-border-strong) calc(33.3% - 1px), var(--color-border-strong) calc(33.3% + 1px), transparent calc(33.3% + 1px),
+      transparent calc(66.6% - 1px), var(--color-border-strong) calc(66.6% - 1px), var(--color-border-strong) calc(66.6% + 1px), transparent calc(66.6% + 1px)),
+    var(--color-ink);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.22);
+}
+/* 3. Le retour de l'avion : il arrive du haut de l'écran et se pose sur la carte de la personne qui a répondu. */
+.avion-retour { position: fixed; z-index: 300; color: var(--color-text); pointer-events: none; animation: avion-retour 1000ms cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+@keyframes avion-retour {
+  0% { opacity: 0; transform: translate(min(40vw, 460px), -56vh) scale(1.5) rotate(150deg); }
+  12% { opacity: 1; }
+  80% { opacity: 1; transform: translate(6px, -8px) scale(1.05) rotate(176deg); }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.5) rotate(180deg); }
+}
+/* 6. Le ticket de cinéma : un lien de partage qui vient d'être créé sort d'une fente, avec son talon « Nouveau lien ». */
+.ticket-sort { position: relative; animation: ticket-cadre 900ms linear; }
+@keyframes ticket-cadre {
+  from, to { clip-path: inset(-6px -8px 0 -8px); }
+}
+.ticket-sort::before {
+  content: ""; position: absolute; z-index: 1; left: -6px; right: -6px; top: -4px; height: 8px; border-radius: 4px;
+  background: var(--color-text); animation: ticket-fente 900ms ease-out both;
+}
+@keyframes ticket-fente {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.ticket-sort > :first-child { animation: ticket-sort 720ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes ticket-sort {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+.ticket-talon {
+  align-self: flex-start; padding: 2px 10px; border: 2px dashed var(--color-text); border-radius: 6px; background: var(--color-ink);
+  color: var(--color-text); font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+  animation: affiche-tampon 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 700ms both; transform: rotate(-4deg);
+}
+/* 8. La réaction qui jaillit : six fois la réaction, en bouquet, au-dessus de sa pastille. */
+.bouquet-reaction { position: fixed; z-index: 1300; pointer-events: none; }
+.bouquet-reaction > span { position: absolute; left: -10px; top: -12px; font-size: 20px; line-height: 1; animation: bouquet-reaction 900ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes bouquet-reaction {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  18% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0), var(--dy, -60px)) scale(1.35); }
+}
+@media print { .photo-vol, .lettre-pli, .avion-retour, .bouquet-reaction { display: none; } }
 
