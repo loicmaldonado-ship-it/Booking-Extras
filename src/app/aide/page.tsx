@@ -250,7 +250,8 @@ export default function AidePage() {
               <>
                 <strong className="text-text">Activité du projet</strong> — dans le bandeau du titre des pages{" "}
                 <strong className="text-text">Casting</strong>, <strong className="text-text">Bookings</strong> et
-                d&apos;une journée de tournage, le bouton <UI>🕘 Activité</UI> ouvre une fenêtre volante, en bas à gauche,
+                d&apos;une journée de tournage, le bouton <UI>🕘 Activité</UI> ouvre une fenêtre volante, étroite, à droite de
+                l&apos;écran (au-dessus du bouton <UI>💬 Équipe</UI> ; si tu ouvres la fenêtre d&apos;équipe, elle se pousse à côté),
                 avec ce qui s&apos;est passé sur le projet depuis 30 jours, pour la section où tu es et elle seule. Elle
                 ne bloque pas la page : tu continues à travailler, elle se met à jour toute seule, et ce qui arrive
                 entre par le haut avec la mention « Nouveau ». Elle reste ouverte d&apos;une journée ou d&apos;une page à

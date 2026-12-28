@@ -472,9 +472,16 @@ test('rappels : onglet de la fenêtre, dépliage quand une demande m’est confi
 test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui ouvre une fenêtre pop-up', () => {
   const b = lire('src/components/equipe-fil/bouton-activite.tsx');
   // 28/12/2026, Loïc : « un écran qui défile les actions, une fenêtre volante pour l'activité sur les pages booking et
-  // casting » — la fenêtre pop-up est devenue une fenêtre volante, en bas à gauche, qui ne bloque pas la page.
+  // casting » — la fenêtre pop-up est devenue une fenêtre volante, qui ne bloque pas la page.
+  // Même jour : « Passe la fenêtre d'activité à droite et plus étroite » — à droite, 20rem, au-dessus du bouton Équipe
+  // (qui reste cliquable) ; fenêtre d'équipe ouverte, elle se pousse à sa gauche au lieu de passer dessous.
   assert.doesNotMatch(b, /<Modale/);
-  assert.match(b, /createPortal\(\s*<section\s+aria-label=\{`Activité du \$\{SECTIONS\[section\]\.nom\}`\}\s+className="fenetre-activite fenetre-entree print:hidden fixed bottom-4 left-3 /);
+  assert.match(b, /createPortal\(\s*<section\s+aria-label=\{`Activité du \$\{SECTIONS\[section\]\.nom\}`\}\s+className="fenetre-activite fenetre-entree print:hidden fixed bottom-\[4\.5rem\] right-3 z-40 [^"]*w-\[min\(20rem,calc\(100vw-1\.5rem\)\)\][^"]* sm:right-4"/);
+  assert.doesNotMatch(b, /left-3|left-4/);
+  assert.match(lire('src/components/equipe-fil/fenetre-equipe.tsx'), /aria-label="Fenêtre d'équipe"\s+className="fenetre-equipe fenetre-entree /);
+  const cssActivite = lire('src/app/globals.css');
+  assert.match(cssActivite, /body:has\(\.fenetre-equipe\) \.fenetre-activite \{ right: 28\.5rem; bottom: 1rem;/);
+  assert.match(cssActivite, /@media \(max-width: 799px\) \{\s*body:has\(\.fenetre-equipe\) \.fenetre-activite \{ display: none; \}/);
   // Elle se relit toute seule (onglet à l'écran seulement), par une simple demande — jamais une action serveur.
   assert.match(b, /const RELEVE_MS = 20_000;/);
   assert.match(b, /if \(!document\.hidden\) void relever\(\);/);
