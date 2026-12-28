@@ -269,6 +269,12 @@ fieldset {
 @media (max-width: 1100px) {
   body:has(.barre-montee) .bouton-equipe { display: none; }
 }
+/* Fenêtre volante « 🕘 Activité » (28/12/2026), en bas à gauche : quand la barre d'actions de la sélection monte du bas,
+   elle se range plus haut et plus courte pour ne recouvrir aucun bouton de la barre ; au téléphone, elle s'efface. */
+body:has(.barre-montee) .fenetre-activite { top: 5rem; bottom: auto; height: min(30rem, max(11rem, calc(100dvh - 24rem))); }
+@media (max-width: 639px) {
+  body:has(.barre-montee) .fenetre-activite { display: none; }
+}
 
 /* Profil ajouté dans une journée : la ligne arrive puis reste encadrée un instant, le temps qu'on la repère. */
 @keyframes ligne-arrivee {

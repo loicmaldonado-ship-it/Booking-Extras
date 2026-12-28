@@ -1,5 +1,5 @@
 import type { PanneauRange } from "@/lib/notifications/rangement";
-import type { EtatEquipe, FilLuEquipe, SectionActivite } from "@/lib/equipe-fil/activite";
+import type { EtatEquipe, FilLuEquipe, LigneActivite, SectionActivite } from "@/lib/equipe-fil/activite";
 import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
 import type { PresenceMember } from "@/components/equipe/team-presence-list";
 
@@ -23,6 +23,15 @@ export const releverPresence = () => lire<PresenceMember[]>({ adresse: "/api/rel
 
 export const releverActiviteNouvelle = (projetId: string, section: SectionActivite) =>
   lire<{ nouveau: boolean }>({ adresse: `/api/releve?quoi=activite&projet=${encodeURIComponent(projetId)}&section=${section}` });
+
+// Fenêtre volante « 🕘 Activité » : ses lignes. En POST, parce que cette lecture marque l'activité comme vue.
+export const releverActivite = (projetId: string, section: SectionActivite) =>
+  lire<{ error?: string; lignes: LigneActivite[] }>({
+    adresse: "/api/releve",
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ quoi: "activite", projetId, section }),
+  });
 
 export type FilLu = FilLuEquipe;
 export type RappelsLus = { error?: string; rappels: RappelEquipe[]; membres: MembreEquipe[] };
