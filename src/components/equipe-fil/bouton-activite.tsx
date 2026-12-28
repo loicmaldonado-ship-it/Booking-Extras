@@ -128,7 +128,7 @@ export function BoutonActivite({ projetId, section }: { projetId: string; sectio
         createPortal(
           <section
             aria-label={`Activité du ${SECTIONS[section].nom}`}
-            className="fenetre-activite fenetre-entree print:hidden fixed bottom-4 left-3 z-40 flex h-[min(30rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-1.5rem))] flex-col rounded-2xl border-2 border-border-strong bg-ink shadow-xl sm:left-4"
+            className="fenetre-activite fenetre-entree print:hidden fixed bottom-[4.5rem] right-3 z-40 flex h-[min(30rem,calc(100dvh-10rem))] w-[min(20rem,calc(100vw-1.5rem))] flex-col rounded-2xl border-2 border-border-strong bg-ink shadow-xl sm:right-4"
           >
             <header className="flex items-start justify-between gap-2 rounded-t-2xl border-b-2 border-border-strong bg-ink-raised p-3">
               <div className="flex min-w-0 flex-col gap-0.5">

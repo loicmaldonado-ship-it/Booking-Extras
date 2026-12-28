@@ -292,7 +292,7 @@ export function FenetreEquipe() {
   return (
     <section
       aria-label="Fenêtre d'équipe"
-      className="fenetre-entree print:hidden fixed bottom-4 right-3 z-50 flex h-[min(34rem,calc(100dvh-6rem))] w-[min(26rem,calc(100vw-1.5rem))] flex-col rounded-2xl border-2 border-border-strong bg-ink shadow-xl sm:right-4"
+      className="fenetre-equipe fenetre-entree print:hidden fixed bottom-4 right-3 z-50 flex h-[min(34rem,calc(100dvh-6rem))] w-[min(26rem,calc(100vw-1.5rem))] flex-col rounded-2xl border-2 border-border-strong bg-ink shadow-xl sm:right-4"
     >
       <header className="flex flex-col gap-2 rounded-t-2xl border-b-2 border-border-strong bg-ink-raised p-3">
         <div className="flex items-center justify-between gap-2">
