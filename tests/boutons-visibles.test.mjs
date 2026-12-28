@@ -57,7 +57,10 @@ test('boutons « Satin » : reflet, trait d\'un pixel, ombre courte ; ne bougent
   assert.ok(bloc.includes(`${actions} {\n    background-image: linear-gradient(`));
   assert.match(bloc, /box-shadow: inset 0 1px 0 rgb\(255 255 255 \/ 0\.9\), 0 1px 1\.5px rgb\(24 15 38 \/ 0\.18\);/);
   // Plus de soulèvement au survol ; au clic le bouton se creuse sans bouger.
-  assert.doesNotMatch(bloc.slice(0, bloc.indexOf('Raccourcis du bandeau')), /translateY/);
+  const satin = bloc.slice(0, bloc.indexOf('Raccourcis du bandeau'));
+  assert.doesNotMatch(satin.replace(/:is\(\[aria-pressed\], \[class\*="rounded-t-"\], \[role="tab"\]\)[^{]*\{[^}]*\}/g, ''), /translateY/);
+  // Onglets et liens de choix : relief d'avant, inchangé.
+  assert.ok(bloc.includes(':is([aria-pressed], [class*="rounded-t-"], [role="tab"]):hover:not(:disabled) {\n      transform: translateY(-1.5px);'));
   assert.ok(bloc.includes(`${actions}:active:not(:disabled) {\n    transform: none;`));
   assert.match(bloc, /button:active:not\(:disabled\) \{ transform: scale\(0\.97\); \}/);
   // Trait d'un pixel, hors couche ; seuls les contours entiers de 2 px sont affinés ; le survol garde ses couleurs.
