@@ -1,19 +1,36 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { setAnnonceEnLigne } from "@/lib/annonces/actions";
 
 // Annonce masquée : bandeau en tête de la page de l'annonce, avec « Mettre en ligne ».
-export function BandeauAnnonceMasquee({ id, titre, detail }: { id: string; titre: string; detail?: string }) {
+// La page le rend toujours (masquee = vrai ou faux) : l'affiche de la mise en ligne doit rester à l'écran même une
+// fois la page à jour, quand l'annonce n'est déjà plus masquée.
+export function BandeauAnnonceMasquee({
+  id,
+  titre,
+  detail,
+  masquee,
+}: {
+  id: string;
+  titre: string;
+  detail?: string;
+  masquee: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   // Mise en ligne réussie : à la place du bandeau, l'annonce se déroule comme une affiche qu'on colle et « En ligne »
-  // se pose dessus (animations, septième série). La page se met à jour juste après.
+  // se pose dessus (animations, septième série). Elle reste le temps d'être lue, puis s'en va.
   const [enLigne, setEnLigne] = useState(false);
+  useEffect(() => {
+    if (!enLigne) return;
+    const fin = window.setTimeout(() => setEnLigne(false), 3200);
+    return () => window.clearTimeout(fin);
+  }, [enLigne]);
   if (enLigne) {
     return (
       <div role="status" className="flex flex-col items-start gap-2">
@@ -30,6 +47,7 @@ export function BandeauAnnonceMasquee({ id, titre, detail }: { id: string; titre
       </div>
     );
   }
+  if (!masquee) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-yellow/60 bg-yellow/10 px-4 py-3">
       <div className="text-sm">
@@ -47,13 +65,9 @@ export function BandeauAnnonceMasquee({ id, titre, detail }: { id: string; titre
           startTransition(async () => {
             setErreur(null);
             const res = await setAnnonceEnLigne(id, true);
-            if (res.error) {
-              setErreur(res.error);
-              router.refresh();
-              return;
-            }
-            setEnLigne(true);
-            window.setTimeout(() => router.refresh(), 2400);
+            if (res.error) setErreur(res.error);
+            else setEnLigne(true);
+            router.refresh();
           })
         }
       >

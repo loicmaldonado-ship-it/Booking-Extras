@@ -63,7 +63,10 @@ test("document qui sort : la feuille avance avec les pages vraiment prêtes, le 
 
 test("affiche qui se déroule : seulement si la mise en ligne a réussi, avec le texte écrit", () => {
   const enLigne = lire("src/components/annonces/en-ligne.tsx");
-  assert.match(enLigne, /if \(res\.error\) \{\s+setErreur\(res\.error\);\s+router\.refresh\(\);\s+return;\s+\}\s+setEnLigne\(true\);/);
+  assert.match(enLigne, /if \(res\.error\) setErreur\(res\.error\);\s+else setEnLigne\(true\);\s+router\.refresh\(\);/);
+  // L'affiche tient même quand la page, à jour, ne dit plus l'annonce masquée ; sinon rien pour une annonce en ligne.
+  assert.match(enLigne, /if \(!masquee\) return null;/);
+  assert.match(lire("src/app/annonces/[id]/page.tsx"), /masquee=\{annonce\.en_ligne === false\}/);
   assert.match(enLigne, /✓ L&apos;annonce est en ligne\./);
   assert.match(enLigne, /<span className="affiche-tampon" aria-hidden="true">En ligne<\/span>/);
 });
