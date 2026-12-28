@@ -953,7 +953,7 @@ function Ecrire({
       }
       setProgression(null);
       // La feuille du message se plie, et un avion décolle de la carte de chaque destinataire.
-      if (envoyes > 0) lancerLettre(document.activeElement, false);
+      if (envoyes > 0) lancerLettre(null, false);
       if (envoyes > 0) lancerAvions(choisis.map((r) => r.figurant_id ?? ""), document.activeElement);
       const pasPartis = echecs ? `⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : ouvre sa bulle pour voir pourquoi` : "";
       setBilan(
@@ -993,7 +993,7 @@ function Ecrire({
           liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été mis en file, mais ${suivi.error} Vérifie avant de réessayer.`);
-        if (res.enFile > 0) lancerLettre(document.activeElement, false);
+        if (res.enFile > 0) lancerLettre(null, false);
         if (res.enFile > 0) lancerAvions(choisis.map((r) => r.figurant_id ?? ""), document.activeElement);
         setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");

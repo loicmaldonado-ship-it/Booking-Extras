@@ -373,7 +373,11 @@ export function repartirPhoto(id: string, carte = id) {
 const LETTRE_MS = 560;
 export function lancerLettre(depuis?: Element | null, avion = true) {
   if (calme()) return;
-  const champ = depuis?.closest('[role="dialog"], form, [data-fenetre-lettre]')?.querySelector<HTMLElement>("[data-lettre]");
+  // Avec un bouton : la feuille de sa fenêtre. Sans bouton (envoi en masse : le bouton, grisé pendant l'envoi, n'est
+  // plus un repère sûr) : la feuille de message affichée à l'écran.
+  const champ = depuis
+    ? depuis.closest('[role="dialog"], form, [data-fenetre-lettre]')?.querySelector<HTMLElement>("[data-lettre]")
+    : [...document.querySelectorAll<HTMLElement>("[data-lettre]")].find((c) => aLEcran(c.getBoundingClientRect()));
   const r = champ?.getBoundingClientRect();
   if (!r || !aLEcran(r)) {
     if (avion) lancerAvion(depuis);

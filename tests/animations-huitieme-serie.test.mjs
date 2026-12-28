@@ -39,11 +39,13 @@ test("photo qui s'agrandit : la carte et la fiche sont désignées, la photo ne 
 
 test("lettre qui se plie : la feuille du message, sinon l'avion part du bouton comme avant", () => {
   assert.match(effets, /closest\('\[role="dialog"\], form, \[data-fenetre-lettre\]'\)\?\.querySelector<HTMLElement>\("\[data-lettre\]"\)/);
+  // Envoi en masse : pas de bouton comme repère (grisé pendant l'envoi), la feuille affichée à l'écran.
+  assert.match(effets, /: \[\.\.\.document\.querySelectorAll<HTMLElement>\("\[data-lettre\]"\)\]\.find\(\(c\) => aLEcran\(c\.getBoundingClientRect\(\)\)\);/);
   assert.match(effets, /if \(!r \|\| !aLEcran\(r\)\) \{\s+if \(avion\) lancerAvion\(depuis\);\s+return;\s+\}/);
   assert.match(effets, /window\.setTimeout\(\(\) => feuille\.remove\(\), LETTRE_MS \+ 60\);/);
   const messages = lire("src/components/messages/messages-journee.tsx");
-  assert.match(messages, /if \(envoyes > 0\) lancerLettre\(document\.activeElement, false\);/);
-  assert.match(messages, /if \(res\.enFile > 0\) lancerLettre\(document\.activeElement, false\);/);
+  assert.match(messages, /if \(envoyes > 0\) lancerLettre\(null, false\);/);
+  assert.match(messages, /if \(res\.enFile > 0\) lancerLettre\(null, false\);/);
   assert.equal(messages.split("data-lettre").length - 1, 2);
   for (const chemin of ["src/components/bookings/bookings-table.tsx", "src/components/candidatures/message-candidatures.tsx", "src/components/casting/actions-selection-role.tsx", "src/components/casting-presentiel/presentiel-journee-table.tsx"]) {
     assert.match(lire(chemin), /<textarea\s+data-lettre/, chemin);

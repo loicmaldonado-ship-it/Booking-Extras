@@ -1161,7 +1161,7 @@ export function BookingsTable({
       setProgressionLibre(null);
       setSendPending(false);
       setSendResult({ sent, failed });
-      if (sent > 0) lancerLettre(document.activeElement, false);
+      if (sent > 0) lancerLettre(null, false);
       if (sent > 0) lancerAvions(selectedWithEmail.map((r) => r.figurant_id ?? ""), document.activeElement);
       if (sent > 0) enregistrerDernierMessage("journee-libre", libreSubject, libreMessage);
       if (failed === 0) {
