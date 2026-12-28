@@ -28,7 +28,7 @@ test('effets posés par-dessus la page : jamais si moins de mouvement demandé, 
   assert.match(effets, /export function lancerAvion\([^)]*\) \{\s+if \(calme\(\)\) return;/);
   assert.match(effets, /boite\.setAttribute\("aria-hidden", "true"\)/);
   assert.match(effets, /window\.setTimeout\(\(\) => boite\.remove\(\), \d+\)/);
-  assert.match(effets, /window\.setTimeout\(\(\) => avion\.remove\(\), \d+\)/);
+  assert.match(effets, /window\.setTimeout\(\(\) => avion\.remove\(\), \d+ \+ retard\)/);
 });
 
 test('rôle déplié : il se déroule, et sa barre sait quand elle est accrochée en haut', () => {
@@ -113,6 +113,7 @@ test('message qui s’envole : seulement pour un envoi (pas « Copié » ni « E
   const libelle = lire('src/components/ui/libelle-envoi.tsx');
   assert.match(libelle, /const vole = avion \?\? \/envoy\/i\.test\(envoye\);/);
   assert.match(libelle, /if \(etat === "envoye" && precedent\.current !== "envoye" && vole\) lancerAvion\(libelle\.current\);/);
-  assert.match(lire('src/components/messages/messages-journee.tsx'), /if \(envoyes > 0\) lancerAvion\(document\.activeElement\);/);
-  assert.match(lire('src/components/bookings/bookings-table.tsx'), /if \(result\.sent > 0\) lancerAvion\(document\.activeElement\);/);
+  // Envois groupés : un avion par destinataire (septième série), toujours seulement si quelque chose est parti.
+  assert.match(lire('src/components/messages/messages-journee.tsx'), /if \(envoyes > 0\) lancerAvions\(choisis\.map\(\(r\) => r\.figurant_id \?\? ""\), document\.activeElement\);/);
+  assert.match(lire('src/components/bookings/bookings-table.tsx'), /if \(result\.sent > 0\) lancerAvions\(convocationAEnvoyer\.map\(\(r\) => r\.figurant_id \?\? ""\), document\.activeElement\);/);
 });

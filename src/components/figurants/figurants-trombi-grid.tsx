@@ -1,5 +1,6 @@
 "use client";
 
+import { lancerVagueCoches } from "@/components/ui/effets";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useState } from "react";
@@ -72,6 +73,7 @@ export function FigurantsTrombiGrid({
   }
 
   function toggleAll() {
+    lancerVagueCoches();
     setSelected(allSelected ? new Set() : new Set(figurants.map((f) => f.id)));
   }
 

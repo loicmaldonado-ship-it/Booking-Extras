@@ -40,15 +40,50 @@ export function lancerAvion(depuis?: Element | null) {
   const r = depuis && depuis !== document.body ? depuis.getBoundingClientRect() : null;
   const x = r && r.width > 0 ? r.left + r.width / 2 : window.innerWidth / 2;
   const y = r && r.width > 0 ? r.top + r.height / 2 : window.innerHeight * 0.72;
+  poserAvion(x, y, 0);
+}
+
+function poserAvion(x: number, y: number, retard: number) {
   const avion = document.createElement("span");
   avion.className = "avion-envoi";
   avion.setAttribute("aria-hidden", "true");
   avion.style.left = `${x - 14}px`;
   avion.style.top = `${y - 14}px`;
+  if (retard > 0) {
+    avion.style.animationDelay = `${retard}ms`;
+    avion.style.animationFillMode = "both";
+  }
   avion.innerHTML =
     '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21.5 2.5 2.5 10l7 3 3 7z"/><path d="M21.5 2.5 9.5 13"/></svg>';
   document.body.append(avion);
-  window.setTimeout(() => avion.remove(), 1200);
+  window.setTimeout(() => avion.remove(), 1200 + retard);
+}
+
+// Envoi groupé (convocations, message à plusieurs) : un avion décolle de la carte de chaque destinataire, l'un après
+// l'autre (septième série, 28/12/2026). Les cartes sont désignées par `data-envol`, comme pour l'envol des photos. Si
+// aucune n'est à l'écran, un seul avion part du bouton, comme avant.
+const RAFALE_MAX = 10;
+export function lancerAvions(ids: string[], depuis?: Element | null) {
+  if (calme()) return;
+  const voulus = new Set(ids);
+  const vus = new Set<string>();
+  const departs: { x: number; y: number }[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>("[data-envol]")) {
+    const id = el.dataset.envol ?? "";
+    if (!voulus.has(id) || vus.has(id) || departs.length >= RAFALE_MAX) continue;
+    const image = Array.from(el.querySelectorAll("img")).find((i) => i.getBoundingClientRect().width > 0);
+    const r = (image ?? el).getBoundingClientRect();
+    if (r.width === 0 || r.bottom <= 0 || r.top >= window.innerHeight) continue;
+    vus.add(id);
+    // Sur une ligne de tableau, l'avion part du début de la ligne, pas de son milieu.
+    departs.push({ x: image ? r.left + r.width / 2 : r.left + Math.min(r.width / 2, 60), y: r.top + r.height / 2 });
+  }
+  if (departs.length === 0) {
+    lancerAvion(depuis);
+    return;
+  }
+  departs.sort((a, b) => a.y - b.y || a.x - b.x);
+  departs.forEach((d, i) => poserAvion(d.x, d.y, i * 110));
 }
 
 // Changement de statut en masse : pendant quelques secondes, les pastilles de statut qui changent se posent l'une après
@@ -77,24 +112,39 @@ export function retardDeVague(el: Element): number | null {
 const ENVOL_MAX = 8;
 const ENVOL_MS = 720;
 const ENVOL_ECART_MS = 80;
-export function lancerEnvol(vers: "casting" | "bookings", ids: string[], nombre: number, depuis?: Element | null) {
+export function lancerEnvol(vers: "casting" | "bookings" | "essayages", ids: string[], nombre: number, depuis?: Element | null) {
+  lancerEnvolVers([`nav[aria-label="Sections"] a[href^="/${vers}"]`], ids, nombre, depuis);
+}
+
+// Même envol vers n'importe quel endroit de la page (animations, septième série, 28/12/2026) : onglet « Réserve » ou
+// « Essayages » du classeur, onglet d'une autre journée, carte d'un autre rôle. `cibles` est une liste de sélecteurs
+// essayés dans l'ordre : le premier qui existe à l'écran est l'arrivée (le dernier est en général l'onglet de la barre
+// de sections, toujours là). Le nom écrit quand l'arrivée est hors de l'écran vient de `data-nom-envol`, sinon du texte.
+export function lancerEnvolVers(cibles: string[], ids: string[], nombre: number, depuis?: Element | null) {
   if (nombre <= 0 || calme()) return;
-  const onglet = document.querySelector<HTMLElement>(`nav[aria-label="Sections"] a[href^="/${vers}"]`);
+  let onglet: HTMLElement | null = null;
+  for (const selecteur of cibles) {
+    onglet = Array.from(document.querySelectorAll<HTMLElement>(selecteur)).find((e) => e.getBoundingClientRect().width > 0) ?? null;
+    if (onglet) break;
+  }
   if (!onglet) return;
+  const arrivee = onglet;
   const o = onglet.getBoundingClientRect();
   const aLEcran = o.bottom > 0 && o.top < window.innerHeight;
+  const enDessous = o.top >= window.innerHeight;
   // Écran étroit : la barre défile de côté et l'onglet d'arrivée peut être caché. Elle glisse alors jusqu'à lui, et les
   // photos visent la place où il sera.
-  const barre = onglet.closest("nav");
+  let barre: HTMLElement | null = onglet.parentElement;
+  while (barre && barre !== document.body && !/(auto|scroll)/.test(getComputedStyle(barre).overflowX)) barre = barre.parentElement;
   let decalage = 0;
-  if (barre) {
+  if (barre && barre !== document.body) {
     const b = barre.getBoundingClientRect();
     if (o.left < b.left + 8) decalage = o.left - b.left - 8;
     else if (o.right > b.right - 8) decalage = o.right - b.right + 8;
     if (decalage !== 0) barre.scrollBy({ left: decalage, behavior: "smooth" });
   }
   const cibleX = Math.min(window.innerWidth - 24, Math.max(24, o.left - decalage + o.width / 2));
-  const cibleY = aLEcran ? o.top + o.height / 2 : -40;
+  const cibleY = aLEcran ? o.top + o.height / 2 : enDessous ? window.innerHeight + 40 : -40;
 
   // Une photo de départ par profil. Carte visible à l'écran : la photo part de sa place. Carte plus bas dans la page,
   // ou sans photo : une vignette (la photo si elle existe, sinon une silhouette) part du bouton d'envoi.
@@ -173,21 +223,57 @@ export function lancerEnvol(vers: "casting" | "bookings", ids: string[], nombre:
   // À l'arrivée de la première photo : l'onglet saute et le nombre s'écrit dessous. Page défilée, onglet hors de
   // l'écran : le nombre s'écrit en haut, là où les photos sortent, avec le nom de la section.
   window.setTimeout(() => {
+    // Un onglet saute franchement ; une grande carte (rôle) ne fait qu'un léger sursaut.
+    const saut = o.width > 220 ? "carte-recoit" : "onglet-recoit";
     if (aLEcran) {
-      onglet.classList.remove("onglet-recoit");
-      void onglet.offsetWidth;
-      onglet.classList.add("onglet-recoit");
+      arrivee.classList.remove(saut);
+      void arrivee.offsetWidth;
+      arrivee.classList.add(saut);
     }
     const plus = document.createElement("span");
     plus.className = "plus-envol";
     plus.setAttribute("aria-hidden", "true");
-    plus.textContent = aLEcran ? `+${nombre}` : `+${nombre} · ${(onglet.textContent ?? "").trim()}`;
+    plus.textContent = aLEcran ? `+${nombre}` : `+${nombre} · ${(arrivee.dataset.nomEnvol ?? arrivee.textContent ?? "").trim()}`;
     plus.style.left = `${aLEcran ? cibleX : Math.min(window.innerWidth - 90, Math.max(90, cibleX))}px`;
-    plus.style.top = `${aLEcran ? o.bottom - 6 : 6}px`;
+    plus.style.top = `${aLEcran ? Math.min(window.innerHeight - 34, o.bottom - 6) : enDessous ? window.innerHeight - 34 : 6}px`;
     document.body.append(plus);
     window.setTimeout(() => {
       plus.remove();
-      onglet.classList.remove("onglet-recoit");
+      arrivee.classList.remove(saut);
     }, 1700 + departs.length * ENVOL_ECART_MS);
   }, ENVOL_MS * 0.9);
+}
+
+// « Tout sélectionner » (septième série, 28/12/2026) : les cases qui viennent d'être cochées se posent en vague, en
+// diagonale à travers la grille, au lieu de toutes d'un coup. À appeler dans le clic du bouton, AVANT de changer la
+// sélection : on retient les cases déjà cochées, puis, une fois l'écran à jour, seules les nouvelles sont animées.
+const CASES_COCHEES =
+  'input[type="checkbox"]:checked, button[aria-pressed="true"][aria-label^="Sélectionner"], button[aria-pressed="true"][aria-label^="Décocher"], [data-coche="true"]';
+export function lancerVagueCoches() {
+  if (calme()) return;
+  const avant = new Set(document.querySelectorAll<HTMLElement>(CASES_COCHEES));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const nouvelles = Array.from(document.querySelectorAll<HTMLElement>(CASES_COCHEES))
+        .filter((c) => !avant.has(c))
+        .map((c) => ({ c, r: c.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && r.bottom > 0 && r.top < window.innerHeight);
+      if (nouvelles.length < 2) return;
+      const haut = Math.min(...nouvelles.map(({ r }) => r.top));
+      const gauche = Math.min(...nouvelles.map(({ r }) => r.left));
+      for (const { c, r } of nouvelles) {
+        const retard = `${Math.min(520, Math.round((r.top - haut) * 0.45 + (r.left - gauche) * 0.3))}ms`;
+        const carte = c.closest<HTMLElement>("[data-envol]");
+        for (const [el, classe] of [[c, "coche-vague"], [carte, "carte-vague"]] as const) {
+          if (!el) continue;
+          el.style.setProperty("--retard", retard);
+          el.classList.add(classe);
+          window.setTimeout(() => {
+            el.classList.remove(classe);
+            el.style.removeProperty("--retard");
+          }, 1100);
+        }
+      }
+    })
+  );
 }

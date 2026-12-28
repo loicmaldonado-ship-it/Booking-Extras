@@ -1,5 +1,6 @@
 "use client";
 
+import { lancerVagueCoches } from "@/components/ui/effets";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { AVIS_LIBELLES, AVIS_ORDRE, AVIS_SYMBOLES, type Avis } from "@/lib/casting/avis";
 import { AVIS_STYLE } from "@/components/casting/avis-reel";
@@ -201,6 +202,7 @@ export function CastingRoleSection({
 
   // Coche (ou décoche) d'un coup tous les profils d'un groupe de statut, sans toucher au reste de la sélection.
   function toggleGroupe(ids: string[]) {
+    lancerVagueCoches();
     setSelected((prev) => {
       const next = new Set(prev);
       const toutSelectionne = ids.every((id) => next.has(id));
@@ -247,6 +249,7 @@ export function CastingRoleSection({
   const valides = entries.filter((e) => e.statut === "valide");
 
   function toggleSelectAll() {
+    lancerVagueCoches();
     setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.id)));
   }
 

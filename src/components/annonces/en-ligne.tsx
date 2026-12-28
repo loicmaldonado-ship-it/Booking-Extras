@@ -7,10 +7,29 @@ import { useConfirmation } from "@/components/ui/confirmation";
 import { setAnnonceEnLigne } from "@/lib/annonces/actions";
 
 // Annonce masquée : bandeau en tête de la page de l'annonce, avec « Mettre en ligne ».
-export function BandeauAnnonceMasquee({ id }: { id: string }) {
+export function BandeauAnnonceMasquee({ id, titre, detail }: { id: string; titre: string; detail?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
+  // Mise en ligne réussie : à la place du bandeau, l'annonce se déroule comme une affiche qu'on colle et « En ligne »
+  // se pose dessus (animations, septième série). La page se met à jour juste après.
+  const [enLigne, setEnLigne] = useState(false);
+  if (enLigne) {
+    return (
+      <div role="status" className="flex flex-col items-start gap-2">
+        <div className="affiche-scene">
+          <div className="affiche-deroule rounded-xl border-2 border-border-strong bg-ink px-5 py-4 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wide text-text-muted">Annonce</p>
+            <p className="break-words text-xl font-bold leading-tight text-text">{titre}</p>
+            {detail && <p className="mt-1 text-sm text-text-muted">{detail}</p>}
+          </div>
+          <span className="affiche-rouleau" aria-hidden="true" />
+          <span className="affiche-tampon" aria-hidden="true">En ligne</span>
+        </div>
+        <p className="text-sm font-semibold text-text">✓ L&apos;annonce est en ligne.</p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-yellow/60 bg-yellow/10 px-4 py-3">
       <div className="text-sm">
@@ -28,8 +47,13 @@ export function BandeauAnnonceMasquee({ id }: { id: string }) {
           startTransition(async () => {
             setErreur(null);
             const res = await setAnnonceEnLigne(id, true);
-            if (res.error) setErreur(res.error);
-            router.refresh();
+            if (res.error) {
+              setErreur(res.error);
+              router.refresh();
+              return;
+            }
+            setEnLigne(true);
+            window.setTimeout(() => router.refresh(), 2400);
           })
         }
       >

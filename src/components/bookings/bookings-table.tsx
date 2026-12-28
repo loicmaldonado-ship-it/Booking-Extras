@@ -1,6 +1,6 @@
 "use client";
 
-import { lancerAvion, lancerVague } from "@/components/ui/effets";
+import { lancerAvions, lancerEnvolVers, lancerVague, lancerVagueCoches } from "@/components/ui/effets";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
@@ -761,12 +761,14 @@ export function BookingsTable({
   }
 
   function toggleAll() {
+    lancerVagueCoches();
     setSelected((prev) =>
       prev.size === filteredRows.length ? new Set() : new Set(filteredRows.map((r) => r.id))
     );
   }
 
   function toggleGroup(groupRows: Row[]) {
+    lancerVagueCoches();
     const allSelected = groupRows.every((r) => selected.has(r.id));
     setSelected((prev) => {
       const next = new Set(prev);
@@ -906,6 +908,12 @@ export function BookingsTable({
         faits += lot.length;
       }
       setSelected(new Set());
+      // Leurs photos s'envolent vers l'onglet « Réserve » du classeur.
+      lancerEnvolVers(
+        ['[data-cible-envol="reserve"]', 'nav[aria-label="Sections"] a[href^="/bookings"]'],
+        cibles.map((r) => r.figurant_id ?? ""),
+        faits
+      );
       await replier(cibles.map((r) => r.id));
       router.refresh();
     });
@@ -952,6 +960,8 @@ export function BookingsTable({
       setEssayageResult(
         `${result.added} envoyé(s)${result.skipped ? `, ${result.skipped} déjà présent(s)` : ""}.`
       );
+      // Leurs photos s'envolent vers l'onglet « Essayages ».
+      lancerEnvolVers(['[data-cible-envol="essayages"]', 'nav[aria-label="Sections"] a[href^="/essayages"]'], figurantIds, result.added ?? 0);
       setSelected(new Set());
     });
   }
@@ -1107,7 +1117,8 @@ export function BookingsTable({
       );
       setSendPending(false);
       setSendResult(result);
-      if (result.sent > 0) lancerAvion(document.activeElement);
+      // Un avion décolle de la carte de chaque personne convoquée.
+      if (result.sent > 0) lancerAvions(convocationAEnvoyer.map((r) => r.figurant_id ?? ""), document.activeElement);
       if (result.failed === 0 && !result.unmarked && !result.partiels) {
         setSelected(new Set());
         setMessageMode("none");
@@ -1147,7 +1158,7 @@ export function BookingsTable({
       setProgressionLibre(null);
       setSendPending(false);
       setSendResult({ sent, failed });
-      if (sent > 0) lancerAvion(document.activeElement);
+      if (sent > 0) lancerAvions(selectedWithEmail.map((r) => r.figurant_id ?? ""), document.activeElement);
       if (sent > 0) enregistrerDernierMessage("journee-libre", libreSubject, libreMessage);
       if (failed === 0) {
         setSelected(new Set());
@@ -2030,6 +2041,7 @@ export function BookingsTable({
         <Modale titre="🔀 Changer de date" onClose={() => setChangeDateOpen(false)} bloquee={pending}>
           <ChangeDateBar
             bookingIds={figee.bookingIds}
+            profilIds={figee.figurantIds}
             currentDate={date}
             autresJournees={autresJournees}
             onDone={(message) => {

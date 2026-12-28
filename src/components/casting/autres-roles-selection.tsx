@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { lancerEnvolVers } from "@/components/ui/effets";
 import { deplacerOuAjouterCastingEntries, listCastingRolesForProjet } from "@/lib/casting/actions";
 
 type Action = "deplacer" | "ajouter";
@@ -70,6 +71,12 @@ export function AutresRolesSelection({
         res.deja ? `${res.deja} déjà dans le rôle` : null,
         res.echecs ? `${res.echecs} en échec` : null,
       ].filter(Boolean);
+      // Les photos s'envolent vers la carte du rôle d'arrivée (le premier, s'il y en a plusieurs).
+      lancerEnvolVers(
+        [`#role-carte-${choisis[0]}`, `#role-ouvert-${choisis[0]}`, 'nav[aria-label="Sections"] a[href^="/casting"]'],
+        entryIds,
+        ok
+      );
       router.refresh();
       if (!res.deja && !res.echecs) {
         onTermine();

@@ -3,7 +3,7 @@
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useBasculeGlissante } from "@/components/ui/use-bascule";
-import { lancerAvion } from "@/components/ui/effets";
+import { lancerAvions, lancerVagueCoches } from "@/components/ui/effets";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
 import { Card } from "@/components/ui/card";
@@ -583,6 +583,7 @@ function ProfilsJournee({
           <button
             type="button"
             onClick={() => {
+              lancerVagueCoches();
               const next = new Set(cochés);
               for (const r of affiches) {
                 if (tousCoches) next.delete(r.id);
@@ -633,6 +634,7 @@ function ProfilsJournee({
                 role="button"
                 tabIndex={0}
                 aria-pressed={coche}
+                data-envol={r.figurant_id}
                 onClick={() => basculer(r.id)}
                 onKeyDown={(e) => {
                   if (e.target !== e.currentTarget) return;
@@ -653,6 +655,7 @@ function ProfilsJournee({
                     coche ? "border-coral bg-coral text-ink" : "border-border-strong bg-ink text-transparent"
                   )}
                   aria-hidden
+                  data-coche={coche}
                 >
                   ✓
                 </span>
@@ -687,6 +690,7 @@ function ProfilsJournee({
               {affiches.map((r) => (
                 <tr
                   key={r.id}
+                  data-envol={r.figurant_id}
                   className={cn(r.reponse_recue && "bg-yellow-fluo/30", cochés.has(r.id) && "outline outline-2 -outline-offset-2 outline-coral")}
                 >
                   <td className="px-2 py-2">
@@ -942,7 +946,8 @@ function Ecrire({
         }
       }
       setProgression(null);
-      if (envoyes > 0) lancerAvion(document.activeElement);
+      // Un avion décolle de la carte de chaque destinataire.
+      if (envoyes > 0) lancerAvions(choisis.map((r) => r.figurant_id ?? ""), document.activeElement);
       const pasPartis = echecs ? `⚠ ${echecs} échec${echecs > 1 ? "s" : ""} : ouvre sa bulle pour voir pourquoi` : "";
       setBilan(
         envoyes === 0
@@ -981,7 +986,7 @@ function Ecrire({
           liste.filter((d) => telephoneInternational(d.telephone)).map((d) => d.cle)
         );
         if (suivi.error) setErreur(`Les textos ont été mis en file, mais ${suivi.error} Vérifie avant de réessayer.`);
-        if (res.enFile > 0) lancerAvion(document.activeElement);
+        if (res.enFile > 0) lancerAvions(choisis.map((r) => r.figurant_id ?? ""), document.activeElement);
         setBilan(`✓ ${res.enFile} texto${res.enFile > 1 ? "s" : ""} en file sur ton Mac (environ 10 s d'écart). Son suivi est en bulle au-dessus des cartes.`);
         setEtape("fait");
         router.refresh();

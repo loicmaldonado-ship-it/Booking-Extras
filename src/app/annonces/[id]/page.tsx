@@ -108,7 +108,13 @@ export default async function AnnonceDetailPage({
 
       <RoleCastingLie annonceId={id} roles={rolesCasting ?? []} roleId={annonce.casting_role_id ?? null} />
 
-      {annonce.en_ligne === false && <BandeauAnnonceMasquee id={id} />}
+      {annonce.en_ligne === false && (
+        <BandeauAnnonceMasquee
+          id={id}
+          titre={annonce.titre}
+          detail={[annonce.projets?.nom, annonce.date_recherchee ? formatDateShort(annonce.date_recherchee) : null, annonce.lieu].filter(Boolean).join(" · ")}
+        />
+      )}
 
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Lien public à diffuser</h2>
