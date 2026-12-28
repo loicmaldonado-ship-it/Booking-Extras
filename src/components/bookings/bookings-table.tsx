@@ -1,6 +1,7 @@
 "use client";
 
-import { lancerAvions, lancerEnvolVers, lancerVague, lancerVagueCoches } from "@/components/ui/effets";
+import { useRetourAvion } from "@/components/ui/use-retour-avion";
+import { lancerAvions, lancerEnvolVers, lancerLettre, lancerVague, lancerVagueCoches } from "@/components/ui/effets";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
@@ -544,6 +545,8 @@ export function BookingsTable({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Profils qui viennent d'arriver dans la journée : leur ligne « arrive » et reste encadrée un instant.
   const arrives = useNouveaux(rows.map((r) => r.id));
+  // Réponse arrivée pendant que la journée est affichée : un avion revient se poser sur la carte.
+  useRetourAvion(rows);
   const [repliees, setRepliees] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
   const { confirmer, fenetre } = useConfirmation();
@@ -1158,6 +1161,7 @@ export function BookingsTable({
       setProgressionLibre(null);
       setSendPending(false);
       setSendResult({ sent, failed });
+      if (sent > 0) lancerLettre(null, false);
       if (sent > 0) lancerAvions(selectedWithEmail.map((r) => r.figurant_id ?? ""), document.activeElement);
       if (sent > 0) enregistrerDernierMessage("journee-libre", libreSubject, libreMessage);
       if (failed === 0) {
@@ -2461,6 +2465,7 @@ export function BookingsTable({
                   <PiecesDuMessage pieces={piecesLibre} onRetirer={(id) => setLibreRetirees((r) => [...r, id])} />
                   <Input value={libreSubject} onChange={(e) => setLibreSubject(e.target.value)} placeholder="Sujet" />
                   <textarea
+                    data-lettre
                     value={libreMessage}
                     onChange={(e) => setLibreMessage(e.target.value)}
                     placeholder="Votre message"

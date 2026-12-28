@@ -716,6 +716,7 @@ export function ActionsSelectionRole({
                 <p className="text-xs text-text-muted">{AIDE_NOM_AGENT}</p>
               )}
               <textarea
+                data-lettre
                 value={bulkMessage}
                 onChange={(e) => setBulkMessage(e.target.value)}
                 rows={8}

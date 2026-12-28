@@ -1,6 +1,6 @@
 "use client";
 
-import { lancerVagueCoches } from "@/components/ui/effets";
+import { lancerVagueCoches, noterDepartPhoto } from "@/components/ui/effets";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useState } from "react";
@@ -141,7 +141,7 @@ export function FigurantsTrombiGrid({
               <div className="carte-pivot-scene relative aspect-square w-full rounded-lg">
                 <div className="carte-pivot rounded-lg" data-retournee={retournees.has(f.id)}>
                 <div className="face bg-ink-raised-2" inert={retournees.has(f.id)}>
-                <Link href={`/figurants/${f.id}${ficheSuffixe}`} aria-label={`Voir le profil de ${nomComplet(f)}`} className="absolute inset-0">
+                <Link href={`/figurants/${f.id}${ficheSuffixe}`} onClick={() => noterDepartPhoto(f.id)} aria-label={`Voir le profil de ${nomComplet(f)}`} className="absolute inset-0">
                 {f.portraitUrl && (
                   <Image
                     src={f.portraitUrl}
@@ -188,7 +188,7 @@ export function FigurantsTrombiGrid({
                 </div>
                 </div>
               </div>
-              <Link href={`/figurants/${f.id}${ficheSuffixe}`} className="flex flex-col items-center gap-2">
+              <Link href={`/figurants/${f.id}${ficheSuffixe}`} onClick={() => noterDepartPhoto(f.id)} className="flex flex-col items-center gap-2">
                 <div className="text-sm font-medium">{nomComplet(f)}</div>
                 <div className="text-xs text-text-muted">{[f.age != null ? `${f.age} ans` : null, f.tailleCm ? `${f.tailleCm} cm` : null, f.poidsKg ? `${f.poidsKg} kg` : null, f.ville].filter(Boolean).join(" · ") || "—"}</div>
                 {f.aptitudes && <div className="line-clamp-2 text-xs text-text">{f.aptitudes}</div>}

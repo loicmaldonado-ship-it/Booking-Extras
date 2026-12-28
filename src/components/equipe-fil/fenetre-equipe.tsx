@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { envoyerMessageEquipe, etatEquipe, lireRappels } from "@/lib/equipe-fil/actions";
+import { lancerBouquet } from "@/components/ui/effets";
 import { reagir as posterReaction, releverEquipe } from "@/lib/releve-client";
 import { jouerSonNotif, RELEVE_CACHE_MS, releveUtile } from "@/lib/son-notifs";
 import { deposerPiece, type PieceAEnvoyer } from "@/lib/equipe-fil/envoi-piece";
@@ -204,6 +205,9 @@ export function FenetreEquipe() {
   // Réaction : posée ou retirée tout de suite à l'écran, puis confirmée par une relève.
   const reagir = useCallback((id: string, emoji: string) => {
     setErreur(null);
+    // Réaction posée (pas retirée : sa pastille n'est pas encore la mienne) : elle jaillit en petit bouquet.
+    const pastille = document.querySelector(`[data-reaction="${CSS.escape(`${id}:${emoji}`)}"]`);
+    if (pastille?.getAttribute("aria-pressed") !== "true") lancerBouquet(`${id}:${emoji}`, emoji);
     setMessages((avant) => basculerReactionLocale(avant, id, emoji));
     void posterReaction(id, emoji).then((res) => {
       if (!res || res.error) setErreur(res?.error ?? "Réaction non enregistrée (connexion coupée ?). Réessaie.");

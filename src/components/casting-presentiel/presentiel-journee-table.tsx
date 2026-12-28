@@ -460,7 +460,7 @@ export function PresentielJourneeTable({
               ) : (
                 <ContactIcons telephone={r.figurants?.telephone} email={r.figurants?.email} />
               )}
-              <PreviewButton items={previewItems} index={i} />
+              <PreviewButton items={previewItems} index={i} envol={r.id} />
             </div>
             <EntryNotesField initialValue={r.notes} onSave={(notes) => updatePresentielEntryNotes(r.id, notes)} />
           </div>
@@ -614,6 +614,7 @@ export function PresentielJourneeTable({
                 <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Sujet" />
                 {selection.some((r) => agentRecoitLeMail(r.figurants)) && <p className="text-xs text-text-muted">{AIDE_NOM_AGENT}</p>}
                 <textarea
+                  data-lettre
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={8}

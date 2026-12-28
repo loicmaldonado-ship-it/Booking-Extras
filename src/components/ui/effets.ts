@@ -277,3 +277,236 @@ export function lancerVagueCoches() {
     })
   );
 }
+
+// ---- Huitième série (28/12/2026, Loïc : quatrième liste d'animations « spectaculaires », les huit). ----
+
+// Première image chargée et visible d'un élément désigné (carte, ligne, en-tête de fiche).
+function imageDe(el: Element | null | undefined): HTMLImageElement | null {
+  if (!el) return null;
+  return Array.from(el.querySelectorAll("img")).find((i) => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 0) ?? null;
+}
+function aLEcran(r: DOMRect): boolean {
+  return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+}
+
+// 1. La photo qui s'agrandit : on ouvre une fiche depuis une carte, la photo de la carte file jusqu'à la photo de la
+// fiche (page du profil ou fenêtre d'aperçu) ; à la fermeture de l'aperçu, elle retourne à sa carte. La carte est
+// désignée par `data-envol`, la photo de la fiche par `data-photo-fiche`. La photo suit sa cible image par image : la
+// fiche est encore en train d'entrer quand le vol commence.
+const PHOTO_MS = 440;
+let departPhoto: { id: string; src: string; rect: DOMRect; t: number } | null = null;
+export function noterDepartPhoto(id: string, carte = id) {
+  departPhoto = null;
+  if (calme()) return;
+  for (const el of document.querySelectorAll(`[data-envol="${CSS.escape(carte)}"]`)) {
+    const image = imageDe(el);
+    const rect = image?.getBoundingClientRect();
+    if (!image || !rect || !aLEcran(rect)) continue;
+    departPhoto = { id, src: image.currentSrc || image.src, rect, t: performance.now() };
+    return;
+  }
+}
+function volerPhoto(src: string, de: DOMRect, vers: HTMLElement, rayonDe: number, rayonVers: number, cacher: boolean) {
+  const vol = document.createElement("span");
+  vol.className = "photo-vol";
+  vol.setAttribute("aria-hidden", "true");
+  const image = document.createElement("img");
+  image.src = src;
+  image.alt = "";
+  vol.append(image);
+  document.body.append(vol);
+  if (cacher) vers.style.visibility = "hidden";
+  const debut = performance.now();
+  let fini = false;
+  const fin = () => {
+    if (fini) return;
+    fini = true;
+    vol.remove();
+    if (cacher) vers.style.visibility = "";
+  };
+  const pas = (maintenant: number) => {
+    if (fini) return;
+    const p = Math.min(1, (maintenant - debut) / PHOTO_MS);
+    const e = 1 - Math.pow(1 - p, 3);
+    const a = vers.getBoundingClientRect();
+    vol.style.left = `${de.left + (a.left - de.left) * e}px`;
+    vol.style.top = `${de.top + (a.top - de.top) * e}px`;
+    vol.style.width = `${de.width + (a.width - de.width) * e}px`;
+    vol.style.height = `${de.height + (a.height - de.height) * e}px`;
+    vol.style.borderRadius = `${rayonDe + (rayonVers - rayonDe) * e}px`;
+    if (p < 1) requestAnimationFrame(pas);
+    else fin();
+  };
+  pas(debut);
+  requestAnimationFrame(pas);
+  // Onglet caché : pas d'images, la photo ne doit pas rester posée sur la page.
+  window.setTimeout(fin, PHOTO_MS + 400);
+}
+function rayonDe(el: Element): number {
+  return Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, 400);
+}
+export function arriverPhoto(id: string) {
+  const d = departPhoto;
+  departPhoto = null;
+  if (!d || d.id !== id || calme() || performance.now() - d.t > 6000) return;
+  const cible = document.querySelector<HTMLElement>(`[data-photo-fiche="${CSS.escape(id)}"]`);
+  if (!cible || cible.getBoundingClientRect().width === 0) return;
+  volerPhoto(d.src, d.rect, cible, 10, Math.min(rayonDe(cible), cible.getBoundingClientRect().width / 2), true);
+}
+export function repartirPhoto(id: string, carte = id) {
+  if (calme()) return;
+  const fiche = document.querySelector<HTMLElement>(`[data-photo-fiche="${CSS.escape(id)}"]`);
+  const image = imageDe(fiche);
+  if (!fiche || !image) return;
+  for (const el of document.querySelectorAll(`[data-envol="${CSS.escape(carte)}"]`)) {
+    const arrivee = imageDe(el);
+    if (!arrivee || !aLEcran(arrivee.getBoundingClientRect())) continue;
+    const de = fiche.getBoundingClientRect();
+    volerPhoto(image.currentSrc || image.src, de, arrivee, Math.min(rayonDe(fiche), de.width / 2), 10, false);
+    return;
+  }
+}
+
+// 2. La lettre qui se plie : au moment où le message part, sa feuille (le champ du message, marqué `data-lettre` dans
+// la fenêtre du bouton d'envoi) se plie en trois, rapetisse et devient l'avion qui s'envole. Sans champ à l'écran,
+// l'avion part du bouton, comme avant. `avion` à faux : la feuille se plie seule (une rafale d'avions part des cartes).
+const LETTRE_MS = 560;
+export function lancerLettre(depuis?: Element | null, avion = true) {
+  if (calme()) return;
+  // Avec un bouton : la feuille de sa fenêtre. Sans bouton (envoi en masse : le bouton, grisé pendant l'envoi, n'est
+  // plus un repère sûr) : la feuille de message affichée à l'écran.
+  const champ = depuis
+    ? depuis.closest('[role="dialog"], form, [data-fenetre-lettre]')?.querySelector<HTMLElement>("[data-lettre]")
+    : [...document.querySelectorAll<HTMLElement>("[data-lettre]")].find((c) => aLEcran(c.getBoundingClientRect()));
+  const r = champ?.getBoundingClientRect();
+  if (!r || !aLEcran(r)) {
+    if (avion) lancerAvion(depuis);
+    return;
+  }
+  const feuille = document.createElement("span");
+  feuille.className = "lettre-pli";
+  feuille.setAttribute("aria-hidden", "true");
+  feuille.style.left = `${r.left}px`;
+  feuille.style.top = `${r.top}px`;
+  feuille.style.width = `${r.width}px`;
+  feuille.style.height = `${r.height}px`;
+  document.body.append(feuille);
+  const petit = Math.max(0.08, 44 / Math.max(r.width, 1));
+  feuille.animate(
+    [
+      { transform: "scale(1, 1) rotate(0deg)", opacity: 0.96 },
+      { transform: "scale(1, 0.34) rotate(0deg)", opacity: 1, offset: 0.42 },
+      { transform: `scale(${petit}, ${petit * 0.7}) rotate(-10deg)`, opacity: 1, offset: 0.88 },
+      { transform: `scale(${petit}, ${petit * 0.7}) rotate(-10deg)`, opacity: 0 },
+    ],
+    { duration: LETTRE_MS, easing: "cubic-bezier(0.4, 0, 0.3, 1)", fill: "forwards" }
+  );
+  window.setTimeout(() => feuille.remove(), LETTRE_MS + 60);
+  if (avion) window.setTimeout(() => poserAvion(r.left + r.width / 2, r.top + r.height / 2, 0), LETTRE_MS * 0.8);
+}
+
+// 3. Le retour de l'avion : une réponse vient d'arriver pendant que la page est affichée ; un avion revient se poser
+// sur la carte de la personne (désignée par `data-envol`). Le mot « Répondu » reste écrit sur la carte.
+export function lancerRetourAvion(ids: string[]) {
+  if (calme()) return;
+  const voulus = new Set(ids);
+  const vus = new Set<string>();
+  let rang = 0;
+  for (const el of document.querySelectorAll<HTMLElement>("[data-envol]")) {
+    const id = el.dataset.envol ?? "";
+    if (!voulus.has(id) || vus.has(id) || rang >= RAFALE_MAX) continue;
+    const image = imageDe(el);
+    const r = (image ?? el).getBoundingClientRect();
+    if (!aLEcran(r)) continue;
+    vus.add(id);
+    const avion = document.createElement("span");
+    avion.className = "avion-retour";
+    avion.setAttribute("aria-hidden", "true");
+    avion.style.left = `${(image ? r.left + r.width / 2 : r.left + Math.min(r.width / 2, 60)) - 14}px`;
+    avion.style.top = `${r.top + r.height / 2 - 14}px`;
+    avion.style.animationDelay = `${rang * 130}ms`;
+    avion.innerHTML =
+      '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21.5 2.5 2.5 10l7 3 3 7z"/><path d="M21.5 2.5 9.5 13"/></svg>';
+    document.body.append(avion);
+    const retard = rang * 130;
+    window.setTimeout(() => {
+      avion.remove();
+      el.classList.add("carte-recoit");
+      window.setTimeout(() => el.classList.remove("carte-recoit"), 500);
+    }, 1000 + retard);
+    rang += 1;
+  }
+}
+
+// 5. Les cartes qui se rangent : bascule Trombi / Liste. À appeler dans le clic, AVANT de changer la vue : on relève la
+// place de chaque carte (`data-envol`), puis chaque ligne part de là où était sa carte et glisse à sa place.
+export function lancerRangement() {
+  if (calme()) return;
+  const avant = new Map<string, DOMRect>();
+  for (const el of document.querySelectorAll<HTMLElement>("[data-envol]")) {
+    const id = el.dataset.envol ?? "";
+    const r = el.getBoundingClientRect();
+    if (id && !avant.has(id) && aLEcran(r)) avant.set(id, r);
+  }
+  if (avant.size === 0) return;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      let rang = 0;
+      const faits = new Set<string>();
+      for (const el of document.querySelectorAll<HTMLElement>("[data-envol]")) {
+        const id = el.dataset.envol ?? "";
+        const de = avant.get(id);
+        const a = el.getBoundingClientRect();
+        if (!de || faits.has(id) || !aLEcran(a)) continue;
+        faits.add(id);
+        const taille = Math.min(1, Math.max(0.45, de.width / a.width));
+        el.animate(
+          [
+            { transform: `translate(${de.left - a.left}px, ${de.top - a.top}px) scale(${taille})`, opacity: 0.5 },
+            { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          ],
+          { duration: 460, delay: Math.min(rang * 22, 260), easing: "cubic-bezier(0.3, 0.9, 0.3, 1)", fill: "backwards" }
+        );
+        rang += 1;
+      }
+    })
+  );
+}
+
+// 8. La réaction qui jaillit : la réaction qu'on vient de poser sur un message part en petit bouquet depuis sa
+// pastille (désignée par `data-reaction`), puis il ne reste que la pastille avec son nombre.
+export function lancerBouquet(reaction: string, emoji: string) {
+  if (calme()) return;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const pastille = document.querySelector<HTMLElement>(`[data-reaction="${CSS.escape(reaction)}"]`);
+      const r = pastille?.getBoundingClientRect();
+      if (!r || !aLEcran(r)) return;
+      const bouquet = document.createElement("span");
+      bouquet.className = "bouquet-reaction";
+      bouquet.setAttribute("aria-hidden", "true");
+      bouquet.style.left = `${r.left + r.width / 2}px`;
+      bouquet.style.top = `${r.top + r.height / 2}px`;
+      for (let i = 0; i < 6; i++) {
+        const brin = document.createElement("span");
+        brin.textContent = emoji;
+        brin.style.setProperty("--dx", `${Math.round((i - 2.5) * 16 + (Math.random() - 0.5) * 10)}px`);
+        brin.style.setProperty("--dy", `${Math.round(-46 - Math.random() * 34)}px`);
+        brin.style.animationDelay = `${i * 40}ms`;
+        bouquet.append(brin);
+      }
+      document.body.append(bouquet);
+      window.setTimeout(() => bouquet.remove(), 1200);
+    })
+  );
+}
+
+// 7. La journée qui emmène son monde : repères `data-envol` des cartes affichées à l'écran (journée dupliquée avec ses
+// profils : leurs photos suivent le nouvel onglet, voir dupliquer-journee.tsx).
+export function cartesALEcran(): string[] {
+  const ids = new Set<string>();
+  for (const el of document.querySelectorAll<HTMLElement>("main [data-envol]")) {
+    if (el.dataset.envol && aLEcran(el.getBoundingClientRect())) ids.add(el.dataset.envol);
+  }
+  return [...ids];
+}

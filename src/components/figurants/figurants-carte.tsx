@@ -1,5 +1,6 @@
 "use client";
 
+import { noterDepartPhoto } from "@/components/ui/effets";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
 import { useEffect, useMemo, useState } from "react";
@@ -220,7 +221,7 @@ export function FigurantsCarte({
                 />
                 <AvatarPortrait url={p.portraitUrl} nom={nomComplet(p)} />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/figurants/${p.id}${ficheSuffixe}`} className="block truncate font-medium hover:text-coral">
+                  <Link href={`/figurants/${p.id}${ficheSuffixe}`} onClick={() => noterDepartPhoto(p.id)} className="block truncate font-medium hover:text-coral">
                     {nomComplet(p)}
                   </Link>
                   <div className="truncate text-xs text-text-muted">
