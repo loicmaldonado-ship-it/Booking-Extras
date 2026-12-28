@@ -43,17 +43,30 @@ test('retours de page et boutons ✎ / × : composant bouton', () => {
   assert.match(besoins, /variant="ghostDanger" taille="icone"/);
 });
 
-// 10/12/2026 : style « Relief » choisi par Loïc parmi quatre propositions essayées sur le site local.
-test('boutons en relief : ombre douce, soulèvement au survol, enfoncement au clic, coupés si mouvement réduit', () => {
+// 10/12/2026 : style « Relief » ; 28/12/2026 : finition « Satin » choisie par Loïc parmi quatre essayées sur le site local.
+test('boutons « Satin » : reflet, trait d\'un pixel, ombre courte ; ne bougent pas ; choix à coche et onglets épargnés', () => {
   const src = lire('src/components/ui/button.tsx');
   assert.match(src, /"btn inline-flex/);
   for (const v of ['primary', 'turquoise', 'danger']) assert.match(src, new RegExp(`${v}: "btn-plein `));
   assert.doesNotMatch(src, /bg-ink\/70/);
   const css = lire('src/app/globals.css');
-  const bloc = css.slice(css.indexOf('Boutons en relief'));
+  const bloc = css.slice(css.indexOf('Boutons « Satin »'));
   assert.match(bloc, /@layer components \{/);
-  assert.match(bloc, /\.btn, :is\(button, a\)\[class\*="border-border-strong"\] \{\s*box-shadow:/);
-  assert.match(bloc, /:hover:not\(:disabled\) \{\s*transform: translateY\(-1\.5px\)/);
+  const actions = ':is(.btn, :is(button, a)[class*="border-border-strong"]):not([aria-pressed], [class*="rounded-t-"], [role="tab"])';
+  // Reflet + ombre dans la couche : une classe utilitaire (ombre, anneau de sélection) garde la priorité.
+  assert.ok(bloc.includes(`${actions} {\n    background-image: linear-gradient(`));
+  assert.match(bloc, /box-shadow: inset 0 1px 0 rgb\(255 255 255 \/ 0\.9\), 0 1px 1\.5px rgb\(24 15 38 \/ 0\.18\);/);
+  // Plus de soulèvement au survol ; au clic le bouton se creuse sans bouger.
+  const satin = bloc.slice(0, bloc.indexOf('Raccourcis du bandeau'));
+  assert.doesNotMatch(satin.replace(/:is\(\[aria-pressed\], \[class\*="rounded-t-"\], \[role="tab"\]\)[^{]*\{[^}]*\}/g, ''), /translateY/);
+  // Onglets et liens de choix : relief d'avant, inchangé.
+  assert.ok(bloc.includes(':is([aria-pressed], [class*="rounded-t-"], [role="tab"]):hover:not(:disabled) {\n      transform: translateY(-1.5px);'));
+  assert.ok(bloc.includes(`${actions}:active:not(:disabled) {\n    transform: none;`));
   assert.match(bloc, /button:active:not\(:disabled\) \{ transform: scale\(0\.97\); \}/);
+  // Trait d'un pixel, hors couche ; seuls les contours entiers de 2 px sont affinés ; le survol garde ses couleurs.
+  assert.match(css, /:root \{ --satin-trait: #6f58a3; \}/);
+  assert.match(bloc, /\[class~="border-2"\]:not\(\[aria-pressed\], \[class\*="rounded-t-"\], \[role="tab"\]\) \{ border-width: 1px; \}/);
+  for (const c of ['text', 'danger', 'coral']) assert.match(bloc, new RegExp(`\\[class\\*="hover:border-${c}"\\][^{]*:hover \\{ border-color: var\\(--color-${c}\\); \\}`));
+  assert.match(bloc, /\.bandeau-actions [^{]*\{[^}]*border: 1px solid var\(--satin-trait\);/);
   assert.match(bloc, /prefers-reduced-motion: reduce[^}]*\{[^}]*transition: none !important; transform: none !important/);
 });
