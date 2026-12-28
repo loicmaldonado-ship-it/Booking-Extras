@@ -42,6 +42,8 @@ import { aAccesComplet } from "@/lib/auth/owner";
 import { voisinsDeFiche } from "@/lib/figurants/voisins";
 import { lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants/contexte-liste";
 import { FicheNavigation } from "@/components/figurants/fiche-navigation";
+import { parcoursDuProfil } from "@/lib/figurants/parcours";
+import { ParcoursProfil } from "@/components/figurants/parcours-profil";
 
 type FigurantBookingRow = {
   id: string;
@@ -133,6 +135,23 @@ export default async function FigurantDetailPage({
     .not("numero_costume", "is", null);
   if (accessibleIds !== null) costumesQuery = costumesQuery.in("projet_id", idsOrNone(accessibleIds));
   const { data: costumes } = await costumesQuery.returns<{ id: string; numero_costume: string; projets: { nom: string } | null }[]>();
+
+  // « 🗂️ Parcours » : ce que le profil a fait chez nous et qui de l'équipe a fait quoi, dans les projets accessibles.
+  const parcours = await parcoursDuProfil(
+    id,
+    accessibleIds,
+    (messages ?? []).map((m) => {
+      const auteur = (m as unknown as { auteur: { prenom: string | null; nom: string | null } | null }).auteur;
+      return {
+        projet_id: m.projet_id ?? null,
+        booking_id: m.booking_id ?? null,
+        created_at: m.created_at,
+        sender: m.sender,
+        categorie: m.categorie ?? null,
+        auteur: auteur && (auteur.prenom || auteur.nom) ? nomComplet({ prenom: auteur.prenom ?? "", nom: auteur.nom ?? "" }) : null,
+      };
+    })
+  );
 
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
@@ -389,6 +408,8 @@ export default async function FigurantDetailPage({
           </div>
         </div>
       </header>
+
+      <ParcoursProfil parcours={parcours} className={BLOC} titreClassName={TITRE} />
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
