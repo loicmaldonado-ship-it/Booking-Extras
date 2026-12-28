@@ -2655,8 +2655,7 @@ export function BookingsTable({
                 </div>
               )}
               <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {[...group.rows]
-                  .sort((a, b) => comparerNoms(a.figurants, b.figurants))
+                {rapprocherCouples([...group.rows].sort((a, b) => comparerNoms(a.figurants, b.figurants)))
                   .map(renderTrombiCard)}
               </div>
             </div>
