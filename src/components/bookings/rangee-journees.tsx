@@ -33,32 +33,45 @@ export function RangeeJournees({
   const [moisChoisi, setMoisChoisi] = useState(moisOuvert);
   const visibles = parMois ? (groupes.find((g) => g.mois === moisChoisi) ?? groupes[0]).journees : journees;
 
-  // Journée dupliquée ou ajoutée pendant que la page est affichée : son onglet sort de celui de la journée d'où l'on
-  // vient et glisse à sa place (animations, septième série). Rien au premier affichage, rien si on a demandé moins de
-  // mouvement.
+  // Journée dupliquée ou ajoutée pendant que la page est affichée : son onglet sort de celui de la journée ouverte et
+  // glisse à sa place (animations, septième série). Une seule fois, et seulement quand plus aucune fenêtre ne cache la
+  // rangée (la fenêtre « Dupliquer » est encore ouverte au moment où la journée arrive). Rien au premier affichage,
+  // rien si on a demandé moins de mouvement.
   const nouvelles = useNouveaux(journees.map((j) => j.id));
   const rangee = useRef<HTMLDivElement>(null);
-  const dateAvant = useRef(date);
   useLayoutEffect(() => {
-    const origine = dateAvant.current;
-    dateAvant.current = date;
     const boite = rangee.current;
     if (!boite || nouvelles.size === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const depart = boite.querySelector<HTMLElement>(`[data-cible-envol="jour-${origine}"]`) ?? boite.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!depart) return;
-    const d = depart.getBoundingClientRect();
-    Array.from(boite.querySelectorAll<HTMLElement>("[data-jour-nouveau]")).forEach((onglet, i) => {
-      if (onglet === depart) return;
-      const o = onglet.getBoundingClientRect();
-      onglet.animate(
-        [
-          { transform: `translateX(${d.left - o.left}px) scale(0.85)`, opacity: 0.2 },
-          { transform: "translateX(0) scale(1)", opacity: 1 },
-        ],
-        { duration: 520, delay: 120 + i * 90, easing: "cubic-bezier(0.3, 1.35, 0.5, 1)", fill: "backwards" }
-      );
-    });
-  }, [nouvelles, date]);
+    let fait = false;
+    const veille = new MutationObserver(() => jouer());
+    function jouer() {
+      if (fait || !boite || document.querySelector('[role="dialog"]')) return;
+      fait = true;
+      veille.disconnect();
+      const ouvert = boite.querySelector<HTMLElement>('[aria-current="page"]');
+      Array.from(boite.querySelectorAll<HTMLElement>("[data-jour-nouveau]")).forEach((onglet, i) => {
+        const depart = ouvert && ouvert !== onglet ? ouvert : (onglet.previousElementSibling as HTMLElement | null);
+        if (!depart) return;
+        // L'onglet neuf doit être dans la partie visible de la rangée.
+        const cadre = boite.getBoundingClientRect();
+        const place = onglet.getBoundingClientRect();
+        if (place.right > cadre.right) boite.scrollLeft += place.right - cadre.right + 8;
+        else if (place.left < cadre.left) boite.scrollLeft -= cadre.left - place.left + 8;
+        const d = depart.getBoundingClientRect();
+        const o = onglet.getBoundingClientRect();
+        onglet.animate(
+          [
+            { transform: `translateX(${d.left - o.left}px) scale(0.85)`, opacity: 0.2 },
+            { transform: "translateX(0) scale(1)", opacity: 1 },
+          ],
+          { duration: 560, delay: 150 + i * 90, easing: "cubic-bezier(0.3, 1.35, 0.5, 1)", fill: "backwards" }
+        );
+      });
+    }
+    veille.observe(document.body, { childList: true });
+    jouer();
+    return () => veille.disconnect();
+  }, [nouvelles]);
 
   return (
     <div className="flex flex-col gap-3">

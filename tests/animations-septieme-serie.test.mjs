@@ -75,5 +75,8 @@ test("onglet qui se dédouble : seulement pour une journée apparue pendant que 
   const rangee = lire("src/components/bookings/rangee-journees.tsx");
   assert.match(rangee, /const nouvelles = useNouveaux\(journees\.map\(\(j\) => j\.id\)\);/);
   assert.match(rangee, /nouvelles\.size === 0 \|\| window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
+  // Une seule fois par arrivée, et pas tant qu'une fenêtre cache la rangée.
+  assert.match(rangee, /if \(fait \|\| !boite \|\| document\.querySelector\('\[role="dialog"\]'\)\) return;/);
+  assert.match(rangee, /\}, \[nouvelles\]\);/);
   assert.match(rangee, /data-jour-nouveau=\{nouvelles\.has\(j\.id\) \? "" : undefined\}/);
 });
