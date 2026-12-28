@@ -2,8 +2,8 @@ import { cn } from "@/lib/cn";
 import Link from "@/components/ui/lien";
 import type { ComponentProps } from "react";
 
-// « btn » : relief commun à tous les boutons (ombre douce, se soulève au survol, s'enfonce au clic) — style choisi par
-// Loïc le 10/12/2026 parmi quatre propositions ; défini dans globals.css (« Boutons en relief »).
+// « btn » : finition commune à tous les boutons (léger reflet, trait d'un pixel, ombre très courte ; le bouton ne bouge
+// pas) — « Satin », choisie par Loïc le 28/12/2026 sur le site local ; définie dans globals.css (« Boutons « Satin » »).
 const base =
   "btn inline-flex items-center justify-center gap-2 rounded-full font-semibold disabled:opacity-40 disabled:pointer-events-none";
 
@@ -20,7 +20,7 @@ type Taille = keyof typeof tailles;
 const variants = {
   // Boutons francs, visibles d'un coup d'œil : plein (action principale),
   // cerclé noir (secondaire), cerclé neutre (annuler / retour).
-  // « btn-plein » : boutons de couleur pleine, avec un reflet en haut et une arête en bas.
+  // « btn-plein » : boutons de couleur pleine, avec un reflet en haut et un fin liseré sombre.
   primary: "btn-plein bg-coral text-ink hover:bg-coral-hover",
   secondary: "bg-ink text-coral border-2 border-text hover:bg-ink-raised",
   ghost: "bg-ink text-text border border-border-strong hover:border-text",

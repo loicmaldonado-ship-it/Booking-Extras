@@ -467,29 +467,52 @@ nav[aria-label="Sections"] a { transition: background-color 160ms ease-out; }
   :is(input, textarea) { transition: none; }
 }
 
-/* ---- Boutons en relief (10/12/2026) : style choisi par Loïc parmi quatre propositions. ----
-   Tout ce qui se clique et porte le contour du site (border-border-strong) ou passe par <Button> a une ombre douce,
-   se soulève au survol et s'enfonce au clic. Dans la couche « components » : une classe utilitaire posée sur un
-   bouton (ombre, anneau de sélection…) garde la priorité. */
+/* ---- Boutons « Satin » (28/12/2026) : finition choisie par Loïc sur le site local parmi quatre (Net, Liseré, Satin,
+   Capitales), à la place des « boutons en relief » du 10/12/2026. ----
+   Tout ce qui se clique et porte le contour du site (border-border-strong) ou passe par <Button> a un léger reflet, un
+   trait d'un pixel et une ombre très courte ; le bouton ne bouge plus : au survol il s'éclaire et son ombre s'allonge,
+   au clic il se creuse. Les choix à coche (aria-pressed) et les onglets gardent leur forme à eux.
+   Dans la couche « components » : une classe utilitaire posée sur un bouton (ombre, anneau de sélection…) garde la
+   priorité. */
+:root { --satin-trait: #6f58a3; }
 @layer components {
-  .btn, :is(button, a)[class*="border-border-strong"] {
-    box-shadow: 0 1px 2px rgb(24 15 38 / 0.2), 0 4px 10px -4px rgb(24 15 38 / 0.35);
+  :is(.btn, :is(button, a)[class*="border-border-strong"]):not([aria-pressed], [class*="rounded-t-"], [role="tab"]) {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 55%, rgb(74 47 143 / 0.08));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 1.5px rgb(24 15 38 / 0.18);
   }
-  .btn-plein {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 0 rgb(0 0 0 / 0.18), 0 1px 2px rgb(24 15 38 / 0.25), 0 5px 12px -4px rgb(24 15 38 / 0.45);
+  .btn-plein.btn-plein:not([aria-pressed], [role="tab"]) {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.12));
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22), inset 0 2px 0 -1px rgb(255 255 255 / 0.35), 0 1px 2px rgb(24 15 38 / 0.28);
   }
   @media (hover: hover) {
-    :is(.btn, :is(button, a)[class*="border-border-strong"]):hover:not(:disabled) {
-      transform: translateY(-1.5px);
-      box-shadow: 0 2px 4px rgb(24 15 38 / 0.2), 0 10px 18px -6px rgb(24 15 38 / 0.45);
+    :is(.btn, :is(button, a)[class*="border-border-strong"]):not([aria-pressed], [class*="rounded-t-"], [role="tab"]):hover:not(:disabled) {
+      filter: brightness(1.04);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 1.5px rgb(24 15 38 / 0.18), 0 5px 12px -6px rgb(24 15 38 / 0.45);
+    }
+    .btn-plein.btn-plein:not([aria-pressed], [role="tab"]):hover:not(:disabled) {
+      filter: brightness(1.07);
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22), inset 0 2px 0 -1px rgb(255 255 255 / 0.35), 0 1px 2px rgb(24 15 38 / 0.28), 0 6px 14px -6px rgb(24 15 38 / 0.5);
     }
   }
   /* Tous les boutons, même sans contour : un léger enfoncement au clic. */
   button:active:not(:disabled) { transform: scale(0.97); }
-  :is(.btn, :is(button, a)[class*="border-border-strong"]):active:not(:disabled) {
-    transform: translateY(1px) scale(0.98);
-    box-shadow: 0 1px 2px rgb(24 15 38 / 0.25);
+  /* Les boutons « Satin » ne bougent pas : ils se creusent. */
+  :is(.btn, :is(button, a)[class*="border-border-strong"]):not([aria-pressed], [class*="rounded-t-"], [role="tab"]):active:not(:disabled) {
+    transform: none;
+    filter: brightness(0.96);
+    box-shadow: inset 0 1px 3px rgb(24 15 38 / 0.3);
   }
+}
+/* Le trait d'un pixel. Hors couche, sinon les classes du bouton (border-2, border-border-strong, border-text)
+   l'emportent. Seuls les contours entiers de deux pixels sont affinés : un bouton qui n'a qu'un filet d'un côté
+   (border-b-2…) n'est pas touché, un contour d'une autre couleur (rouge, vert…) non plus. Le survol garde ses
+   couleurs. */
+:is(:is(.btn, button, a):is([class*=" border-border-strong"], [class^="border-border-strong"]), .btn[class~="border-text"]):not([aria-pressed], [class*="rounded-t-"], [role="tab"]) { border-color: var(--satin-trait); }
+:is(.btn, :is(button, a)[class*="border-border-strong"])[class~="border-2"]:not([aria-pressed], [class*="rounded-t-"], [role="tab"]) { border-width: 1px; }
+@media (hover: hover) {
+  :is(.btn, button, a)[class*="hover:border-text"]:not([aria-pressed], [class*="rounded-t-"], [role="tab"]):hover { border-color: var(--color-text); }
+  :is(.btn, button, a)[class*="hover:border-danger"]:not([aria-pressed], [class*="rounded-t-"], [role="tab"]):hover { border-color: var(--color-danger); }
+  :is(.btn, button, a)[class*="hover:border-coral"]:not([aria-pressed], [class*="rounded-t-"], [role="tab"]):hover { border-color: var(--color-coral); }
 }
 /* Raccourcis du bandeau de projet (Vue globale, Activité, Candidatures, Casting, Présentiel, Partager au réal…).
    19/12/2026 — Loïc : « qu'on les voit bien » ; 20/12 : le premier essai (contour noir épais, ombre dure) « ne va pas
@@ -500,8 +523,13 @@ nav[aria-label="Sections"] a { transition: background-color 160ms ease-out; }
 .bandeau-actions :is(.btn:not(.btn-plein), details > summary):not(details > div *) {
   background-color: var(--color-bande);
   color: var(--color-text);
-  border: 2px solid var(--color-border-strong);
+  border: 1px solid var(--satin-trait);
   font-weight: 600;
+}
+/* « Partager au réal », « Documents ▾ » : des volets (summary), pas des boutons — même finition « Satin ». */
+.bandeau-actions details > summary:not(details > div *) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 55%, rgb(74 47 143 / 0.08));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 1.5px rgb(24 15 38 / 0.18);
 }
 @media (hover: hover) {
   .bandeau-actions :is(.btn:not(.btn-plein), details > summary):not(details > div *):hover {
