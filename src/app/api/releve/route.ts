@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getNotificationsPanel } from "@/lib/notifications/actions";
 import { fetchMyTeamPresence } from "@/lib/auth/team-presence-actions";
-import { activiteNouvelle, etatEquipe, lireFil, lireRappels, reagirMessage, signalerSaisie } from "@/lib/equipe-fil/actions";
+import { activiteNouvelle, etatEquipe, lireActivite, lireFil, lireRappels, reagirMessage, signalerSaisie } from "@/lib/equipe-fil/actions";
 import { releverReponsesAuto } from "@/lib/bookings/inbox-actions";
 import type { SectionActivite } from "@/lib/equipe-fil/activite";
 
@@ -43,6 +43,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Projet manquant." }, { status: 400, headers: SANS_CACHE });
     }
     return NextResponse.json(await releverReponsesAuto(corps.projetId), { headers: SANS_CACHE });
+  }
+  // Fenêtre volante « 🕘 Activité » (28/12/2026) : relue toutes les 20 secondes tant qu'elle est ouverte. La lecture
+  // vérifie elle-même le compte, le projet et la section.
+  if (corps?.quoi === "activite") {
+    const { section } = corps as { section?: unknown };
+    return NextResponse.json(
+      await lireActivite(typeof corps.projetId === "string" ? corps.projetId : "", (typeof section === "string" ? section : "") as SectionActivite),
+      { headers: SANS_CACHE }
+    );
   }
   // Chat d'équipe : « en train d'écrire » et réactions. Par cette adresse, et non par une action serveur, pour ne
   // jamais faire attendre un enregistrement (une frappe signale la saisie toutes les 2,5 secondes).

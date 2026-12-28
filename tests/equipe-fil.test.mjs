@@ -471,13 +471,27 @@ test('rappels : onglet de la fenêtre, dépliage quand une demande m’est confi
 // plutôt ? En fenêtre pop-up. »
 test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui ouvre une fenêtre pop-up', () => {
   const b = lire('src/components/equipe-fil/bouton-activite.tsx');
-  assert.match(b, /<Modale\s+titre=\{`🕘 Activité du \$\{SECTIONS\[section\]\.nom\}`\}/);
+  // 28/12/2026, Loïc : « un écran qui défile les actions, une fenêtre volante pour l'activité sur les pages booking et
+  // casting » — la fenêtre pop-up est devenue une fenêtre volante, en bas à gauche, qui ne bloque pas la page.
+  assert.doesNotMatch(b, /<Modale/);
+  assert.match(b, /createPortal\(\s*<section\s+aria-label=\{`Activité du \$\{SECTIONS\[section\]\.nom\}`\}\s+className="fenetre-activite fenetre-entree print:hidden fixed bottom-4 left-3 /);
+  // Elle se relit toute seule (onglet à l'écran seulement), par une simple demande — jamais une action serveur.
+  assert.match(b, /const RELEVE_MS = 20_000;/);
+  assert.match(b, /if \(!document\.hidden\) void relever\(\);/);
+  assert.doesNotMatch(b, /from "@\/lib\/equipe-fil\/actions"/);
+  assert.match(lire('src/app/api/releve/route.ts'), /if \(corps\?\.quoi === "activite"\) \{[\s\S]{0,260}await lireActivite\(/);
+  // Ce qui arrive pendant qu'elle est ouverte entre par le haut, avec « Nouveau » écrit (jamais la couleur seule).
+  assert.match(b, /arrivees\.has\(l\.id\) && "ligne-arrivee"/);
+  assert.match(b, /\{arrivees\.has\(l\.id\) && \(\s*<span[^>]*>Nouveau<\/span>/);
+  // Elle se souvient d'être ouverte, par section : on la retrouve d'une journée ou d'une page à l'autre.
+  assert.match(b, /window\.localStorage\.setItem\(memoire\(section\), "1"\)/);
+  assert.match(b, /window\.localStorage\.removeItem\(memoire\(section\)\)/);
   // 19/12/2026 : « Nouveau » écrit dans une étiquette foncée (jamais la couleur seule).
   assert.match(b, /🕘 Activité\s*\{\/\*[^*]*\*\/\}\s*\{nouveau && <span[^>]*>Nouveau<\/span>\}/);
   // « Dans Booking on voit que Booking, pas le reste », « idem, activité de Casting que Casting » : une section, pas de
   // bouton pour voir l'autre ; le tri est fait par le serveur, et le repère « nouveau » est tenu par section.
   assert.doesNotMatch(b, /aria-pressed|"tout"/);
-  assert.match(b, /await lireActivite\(projetId, section\)/);
+  assert.match(b, /await releverActivite\(projetId, section\)/);
   // Repère lu par une simple demande, hors de la file des actions serveur (vitesse, 12/12/2026).
   assert.match(b, /await releverActiviteNouvelle\(projetId, section\)/);
   assert.match(lire('src/app/api/releve/route.ts'), /await activiteNouvelle\(params\.get\("projet"\) \?\? "", \(params\.get\("section"\) \?\? ""\) as SectionActivite\)/);
@@ -485,8 +499,8 @@ test('activité : bouton du bandeau de titre (Casting, Bookings, journée) qui o
   assert.match(a, /\]\.filter\(\(l\) => l\.section === section\)\.sort/);
   assert.match(a, /await marquerVu\(ctx, `activite:\$\{section\}:\$\{cle\}`\);/);
   assert.match(a, /section === "casting" \? envois\.eq\("categorie", "casting"\) : envois\.neq\("categorie", "casting"\)/);
-  // Suivre « Voir → » ferme la fenêtre.
-  assert.match(b, /<Link\s+href=\{l\.lien\}\s+onClick=\{\(\) => setOuverte\(false\)\}/);
+  // « Voir → » mène à la carte ; la fenêtre, volante, reste ouverte.
+  assert.match(b, /<Link\s+href=\{l\.lien\}\s+className=/);
   assert.match(lire('src/app/casting/page.tsx'), /<BoutonActivite projetId=\{currentProjetId\} section="casting" \/>/);
   assert.match(lire('src/components/bookings/entete-projet.tsx'), /\{voitBookings && <BoutonActivite projetId=\{projetId\} section="booking" \/>\}/);
   // La journée de tournage reprend le bandeau commun de Bookings (une seule page, 12/12/2026) : même bouton.
