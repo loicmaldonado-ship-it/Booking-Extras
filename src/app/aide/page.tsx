@@ -678,10 +678,14 @@ export default function AidePage() {
               sécurité), une rangée au-dessus du classeur filtre par profil (<UI>Tous les profils</UI>,{" "}
               <UI>👫 Couple</UI>…) avec son nombre ; le tri par onglet se fait dans chaque profil. Une candidature
               cochée pour deux profils apparaît dans les deux. Sur la carte : les profils cochés et{" "}
-              <UI>👫 avec Prénom NOM</UI> (ouvre la fiche du ou de la partenaire) et <UI>📷 Photos de Prénom</UI> (toutes ses
-              photos en grand). La recherche trouve aussi le nom du
+              <UI>👫 En couple avec Prénom NOM</UI>, avec son visage (un clic ouvre son aperçu dans une fenêtre, sans
+              quitter la page ; la fenêtre garde son lien <UI>Fiche complète</UI>) et <UI>📷 Photos de Prénom</UI> (toutes
+              ses photos en grand). La recherche trouve aussi le nom du
               ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
-              dans la même journée. Dans le casting, la fiche montre aussi <UI>👫 avec Prénom NOM</UI> et{" "}
+              dans la même journée : chaque carte de la journée porte <UI>👫 En couple avec…</UI> (son aperçu, avec son
+              booking du jour), les deux cartes restent côte à côte, et la carte dit{" "}
+              <UI>Pas dans cette journée</UI> quand l&apos;autre n&apos;y est pas. Dans le casting, la fiche montre aussi{" "}
+              <UI>👫 En couple avec Prénom NOM</UI> (même aperçu sur place) et{" "}
               <UI>📷 Photos de Prénom</UI>. Sur le lien réal, la vignette montre les deux portraits côte à côte et la fiche
               ouverte montre les photos des deux ; dans <UI>👁️ Aperçu du lien</UI>, les photos du ou de la partenaire
               ont aussi leur <UI>✕ Retirer du lien</UI>. La fenêtre{" "}
