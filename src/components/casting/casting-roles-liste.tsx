@@ -734,6 +734,7 @@ export function CastingRolesListe({
               <div
                 key={it.id}
                 id={`role-carte-${it.id}`}
+                data-nom-envol={it.nom}
                 data-glisse={it.id}
                 role="button"
                 tabIndex={0}

@@ -1,5 +1,6 @@
 "use client";
 
+import { lancerVagueCoches } from "@/components/ui/effets";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet, formatPrenom } from "@/lib/noms";
@@ -331,7 +332,10 @@ export function PresentielJourneeTable({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}
+            onClick={() => {
+              lancerVagueCoches();
+              setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)));
+            }}
           >
             {selected.size === rows.length ? "Tout désélectionner" : "✅ Tout sélectionner"}
           </Button>

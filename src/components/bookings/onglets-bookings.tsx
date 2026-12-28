@@ -40,6 +40,8 @@ export function OngletsBookings({
             key={o}
             href={ONGLETS[o].href}
             aria-current={selectionne ? "page" : undefined}
+            data-cible-envol={o}
+            data-nom-envol={ONGLETS[o].libelle}
             className={cn(
               "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-t-xl border-2 border-b-0 px-5 text-base font-semibold transition-colors",
               selectionne

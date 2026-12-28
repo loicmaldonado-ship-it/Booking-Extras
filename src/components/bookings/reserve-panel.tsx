@@ -1,5 +1,6 @@
 "use client";
 
+import { lancerVagueCoches } from "@/components/ui/effets";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -85,7 +86,10 @@ export function ReservePanel({
           <Button
             type="button"
             variant="ghost"
-            onClick={() => setSelection(tousCoches ? new Set() : new Set(affiches.map((p) => p.id)))}
+            onClick={() => {
+              lancerVagueCoches();
+              setSelection(tousCoches ? new Set() : new Set(affiches.map((p) => p.id)));
+            }}
           >
             {tousCoches ? "Tout décocher" : "Tout cocher"} ({affiches.length})
           </Button>

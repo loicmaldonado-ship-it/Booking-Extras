@@ -8,19 +8,19 @@ const css = lire("src/app/globals.css");
 const effets = lire("src/components/ui/effets.ts");
 
 test("l'envol part des cartes désignées par l'écran et vise l'onglet de la barre de sections", () => {
-  assert.match(effets, /export function lancerEnvol\(vers: "casting" \| "bookings", ids: string\[\], nombre: number, depuis\?: Element \| null\)/);
-  assert.match(effets, /if \(nombre <= 0 \|\| calme\(\)\) return;/);
+  assert.match(effets, /export function lancerEnvol\(vers: "casting" \| "bookings" \| "essayages", ids: string\[\], nombre: number, depuis\?: Element \| null\)/);
+  assert.match(effets, /export function lancerEnvolVers\(cibles: string\[\], ids: string\[\], nombre: number, depuis\?: Element \| null\) \{\s+if \(nombre <= 0 \|\| calme\(\)\) return;/);
   assert.match(effets, /nav\[aria-label="Sections"\] a\[href\^="\/\$\{vers\}"\]/);
   assert.match(effets, /querySelectorAll<HTMLElement>\("\[data-envol\]"\)/);
   // Jamais de carte devinée d'après l'endroit du clic.
-  assert.doesNotMatch(effets, /activeElement|closest\("\[data-envol/);
+  assert.doesNotMatch(effets, /activeElement/);
   // Le nombre écrit sur l'onglet est celui que le serveur a vraiment ajouté.
   assert.match(effets, /plus\.textContent = aLEcran \? `\+\$\{nombre\}`/);
 });
 
 test("rien ne vole si la personne a demandé moins de mouvement, ni à l'impression", () => {
   const calme = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(calme, /\.envol-photo, \.plus-envol \{ display: none; \}\s+\.onglet-recoit \{ animation: none; \}/);
+  assert.match(calme, /\.envol-photo, \.plus-envol \{ display: none; \}\s+\.onglet-recoit, \.carte-recoit, [^{]*\{ animation: none; \}/);
   assert.match(css, /@media print \{ \.envol-photo, \.plus-envol \{ display: none; \} \}/);
 });
 

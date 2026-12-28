@@ -7,18 +7,22 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { formatDateLong, formatDateShort } from "@/lib/format-date";
 import { moveBookingsToDate } from "@/lib/bookings/actions";
+import { lancerEnvolVers } from "@/components/ui/effets";
 
 // Déplace les bookings sélectionnés vers une autre journée du projet, ou
 // vers une nouvelle date (la journée est alors créée). Toujours avec une
 // étape de confirmation : ça remet la convocation à zéro.
 export function ChangeDateBar({
   bookingIds,
+  profilIds = [],
   currentDate,
   autresJournees,
   onDone,
   onPartial,
 }: {
   bookingIds: string[];
+  // Profils de ces bookings : leurs photos s'envolent vers l'onglet de la journée d'arrivée.
+  profilIds?: string[];
   currentDate?: string;
   autresJournees: string[];
   onDone: (message: string) => void;
@@ -56,6 +60,7 @@ export function ChangeDateBar({
       setResult({ ...res, date: target });
       setConfirming(false);
       if (res.moved > 0) {
+        lancerEnvolVers([`[data-cible-envol="jour-${target}"]`, 'nav[aria-label="Sections"] a[href^="/bookings"]'], profilIds, res.moved);
         router.refresh();
         // BUG-13 : un avertissement (covoiturage non mis à jour) reste affiché au lieu d'un succès silencieux.
         if (res.conflits.length === 0 && !res.error) {
