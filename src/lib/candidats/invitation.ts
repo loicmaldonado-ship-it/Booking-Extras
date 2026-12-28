@@ -107,6 +107,42 @@ export async function envoyerInvitationCompte(
   return "envoyee";
 }
 
+// Couple : le ou la partenaire qui a DÉJÀ son compte ne recevait rien (le lien « Crée ton compte » ne part que sans
+// compte) et n'apprenait donc pas qu'on l'avait inscrit·e (28/12/2026, demande de Loïc). Un mail d'information, du
+// site, sans lien à ouvrir : il ou elle n'a rien à faire. Un échec n'annule jamais la candidature.
+export async function prevenirPartenaireInscrit(
+  figurantId: string,
+  projetId: string | null,
+  inscription: { parQui: string; annonce: string }
+): Promise<"envoye" | "pas_email" | { erreur: string }> {
+  const supabase = createAdminClient();
+  const { data: figurant, error } = await supabase.from("figurants").select("prenom, email").eq("id", figurantId).maybeSingle();
+  if (error || !figurant) return { erreur: "Impossible de lire la fiche du ou de la partenaire." };
+  if (!figurant.email) return "pas_email";
+  const corps = [
+    `Bonjour ${formatPrenom(figurant.prenom)},`,
+    "",
+    `${inscription.parQui} vous a inscrit·e en couple à l'annonce de casting « ${inscription.annonce} ».`,
+    "",
+    "Vous n'avez rien à faire : une seule candidature pour vous deux, et vous avez déjà votre compte. Si vous êtes retenu·es, vous recevrez vos dates comme d'habitude.",
+    "",
+    "Si vous n'êtes pas au courant ou pas d'accord, répondez simplement à ce message : nous retirerons votre nom de cette candidature.",
+  ].join("\n");
+  const envoi = await sendEmail(figurant.email, "Booking Extras — vous êtes inscrit·e en couple à une annonce", corps, boiteSysteme());
+  if (envoi.error) return { erreur: envoi.error };
+  // Trace sur sa fiche, comme pour l'invitation.
+  const { error: traceError } = await supabase.from("figurant_messages").insert({
+    figurant_id: figurantId,
+    projet_id: projetId,
+    sender: "staff",
+    envoye_par: null,
+    corps: `Prévenu·e par mail : inscrit·e en couple par ${inscription.parQui} à l'annonce « ${inscription.annonce} ».`,
+    categorie: "espace_perso",
+  });
+  if (traceError) console.error("[prevenirPartenaireInscrit] trace", traceError.message);
+  return "envoye";
+}
+
 // Postuler / s'inscrire / se connecter avec l'email (ou nom + téléphone)
 // d'une fiche déjà dans la base mais sans compte : pas de doublon, on
 // envoie le lien « Crée ton compte » à l'adresse de la fiche. null = la

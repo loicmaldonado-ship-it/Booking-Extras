@@ -178,6 +178,8 @@ export type CastingEntry = {
   partenaire?: string | null;
   // Sa fiche (id), pour montrer ses photos à côté (« 📷 Ses photos »).
   partenaire_id?: string | null;
+  // Son prénom, son nom, sa ville : pour ouvrir son aperçu sur place depuis la carte.
+  partenaire_fiche?: { prenom: string; nom: string; ville: string | null } | null;
   // Comédien·ne privé·e à une autre équipe : la personne connectée voit la carte (projet partagé) mais ne peut pas lui
   // écrire (le serveur refuse). Posé par la page Casting, jamais sur les liens de partage.
   hors_equipe?: boolean;

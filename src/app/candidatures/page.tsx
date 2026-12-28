@@ -318,11 +318,11 @@ export default async function CandidaturesPage({
     fetchAll((from, to) =>
       supabase
         .from("candidature_partenaires")
-        .select("candidature_id, figurants(id, prenom, nom), candidatures!inner(annonce_id)")
+        .select("candidature_id, figurants(id, prenom, nom, ville), candidatures!inner(annonce_id)")
         .eq("candidatures.annonce_id", annonceId)
         .order("candidature_id")
         .range(from, to)
-        .returns<{ candidature_id: string; figurants: { id: string; prenom: string; nom: string } | null }[]>()
+        .returns<{ candidature_id: string; figurants: { id: string; prenom: string; nom: string; ville: string | null } | null }[]>()
     ),
   ]);
   const profilsParCandidature = new Map<string, Set<string>>();
@@ -695,6 +695,9 @@ export default async function CandidaturesPage({
         ? {
             id: partenaire.id,
             nom: nomComplet(partenaire),
+            prenom: partenaire.prenom,
+            nomFamille: partenaire.nom,
+            ville: partenaire.ville,
             portraitUrl: pickPortrait(photosPartenaires.get(partenaire.id), annonce?.projet_id)?.url ?? null,
             photos: galeriePartenaire(photosPartenaires.get(partenaire.id), annonce?.projet_id),
           }

@@ -49,6 +49,7 @@ import { buildConvocationMailto, substituteTokens, type ConvocationSettings } fr
 import { projetNomPublic } from "@/lib/projets/types";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
+import { BoutonPartenaire } from "@/components/figurants/bouton-partenaire";
 import { FIGURANT_MESSAGE_CATEGORIES, type FigurantMessageCategorie } from "@/lib/candidats/types";
 import { formatDateTime as formatMessageDateTime, formatDelai, formatDateLong } from "@/lib/format-date";
 import type { Genre, PhotoType } from "@/lib/figurants/types";
@@ -138,6 +139,8 @@ function BadgeMesBooking({ mes }: { mes: Row["mes"] }) {
 
 export type Row = {
   id: string;
+  // Couple (candidature à deux sur ce projet) : le ou la partenaire, qu'il ou elle soit dans cette journée ou non.
+  partenaire?: { id: string; prenom: string; nom: string; ville: string | null; portraitUrl: string | null } | null;
   // Candidature d'origine (annonce de ce projet), pour la rouvrir.
   candidatureId?: string | null;
   // Dernier avis de la MES sur le lien de validation du projet.
@@ -380,6 +383,26 @@ function repondusSuffix(rowsList: Row[]) {
 // Tri/regroupement additif : chaque dimension cliquée s'ajoute à la liste,
 // dans l'ordre de clic — la première groupe en premier, la suivante affine
 // chaque groupe. Liste vide = pas de groupement (ordre par défaut).
+// Couple : le ou la partenaire vient juste après la première des deux personnes dans l'ordre de la liste (les autres
+// ne bougent pas). Sans effet quand l'autre n'est pas dans le même groupe.
+export function rapprocherCouples<T extends { figurant_id?: string; partenaire?: { id: string } | null }>(rows: T[]): T[] {
+  if (!rows.some((r) => r.partenaire)) return rows;
+  const parFigurant = new Map(rows.filter((r) => r.figurant_id).map((r) => [r.figurant_id!, r]));
+  const places = new Set<T>();
+  const resultat: T[] = [];
+  for (const r of rows) {
+    if (places.has(r)) continue;
+    places.add(r);
+    resultat.push(r);
+    const autre = r.partenaire ? parFigurant.get(r.partenaire.id) : undefined;
+    if (autre && !places.has(autre)) {
+      places.add(autre);
+      resultat.push(autre);
+    }
+  }
+  return resultat;
+}
+
 function groupRows(rows: Row[], dims: Dimension[]): Group[] {
   const map = new Map<string, Row[]>();
   for (const r of rows) {
@@ -707,16 +730,15 @@ export function BookingsTable({
   const nbFiltresActifs = (activeFonction ? 1 : 0) + (activeCachet ? 1 : 0);
 
   const groups = useMemo((): Group[] => {
-    if (groupDims.length === 0) return [{ label: null, rows: filteredRows }];
-    return groupRows(filteredRows, groupDims);
+    const groupes = groupDims.length === 0 ? [{ label: null, rows: filteredRows }] : groupRows(filteredRows, groupDims);
+    // Couples : les deux cartes restent côte à côte dans leur groupe (28/12/2026).
+    return groupes.map((g) => ({ ...g, rows: rapprocherCouples(g.rows) }));
   }, [groupDims, filteredRows]);
 
   // Aperçu popup (bookings + échanges) — sur le même périmètre déjà filtré
   // (fonction/cachet/statut/répondu) affiché à l'écran, pas sur `rows` en
   // entier.
-  const previewItems: PreviewItem[] = filteredRows
-    .filter((r) => !!r.figurant_id)
-    .map((r) => ({
+  const itemDeLaLigne = (r: Row): PreviewItem => ({
       id: r.figurant_id!,
       prenom: formatPrenom(r.figurants?.prenom),
       nom: r.figurants?.nom ?? "",
@@ -741,7 +763,20 @@ export function BookingsTable({
         indispoMotif: r.indispoMotif ?? null,
         autresDates: r.autresDates ?? [],
       },
-    }));
+  });
+  const previewItems: PreviewItem[] = filteredRows.filter((r) => !!r.figurant_id).map(itemDeLaLigne);
+  // Couple : aperçu du ou de la partenaire sur place — avec son booking du jour s'il ou elle est dans la journée.
+  const ligneParFigurant = new Map(rows.filter((r) => r.figurant_id).map((r) => [r.figurant_id!, r]));
+  const boutonPartenaire = (r: Row, centre = true) => {
+    if (!r.partenaire) return null;
+    const ligne = ligneParFigurant.get(r.partenaire.id);
+    return (
+      <>
+        <BoutonPartenaire partenaire={ligne ? itemDeLaLigne(ligne) : r.partenaire} className={centre ? "self-center" : ""} />
+        {!ligne && <span className="-mt-1 text-[11px] font-medium text-text-muted">Pas dans cette journée</span>}
+      </>
+    );
+  };
   const previewIndexByBookingId = new Map(filteredRows.filter((r) => r.figurant_id).map((r, i) => [r.id, i]));
 
 
@@ -1326,6 +1361,7 @@ export function BookingsTable({
               </Badge>
             ))}
           </Link>
+          {r.partenaire && <div className="mt-1 flex flex-col items-start gap-1">{boutonPartenaire(r, false)}</div>}
           {bulleDe(r, true)}
           {r.candidatureId && (
             <div className="mt-1">
@@ -1531,6 +1567,7 @@ export function BookingsTable({
           </div>
           <BadgeMesBooking mes={r.mes} />
           {ageEtVille(r) && <div className="-mt-1 text-xs text-text-muted">{ageEtVille(r)}</div>}
+          {boutonPartenaire(r)}
           <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
           <div className="flex flex-wrap justify-center gap-1" title="A répondu : à la proposition de booking (passe en CONFIRMÉ) / à la convocation (BIEN REÇU)">
             <label
@@ -2618,8 +2655,7 @@ export function BookingsTable({
                 </div>
               )}
               <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {[...group.rows]
-                  .sort((a, b) => comparerNoms(a.figurants, b.figurants))
+                {rapprocherCouples([...group.rows].sort((a, b) => comparerNoms(a.figurants, b.figurants)))
                   .map(renderTrombiCard)}
               </div>
             </div>

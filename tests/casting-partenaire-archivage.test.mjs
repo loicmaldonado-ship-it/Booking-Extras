@@ -10,7 +10,7 @@ test('les couples du projet sont lus dans les deux sens', () => {
   assert.match(src, /\.eq\("candidatures\.annonces\.projet_id", projetId\)/);
   assert.match(src, /parCandidature\.set\(l\.candidature_id, partenaire\)/);
   assert.match(src, /parFigurant\.set\(c\.figurant_id, partenaire\)/);
-  assert.match(src, /parFigurant\.set\(l\.partenaire\.id, \{ id: c\.figurant_id, nom: nomComplet\(c\.candidat\) \}\)/);
+  assert.match(src, /parFigurant\.set\(l\.partenaire\.id, \{ id: c\.figurant_id, nom: nomComplet\(c\.candidat\), prenom: c\.candidat\.prenom, nomFamille: c\.candidat\.nom, ville: c\.candidat\.ville \}\)/);
   // Une fiche rattachée à une candidature solo ne prend pas le couple d'une autre annonce.
   assert.match(src, /if \(e\.candidature_id\) return couples\.parCandidature\.get\(e\.candidature_id\) \?\? null;/);
   assert.match(src, /fetchAll</);
@@ -19,7 +19,8 @@ test('les couples du projet sont lus dans les deux sens', () => {
 test('le casting affiche « 👫 avec … » : fiche, ajout depuis une annonce, fenêtre de Candidatures', () => {
   assert.match(lire('src/lib/casting/data.ts'), /const p = couples \? partenaireDeLEntree\(couples, e\) : null;/);
   assert.match(lire('src/lib/casting/data.ts'), /partenaire: p\?\.nom \?\? null/);
-  assert.match(lire('src/components/casting/casting-entry-manage-card.tsx'), /👫 avec \{entry\.partenaire\}/);
+  // 28/12/2026 : le ou la partenaire s'ouvre sur place (aperçu), plus de simple mention.
+  assert.match(lire('src/components/casting/casting-entry-manage-card.tsx'), /entry\.partenaire && entry\.partenaire_id && \(\s*<BoutonPartenaire/);
   assert.match(lire('src/lib/casting/actions.ts'), /partenaire: parCandidature\.get\(l\.id\)\?\.nom \?\? null/);
   assert.match(lire('src/components/casting/ajout-depuis-annonce.tsx'), /👫 avec \{c\.partenaire\}/);
   const table = lire('src/components/candidatures/candidatures-table.tsx');
