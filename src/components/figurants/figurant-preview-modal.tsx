@@ -233,7 +233,7 @@ function PreviewBody({ item }: { item: PreviewItem }) {
   );
 }
 
-function PreviewModal({
+export function PreviewModal({
   items,
   index,
   onIndexChange,

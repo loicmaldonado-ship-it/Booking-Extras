@@ -23,6 +23,7 @@ import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
 import { Modale } from "@/components/ui/modale";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
+import { BoutonPartenaire } from "@/components/figurants/bouton-partenaire";
 import type { PhotoType } from "@/lib/figurants/types";
 import { setCandidatureOnglet, setCandidaturesOngletBulk } from "@/lib/candidatures/actions";
 import { RangementCarte } from "@/components/candidatures/rangement-carte";
@@ -62,7 +63,7 @@ export type CandidatureSummary = {
   // Profils cochés par la personne (« 👫 Couple », « 🎭 Agent de sécurité »…).
   profils?: string[];
   // Candidature à deux : le ou la partenaire (sa propre fiche).
-  partenaire?: { id: string; nom: string; portraitUrl: string | null; photos?: GalleryPhoto[] } | null;
+  partenaire?: { id: string; nom: string; prenom: string; nomFamille: string; ville: string | null; portraitUrl: string | null; photos?: GalleryPhoto[] } | null;
 };
 
 // Profils cochés + partenaire, sous le nom (trombi et liste).
@@ -80,17 +81,9 @@ function ProfilsEtPartenaire({ s }: { s: CandidatureSummary | undefined }) {
         </div>
       )}
       {s.partenaire && (
-        <Link
-          href={`/figurants/${s.partenaire.id}`}
-          target="_blank"
-          className="flex items-center gap-1.5 self-start rounded-md border border-border-strong px-1.5 py-1 text-xs font-medium hover:border-coral/60"
-          title="Ouvrir la fiche du ou de la partenaire"
-        >
-          <span className="relative h-7 w-6 shrink-0 overflow-hidden rounded bg-ink-raised-2">
-            {s.partenaire.portraitUrl && <Image src={s.partenaire.portraitUrl} alt="" fill sizes="24px" className="object-cover" />}
-          </span>
-          👫 avec {s.partenaire.nom}
-        </Link>
+        <BoutonPartenaire
+          partenaire={{ id: s.partenaire.id, prenom: s.partenaire.prenom, nom: s.partenaire.nomFamille, ville: s.partenaire.ville, portraitUrl: s.partenaire.portraitUrl }}
+        />
       )}
       {s.partenaire && (s.partenaire.photos ?? []).length > 0 && (
         <BoutonGalerie

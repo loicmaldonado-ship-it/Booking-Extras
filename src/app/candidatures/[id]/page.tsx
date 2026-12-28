@@ -5,6 +5,7 @@ import Image from "@/components/ui/image";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Badge } from "@/components/ui/card";
 import { AnchorButton, ButtonLink } from "@/components/ui/button";
+import { BoutonPartenaire } from "@/components/figurants/bouton-partenaire";
 import { BackLink } from "@/components/ui/back-link";
 import { CandidatureRow } from "@/components/candidatures/candidature-row";
 import { getPhotosByFigurantId, getPhotosParCandidature, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
@@ -97,10 +98,10 @@ export default async function CandidatureDetailPage({
       .returns<{ annonce_profils: { nom: string; a_deux: boolean; ordre: number } | null }[]>(),
     supabase
       .from("candidature_partenaires")
-      .select("figurants(id, prenom, nom, email, telephone, date_naissance, genre, taille_cm)")
+      .select("figurants(id, prenom, nom, ville, email, telephone, date_naissance, genre, taille_cm)")
       .eq("candidature_id", id)
       .maybeSingle<{
-        figurants: { id: string; prenom: string; nom: string; email: string | null; telephone: string | null; date_naissance: string | null; genre: string | null; taille_cm: number | null } | null;
+        figurants: { id: string; prenom: string; nom: string; ville: string | null; email: string | null; telephone: string | null; date_naissance: string | null; genre: string | null; taille_cm: number | null } | null;
       }>(),
   ]);
   const profils = (profilsCoches ?? [])
@@ -210,12 +211,12 @@ export default async function CandidatureDetailPage({
             </div>
           )}
           {partenaire && (
-            <div className="flex items-center gap-3 rounded-lg border border-border bg-ink px-3 py-2">
-              <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-md bg-ink-raised-2">
-                {portraitPartenaire && <Image src={portraitPartenaire} alt="" fill className="object-cover" />}
-              </div>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-ink px-3 py-2">
+              <BoutonPartenaire
+                taille="grand"
+                partenaire={{ id: partenaire.id, prenom: partenaire.prenom, nom: partenaire.nom, ville: partenaire.ville ?? null, portraitUrl: portraitPartenaire }}
+              />
               <div className="min-w-0 text-sm">
-                <p className="font-semibold">👫 En couple avec {nomComplet(partenaire)}</p>
                 <p className="text-text-muted">
                   {[
                     computeAge(partenaire.date_naissance) !== null ? `${computeAge(partenaire.date_naissance)} ans` : null,
@@ -229,9 +230,6 @@ export default async function CandidatureDetailPage({
                 </p>
                 <p className="text-xs text-text-muted">Envoyer cette candidature en booking envoie aussi le ou la partenaire.</p>
               </div>
-              <ButtonLink href={`/figurants/${partenaire.id}`} variant="secondary" className="ml-auto shrink-0">
-                Voir sa fiche
-              </ButtonLink>
             </div>
           )}
         </Card>

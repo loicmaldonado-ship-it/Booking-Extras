@@ -17,6 +17,7 @@ import { ContactIcons } from "@/components/ui/contact-icons";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
 import { EntryNotesField } from "@/components/casting/entry-notes-field";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
+import { BoutonPartenaire } from "@/components/figurants/bouton-partenaire";
 import { FigurantEditModal } from "@/components/figurants/figurant-edit-modal";
 import { ACCEPT_IMAGES, prepareImage } from "@/lib/media/compress-image";
 import { envoyerVideo, declencherAllegement, formatTaille, formatRestant, type Progression } from "@/lib/media/upload-video";
@@ -1119,11 +1120,6 @@ export function CastingEntryManageCard({
               🎭 {roleNom}
             </span>
           )}
-          {entry.partenaire && (
-            <span className="text-sm font-medium text-text-muted" title="A postulé en couple sur ce projet">
-              👫 avec {entry.partenaire}
-            </span>
-          )}
           {origine && <span className="text-sm text-text-muted">{origine}</span>}
         </span>
         <span className="shrink-0 rounded-full border border-border-strong px-2 py-0.5 text-xs font-medium">
@@ -1144,6 +1140,18 @@ export function CastingEntryManageCard({
         </span>
       )}
       {homonymes && <AlerteHomonyme homonymes={homonymes} />}
+      {/* Couple : le ou la partenaire, avec son visage ; un clic ouvre son aperçu sans quitter le Casting (28/12/2026). */}
+      {entry.partenaire && entry.partenaire_id && (
+        <BoutonPartenaire
+          partenaire={{
+            id: entry.partenaire_id,
+            prenom: entry.partenaire_fiche?.prenom ?? "",
+            nom: entry.partenaire_fiche?.nom ?? entry.partenaire,
+            ville: entry.partenaire_fiche?.ville ?? null,
+            portraitUrl: photosPartenaire[0]?.src ?? null,
+          }}
+        />
+      )}
       {entry.partenaire && photosPartenaire.length > 0 && (
         <BoutonGalerie
           photos={photosPartenaire}
