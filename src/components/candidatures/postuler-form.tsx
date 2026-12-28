@@ -839,7 +839,8 @@ export function PostulerForm({
             <h2 className="text-lg font-semibold">Ton ou ta partenaire</h2>
             <p className="text-sm text-text-muted">
               Une seule candidature pour vous deux. Ton ou ta partenaire aura son propre compte : on lui envoie un lien par
-              email pour le créer (et compléter sa fiche).
+              email pour le créer (et compléter sa fiche). S&apos;il ou elle a déjà un compte chez nous, on le ou la prévient
+              par email de cette inscription.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

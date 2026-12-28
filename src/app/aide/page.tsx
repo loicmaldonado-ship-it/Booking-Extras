@@ -597,7 +597,8 @@ export default function AidePage() {
               <strong className="text-text">une seule candidature, deux fiches</strong>. Le ou la partenaire reçoit
               par email le lien <UI>Crée ton compte</UI> ; si son email est déjà connu, sa fiche existante est reprise
               sans être modifiée (seule une adresse vide y est complétée, et ses photos ajoutées si elle n&apos;en avait
-              aucune).
+              aucune). S&apos;il ou elle a déjà son compte, un email le ou la prévient de cette inscription en couple (rien
+              à faire de son côté ; il ou elle peut répondre pour être retiré·e).
             </>,
             <>
               Ajoute des photos de <strong className="text-text">moodboard</strong> pour donner le ton visuel

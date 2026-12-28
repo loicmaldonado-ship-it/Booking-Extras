@@ -12,7 +12,8 @@ import { computeAge } from "@/lib/documents/fields";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
 import { createFigurantSession, getCurrentFigurant } from "@/lib/candidats/session";
 import { definirMotDePasse } from "@/lib/candidats/mot-de-passe";
-import { envoyerInvitationCompte, invitationPourFicheSansCompte } from "@/lib/candidats/invitation";
+import { nomComplet } from "@/lib/noms";
+import { envoyerInvitationCompte, invitationPourFicheSansCompte, prevenirPartenaireInscrit } from "@/lib/candidats/invitation";
 import { ficheDuPartenaire, lirePartenaire, photosDuPartenaire, type PartenaireSaisi } from "./partenaire";
 import { emailMasque, MOT_DE_PASSE_MIN } from "@/lib/candidats/profil";
 import { LIEN_BANDE_DEMO } from "@/lib/figurants/types";
@@ -551,12 +552,20 @@ export async function postulerAnnonce(
       return annulerCandidature("Ton ou ta partenaire n'a pas pu être ajouté·e. Réessaie ta candidature.", fiche.creee ? fiche.id : undefined);
     }
     partenaireId = fiche.id;
-    // Lien « Crée ton compte » au ou à la partenaire (rien si son compte existe déjà). Un échec n'annule pas la
+    // Lien « Crée ton compte » au ou à la partenaire (sans compte). Un échec n'annule pas la
     // candidature : l'équipe peut renvoyer l'invitation depuis la fiche.
     const invitation = await envoyerInvitationCompte(partenaireId, annonce.projet_id, null, {
       intro: `${prenom} ${nom} vous a inscrit·e en couple à l'annonce de casting « ${annonce.titre} ».`,
     }).catch(() => null);
     if (invitation && typeof invitation === "object") console.error("[postulerAnnonce] invitation partenaire", invitation.erreur);
+    // Déjà un compte : pas de lien à créer, mais un mail pour le ou la prévenir de son inscription.
+    if (invitation === "compte_existant") {
+      const info = await prevenirPartenaireInscrit(partenaireId, annonce.projet_id, {
+        parQui: nomComplet({ prenom, nom }),
+        annonce: annonce.titre,
+      }).catch(() => null);
+      if (info && typeof info === "object") console.error("[postulerAnnonce] mail au partenaire déjà inscrit", info.erreur);
+    }
   }
 
   await createNotification("candidature", `${prenom} ${nom}${partenaire ? ` (en couple avec ${partenaire.prenom} ${partenaire.nom})` : ""} a postulé à ${annonce.titre}`, {
