@@ -17,6 +17,9 @@ export type FigurantFilters = {
   langue?: string;
   sport?: string;
   aptitude?: string;
+  // Liste de profils de l'équipe (identifiant) : seuls les profils rangés dedans. La page vérifie que la liste est
+  // bien à l'équipe avant de garder ce filtre.
+  dans_liste?: string;
 } & MensurationFilters;
 
 // Pas de colonne "âge" — calculé depuis date_naissance directement dans la
@@ -34,14 +37,18 @@ export function buildFigurantsQuery(
   // colonnes : « * » par défaut ; « id » pour ne lire que les identifiants (fiches voisines).
   options?: { withCount?: boolean; profile?: CurrentProfile | null; colonnes?: string }
 ) {
+  const dansListe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.dans_liste ?? "") ? params.dans_liste! : null;
   let query = supabase
     .from("figurants")
-    .select(options?.colonnes ?? "*", options?.withCount ? { count: "exact" } : undefined)
+    // Liste de profils : jointure sur les rangements de la liste (jamais une suite d'identifiants dans l'adresse).
+    .select(`${options?.colonnes ?? "*"}${dansListe ? ", liste_profils_membres!inner(liste_id)" : ""}`, options?.withCount ? { count: "exact" } : undefined)
     .eq("confirme", true)
     .order("nom", { ascending: true })
     .order("prenom", { ascending: true })
     // Clé unique en dernier : l'ordre reste le même d'une page à l'autre (homonymes).
     .order("id", { ascending: true });
+
+  if (dansListe) query = query.eq("liste_profils_membres.liste_id", dansListe);
 
   // Base partagée des figurant·es : seulement les profils avec un accès compte. La base casting
   // (comédien·nes, personnes venues par un lien sans compte) n'a pas de compte : elle reste visible,

@@ -5,6 +5,7 @@ import { aAccesComplet } from "@/lib/auth/owner";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { buildFigurantsQuery } from "./query";
 import { FIGURANTS_PAR_PAGE, RESULTATS_MAX, lireContexteListe, type ParamsListe } from "./contexte-liste";
+import { listeALEquipe } from "./listes";
 
 export type VoisinsFiche = {
   precedent: string | null;
@@ -27,6 +28,8 @@ export async function voisinsDeFiche(
   const ctx = lireContexteListe(params);
   const libreService = aAccesComplet(profile);
   if (!libreService && !ctx.peutChercherSansAccesComplet) return null;
+  // Liste de profils dans l'adresse : seulement une liste de l'équipe (jamais celle d'une autre, même recopiée).
+  if (ctx.filters.dans_liste && !(await listeALEquipe(profile, ctx.filters.dans_liste))) return null;
   const requete = () => buildFigurantsQuery(supabase, ctx.filters, { profile, colonnes: "id" });
   const ids = libreService
     ? (await fetchAll<{ id: string }>((from, to) => requete().range(from, to).returns<{ id: string }[]>())).data

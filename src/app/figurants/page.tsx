@@ -24,6 +24,8 @@ import { RechercheProfils } from "@/components/figurants/recherche-profils";
 import { RecherchesEnregistrees } from "@/components/figurants/recherches-enregistrees";
 import { recherchesDe } from "@/lib/figurants/recherches";
 import { requeteAGarder } from "@/lib/figurants/recherches-regles";
+import { RangeeListes } from "@/components/figurants/listes-profils";
+import { listesEquipe } from "@/lib/figurants/listes";
 import { FIGURANTS_PAR_PAGE, RESULTATS_MAX, lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants/contexte-liste";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton } from "@/components/figurants/figurant-preview-modal";
@@ -95,11 +97,13 @@ export default async function FigurantsPage({
     { data: currentProjet },
     // La carte montre tous les profils qui correspondent (jusqu'à CARTE_MAX), pas une page : la zone visible se choisit
     // sur la carte. Hors accès complet, la limite des résultats reste celle de la liste.
-    { data: figurants, error, count: totalCount },
+    { data: figurantsLus, error, count: totalLu },
     { data: projets },
     { data: tousLesFigurants },
     // Recherches gardées par ce compte (« ⭐ Mes recherches »).
     recherchesGardees,
+    // Listes de profils de l'équipe (« ⭐ Listes de l'équipe »).
+    listesProfils,
   ] = await Promise.all([
     getValeursAptitudes(),
     currentProjetId
@@ -125,7 +129,14 @@ export default async function FigurantsPage({
           { id: string; prenom: string; nom: string; telephone: string | null; email: string | null; created_at: string; est_comedien: boolean }[]
         >(),
     recherchesDe(profile?.id),
+    listesEquipe(profile),
   ]);
+  // Liste ouverte : elle doit être à l'équipe. Sinon (adresse recopiée d'une autre équipe, liste supprimée), rien
+  // n'est montré — la vérification se fait après coup pour ne pas ajouter une lecture avant la liste des profils.
+  const listeOuverte = filters.dans_liste ? (listesProfils.find((l) => l.id === filters.dans_liste) ?? null) : null;
+  const listeRefusee = Boolean(filters.dans_liste) && !listeOuverte;
+  const figurants = listeRefusee ? [] : figurantsLus;
+  const totalCount = listeRefusee ? 0 : totalLu;
   const totalPages = libreService && !isCarte ? Math.max(1, Math.ceil((totalCount ?? 0) / FIGURANTS_PAR_PAGE)) : 1;
   const page = Math.min(totalPages, pageParamNum);
 
@@ -288,6 +299,7 @@ export default async function FigurantsPage({
       />
 
       <RecherchesEnregistrees recherches={recherchesGardees} requeteCourante={peutChercher && !error ? requeteAGarder(query) : null} vue={vueParam} />
+      <RangeeListes key={listeOuverte ? `${listeOuverte.id}:${listeOuverte.nom}` : "aucune"} listes={listesProfils} ouverteId={listeOuverte?.id ?? null} vue={vueParam} />
 
       {/* 20/12/2026 — Loïc : « un compteur quand on fait une recherche dans Base Profils ». */}
       {peutChercher && (criteresActifs || typeRecherche) && !error && (
@@ -372,6 +384,8 @@ export default async function FigurantsPage({
           criteresActifs={criteresActifs}
           canSelectAll={isOwner(profile)}
           ficheSuffixe={ficheSuffixe}
+          listes={listesProfils}
+          listeOuverte={listeOuverte}
         />
       ) : (
       <>
