@@ -11,6 +11,8 @@ import { validateImageUpload } from "@/lib/media/validate-upload";
 import { countFigurantPhotos, insertFigurantPhoto, MAX_PHOTOS_PAR_FIGURANT } from "./photos";
 import { upsertAgent } from "@/lib/agents/upsert";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { mettreALaCorbeille, oublierCorbeille } from "@/lib/corbeille/corbeille";
+import { nomComplet } from "@/lib/noms";
 import { comedienPoolIdFor, voitPartieRole } from "@/lib/figurants/comedien-privacy";
 import { marquerComedienEquipe } from "@/lib/figurants/comedien-equipe";
 import { envoyerInvitationCompte } from "@/lib/candidats/invitation";
@@ -399,9 +401,29 @@ async function deleteUnusedFigurantSecurely(id: string): Promise<{ error?: strin
   // The RPC holds a row lock, scans every FK registered in PostgreSQL and
   // aborts the entire transaction before deletion if ANY linked row exists.
   // Never call createAdminClient() here: the RPC verifies auth.uid() itself.
+  // Corbeille de 30 jours (29/12/2026) : la fiche est copiée avant la suppression (elle n'est supprimable que si
+  // rien n'y est lié : la copie tient donc dans sa seule ligne). Visible et restaurable par le compte propriétaire.
+  const admin = createAdminClient();
+  const { data: fiche } = await admin.from("figurants").select("prenom, nom, est_comedien").eq("id", id).maybeSingle<{ prenom: string; nom: string; est_comedien: boolean }>();
+  const copie = fiche
+    ? await mettreALaCorbeille(admin, {
+        genre: "fiche",
+        projetId: null,
+        table: "figurants",
+        ids: [id],
+        titre: nomComplet(fiche).trim() || "Fiche sans nom",
+        detail: fiche.est_comedien ? "Fiche Rôle & casting" : "Fiche de la Base Profils",
+        auteurId: actor.id,
+      })
+    : {};
+  if (copie.error) return { error: `${copie.error} Rien n'a été supprimé.` };
+
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.rpc("delete_unused_figurant", { p_id: id });
-  if (error) return { error: "Suppression refusée. Profil introuvable, lié à des données métier ou accès non autorisé. " + error.message };
+  if (error) {
+    await oublierCorbeille(admin, copie.id);
+    return { error: "Suppression refusée. Profil introuvable, lié à des données métier ou accès non autorisé. " + error.message };
+  }
   revalidatePath("/figurants");
   return { success: true };
 }

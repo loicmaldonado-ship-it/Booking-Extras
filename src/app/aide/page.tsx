@@ -851,7 +851,19 @@ export default function AidePage() {
                 <UI>Supprimer le rôle</UI> ne supprime jamais d&apos;un seul clic : une fenêtre demande confirmation. Si le
                 rôle contient déjà des profils, elle dit ce qui sera perdu (liste des profils, statuts, notes, avis du réal,
                 vidéos des selftapes) et il faut <strong className="text-text">écrire le nom du rôle</strong> pour confirmer.
-                Une suppression ne peut pas être annulée : les fiches restent dans la base, mais pas ce qui était dans le rôle.
+                Un rôle supprimé part dans la <strong className="text-text">corbeille</strong> pour 30 jours.
+              </>,
+              <>
+                <strong className="text-text">Corbeille (30 jours).</strong> Le bouton <UI>🗑 Corbeille</UI>, en haut du
+                Casting comme dans le bandeau du projet côté Bookings, montre ce qui a été supprimé sur ce projet depuis
+                30 jours : rôles, journées, personnes retirées d&apos;une journée — avec qui l&apos;a fait, quand, et le
+                nombre de jours restants. <UI>♻️ Restaurer</UI> remet tout en place d&apos;un clic : un rôle revient avec
+                ses profils, leurs statuts, notes, avis du réal et vidéos ; une personne retirée revient dans sa journée
+                avec son statut, son cachet et son horaire ; une journée revient avec son lieu et ses réglages de
+                convocation. Si quelque chose a pris la place entre-temps (un rôle du même nom, la même personne
+                rajoutée à la journée), la fenêtre le dit et ne touche à rien. <UI>Effacer définitivement</UI> vide
+                l&apos;élément tout de suite, après confirmation. Passé 30 jours, tout part pour de bon, vidéos
+                comprises. La corbeille ne garde pas : un profil retiré d&apos;un rôle, une photo, une vidéo, un message.
               </>,
               <>
                 <strong className="text-text">Partout sur le site, c&apos;est la même sécurité :</strong> un bouton qui
@@ -1550,7 +1562,8 @@ export default function AidePage() {
               Choisis le projet puis la <strong className="text-text">journée</strong> dans la rangée — elle se crée
               aussi automatiquement dès le premier profil ajouté. Une journée vide (aucun booking) se supprime depuis
               la journée elle-même : <UI>🗑️ Supprimer la journée</UI>, puis <UI>Oui, supprimer</UI>. Bookings rouvre
-              alors sur la journée la plus proche.
+              alors sur la journée la plus proche. Supprimée par erreur ? Elle reste 30 jours dans <UI>🗑 Corbeille</UI>{" "}
+              (bandeau du projet), d&apos;où elle se restaure avec son lieu et ses réglages.
             </>,
             <>
               <strong className="text-text">Créer une ou plusieurs journées :</strong> au bout de la rangée des
@@ -1676,7 +1689,9 @@ export default function AidePage() {
             </>,
             <>
               Pour <strong className="text-text">enlever quelqu&apos;un de la journée</strong>, coche-le·la puis{" "}
-              <UI>🗑 Retirer de la journée</UI> (après confirmation, sans message envoyé). Pour garder une trace,
+              <UI>🗑 Retirer de la journée</UI> (après confirmation, sans message envoyé). Retiré·e par erreur ?{" "}
+              <UI>🗑 Corbeille</UI> (bandeau du projet) le·la remet dans la journée pendant 30 jours, avec son statut, son
+              cachet et son horaire. Pour garder une trace,
               passe plutôt son statut en <strong className="text-text">Annulé</strong> : il·elle sort de la liste
               et des documents, mais reste consultable via <UI>Afficher</UI> (« indisponibles/annulés masqués »).
             </>,

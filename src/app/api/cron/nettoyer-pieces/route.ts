@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BUCKET_PIECES } from "@/lib/pieces/data";
+import { effacerFichiersCorbeille } from "@/lib/corbeille/corbeille";
+import { limiteCorbeille } from "@/lib/corbeille/regles";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 // Tâche planifiée Vercel (chaque nuit) : supprime les pièces jointes expirées (21 jours après leur dernier envoi)
 // et leurs fichiers. Le fichier part d'abord, la ligne ensuite : un échec laisse la ligne pour le passage suivant.
+// Elle vide aussi la corbeille de ce qui a plus de 30 jours.
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
@@ -29,5 +32,18 @@ export async function GET(request: NextRequest) {
   const { data: orphelins } = await admin.rpc("pieces_fichiers_orphelins");
   const noms = (orphelins ?? []) as string[];
   if (noms.length > 0) await admin.storage.from(BUCKET_PIECES).remove(noms);
-  return NextResponse.json({ ok: true, supprimees: expirees?.length ?? 0, orphelins: noms.length });
+  // Corbeille de 30 jours : les copies périmées partent avec leurs fichiers (vidéos d'un rôle supprimé…). Les fichiers
+  // d'abord, la ligne ensuite : un échec laisse la copie pour le passage suivant.
+  let corbeille = 0;
+  const { data: perimees } = await admin
+    .from("corbeille")
+    .select("id, fichiers")
+    .lte("supprime_le", limiteCorbeille(new Date()))
+    .limit(100);
+  for (const copie of perimees ?? []) {
+    if (!(await effacerFichiersCorbeille(admin, copie.fichiers))) continue;
+    const { error: purgeError } = await admin.from("corbeille").delete().eq("id", copie.id);
+    if (!purgeError) corbeille += 1;
+  }
+  return NextResponse.json({ ok: true, supprimees: expirees?.length ?? 0, orphelins: noms.length, corbeille });
 }

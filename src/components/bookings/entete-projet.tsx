@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { BoutonActivite } from "@/components/equipe-fil/bouton-activite";
+import { BoutonCorbeille } from "@/components/corbeille/bouton-corbeille";
 import { BandeauProjet } from "@/components/projets/bandeau-projet";
 import { OngletsBookings, ONGLETS_BOOKINGS, type OngletBookings } from "@/components/bookings/onglets-bookings";
 import type { PoliceTitre } from "@/components/projets/polices-titre";
@@ -107,6 +108,8 @@ export async function EnteteProjet({
               🎬 Casting
             </ButtonLink>
           )}
+          {/* Corbeille de 30 jours : journées supprimées, personnes retirées d'une journée, rôles supprimés. */}
+          {voitBookings && <BoutonCorbeille projetId={projetId} contenu="Rôles, journées et personnes retirées de ce projet" />}
         </>
       }
       dessous={

@@ -26,6 +26,7 @@ import { recherchesDe } from "@/lib/figurants/recherches";
 import { requeteAGarder } from "@/lib/figurants/recherches-regles";
 import { RangeeListes } from "@/components/figurants/listes-profils";
 import { listesEquipe } from "@/lib/figurants/listes";
+import { BoutonCorbeille } from "@/components/corbeille/bouton-corbeille";
 import { FIGURANTS_PAR_PAGE, RESULTATS_MAX, lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants/contexte-liste";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton } from "@/components/figurants/figurant-preview-modal";
@@ -213,6 +214,8 @@ export default async function FigurantsPage({
             </form>
           )}
           <ButtonLink href="/figurants/nouveau">+ Nouveau profil</ButtonLink>
+          {/* Corbeille de 30 jours : fiches supprimées (compte propriétaire, comme la suppression elle-même). */}
+          {profile?.isOwner && <BoutonCorbeille fiches contenu="Fiches supprimées de la Base Profils" />}
         </div>
       </div>
 

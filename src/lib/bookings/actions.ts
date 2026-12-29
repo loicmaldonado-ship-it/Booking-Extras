@@ -15,6 +15,8 @@ import { validateBookingDropSelection, isValidBookingDate } from "./drop-guard";
 import { validateBookingBulkIds, validateBookingBulkChanges } from "./bulk-guard";
 import { piecesParBookings } from "@/lib/pieces/data";
 import { partenairesDesCandidatures } from "@/lib/candidatures/partenaires-booking";
+import { mettreALaCorbeille, oublierCorbeille } from "@/lib/corbeille/corbeille";
+import { dateCourte, titreRetrait } from "@/lib/corbeille/regles";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -114,12 +116,29 @@ export async function updateBooking(id: string, _prevState: unknown, formData: F
 
 export async function deleteBooking(id: string) {
   const supabase = createAdminClient();
-  const { data: existing, error: lookupError } = await supabase.from("bookings").select("projet_id").eq("id", id).maybeSingle();
+  const { data: existing, error: lookupError } = await supabase
+    .from("bookings")
+    .select("projet_id, date, figurants!bookings_figurant_id_fkey(prenom, nom)")
+    .eq("id", id)
+    .maybeSingle<{ projet_id: string; date: string; figurants: { prenom: string; nom: string } | null }>();
   if (lookupError || !existing) throw new Error("Impossible de vérifier ce booking.");
   const accessError = await checkProjetAccess(existing.projet_id);
   if (accessError) throw new Error(accessError);
+  // Corbeille de 30 jours : copie avant suppression (voir retirerBookings).
+  const copie = await mettreALaCorbeille(supabase, {
+    genre: "bookings",
+    projetId: existing.projet_id,
+    table: "bookings",
+    ids: [id],
+    ...titreRetrait([existing.figurants ? nomComplet(existing.figurants) : "Une personne"], [existing.date]),
+    auteurId: (await getCurrentProfile())?.id ?? null,
+  });
+  if (copie.error) throw new Error(`${copie.error} Rien n'a été supprimé.`);
   const { error } = await supabase.from("bookings").delete().eq("id", id);
-  if (error) throw new Error("Impossible de supprimer ce booking.");
+  if (error) {
+    await oublierCorbeille(supabase, copie.id);
+    throw new Error("Impossible de supprimer ce booking.");
+  }
   revalidatePath("/bookings");
   redirect("/bookings");
 }
@@ -353,7 +372,7 @@ export async function deleteJournee(journeeId: string) {
   const supabase = createAdminClient();
   const { data: journee } = await supabase
     .from("journees")
-    .select("projet_id, date")
+    .select("projet_id, date, lieu")
     .eq("id", journeeId)
     .maybeSingle();
   if (!journee) return { error: "Journée introuvable." };
@@ -369,8 +388,25 @@ export async function deleteJournee(journeeId: string) {
   if (countError || count === null) return { error: "Impossible de vérifier si la journée est vide." };
   if (count > 0) return { error: "Cette journée contient encore des bookings." };
 
+  // Corbeille de 30 jours : la journée (lieu, réglages de convocation, besoins) est copiée avant la suppression.
+  const copie = await mettreALaCorbeille(supabase, {
+    genre: "journee",
+    projetId: journee.projet_id,
+    table: "journees",
+    ids: [journeeId],
+    titre: `Journée du ${dateCourte(journee.date)}`,
+    detail: journee.lieu ? `Lieu : ${journee.lieu}` : null,
+    // Les pièces jointes ne sont pas gardées : leurs fichiers, sans ligne, sont nettoyés chaque nuit.
+    sauf: ["pieces_jointes"],
+    auteurId: (await getCurrentProfile())?.id ?? null,
+  });
+  if (copie.error) return { error: `${copie.error} Rien n'a été supprimé.` };
+
   const { error } = await supabase.from("journees").delete().eq("id", journeeId);
-  if (error) return { error: error.message };
+  if (error) {
+    await oublierCorbeille(supabase, copie.id);
+    return { error: error.message };
+  }
 
   revalidatePath("/bookings");
   return { ok: true };
@@ -426,8 +462,9 @@ export async function retirerBookings(ids: string[]): Promise<{ retires: number;
   const supabase = createAdminClient();
   const { data: bookings, error: lectureError } = await supabase
     .from("bookings")
-    .select("id, projet_id, date, figurant_id")
-    .in("id", ids);
+    .select("id, projet_id, date, figurant_id, figurants!bookings_figurant_id_fkey(prenom, nom)")
+    .in("id", ids)
+    .returns<{ id: string; projet_id: string; date: string; figurant_id: string; figurants: { prenom: string; nom: string } | null }[]>();
   if (lectureError) return { retires: 0, error: lectureError.message };
   const list = bookings ?? [];
   const projetIds = Array.from(new Set(list.map((b) => b.projet_id)));
@@ -435,8 +472,29 @@ export async function retirerBookings(ids: string[]): Promise<{ retires: number;
   const accessError = await checkProjetAccess(projetIds[0]);
   if (accessError) return { retires: 0, error: accessError };
 
+  // Corbeille de 30 jours (29/12/2026) : les bookings retirés (statut, cachet, fonction, horaire, notes, indemnités)
+  // sont copiés avant la suppression, et se remettent dans la journée depuis « 🗑 Corbeille ».
+  const noms = list
+    .map((b) => (b.figurants ? nomComplet(b.figurants) : "Une personne"))
+    .sort((a, b) => a.localeCompare(b, "fr"));
+  const copie =
+    list.length > 0
+      ? await mettreALaCorbeille(supabase, {
+          genre: "bookings",
+          projetId: projetIds[0],
+          table: "bookings",
+          ids: list.map((b) => b.id),
+          ...titreRetrait(noms, Array.from(new Set(list.map((b) => b.date)))),
+          auteurId: (await getCurrentProfile())?.id ?? null,
+        })
+      : {};
+  if (copie.error) return { retires: 0, error: `${copie.error} Personne n'a été retiré.` };
+
   const { error } = await supabase.from("bookings").delete().in("id", list.map((b) => b.id));
-  if (error) return { retires: 0, error: error.message };
+  if (error) {
+    await oublierCorbeille(supabase, copie.id);
+    return { retires: 0, error: error.message };
+  }
 
   let covoiturageEchec = false;
   for (const date of Array.from(new Set(list.map((b) => b.date)))) {

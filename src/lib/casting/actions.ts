@@ -1,6 +1,7 @@
 "use server";
 
 import { contenuDuRole, nomDeRoleConfirme, suppressionDemandeLeNom } from "@/lib/casting/suppression-role";
+import { mettreALaCorbeille, oublierCorbeille } from "@/lib/corbeille/corbeille";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkVisibleFigurants } from "@/lib/figurants/access";
@@ -281,12 +282,29 @@ export async function deleteCastingRole(
   }
   const allPaths = (entries ?? []).flatMap((e) => e.video_storage_paths ?? []);
 
-  // BUG-13 : la ligne d'abord (vérifiée), les fichiers ensuite — un échec ne laisse plus un rôle pointant vers des
-  // vidéos déjà effacées.
+  // Corbeille de 30 jours (29/12/2026) : le rôle et tout ce qui part avec lui (profils, avis, envois de vidéos) sont
+  // copiés avant la suppression, et se restaurent depuis « 🗑 Corbeille ». Sans copie, rien n'est supprimé.
+  // Les vidéos et le PDF ne sont plus effacés ici : ils restent avec la copie et partent à sa purge.
+  const copie = await mettreALaCorbeille(supabase, {
+    genre: "role",
+    projetId: role.projet_id,
+    table: "casting_roles",
+    ids: [roleId],
+    titre: role.nom,
+    detail: profils + (presentiel ?? 0) > 0 ? contenuDuRole(profils, presentiel ?? 0) : "Rôle vide",
+    fichiers: [
+      { bucket: "casting-videos", chemins: allPaths },
+      { bucket: "casting-role-documents", chemins: role.pdf_storage_path ? [role.pdf_storage_path] : [] },
+    ],
+    auteurId: (await getCurrentProfile())?.id ?? null,
+  });
+  if (copie.error) return { error: `${copie.error} Rien n'a été supprimé ; réessaie.` };
+
   const { error: deleteError } = await supabase.from("casting_roles").delete().eq("id", roleId);
-  if (deleteError) return { error: "La suppression du rôle a échoué. Rien n'a été supprimé ; réessaie." };
-  if (allPaths.length > 0) await supabase.storage.from("casting-videos").remove(allPaths);
-  if (role.pdf_storage_path) await supabase.storage.from("casting-role-documents").remove([role.pdf_storage_path]);
+  if (deleteError) {
+    await oublierCorbeille(supabase, copie.id);
+    return { error: "La suppression du rôle a échoué. Rien n'a été supprimé ; réessaie." };
+  }
   revalidatePath("/casting");
   return {};
 }

@@ -6,6 +6,7 @@ import { comedienPoolIdFor } from "@/lib/figurants/comedien-privacy";
 import { getModelesEquipe } from "@/lib/templates/equipe";
 import { Card } from "@/components/ui/card";
 import { AnchorButton, Button, ButtonLink } from "@/components/ui/button";
+import { BoutonCorbeille } from "@/components/corbeille/bouton-corbeille";
 import { ProjetPicker } from "@/components/bookings/projet-picker";
 import { PartageCard } from "@/components/partage/partage-card";
 import { compterPropositionsEnAttente } from "@/lib/casting/agents-data";
@@ -343,6 +344,8 @@ export default async function CastingPage({
               📋 Bookings
             </Button>
           </form>
+          {/* Corbeille de 30 jours : un rôle supprimé se restaure d'ici, avec ses profils, ses avis et ses vidéos. */}
+          <BoutonCorbeille projetId={currentProjetId} contenu="Rôles, journées et personnes retirées de ce projet" />
         </div>
           </>
         }
