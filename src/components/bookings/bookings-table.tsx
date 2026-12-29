@@ -934,8 +934,10 @@ export function BookingsTable({
     if (
       !(await confirmer({
         titre: `Retirer de la journée : ${noms}${suite} ?`,
-        detail: `${cibles.length > 1 ? "Leurs bookings sont supprimés" : "Son booking est supprimé"} (aucun message n'est envoyé).`,
+        detail: `${cibles.length > 1 ? "Leurs bookings sont supprimés" : "Son booking est supprimé"} (aucun message n'est envoyé). Pendant 30 jours, « 🗑 Corbeille » (bandeau du projet) ${cibles.length > 1 ? "les" : "le·la"} remet dans la journée.`,
         bouton: "Oui, retirer",
+        // Corbeille de 30 jours : le retrait se rattrape, la fenêtre ne dit donc plus « ne peut pas être annulée ».
+        reversible: true,
       }))
     )
       return;

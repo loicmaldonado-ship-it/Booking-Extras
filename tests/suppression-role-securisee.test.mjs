@@ -48,9 +48,12 @@ test('le serveur refuse la suppression d’un rôle non vide sans le nom, avant 
   const droits = corps.indexOf('checkProjetAccess(role.projet_id)');
   const garde = corps.indexOf('suppressionDemandeLeNom(profils, presentiel ?? 0) && !nomDeRoleConfirme(nomSaisi, role.nom)');
   const suppression = corps.indexOf('.from("casting_roles").delete()');
-  const fichiers = corps.indexOf('.from("casting-videos").remove(');
+  // Corbeille de 30 jours (29/12/2026) : la copie se fait après la vérification du nom et avant la suppression ;
+  // les vidéos ne sont plus effacées ici (elles partent avec la copie, à la purge).
+  const copie = corps.indexOf('mettreALaCorbeille(supabase, {');
   assert.ok(droits >= 0 && garde > droits, 'les droits passent avant, la sécurité ensuite');
-  assert.ok(suppression > garde && fichiers > suppression, 'rien n’est supprimé avant la vérification du nom');
+  assert.ok(copie > garde && suppression > copie, 'rien n’est copié ni supprimé avant la vérification du nom');
+  assert.doesNotMatch(corps, /storage\.from\(/);
   // Les passages en présentiel rattachés comptent aussi.
   assert.match(corps, /from\("casting_presentiel_entries"\)[\s\S]*?\.eq\("role_id", roleId\)/);
   // Un échec de lecture ne laisse pas passer la suppression.
