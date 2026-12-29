@@ -6,7 +6,8 @@ export const NOM_RECHERCHE_MAX = 60;
 // Ce qui ne fait pas partie d'une recherche : la vue, la page, les marqueurs de passage.
 const HORS_RECHERCHE = new Set(["vue", "page", "liste", "cree"]);
 // Présents dans l'adresse sans être un critère à eux seuls.
-const PAS_UN_CRITERE = new Set(["profil", "lancee"]);
+// « dans_liste » : une liste ouverte seule n'est pas une recherche à garder ; avec des critères, elle est gardée avec eux.
+const PAS_UN_CRITERE = new Set(["profil", "lancee", "dans_liste"]);
 
 // Les critères d'une adresse, prêts à être gardés : clés simples, valeurs courtes, sans la vue ni la page.
 // null = rien à garder (aucun critère, ou adresse trop longue).

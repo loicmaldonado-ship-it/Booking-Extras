@@ -76,3 +76,14 @@ test('listes : filtre de la Base Profils par jointure, liste d\'une autre équip
   assert.match(lire('src/app/figurants/[id]/page.tsx'), /<ListesDuProfil figurantId=\{id\} listes=\{listesFiche\.listes\} dedans=\{listesFiche\.dedans\} \/>/);
   assert.match(lire('src/app/aide/page.tsx'), /⭐ Ranger dans une liste/);
 });
+
+test('listes : une liste ouverte seule n\'est pas une recherche à garder', () => {
+  const recherches = {};
+  new Function('exports', ts.transpileModule(lire('src/lib/figurants/recherches-regles.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText)(recherches);
+  const liste = 'dans_liste=11111111-2222-4333-8444-555555555555';
+  assert.equal(recherches.requeteAGarder(`?${liste}`), null);
+  // Avec des critères, la liste est gardée avec eux : la recherche se relance dans la même liste.
+  assert.equal(recherches.requeteAGarder(`?${liste}&genre=Homme`), `${liste}&genre=Homme`);
+});
