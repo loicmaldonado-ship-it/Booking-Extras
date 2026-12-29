@@ -129,6 +129,12 @@ test('corbeille : droits, fenêtre, purge de nuit, guide', () => {
   assert.match(cron, /\.lte\("supprime_le", limiteCorbeille\(new Date\(\)\)\)/);
   assert.match(cron, /if \(!\(await effacerFichiersCorbeille\(admin, copie\.fichiers\)\)\) continue;/);
 
+  // Les fenêtres de confirmation ne disent plus « ne peut pas être annulée » pour ce que la corbeille rattrape.
+  assert.match(lire('src/components/casting/supprimer-role.tsx'), /sousTitre="Il part dans la corbeille : restaurable pendant 30 jours\."/);
+  assert.match(lire('src/components/bookings/bookings-table.tsx'), /« 🗑 Corbeille » \(bandeau du projet\)[\s\S]{0,260}reversible: true,/);
+  // Date dite en clair : « 29/12 à 11h47 ».
+  assert.match(c, /\.replace\(":", "h"\)/);
+
   const aide = lire('src/app/aide/page.tsx');
   assert.match(aide, /Corbeille \(30 jours\)\./);
   assert.match(aide, /♻️ Restaurer/);

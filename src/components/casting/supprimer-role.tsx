@@ -63,7 +63,7 @@ export function SupprimerRole({
         Supprimer le rôle
       </Button>
       {ouvert && (
-        <Modale titre={`Supprimer le rôle « ${nom} » ?`} sousTitre="Une suppression ne peut pas être annulée." onClose={fermer} bloquee={pending}>
+        <Modale titre={`Supprimer le rôle « ${nom} » ?`} sousTitre="Il part dans la corbeille : restaurable pendant 30 jours." onClose={fermer} bloquee={pending}>
           {demandeLeNom ? (
             <div className="flex flex-col gap-3 text-sm">
               <p className="font-semibold text-text">
@@ -72,7 +72,7 @@ export function SupprimerRole({
                 {nbPresentiel > 0 && ` ${nbPresentiel} passage${nbPresentiel > 1 ? "s" : ""} en présentiel ${nbPresentiel > 1 ? "y sont rattachés" : "y est rattaché"}.`}
               </p>
               <div>
-                <p className="font-semibold text-text">Sera effacé pour de bon :</p>
+                <p className="font-semibold text-text">Partira dans la corbeille (restaurable 30 jours, puis effacé pour de bon) :</p>
                 <ul className="ml-5 list-disc text-text-muted">
                   {nbProfils > 0 && <li>la liste des profils du rôle, avec leurs statuts, leurs notes et les avis du réal ;</li>}
                   {selftapes > 0 && (
@@ -104,7 +104,7 @@ export function SupprimerRole({
             </div>
           ) : (
             <p className="text-sm text-text-muted">
-              Ce rôle est vide : aucun profil dedans. Son texte, ses questions et ses réglages seront effacés.
+              Ce rôle est vide : aucun profil dedans. Son texte, ses questions et ses réglages partent dans la corbeille pour 30 jours.
             </p>
           )}
           {erreur && (

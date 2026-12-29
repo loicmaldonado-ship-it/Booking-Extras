@@ -7,7 +7,10 @@ import { useConfirmation } from "@/components/ui/confirmation";
 import { effacerDeLaCorbeille, lireCorbeille, restaurerDeLaCorbeille } from "@/lib/corbeille/actions";
 import { CORBEILLE_JOURS, GENRES_CORBEILLE, joursRestants, libelleReste, type ElementCorbeille } from "@/lib/corbeille/regles";
 
-const quand = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+const jour = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" });
+const heure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+// « 29/12 à 11h47 ».
+const quand = (iso: string) => `${jour.format(new Date(iso))} à ${heure.format(new Date(iso)).replace(":", "h")}`;
 
 // Corbeille de 30 jours (29/12/2026) : bouton « 🗑 Corbeille » d'une section. Il ouvre une fenêtre avec ce qui a été
 // supprimé depuis 30 jours — pour un projet (rôles, journées, personnes retirées d'une journée) ou pour la Base
@@ -92,7 +95,9 @@ export function BoutonCorbeille({ projetId, fiches = false, contenu }: { projetI
             )}
             {!elements && !erreur && <p className="text-sm text-text-muted">Lecture de la corbeille…</p>}
             {elements && elements.length === 0 && (
-              <p className="text-sm text-text">La corbeille est vide : rien n&apos;a été supprimé ici depuis {CORBEILLE_JOURS} jours.</p>
+              <p className="text-sm text-text">
+                {info ? "La corbeille est vide." : `La corbeille est vide : rien n'a été supprimé ici depuis ${CORBEILLE_JOURS} jours.`}
+              </p>
             )}
             {elements && elements.length > 0 && (
               <ul className="flex flex-col gap-2">
@@ -108,7 +113,7 @@ export function BoutonCorbeille({ projetId, fiches = false, contenu }: { projetI
                         <span className="text-base font-bold text-text">{e.titre}</span>
                         {e.detail && <span className="text-sm text-text">{e.detail}</span>}
                         <span className="text-sm text-text-muted">
-                          Supprimé{e.supprimePar ? ` par ${e.supprimePar}` : ""} le {quand.format(new Date(e.supprimeLe))} ·{" "}
+                          Supprimé{e.supprimePar ? ` par ${e.supprimePar}` : ""} le {quand(e.supprimeLe)} ·{" "}
                           {libelleReste(joursRestants(e.supprimeLe, maintenant))}
                         </span>
                       </div>
