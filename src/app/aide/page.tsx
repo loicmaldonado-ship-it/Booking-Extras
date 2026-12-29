@@ -1637,7 +1637,12 @@ export default function AidePage() {
               sois dans la liste : <UI>✏️ Modifier</UI> (statut, fonction, cachet, heure, indemnité ou majoration, dans une
               fenêtre), puis <strong className="text-text">Envoyer</strong> (convocation, message libre, lien espace perso,
               trombi, fiches), <strong className="text-text">Déplacer</strong> (changer de date, ajouter des dates,
-              essayage, casting) et <strong className="text-text">Ranger</strong> (réserve, masquer, retirer). Au-dessus de la
+              essayage, casting) et <strong className="text-text">Ranger</strong> (réserve, masquer, retirer). Après une
+              modification de statut, de fonction, de cachet ou d&apos;heure sur la sélection, la barre reste en place
+              avec ce qui vient d&apos;être fait (« 30 personnes modifiées : statut → CONFIRMÉ ») et un bouton{" "}
+              <UI>↩︎ Annuler cette modification</UI> : chaque personne retrouve sa valeur d&apos;avant. Une ligne
+              retouchée entre-temps, par toi ou un·e collègue, garde sa nouvelle valeur (la barre te dit combien). Elle
+              s&apos;efface dès que tu coches quelqu&apos;un ou sur <UI>Fermer</UI>. Au-dessus de la
               liste, la recherche trouve quelqu&apos;un par prénom, nom, email ou téléphone ;{" "}
               <UI>Filtres et regroupement</UI> déplie les filtres fonction / cachet et le regroupement. Le texte de la
               convocation se règle dans <UI>⚙ Calibrer la convocation</UI>.

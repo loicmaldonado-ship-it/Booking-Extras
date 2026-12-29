@@ -6,6 +6,7 @@ import { useConfirmation } from "@/components/ui/confirmation";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
 import { paquets } from "@/lib/paquets";
+import { lotsDeRetour, resumeModification, type Modification, type ValeursBooking } from "@/lib/bookings/annuler-regles";
 import { PhotosTrombiPicker } from "@/components/bookings/photos-trombi-picker";
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -577,6 +578,9 @@ export function BookingsTable({
   const { confirmer, fenetre } = useConfirmation();
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
+  // Dernière modification en masse (statut, fonction, cachet, heure) : gardée pour pouvoir la défaire (29/12/2026).
+  const [derniere, setDerniere] = useState<{ applique: Modification; avant: Record<string, ValeursBooking>; nombre: number } | null>(null);
+  const [retourInfo, setRetourInfo] = useState<string | null>(null);
   const [resetConvocationError, setResetConvocationError] = useState<string | null>(null);
   const [activeFonction, setActiveFonction] = useState<string | null>(null);
   const [activeCachet, setActiveCachet] = useState<string | null>(null);
@@ -830,6 +834,17 @@ export function BookingsTable({
     if (bulkHeure) changes.heure_convocation = bulkHeure;
     if (Object.keys(changes).length === 0) return;
     const ids = Array.from(selected);
+    // Les valeurs d'avant, pour « ↩︎ Annuler cette modification ».
+    const avant: Record<string, ValeursBooking> = {};
+    for (const r of rows) {
+      if (selected.has(r.id)) avant[r.id] = { statut: r.statut, fonction: r.fonction, cachet: r.cachet, heure_convocation: r.heure_convocation };
+    }
+    const applique: Modification = {
+      ...(changes.statut ? { statut: changes.statut } : {}),
+      ...(changes.fonction ? { fonction: changes.fonction } : {}),
+      ...(changes.cachet ? { cachet: changes.cachet } : {}),
+      ...(changes.heure_convocation ? { heure_convocation: changes.heure_convocation } : {}),
+    };
     if (changes.statut) lancerVague();
     startTransition(async () => {
       try {
@@ -846,6 +861,8 @@ export function BookingsTable({
         }
         setSelected(new Set());
         setModifierOpen(false);
+        setRetourInfo(null);
+        setDerniere({ applique, avant, nombre: ids.length });
         setBulkStatut("");
         setBulkFonction("");
         setBulkCachet("");
@@ -853,6 +870,35 @@ export function BookingsTable({
         router.refresh();
       } catch {
         setBulkError("Mise à jour impossible. Réessaie lorsque la connexion est rétablie.");
+      }
+    });
+  }
+
+  // Défait la dernière modification en masse : chaque personne retrouve sa valeur d'avant, sauf si la ligne a été
+  // retouchée entre-temps (elle garde alors sa nouvelle valeur).
+  function annulerDerniere() {
+    if (!derniere || pending) return;
+    const actuel: Record<string, ValeursBooking> = {};
+    for (const r of rows) actuel[r.id] = { statut: r.statut, fonction: r.fonction, cachet: r.cachet, heure_convocation: r.heure_convocation };
+    const { lots, remis, laisses } = lotsDeRetour(derniere.applique, derniere.avant, actuel);
+    startTransition(async () => {
+      try {
+        for (const lot of lots) {
+          for (const paquet of paquets(lot.ids)) {
+            const result = await bulkUpdateBookings(paquet, lot.changes as Parameters<typeof bulkUpdateBookings>[1]);
+            if (result.error) {
+              setRetourInfo(`⚠️ ${result.error} Une partie seulement a été remise comme avant : vérifie la liste.`);
+              return;
+            }
+          }
+        }
+        setDerniere(null);
+        setRetourInfo(
+          `↩︎ ${remis} personne${remis > 1 ? "s" : ""} remise${remis > 1 ? "s" : ""} comme avant.` +
+            (laisses > 0 ? ` ${laisses} laissée${laisses > 1 ? "s" : ""} telle${laisses > 1 ? "s" : ""} quelle${laisses > 1 ? "s" : ""} : modifiée${laisses > 1 ? "s" : ""} depuis.` : "")
+        );
+      } catch {
+        setRetourInfo("⚠️ Retour en arrière impossible. Réessaie lorsque la connexion est rétablie.");
       }
     });
   }
@@ -2140,6 +2186,39 @@ export function BookingsTable({
           </div>
           {essayageResult && <p className="text-sm font-medium">{essayageResult}</p>}
         </Modale>
+      )}
+
+      {/* Après une modification en masse, la barre reste à sa place le temps de pouvoir revenir en arrière : elle
+          s'efface dès qu'on recoche quelqu'un ou qu'on la ferme. */}
+      {selected.size === 0 && (derniere || retourInfo) && (
+        <div className="barre-montee pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+          <div
+            role="status"
+            aria-label="Dernière modification de la sélection"
+            className="pointer-events-auto flex w-full max-w-3xl flex-wrap items-center gap-2 rounded-2xl border-2 border-text bg-ink px-4 py-3 shadow-xl"
+          >
+            <span className="min-w-0 flex-1 text-sm font-semibold text-text">
+              {derniere
+                ? `✏️ ${derniere.nombre} personne${derniere.nombre > 1 ? "s" : ""} modifiée${derniere.nombre > 1 ? "s" : ""} : ${resumeModification(derniere.applique, (st) => STATUTS.find((x) => x.value === st)?.label ?? st)}.`
+                : retourInfo}
+            </span>
+            {derniere && (
+              <Button type="button" variant="secondary" disabled={pending} onClick={annulerDerniere}>
+                {pending ? "…" : "↩︎ Annuler cette modification"}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setDerniere(null);
+                setRetourInfo(null);
+              }}
+            >
+              Fermer
+            </Button>
+          </div>
+        </div>
       )}
 
       {selected.size > 0 && (
