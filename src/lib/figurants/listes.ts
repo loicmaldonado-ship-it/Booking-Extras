@@ -35,3 +35,11 @@ export async function listesDuProfil(figurantId: string, listes: ListeProfils[])
     .returns<{ liste_id: string }[]>();
   return (data ?? []).map((m) => m.liste_id);
 }
+
+// Vrai si cette liste est à l'une des équipes du compte.
+export async function listeALEquipe(profile: CurrentProfile | null, listeId: string): Promise<boolean> {
+  const equipes = await equipesListes(profile);
+  if (!equipes || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(listeId)) return false;
+  const { data } = await createAdminClient().from("listes_profils").select("equipe_id").eq("id", listeId).maybeSingle<{ equipe_id: string }>();
+  return !!data && equipes.lecture.includes(data.equipe_id);
+}

@@ -53,8 +53,10 @@ test('listes : filtre de la Base Profils par jointure, liste d\'une autre équip
   assert.match(q, /\$\{dansListe \? ", liste_profils_membres!inner\(liste_id\)" : ""\}/);
   assert.match(q, /if \(dansListe\) query = query\.eq\("liste_profils_membres\.liste_id", dansListe\);/);
   assert.match(lire('src/lib/figurants/contexte-liste.ts'), /filters\.dans_liste/);
+  // Précédent / Suivant depuis une fiche : la liste de l'adresse doit être à l'équipe, sinon pas de voisins.
+  assert.match(lire('src/lib/figurants/voisins.ts'), /if \(ctx\.filters\.dans_liste && !\(await listeALEquipe\(profile, ctx\.filters\.dans_liste\)\)\) return null;/);
   const page = lire('src/app/figurants/page.tsx');
-  assert.match(page, /listesEquipe\(profile\),\s*\]\);/);
+  assert.match(page, /\] = await Promise\.all\(\[[\s\S]{0,2500}\n    listesEquipe\(profile\),\n/);
   assert.match(page, /const listeRefusee = Boolean\(filters\.dans_liste\) && !listeOuverte;\s*const figurants = listeRefusee \? \[\] : figurantsLus;\s*const totalCount = listeRefusee \? 0 : totalLu;/);
   assert.match(page, /<RangeeListes key=\{.{1,90}\} listes=\{listesProfils\} ouverteId=\{listeOuverte\?\.id \?\? null\} vue=\{vueParam\} \/>/);
   const grille = lire('src/components/figurants/figurants-trombi-grid.tsx');
