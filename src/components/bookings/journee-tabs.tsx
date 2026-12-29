@@ -15,6 +15,7 @@ import { ConvocationSettingsPanel } from "@/components/bookings/convocation-sett
 import { PartageJourneeButton } from "@/components/partage/partage-journee-button";
 import { TenuesJournee } from "@/components/tenues/tenues-journee";
 import { MessagesJournee } from "@/components/messages/messages-journee";
+import { PointageJournee } from "@/components/bookings/pointage-journee";
 import type { EnvoiJournee } from "@/lib/messages/envois";
 import type { MessageTemplate } from "@/lib/templates/types";
 import type { JourneeBesoin } from "@/lib/bookings/besoins";
@@ -26,6 +27,8 @@ import type { BaremeMajoration } from "@/lib/bareme/types";
 // Bande des sections du site (Loïc, 19/12/2026 : « dans le même design du site »), en gardant les émojis en couleur.
 const TABS = [
   { value: "bookings", emoji: "📋", label: "Bookings" },
+  // Jour J : qui est arrivé (29/12/2026).
+  { value: "pointage", emoji: "✅", label: "Pointage" },
   { value: "essayage", emoji: "👗", label: "Essayage" },
   { value: "tenues", emoji: "🧥", label: "Tenues" },
   { value: "covoiturage", emoji: "🚗", label: "Covoiturage" },
@@ -67,7 +70,7 @@ export function JourneeTabs({
   lienTenues = null,
 }: {
   // Onglet ouvert à l'arrivée (lien « Messages du jour » de Candidatures, notification de tenues).
-  ongletInitial?: "messages" | "tenues";
+  ongletInitial?: "messages" | "tenues" | "pointage";
   bookings: Row[];
   canExport?: boolean;
   templates: MessageTemplate[];
@@ -197,6 +200,8 @@ export function JourneeTabs({
           />
         </div>
       )}
+
+      {tab === "pointage" && <PointageJournee rows={bookings} projetId={projetId} date={date} />}
 
       {tab === "essayage" && (
         <EssayagesPanel figurants={essayageFigurants} essayages={essayages} projetId={projetId} />
