@@ -239,7 +239,8 @@ export function ListesDuProfil({ figurantId, listes, dedans }: { figurantId: str
               onClick={() => basculer(l)}
               className={cn(pastille, dedansIci ? allumee : eteinte)}
             >
-              {dedansIci ? "✓ " : "＋ "}
+              {/* Rangé : la coche « ✓ » vient du site (boutons aria-pressed, globals.css). */}
+              {dedansIci ? "" : "＋ "}
               {l.nom}
             </button>
           );

@@ -66,7 +66,8 @@ test('listes : filtre de la Base Profils par jointure, liste d\'une autre équip
   const c = lire('src/components/figurants/listes-profils.tsx');
   // Liste ouverte et listes du profil : dites par « ✓ », pas seulement par la couleur.
   assert.match(c, /\{active \? "✓ " : ""\}/);
-  assert.match(c, /\{dedansIci \? "✓ " : "＋ "\}/);
+  assert.match(c, /\{dedansIci \? "" : "＋ "\}/);
+  assert.match(lire('src/app/globals.css'), /button\[aria-pressed="true"\]:not\(.{0,90}\)::before \{ content: "✓ ";/);
   assert.match(c, /aria-pressed=\{dedansIci\}/);
   // Renommer : dans le champ, à la sortie ou sur Entrée (pas de bouton ✏️).
   assert.match(c, /onBlur=\{renommer\}/);
