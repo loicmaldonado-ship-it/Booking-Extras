@@ -442,6 +442,15 @@ export default function AidePage() {
               <UI>Ajouter</UI>).
             </>,
             <>
+              <strong className="text-text">Garder une recherche</strong> : quand des critères sont posés, le bouton{" "}
+              <UI>⭐ Garder cette recherche</UI> apparaît sous le panneau. Donne-lui un nom (« Hommes 40-60 Paris ») :
+              elle rejoint la rangée <UI>⭐ Mes recherches</UI>, et un clic dessus relance exactement les mêmes critères
+              — avec les profils d&apos;aujourd&apos;hui, pas ceux du jour où tu l&apos;as gardée. Celle qui est à
+              l&apos;écran est marquée « ✓ ». Le <UI>×</UI> à droite du nom la supprime (après confirmation ; aucun
+              profil n&apos;est touché). Tes recherches sont à toi : tu les retrouves sur ton téléphone comme sur ton
+              ordinateur, et tes collègues ont les leurs. 30 au maximum.
+            </>,
+            <>
               <UI>+ Nouveau profil</UI>, ou laisse-le·la candidater directement via une annonce : dès
               qu&apos;une personne a créé son compte, elle apparaît dans la Base Profils (avec son âge, calculé
               d&apos;après sa date de naissance, sous son nom). Identité,
