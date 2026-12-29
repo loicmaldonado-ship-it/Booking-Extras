@@ -27,8 +27,6 @@ import type { BaremeMajoration } from "@/lib/bareme/types";
 // Bande des sections du site (Loïc, 19/12/2026 : « dans le même design du site »), en gardant les émojis en couleur.
 const TABS = [
   { value: "bookings", emoji: "📋", label: "Bookings" },
-  // Jour J : qui est arrivé (29/12/2026).
-  { value: "pointage", emoji: "✅", label: "Pointage" },
   { value: "essayage", emoji: "👗", label: "Essayage" },
   { value: "tenues", emoji: "🧥", label: "Tenues" },
   { value: "covoiturage", emoji: "🚗", label: "Covoiturage" },
@@ -101,7 +99,8 @@ export function JourneeTabs({
   // Lien de l'équipe costume (propositions de tenues), s'il existe.
   lienTenues?: string | null;
 }) {
-  const [tab, setTab] = useState<Tab>(ongletInitial ?? "bookings");
+  // Le pointage vit à la fin de l'onglet Documents (Loïc, 30/12/2026) : une adresse « onglet=pointage » y mène.
+  const [tab, setTab] = useState<Tab>(ongletInitial === "pointage" ? "documents" : (ongletInitial ?? "bookings"));
   // Changement d'onglet : le contenu arrive en fondu (pas au premier affichage de la page).
   const [ongletChange, setOngletChange] = useState(false);
   // Destinataires d'envois sans accusé ni réponse (pastille de l'onglet).
@@ -201,8 +200,6 @@ export function JourneeTabs({
         </div>
       )}
 
-      {tab === "pointage" && <PointageJournee rows={bookings} projetId={projetId} date={date} />}
-
       {tab === "essayage" && (
         <EssayagesPanel figurants={essayageFigurants} essayages={essayages} projetId={projetId} />
       )}
@@ -249,6 +246,7 @@ export function JourneeTabs({
       )}
 
       {tab === "documents" && (
+        <div className="flex flex-col gap-6">
         <Card className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold text-text-muted">Documents & export</h2>
           <div className="flex flex-wrap gap-3">
@@ -303,6 +301,12 @@ export function JourneeTabs({
             publicBaseUrl={`${publicOrigin}/partage/documents`}
           />
         </Card>
+        {/* Jour J : qui est arrivé (29/12/2026) — à la fin des documents (Loïc, 30/12/2026). */}
+        <section aria-labelledby="titre-pointage" className="flex flex-col gap-3">
+          <h2 id="titre-pointage" className="text-lg font-bold text-text">✅ Pointage (le jour J)</h2>
+          <PointageJournee rows={bookings} projetId={projetId} date={date} />
+        </section>
+        </div>
       )}
       </div>
       </div>

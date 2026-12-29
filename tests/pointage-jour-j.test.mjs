@@ -40,7 +40,7 @@ test('pointage : heure à l\'heure de Paris, recherche sans accents ni majuscule
   assert.equal(regles.correspondPointage({ prenom: 'Émile', nom: 'ZOLA' }, 'durand'), false);
 });
 
-test('pointage : colonne à part, action vérifiée, relevé hors des actions serveur, onglet dans la journée', () => {
+test('pointage : colonne à part, action vérifiée, relevé hors des actions serveur, à la fin de l\'onglet Documents', () => {
   assert.match(lire('supabase/migrations/20261229000001_bookings_arrive_le.sql'), /alter table public\.bookings add column if not exists arrive_le timestamptz;/);
   const a = lire('src/lib/bookings/pointage-actions.ts');
   // L'accès au projet du booking est vérifié avant d'écrire ; l'heure vient du serveur ; déjà pointé·e = première heure gardée.
@@ -63,9 +63,13 @@ test('pointage : colonne à part, action vérifiée, relevé hors des actions se
   // Pas de rechargement après l'action (elle revalide déjà).
   assert.doesNotMatch(c, /router\.refresh/);
   const onglets = lire('src/components/bookings/journee-tabs.tsx');
-  assert.match(onglets, /\{ value: "pointage", emoji: "✅", label: "Pointage" \}/);
-  assert.match(onglets, /\{tab === "pointage" && <PointageJournee rows=\{bookings\} projetId=\{projetId\} date=\{date\} \/>\}/);
+  // 30/12/2026, Loïc : « deplace le pointage dans document à la fin » — plus d'onglet à part, le bloc ferme l'onglet Documents.
+  assert.doesNotMatch(onglets, /value: "pointage"/);
+  assert.doesNotMatch(onglets, /tab === "pointage"/);
+  const documents = onglets.slice(onglets.indexOf('{tab === "documents" && ('));
+  assert.match(documents, /<PartageJourneeButton[\s\S]*<\/Card>[\s\S]*✅ Pointage \(le jour J\)<\/h2>\s*<PointageJournee rows=\{bookings\} projetId=\{projetId\} date=\{date\} \/>/);
+  assert.match(onglets, /useState<Tab>\(ongletInitial === "pointage" \? "documents" : \(ongletInitial \?\? "bookings"\)\)/);
   assert.match(lire('src/app/bookings/documents/page.tsx'), /reponse_booking, arrive_le, notes/);
   // Guide à jour.
-  assert.match(lire('src/app/aide/page.tsx'), /Onglet Pointage \(le jour J\)\./);
+  assert.match(lire('src/app/aide/page.tsx'), /Pointage \(le jour J\)\.<\/strong> Dans une journée, onglet\{" "\}\s*<UI>📄 Documents<\/UI>, tout en bas/);
 });
