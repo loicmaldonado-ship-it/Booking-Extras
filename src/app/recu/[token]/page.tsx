@@ -45,9 +45,10 @@ export default async function BienRecuPage({ params }: { params: Promise<{ token
     : { data: null };
   // Journée de tournage liée à ce message (s'il y en a une, encore à venir) : proposée pour l'agenda du téléphone.
   const journee = ligne ? await journeePourAgenda(token) : null;
-  const jourEcrit = journee
+  const jour = journee
     ? new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${journee.date}T00:00:00Z`))
     : "";
+  const jourEcrit = jour.charAt(0).toLocaleUpperCase("fr-FR") + jour.slice(1);
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
@@ -72,7 +73,7 @@ export default async function BienRecuPage({ params }: { params: Promise<{ token
             {journee && (
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <p className="text-sm text-text">
-                  <strong className="font-semibold first-letter:uppercase">{jourEcrit}</strong>
+                  <strong className="font-semibold">{jourEcrit}</strong>
                   {journee.heure ? ` — convocation à ${journee.heure.slice(0, 5).replace(":", "h")}` : " — heure à confirmer"}
                   {journee.lieu ? `, ${journee.lieu}` : ""}
                 </p>
