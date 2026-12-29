@@ -21,6 +21,9 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { RECHERCHE_MIN } from "@/lib/figurants/search-required";
 import { MENSURATION_RANGE_FIELDS, MENSURATION_TEXT_FIELDS } from "@/lib/figurants/mensuration-filters";
 import { RechercheProfils } from "@/components/figurants/recherche-profils";
+import { RecherchesEnregistrees } from "@/components/figurants/recherches-enregistrees";
+import { recherchesDe } from "@/lib/figurants/recherches";
+import { requeteAGarder } from "@/lib/figurants/recherches-regles";
 import { FIGURANTS_PAR_PAGE, RESULTATS_MAX, lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants/contexte-liste";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton } from "@/components/figurants/figurant-preview-modal";
@@ -95,6 +98,8 @@ export default async function FigurantsPage({
     { data: figurants, error, count: totalCount },
     { data: projets },
     { data: tousLesFigurants },
+    // Recherches gardées par ce compte (« ⭐ Mes recherches »).
+    recherchesGardees,
   ] = await Promise.all([
     getValeursAptitudes(),
     currentProjetId
@@ -119,6 +124,7 @@ export default async function FigurantsPage({
       : doublonsQuery.returns<
           { id: string; prenom: string; nom: string; telephone: string | null; email: string | null; created_at: string; est_comedien: boolean }[]
         >(),
+    recherchesDe(profile?.id),
   ]);
   const totalPages = libreService && !isCarte ? Math.max(1, Math.ceil((totalCount ?? 0) / FIGURANTS_PAR_PAGE)) : 1;
   const page = Math.min(totalPages, pageParamNum);
@@ -280,6 +286,8 @@ export default async function FigurantsPage({
         textes={MENSURATION_TEXT_FIELDS}
         reinitHref={`/figurants${isComediens ? "?profil=comediens" : ""}${vueParam ? (isComediens ? `&vue=${vueParam}` : `?vue=${vueParam}`) : ""}`}
       />
+
+      <RecherchesEnregistrees recherches={recherchesGardees} requeteCourante={peutChercher && !error ? requeteAGarder(query) : null} vue={vueParam} />
 
       {/* 20/12/2026 — Loïc : « un compteur quand on fait une recherche dans Base Profils ». */}
       {peutChercher && (criteresActifs || typeRecherche) && !error && (
