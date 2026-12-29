@@ -51,7 +51,7 @@ test('recherches : à soi seulement, vérifiées côté serveur, supprimées apr
   assert.doesNotMatch(c, /router\.refresh|confirm\(/);
   // La page la charge avec le reste (pas une lecture de plus à la suite) et ne garde que les critères.
   const page = lire('src/app/figurants/page.tsx');
-  assert.match(page, /recherchesDe\(profile\?\.id\),\s*\]\);/);
+  assert.match(page, /\] = await Promise\.all\(\[[\s\S]{0,2500}\n    recherchesDe\(profile\?\.id\),\n/);
   assert.match(page, /<RecherchesEnregistrees recherches=\{recherchesGardees\} requeteCourante=\{peutChercher && !error \? requeteAGarder\(query\) : null\} vue=\{vueParam\} \/>/);
   assert.match(lire('src/app/aide/page.tsx'), /⭐ Garder cette recherche/);
 });
