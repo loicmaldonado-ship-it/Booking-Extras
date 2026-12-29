@@ -157,6 +157,8 @@ export type Row = {
   reponse_recue_le?: string | null;
   // Accepté la proposition de booking (case « Répondu booking » → CONFIRMÉ).
   reponse_booking?: boolean;
+  // Pointage le jour J : heure d'arrivée sur le plateau (null = pas pointé·e).
+  arrive_le?: string | null;
   notes: string | null;
   covoiturage_role?: CovoiturageRole | null;
   covoiturage_lieu_depart?: string | null;

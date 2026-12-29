@@ -3,6 +3,7 @@ import { getNotificationsPanel } from "@/lib/notifications/actions";
 import { fetchMyTeamPresence } from "@/lib/auth/team-presence-actions";
 import { activiteNouvelle, etatEquipe, lireActivite, lireFil, lireRappels, reagirMessage, signalerSaisie } from "@/lib/equipe-fil/actions";
 import { releverReponsesAuto } from "@/lib/bookings/inbox-actions";
+import { lirePointage } from "@/lib/bookings/pointage-actions";
 import type { SectionActivite } from "@/lib/equipe-fil/activite";
 
 // Relevés automatiques de la page (cloche, présence de l'équipe, fenêtre d'équipe) — vitesse, 12/12/2026.
@@ -23,6 +24,11 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     const nouveau = await activiteNouvelle(params.get("projet") ?? "", (params.get("section") ?? "") as SectionActivite);
     return NextResponse.json({ nouveau }, { headers: SANS_CACHE });
+  }
+  // Onglet « ✅ Pointage » d'une journée : la lecture vérifie elle-même le compte et le projet.
+  if (quoi === "pointage") {
+    const params = request.nextUrl.searchParams;
+    return NextResponse.json(await lirePointage(params.get("projet") ?? "", params.get("date") ?? ""), { headers: SANS_CACHE });
   }
   return NextResponse.json({ error: "Relevé inconnu." }, { status: 400, headers: SANS_CACHE });
 }

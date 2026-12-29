@@ -1707,6 +1707,19 @@ export default function AidePage() {
           <UI>Tout appliquer</UI> pour les propositions sûres.
         </Callout>
         <Callout>
+          <strong className="text-text">Onglet Pointage (le jour J).</strong> Dans une journée, l&apos;onglet{" "}
+          <UI>✅ Pointage</UI> est fait pour le téléphone, à l&apos;accueil du plateau : en haut, le compteur («{" "}
+          27 arrivé·es sur 31 attendu·es », « Il manque 4 personnes »), puis les personnes confirmées{" "}
+          <strong className="text-text">pas encore arrivées</strong>, par ordre alphabétique, avec leur numéro à
+          appeler d&apos;un toucher. Un appui sur <UI>✓ Arrivé·e</UI> note l&apos;heure et descend la personne dans la
+          liste « Arrivé·es » ; <UI>↩︎ Pas arrivé·e</UI> corrige une case cochée par erreur. Le champ{" "}
+          <UI>Chercher un nom</UI> retrouve quelqu&apos;un sans faire défiler. Vous pouvez pointer à plusieurs, chacun·e
+          sur son téléphone : la liste se met à jour toute seule toutes les 20 secondes. Les personnes de la journée
+          qui ne sont pas encore confirmées sont rangées en bas, repliées, et se pointent de la même façon (leur statut
+          ne change pas) ; celles qui ne viennent plus n&apos;apparaissent pas. Le bordereau d&apos;émargement papier
+          reste dans l&apos;onglet Documents.
+        </Callout>
+        <Callout>
           <strong className="text-text">Onglet Messages.</strong> À gauche, tous les profils de la journée en{" "}
           <UI>🖼️ Trombi</UI> ou <UI>☰ Liste</UI> : statut modifiable directement, pastilles (Proposition,
           Convoc, chaque message d&apos;info), filtres (<UI>💬 À traiter</UI>, proposition sans réponse, convocation
