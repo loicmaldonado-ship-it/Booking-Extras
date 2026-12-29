@@ -3,7 +3,7 @@
 import { lancerVagueCoches, noterDepartPhoto } from "@/components/ui/effets";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { nomComplet } from "@/lib/noms";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "@/components/ui/lien";
 import Image from "@/components/ui/image";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,10 @@ import { Modale } from "@/components/ui/modale";
 import { ZoomButton } from "@/components/ui/zoomable-image";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton } from "@/components/figurants/figurant-preview-modal";
+import { RangerDansUneListe } from "@/components/figurants/listes-profils";
+import { useConfirmation } from "@/components/ui/confirmation";
+import { retirerDeLaListe } from "@/lib/figurants/listes-actions";
+import type { ListeProfils } from "@/lib/figurants/listes-regles";
 import type { PhotoType } from "@/lib/figurants/types";
 import { toGalleryPhotos, galleryIndexOfUrl } from "@/lib/figurants/photo-labels";
 
@@ -41,6 +45,8 @@ export function FigurantsTrombiGrid({
   canSelectAll = true,
   criteresActifs = false,
   ficheSuffixe = "",
+  listes = [],
+  listeOuverte = null,
 }: {
   figurants: FigurantCard[];
   projets: { id: string; nom: string }[];
@@ -48,10 +54,35 @@ export function FigurantsTrombiGrid({
   criteresActifs?: boolean;
   // Paramètres ajoutés aux liens vers une fiche (filtres de la liste, pour Précédent / Suivant).
   ficheSuffixe?: string;
+  // Listes de profils de l'équipe, et celle qui est ouverte dans la page (pour en retirer la sélection).
+  listes?: ListeProfils[];
+  listeOuverte?: ListeProfils | null;
 }) {
+  const { confirmer, fenetre } = useConfirmation();
+  const [retraitEnCours, demarrerRetrait] = useTransition();
+  const [erreurListe, setErreurListe] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Fenêtre d'action ouverte, avec les profils cochés à ce moment-là (elle garde le résultat affiché après l'envoi).
-  const [outil, setOutil] = useState<{ type: "booking" | "casting"; ids: string[] } | null>(null);
+  const [outil, setOutil] = useState<{ type: "booking" | "casting" | "liste"; ids: string[] } | null>(null);
+
+  // Sort la sélection de la liste ouverte (les fiches ne sont pas touchées).
+  async function retirerDeLaListeOuverte() {
+    if (!listeOuverte || selected.size === 0) return;
+    const ids = Array.from(selected);
+    const ok = await confirmer({
+      titre: `Retirer ${ids.length} profil${ids.length > 1 ? "s" : ""} de la liste « ${listeOuverte.nom} » ?`,
+      detail: "Seul le rangement dans la liste est retiré : les fiches restent dans la Base Profils.",
+      bouton: "Oui, retirer de la liste",
+      reversible: true,
+    });
+    if (!ok) return;
+    setErreurListe(null);
+    demarrerRetrait(async () => {
+      const res = await retirerDeLaListe(listeOuverte.id, ids);
+      if (res.error) setErreurListe(res.error);
+      else setSelected(new Set());
+    });
+  }
   // Cartes retournées : la photo pivote et montre les infos au dos (sixième série d'animations).
   const [retournees, setRetournees] = useState<Set<string>>(new Set());
   const retourner = (id: string) =>
@@ -100,17 +131,33 @@ export function FigurantsTrombiGrid({
               🎬 Ajouter au casting ({selected.size})
             </Button>
             <AjouterContactsMac libelle={`📇 Ajouter à mes contacts (${selected.size})`} demande={() => ({ type: "profils", figurantIds: Array.from(selected) })} />
+            <Button type="button" variant="secondary" onClick={() => setOutil({ type: "liste", ids: Array.from(selected) })}>
+              ⭐ Ranger dans une liste ({selected.size})
+            </Button>
+            {listeOuverte && (
+              <Button type="button" variant="ghost" disabled={retraitEnCours} onClick={() => void retirerDeLaListeOuverte()}>
+                Retirer de « {listeOuverte.nom} » ({selected.size})
+              </Button>
+            )}
           </>
         )}
       </div>
+      {erreurListe && (
+        <p role="alert" className="text-sm font-semibold text-text">
+          ⚠️ {erreurListe}
+        </p>
+      )}
+      {fenetre}
 
       {outil && (
         <Modale
-          titre={outil.type === "booking" ? "📋 Envoyer en booking" : "🎬 Ajouter au casting"}
+          titre={outil.type === "booking" ? "📋 Envoyer en booking" : outil.type === "casting" ? "🎬 Ajouter au casting" : "⭐ Ranger dans une liste"}
           sousTitre={`${outil.ids.length} profil${outil.ids.length > 1 ? "s" : ""}`}
           onClose={() => setOutil(null)}
         >
-          {outil.type === "booking" ? (
+          {outil.type === "liste" ? (
+            <RangerDansUneListe listes={listes} figurantIds={outil.ids} onDone={() => setSelected(new Set())} />
+          ) : outil.type === "booking" ? (
             <AddToJourneeBar figurantIds={outil.ids} projets={projets} onDone={() => setSelected(new Set())} />
           ) : (
             <AddToCastingBar figurantIds={outil.ids} projets={projets} onDone={() => setSelected(new Set())} />

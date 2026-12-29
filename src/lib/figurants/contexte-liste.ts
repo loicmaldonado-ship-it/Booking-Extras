@@ -30,7 +30,9 @@ export function lireContexteListe(params: ParamsListe) {
       filters.age_max ||
       filters.langue ||
       filters.sport ||
-      filters.aptitude
+      filters.aptitude ||
+      // Une liste de l'équipe ouverte compte comme une recherche (comptes sans accès complet compris).
+      filters.dans_liste
     ) || hasActiveMensurationFilters(filters);
   const typeRecherche = lancee === "1" && ["figurants", "comediens"].includes(filters.profil ?? "");
   return {

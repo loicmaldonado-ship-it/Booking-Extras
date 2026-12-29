@@ -451,6 +451,18 @@ export default function AidePage() {
               ordinateur, et tes collègues ont les leurs. 30 au maximum.
             </>,
             <>
+              <strong className="text-text">Listes de l&apos;équipe</strong> : pour retrouver d&apos;un clic tes
+              habitués, les profils « bons en époque » ou ceux à rappeler. Dans le trombinoscope, coche des profils puis{" "}
+              <UI>⭐ Ranger dans une liste</UI> : choisis une liste existante, ou tape le nom d&apos;une nouvelle. Sur une
+              fiche, le bloc <UI>⭐ Listes de l&apos;équipe</UI> montre toutes les listes en pastilles — « ✓ » quand le
+              profil y est rangé, un clic le range ou le sort. Sous le panneau de recherche, la rangée{" "}
+              <UI>⭐ Listes de l&apos;équipe</UI> ouvre une liste (avec son nombre de profils) ; tu peux encore y
+              chercher par critères. Liste ouverte : son nom se change dans le champ, <UI>Retirer de « … »</UI> en sort
+              les profils cochés (leurs fiches ne bougent pas), et <UI>🗑 Supprimer la liste</UI> la retire pour toute
+              l&apos;équipe, après confirmation. Un profil peut être dans plusieurs listes ; les listes sont partagées
+              avec ton équipe, pas avec les autres. 50 au maximum.
+            </>,
+            <>
               <UI>+ Nouveau profil</UI>, ou laisse-le·la candidater directement via une annonce : dès
               qu&apos;une personne a créé son compte, elle apparaît dans la Base Profils (avec son âge, calculé
               d&apos;après sa date de naissance, sous son nom). Identité,

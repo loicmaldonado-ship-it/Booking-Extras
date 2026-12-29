@@ -44,6 +44,8 @@ import { lireContexteListe, queryListe, type ParamsListe } from "@/lib/figurants
 import { FicheNavigation } from "@/components/figurants/fiche-navigation";
 import { parcoursDuProfil } from "@/lib/figurants/parcours";
 import { ParcoursProfil } from "@/components/figurants/parcours-profil";
+import { ListesDuProfil } from "@/components/figurants/listes-profils";
+import { listesDuProfil, listesEquipe } from "@/lib/figurants/listes";
 
 type FigurantBookingRow = {
   id: string;
@@ -137,6 +139,11 @@ export default async function FigurantDetailPage({
   const { data: costumes } = await costumesQuery.returns<{ id: string; numero_costume: string; projets: { nom: string } | null }[]>();
 
   // « 🗂️ Parcours » : ce que le profil a fait chez nous et qui de l'équipe a fait quoi, dans les projets accessibles.
+  // « ⭐ Listes » : les listes de l'équipe et celles où ce profil est rangé — lues en même temps que le Parcours.
+  const listesDemandees = (async () => {
+    const listes = await listesEquipe(profile);
+    return { listes, dedans: await listesDuProfil(id, listes) };
+  })();
   const parcours = await parcoursDuProfil(
     id,
     accessibleIds,
@@ -152,6 +159,7 @@ export default async function FigurantDetailPage({
       };
     })
   );
+  const listesFiche = await listesDemandees;
 
   const requestHeaders = await headers();
   const host = requestHeaders.get("host");
@@ -410,6 +418,11 @@ export default async function FigurantDetailPage({
       </header>
 
       <ParcoursProfil parcours={parcours} className={BLOC} titreClassName={TITRE} />
+
+      <section className={BLOC} aria-label="Listes">
+        <h2 className={TITRE}>⭐ Listes de l&apos;équipe</h2>
+        <ListesDuProfil figurantId={id} listes={listesFiche.listes} dedans={listesFiche.dedans} />
+      </section>
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
