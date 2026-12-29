@@ -7,6 +7,8 @@ import { Logo } from "@/components/ui/logo";
 import { projetNomPublic } from "@/lib/projets/types";
 import { formatPrenom } from "@/lib/noms";
 import { BienRecuBouton } from "@/components/messages/bien-recu-bouton";
+import { journeePourAgenda } from "@/lib/bookings/agenda";
+import { AnchorButton } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +43,12 @@ export default async function BienRecuPage({ params }: { params: Promise<{ token
           envois: { titre: string; projets: { nom: string; confidentiel: boolean; nom_code: string | null } | null } | null;
         }>()
     : { data: null };
+  // Journée de tournage liée à ce message (s'il y en a une, encore à venir) : proposée pour l'agenda du téléphone.
+  const journee = ligne ? await journeePourAgenda(token) : null;
+  const jour = journee
+    ? new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${journee.date}T00:00:00Z`))
+    : "";
+  const jourEcrit = jour.charAt(0).toLocaleUpperCase("fr-FR") + jour.slice(1);
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
@@ -62,6 +70,19 @@ export default async function BienRecuPage({ params }: { params: Promise<{ token
               Message « {ligne.envois?.titre} » — {projetNomPublic(ligne.envois?.projets, "notre tournage")}
             </p>
             <BienRecuBouton token={token} dejaConfirme={!!ligne.accuse_le} />
+            {journee && (
+              <div className="flex flex-col gap-2 border-t border-border pt-4">
+                <p className="text-sm text-text">
+                  <strong className="font-semibold">{jourEcrit}</strong>
+                  {journee.heure ? ` — convocation à ${journee.heure.slice(0, 5).replace(":", "h")}` : " — heure à confirmer"}
+                  {journee.lieu ? `, ${journee.lieu}` : ""}
+                </p>
+                {/* Lien classique (pas un lien Next) : c'est un fichier d'agenda que le téléphone ouvre dans son calendrier. */}
+                <AnchorButton href={`/recu/${token}/agenda`} variant="secondary" className="w-full py-3 text-base">
+                  📅 Ajouter à mon agenda
+                </AnchorButton>
+              </div>
+            )}
           </>
         )}
       </Card>

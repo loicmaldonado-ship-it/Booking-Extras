@@ -1740,7 +1740,11 @@ export default function AidePage() {
           droite la liste des destinataires (celles et ceux sans email ou sans numéro sont signalés : ils ne recevront
           rien) et l&apos;<strong className="text-text">aperçu</strong> du message tel que le lira la personne choisie dans{" "}
           <UI>Aperçu pour</UI>, prénom, date et lieu déjà remplacés. <UI>Envoyer à N personnes</UI> demande toujours
-          une confirmation. Si tu fermes la fenêtre pour cocher d&apos;autres profils, ton texte est gardé. Les
+          une confirmation. Si tu fermes la fenêtre pour cocher d&apos;autres profils, ton texte est gardé. Sur la
+          page que la personne ouvre avec son lien « 👍 Bien reçu », un bouton{" "}
+          <UI>📅 Ajouter à mon agenda</UI> pose la journée dans le calendrier de son téléphone (date, heure de
+          convocation, lieu, rappel la veille) — tant que la journée est à venir et qu&apos;elle y est toujours
+          attendue ; la date et l&apos;heure sont celles du booking au moment où elle clique. Les
           personnes en <strong className="text-text">À REBOOKER</strong> sont aussi dans l&apos;onglet : après un
           changement de date, c&apos;est à elles qu&apos;il faut écrire.
           Les réponses par mail sont relevées toutes seules dans la boîte d&apos;envoi du projet (sans les marquer
