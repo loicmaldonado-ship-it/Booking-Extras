@@ -12,3 +12,4 @@ create index if not exists recherches_enregistrees_profile_idx on public.recherc
 
 -- Aucune politique : la table n'est lue et écrite que par les actions serveur, qui vérifient le compte connecté.
 alter table public.recherches_enregistrees enable row level security;
+grant all on public.recherches_enregistrees to service_role;

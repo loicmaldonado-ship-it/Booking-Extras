@@ -34,6 +34,9 @@ test('recherches : à soi seulement, vérifiées côté serveur, supprimées apr
   assert.match(m, /profile_id uuid not null references public\.profiles\(id\) on delete cascade/);
   assert.match(m, /alter table public\.recherches_enregistrees enable row level security;/);
   assert.doesNotMatch(m, /create policy/);
+  // Droits donnés au seul rôle serveur (sans eux, la table est illisible même pour les actions).
+  assert.match(m, /grant all on public\.recherches_enregistrees to service_role;/);
+  assert.doesNotMatch(m, /to (anon|authenticated)/);
   const a = lire('src/lib/figurants/recherches-actions.ts');
   // Toujours pour le compte connecté ; la suppression ne touche que ses propres lignes.
   assert.match(a, /\.insert\(\{ profile_id: profile\.id, nom: propre, requete \}\)/);
