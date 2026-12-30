@@ -939,8 +939,12 @@ export default function AidePage() {
                 élargir).
               </>,
               <>
-                Les rôles s&apos;affichent en <strong className="text-text">cartes</strong> (nom, état, initiales des
-                profils). Clique sur une carte pour déplier le rôle sur place, en grand. Tant que tu es dans ce rôle,
+                Les rôles s&apos;affichent en <strong className="text-text">cartes</strong> : le numéro et le nom, une
+                bande de portraits des premiers profils (la dernière case compte les autres), où ils en sont (
+                <UI>🎥 à traiter</UI>, <UI>✅ validés</UI>, <UI>⏳ en attente</UI>), l&apos;état du rôle et les réglages{" "}
+                <UI>👁️ Visible</UI> / <UI>🤝 Agents</UI>. Clique sur un portrait pour aller droit à ce profil : la
+                carte se déplie et la page descend jusqu&apos;à lui. Clique ailleurs sur la carte pour déplier le rôle
+                sur place, en grand. Tant que tu es dans ce rôle,
                 une barre reste collée en haut de l&apos;écran : elle écrit son nom et le nombre de profils, et porte{" "}
                 <UI>▲ Replier</UI> — pas besoin de remonter, et la page te ramène sur la carte du rôle. Avec plusieurs
                 rôles dépliés, <UI>▲ Tout replier</UI> les range tous d&apos;un coup. Le nom du rôle est aussi écrit sur
