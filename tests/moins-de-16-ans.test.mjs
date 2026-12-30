@@ -129,7 +129,7 @@ test('état du dossier : lu une fois par journée, affiché sur la fiche, la car
   assert.match(journee, /dossiersOuverts\(projet_id, mineursDeLaJournee\),/);
   assert.match(journee, /dossierMineur: dossiersComplets\.has\(b\.figurant_id\)/);
   const table = lire('src/components/bookings/bookings-table.tsx');
-  assert.equal(table.split('phraseDossier(').length - 1, 2); // carte + bandeau
+  assert.equal(table.split('phraseDossier(').length - 1, 3); // carte + bandeau + vérification avant convocation
   const fiche = lire('src/app/figurants/[id]/page.tsx');
   assert.match(fiche, /estMineur \? await dossiersDuProfil\(id, accessibleIds\) : \[\]/);
   assert.match(fiche, /phraseDossier\(d, jourParis\)/);
@@ -140,13 +140,18 @@ test('état du dossier : lu une fois par journée, affiché sur la fiche, la car
 });
 
 // 30/12/2026, Loïc : « il faut qu'on puisse avoir les gosses dans les journées sinon on sait plus où on en est ».
-test('un·e mineur·e entre dans une journée sans dossier complet ; la convocation reste refusée', () => {
+test('un·e mineur·e entre dans une journée et peut être convoqué·e sans dossier complet : avertissements seulement', () => {
   const sql = lire('supabase/migrations/20261230000002_mineurs_journee_sans_blocage.sql');
-  const fonction = sql.slice(sql.indexOf('create or replace function public.enforce_minor_booking()'), sql.indexOf('$fn$;'));
-  assert.doesNotMatch(fonction, /minor_dossier_complete|Dossier mineur incomplet/);
-  assert.match(fonction, /Date de naissance valide obligatoire avant booking/); // la date de naissance reste exigée
-  assert.doesNotMatch(sql, /enforce_minor_convocation\(\)\s+returns/); // la convocation n'est pas touchée
+  // Ni le booking ni la convocation ne regardent plus le dossier (Loïc : « convocation en avertissement aussi »).
+  assert.doesNotMatch(sql.replace(/^--.*$/gm, ''), /minor_dossier_complete|Dossier mineur incomplet/);
+  // Ce qui reste exigé : la date de naissance, et un booking qui correspond au message.
+  assert.match(sql, /Date de naissance valide obligatoire avant booking/);
+  assert.match(sql, /Date de naissance valide obligatoire avant convocation/);
+  assert.match(sql, /Booking incompatible avec le message/);
   assert.match(sql, /add column if not exists commission_avis text check \(commission_avis in \('favorable','defavorable'\)\)/);
+  // La fenêtre d'envoi rappelle l'état du dossier de chaque mineur·e de moins de 16 ans.
+  const table = lire('src/components/bookings/bookings-table.tsx');
+  assert.match(table, /\(\$\{phraseDossier\(r\.dossierMineur, aujourdhuiParis\)\}\)/);
 });
 
 test('avis de la commission : se note dans Mineurs / DRIEETS, seulement une fois la commission passée', () => {

@@ -1946,8 +1946,9 @@ export default function AidePage() {
           <UI>⚠️ commission pas encore passée</UI>, et une fois qu&apos;elle est passée <UI>✓ avis favorable</UI> ou{" "}
           <UI>✕ avis défavorable</UI>. L&apos;avis se note dans <UI>Mineurs / DRIEETS</UI>, sur la ligne de
           l&apos;enfant, à partir du jour de la commission. Ce sont des avertissements : un·e mineur·e peut entrer dans
-          une journée avant que son dossier soit complet, pour qu&apos;on sache où on en est. Seule sa convocation
-          reste refusée tant que le dossier n&apos;est pas complet. Sans date de naissance sur la fiche, le site ne peut rien dire.
+          une journée avant que son dossier soit complet, pour qu&apos;on sache où on en est, et sa convocation part
+          aussi — la fenêtre d&apos;envoi rappelle alors où en est son dossier. Rien n&apos;est refusé : c&apos;est à toi
+          de vérifier avant de convoquer. Sans date de naissance sur la fiche, le site ne peut rien dire.
         </p>
         <p className="text-sm text-text-muted">
           <strong className="text-text">Trois styles de cartes.</strong> Dans une journée, en vue{" "}
@@ -2175,8 +2176,8 @@ export default function AidePage() {
             <>
               Dans <UI>Bookings</UI>, la carte d&apos;un·e mineur·e rappelle son temps de tournage autorisé. Tu
               peux l&apos;ajouter à une journée avant que son dossier soit complet : la journée, sa carte et sa fiche
-              disent ce qui manque (dossier, commission, avis). Sa convocation, elle, est refusée tant que le dossier
-              n&apos;est pas complet.
+              disent ce qui manque (dossier, commission, avis), et la fenêtre d&apos;envoi des convocations le rappelle.
+              Rien n&apos;est refusé : vérifie avant de convoquer.
             </>,
           ]}
         />

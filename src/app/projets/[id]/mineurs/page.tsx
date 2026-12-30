@@ -141,7 +141,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
     <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${id}`}>← {project.nom}</ButtonLink>
     <div>
       <h1 className="text-3xl font-semibold">Mineurs / DRIEETS</h1>
-      <p className="mt-2 text-sm text-text-muted">Règle le projet une fois, puis suis le dossier de chaque enfant. Un enfant peut être ajouté à une journée de booking avant que son dossier soit complet : la journée et sa fiche le signalent tant qu’il manque quelque chose. Sa convocation, elle, reste refusée tant que le dossier n’est pas complet.</p>
+      <p className="mt-2 text-sm text-text-muted">Règle le projet une fois, puis suis le dossier de chaque enfant. Un enfant peut être ajouté à une journée de booking avant que son dossier soit complet : la journée et sa fiche le signalent tant qu’il manque quelque chose, et la fenêtre d’envoi des convocations le rappelle. Rien n’est refusé : à toi de vérifier avant de convoquer.</p>
     </div>
 
     <Card className="flex flex-col gap-5">

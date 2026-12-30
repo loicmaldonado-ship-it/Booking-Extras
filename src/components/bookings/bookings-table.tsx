@@ -1287,7 +1287,7 @@ export function BookingsTable({
   // Moins de 16 ans le jour dit, parmi celles et ceux à qui la convocation partirait.
   const moins16Convoques = selectedRows
     .filter((r) => !r.convocation_envoyee && !neVientPlus(r.statut) && moinsDe16Le(r.figurants?.date_naissance, r.date))
-    .map((r) => (r.figurants ? nomComplet(r.figurants).trim() : "Une personne"));
+    .map((r) => `${r.figurants ? nomComplet(r.figurants).trim() : "Une personne"} (${phraseDossier(r.dossierMineur, aujourdhuiParis)})`);
 
   function convocationFor(r: Row) {
     return buildConvocationMailto({
@@ -2938,7 +2938,7 @@ export function BookingsTable({
                   {moins16Convoques.length > 0 && (
                     <p>
                       <strong className="font-bold">{moins16Convoques.length} de moins de 16 ans ce jour-là</strong> (autorisation DRIEETS
-                      obligatoire) : {listeCourte(moins16Convoques)}.
+                      obligatoire, la convocation part quand même) : {listeCourte(moins16Convoques)}.
                     </p>
                   )}
                   <p className="text-xs text-text-muted">Tu peux fermer et corriger, ou envoyer quand même.</p>
