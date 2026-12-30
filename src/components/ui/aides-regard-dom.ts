@@ -63,7 +63,8 @@ export function montrerManque(champ: HTMLElement, avecFocus = true) {
       return;
     }
     const r = champ.getBoundingClientRect();
-    mot.style.left = `${Math.max(8, r.left)}px`;
+    // À droite : à gauche, elle cacherait le nom du champ.
+    mot.style.left = `${Math.max(8, Math.min(r.right, window.innerWidth - 8) - mot.offsetWidth)}px`;
     mot.style.top = `${Math.max(8, r.top - 30)}px`;
     requestAnimationFrame(suivre);
   };
