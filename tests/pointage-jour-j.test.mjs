@@ -10,24 +10,33 @@ new Function('exports', ts.transpileModule(lire('src/lib/bookings/pointage-regle
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText)(regles);
 
-const l = (id, nom, prenom, statut = 'confirmé', arriveLe = null) => ({ id, nom, prenom, statut, arriveLe });
+const l = (id, nom, prenom, statut = 'confirmé', arriveLe = null, aRepondu = true) => ({ id, nom, prenom, statut, arriveLe, aRepondu });
 
 // 29/12/2026, Loïc : « Les 6 sont de bonnes idées » — 1. Pointage le jour J : une grosse case « Arrivé·e » par
 // personne, un compteur, les absent·es en haut avec leur numéro.
-test('pointage : confirmé·es attendu·es, pas arrivé·es d\'abord, par nom puis prénom ; qui ne vient plus est absent de la liste', () => {
-  const { attendus, autres } = regles.rangerPointage([
+// 30/12/2026, Loïc : « dans le pointage il faudrait que les gens qui ont repondu à la convocation la veille pas les
+// pas confirmés » — attendu·es = qui a répondu à la convocation ; les pas confirmé·es sans réponse n'y sont plus.
+test('pointage : attendu·es = qui a répondu à la convocation, pas arrivé·es d\'abord, par nom puis prénom ; qui ne vient plus est absent', () => {
+  const { attendus, sansReponse } = regles.rangerPointage([
     l('1', 'ZOLA', 'Émile'),
     l('2', 'DURAND', 'Zoé', 'confirmé', '2026-12-19T06:42:00Z'),
     l('3', 'DURAND', 'Anna'),
-    l('4', 'ABEL', 'Karim', 'envoyé'),
+    // Pas confirmé·e et sans réponse : plus dans le pointage.
+    l('4', 'ABEL', 'Karim', 'envoyé', null, false),
     l('5', 'MARTIN', 'Léa', 'annulé'),
     l('6', 'PETIT', 'Noé', 'indisponible'),
     l('7', 'ROUX', 'Inès', 'a_annuler'),
     l('8', 'BLANC', 'Tom', 'a_rebooker'),
     l('9', 'ÉLIE', 'Sam'),
+    // Confirmé·e sans réponse à la convocation : dans le bloc replié, pointable.
+    l('10', 'CARON', 'Lou', 'confirmé', null, false),
+    // A répondu à la convocation sans être passé·e « confirmé » : attendu·e.
+    l('11', 'FAURE', 'Max', 'a_relancer', null, true),
+    // Déjà pointé·e sans avoir répondu : compté·e avec les attendu·es, pour que le compte reste juste.
+    l('12', 'GIRARD', 'Eva', 'confirmé', '2026-12-19T06:50:00Z', false),
   ]);
-  assert.deepEqual(attendus.map((x) => x.id), ['3', '9', '1', '2']);
-  assert.deepEqual(autres.map((x) => x.id), ['4']);
+  assert.deepEqual(attendus.map((x) => x.id), ['3', '9', '11', '1', '2', '12']);
+  assert.deepEqual(sansReponse.map((x) => x.id), ['10']);
 });
 
 test('pointage : heure à l\'heure de Paris, recherche sans accents ni majuscules', () => {
@@ -60,6 +69,11 @@ test('pointage : colonne à part, action vérifiée, relevé hors des actions se
   assert.match(c, /✓ Arrivé·e à \{heurePointage\(l\.arriveLe\)\}/);
   assert.match(c, /href=\{`tel:\$\{l\.telephone\.replace\(\/\\s\+\/g, ""\)\}`\}/);
   assert.match(c, /Il manque \$\{manquants\} personne/);
+  // La réponse à la convocation vient de la case « Convoc » du booking ; le bloc replié dit qui il contient.
+  assert.match(c, /aRepondu: Boolean\(r\.reponse_recue\),/);
+  assert.match(c, /Attendu·es : les personnes qui ont répondu à la convocation\./);
+  assert.match(c, /Confirmé·es sans réponse à la convocation \(\{sansReponseFiltres\.length\}\)/);
+  assert.doesNotMatch(c, /Pas encore confirmé·es dans cette journée/);
   // Pas de rechargement après l'action (elle revalide déjà).
   assert.doesNotMatch(c, /router\.refresh/);
   const onglets = lire('src/components/bookings/journee-tabs.tsx');

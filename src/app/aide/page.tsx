@@ -1751,14 +1751,18 @@ export default function AidePage() {
           <strong className="text-text">Pointage (le jour J).</strong> Dans une journée, onglet{" "}
           <UI>📄 Documents</UI>, tout en bas : le bloc <UI>✅ Pointage (le jour J)</UI> est fait pour le téléphone, à
           l&apos;accueil du plateau. En haut, le compteur («{" "}
-          27 arrivé·es sur 31 attendu·es », « Il manque 4 personnes »), puis les personnes confirmées{" "}
+          27 arrivé·es sur 31 attendu·es », « Il manque 4 personnes »). Les attendu·es sont les personnes qui ont{" "}
+          <strong className="text-text">répondu à la convocation</strong> (« Bien reçu », ou la case{" "}
+          <UI>Convoc</UI> cochée sur leur carte). Dessous, celles qui ne sont{" "}
           <strong className="text-text">pas encore arrivées</strong>, par ordre alphabétique, avec leur numéro à
           appeler d&apos;un toucher. Un appui sur <UI>✓ Arrivé·e</UI> note l&apos;heure et descend la personne dans la
           liste « Arrivé·es » ; <UI>↩︎ Pas arrivé·e</UI> corrige une case cochée par erreur. Le champ{" "}
           <UI>Chercher un nom</UI> retrouve quelqu&apos;un sans faire défiler. Vous pouvez pointer à plusieurs, chacun·e
-          sur son téléphone : la liste se met à jour toute seule toutes les 20 secondes. Les personnes de la journée
-          qui ne sont pas encore confirmées sont rangées en bas, repliées, et se pointent de la même façon (leur statut
-          ne change pas) ; celles qui ne viennent plus n&apos;apparaissent pas. Le bordereau d&apos;émargement papier
+          sur son téléphone : la liste se met à jour toute seule toutes les 20 secondes. Les personnes{" "}
+          <strong className="text-text">confirmées qui n&apos;ont pas répondu à la convocation</strong> sont rangées en
+          bas, repliées, et se pointent de la même façon (leur statut ne change pas) : une fois pointées, elles
+          rejoignent la liste du haut. Les personnes pas confirmées et sans réponse, comme celles qui ne viennent plus,
+          n&apos;apparaissent pas. Le bordereau d&apos;émargement papier
           est juste au-dessus, dans le même onglet.
         </Callout>
         <Callout>
