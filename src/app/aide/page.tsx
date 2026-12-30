@@ -502,6 +502,13 @@ export default function AidePage() {
               en tenue.
             </>,
             <>
+              <strong className="text-text">Photos à rafraîchir</strong> : si la dernière photo a été ajoutée il y a
+              plus d&apos;un an, la fiche l&apos;écrit sous le nom. Dans le bloc Photos,{" "}
+              <UI>📷 Demander de nouvelles photos</UI> montre le mail puis l&apos;envoie (pas plus d&apos;une demande
+              tous les 30 jours) ; la fiche écrit ensuite la date de la demande, puis « ✨ Photos refaites le… » quand
+              la personne en a ajouté. La date est celle de l&apos;ajout sur la fiche, pas celle de la prise de vue.
+            </>,
+            <>
               Le calendrier de <strong className="text-text">disponibilités</strong> peut être rempli par toi
               ou directement par la personne via son lien (à copier dans <UI>Disponibilités</UI>).
             </>,

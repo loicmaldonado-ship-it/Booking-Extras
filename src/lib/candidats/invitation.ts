@@ -19,7 +19,7 @@ const ANTI_REPETITION_MS = 10 * 60 * 1000;
 
 // Lien « Crée ton compte » : mail du SITE, envoyé depuis l'adresse de support (jamais depuis la boîte d'une cheffe).
 // Sans MAIL_SYSTEME_*, la boîte partagée par défaut sert de secours.
-function boiteSysteme(): { user: string; pass: string; host?: string; port?: number } | null {
+export function boiteSysteme(): { user: string; pass: string; host?: string; port?: number } | null {
   const user = process.env.MAIL_SYSTEME_USER?.trim();
   const pass = process.env.MAIL_SYSTEME_PASSWORD?.replace(/\s+/g, "");
   const host = process.env.MAIL_SYSTEME_HOST?.trim() || undefined;
