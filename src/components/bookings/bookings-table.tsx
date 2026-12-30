@@ -40,6 +40,7 @@ import { grouperReponses, personneSuivante } from "@/lib/bookings/reponses";
 import { mettreBookingsEnReserve } from "@/lib/reserve/actions";
 import { ajouterPartenaireALaJournee, mettreEnCouple, separerCouple } from "@/lib/bookings/couples-actions";
 import { choixCouple, couplesIncomplets, neVientPlus, type LigneCouple } from "@/lib/bookings/couples-regles";
+import { compterGenres, listeCourte, phraseAilleurs, rienAVerifier, verifierConvocations } from "@/lib/bookings/journee-regles";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
 import { checkEmailReplies, clearUnreviewedReplies } from "@/lib/bookings/inbox-actions";
 import { sendFigurantsToEssayage } from "@/lib/essayages/actions";
@@ -191,6 +192,8 @@ export type Row = {
   indispoMotif?: string | null;
   raccord?: boolean;
   autresDates?: { date: string; statut: string }[];
+  // Autres projets (visibles par la personne connectée) où la personne vient le même jour.
+  ailleurs?: string[];
   indemnites?: { id: string; label: string; montant: number }[];
   majorations?: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null }[];
 };
@@ -800,6 +803,13 @@ export function BookingsTable({
       </>
     );
   };
+  // Même jour, autre projet (30/12/2026) : la carte le dit. Rien pour quelqu'un qui ne vient plus ici.
+  const alerteAilleurs = (r: Row, centre = true) =>
+    r.ailleurs && r.ailleurs.length > 0 && !neVientPlus(r.statut) ? (
+      <span className={cn("rounded-full border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text", centre && "self-center text-center")}>
+        ⚠️ {phraseAilleurs(r.ailleurs)}
+      </span>
+    ) : null;
   // Couples de la journée : ce qui manque (bandeau en haut de la liste) et ce que la sélection permet.
   const versLigneCouple = (r: Row): LigneCouple => ({
     id: r.id,
@@ -1226,6 +1236,16 @@ export function BookingsTable({
   // reçue — il faut d'abord réinitialiser explicitement son envoi.
   const convocationAEnvoyer = selectedWithEmail.filter((r) => !r.convocation_envoyee);
   const convocationDejaEnvoyee = selectedWithEmail.filter((r) => r.convocation_envoyee);
+  // Avant d'envoyer (30/12/2026) : ce qui manque dans la sélection, avec les noms.
+  const verifConvocation = verifierConvocations(
+    selectedRows.map((r) => ({
+      nom: r.figurants ? nomComplet(r.figurants).trim() : "Une personne",
+      heure: r.heure_convocation,
+      email: r.figurant_id ? r.figurants?.email : null,
+      statut: r.statut,
+      dejaEnvoyee: !!r.convocation_envoyee,
+    }))
+  );
 
   function convocationFor(r: Row) {
     return buildConvocationMailto({
@@ -1498,6 +1518,7 @@ export function BookingsTable({
             ))}
           </Link>
           {r.partenaire && <div className="mt-1 flex flex-col items-start gap-1">{boutonPartenaire(r, false)}</div>}
+          {alerteAilleurs(r, false) && <div className="mt-1">{alerteAilleurs(r, false)}</div>}
           {bulleDe(r, true)}
           {r.candidatureId && (
             <div className="mt-1">
@@ -1704,6 +1725,7 @@ export function BookingsTable({
           <BadgeMesBooking mes={r.mes} />
           {ageEtVille(r) && <div className="-mt-1 text-xs text-text-muted">{ageEtVille(r)}</div>}
           {boutonPartenaire(r)}
+          {alerteAilleurs(r)}
           <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
           <div className="flex flex-wrap justify-center gap-1" title="A répondu : à la proposition de booking (passe en CONFIRMÉ) / à la convocation (BIEN REÇU)">
             <label
@@ -1887,6 +1909,10 @@ export function BookingsTable({
           >
             {reponduCount}/{activeRows.length} ont répondu à la convocation (BIEN REÇU)
           </div>
+          {/* Femmes / hommes parmi celles et ceux qui viennent (30/12/2026), comme sur le trombi. */}
+          <span className="rounded-full border border-border bg-ink-raised px-4 py-1.5 text-sm font-semibold text-text">
+            👥 {compterGenres(activeRows.map((r) => r.figurants?.genre)).map((g) => g.libelle).join(" · ")}
+          </span>
           {nonRepondusCount > 0 && (
             <button
               type="button"
@@ -2593,6 +2619,33 @@ export function BookingsTable({
                   )}
                 </span>
               </div>
+              {!rienAVerifier(verifConvocation) && (
+                <div role="status" className="flex flex-col gap-1 rounded-lg border-2 border-text bg-ink p-3 text-sm text-text">
+                  <p className="font-bold">⚠️ À vérifier avant d&apos;envoyer</p>
+                  {verifConvocation.sansHeure.length > 0 && (
+                    <p>
+                      <strong className="font-bold">{verifConvocation.sansHeure.length} sans heure de convocation</strong> (le message dira
+                      « une heure à confirmer ») : {listeCourte(verifConvocation.sansHeure)}.
+                    </p>
+                  )}
+                  {verifConvocation.neViennentPlus.length > 0 && (
+                    <p>
+                      <strong className="font-bold">
+                        {verifConvocation.neViennentPlus.length} ne {verifConvocation.neViennentPlus.length > 1 ? "viennent" : "vient"} plus
+                      </strong>{" "}
+                      (annulé·e ou désisté·e) et {verifConvocation.neViennentPlus.length > 1 ? "recevraient" : "recevrait"} quand même la convocation
+                      : {listeCourte(verifConvocation.neViennentPlus)}.
+                    </p>
+                  )}
+                  {verifConvocation.sansEmail.length > 0 && (
+                    <p>
+                      <strong className="font-bold">{verifConvocation.sansEmail.length} sans email</strong> : ne{" "}
+                      {verifConvocation.sansEmail.length > 1 ? "recevront" : "recevra"} rien — {listeCourte(verifConvocation.sansEmail)}.
+                    </p>
+                  )}
+                  <p className="text-xs text-text-muted">Tu peux fermer et corriger, ou envoyer quand même.</p>
+                </div>
+              )}
               <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-ink p-2 text-xs">
                 {convocationAEnvoyer.map((r) => (
                   <div key={r.id} className="flex items-center justify-between gap-2 py-0.5">

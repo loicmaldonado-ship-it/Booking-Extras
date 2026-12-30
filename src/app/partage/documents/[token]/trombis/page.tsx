@@ -99,6 +99,9 @@ export default async function PartageTrombisPage({
   // Chaque catégorie commence sur sa propre page, et son nom est rappelé dans l'en-tête de chacune de ses pages :
   // silhouettes, doublures et figurant·es ne se mélangent jamais sur une feuille.
   const items = rangerPourTrombi(bookings, lang);
+  // Nombre de personnes de chaque groupe, écrit à côté de son titre (30/12/2026, comme sur le trombi de Bookings).
+  const tailleGroupe = new Map<string, number>();
+  for (const i of items) tailleGroupe.set(i.groupe, (tailleGroupe.get(i.groupe) ?? 0) + 1);
   const parCategorie = parFamille(items, (i) => i.booking.cachet);
   const titrer = familleATitrer(parCategorie);
   const decouper = (lignes: number) =>
@@ -200,6 +203,7 @@ export default async function PartageTrombisPage({
                     {showHeader && (
                       <EnTeteGroupeTrombi>
                         {item.cachetLabel} · {item.fonctionLabel}
+                        {` (${tailleGroupe.get(item.groupe) ?? 0})`}
                         {item.heuresLabel ? ` — ${item.heuresLabel}` : ""}
                         {suites[pageIndex] && item === page[0] ? ` (${t(lang, "suite")})` : ""}
                       </EnTeteGroupeTrombi>

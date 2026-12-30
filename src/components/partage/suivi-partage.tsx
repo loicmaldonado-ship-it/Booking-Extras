@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format-date";
+import { phraseOuvertures } from "@/lib/casting/casting-plus-regles";
 import { lireSuiviPartage, repondrePartage, type SuiviPartage, type TypeLienSuivi } from "@/lib/partage/suivi";
 
 // Sous un lien de partage, côté équipe : qui l'a ouvert, qui est en ligne,
@@ -54,9 +55,8 @@ export function SuiviPartageLien({ projetId, type, date, categorie = null }: { p
         className="flex flex-wrap items-center gap-x-3 gap-y-1 text-left text-xs"
       >
         <span>
-          👁 {suivi.visites.length === 0
-            ? "Personne ne l'a encore ouvert"
-            : `${suivi.visites.length} personne${suivi.visites.length > 1 ? "s l'ont" : " l'a"} ouvert`}
+          {/* Qui et quand, sans avoir à déplier (30/12/2026) : « Ouvert par Paul (réal) le 30/12 à 14 h 05 ». */}
+          👁 {phraseOuvertures(suivi.visites.map((v) => ({ prenom: v.prenom, role: v.role, derniereVue: v.derniere_vue })))}
         </span>
         {enLigne > 0 && (
           <span className="flex items-center gap-1 font-medium text-turquoise">

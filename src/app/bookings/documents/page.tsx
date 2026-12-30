@@ -35,7 +35,8 @@ import { EnteteProjet, prechargerEnteteProjet } from "@/components/bookings/ente
 import { BoutonJournees, SupprimerJourneeVide } from "@/components/bookings/bouton-journees";
 import { RangeeJournees } from "@/components/bookings/rangee-journees";
 import { getUnreviewedReplies } from "@/lib/email/inbox";
-import { requireProjetAccess, getCurrentProfile } from "@/lib/auth/session";
+import { requireProjetAccess, getCurrentProfile, getAccessibleProjetIds } from "@/lib/auth/session";
+import { ailleursParFigurant } from "@/lib/bookings/journee-regles";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { lireParLots } from "@/lib/supabase/par-lots";
 import { COLONNES_GEO, type ProfilGeo } from "@/lib/geo/figurant-geo";
@@ -49,6 +50,8 @@ import type { BaremeMajoration, MajorationValeurType } from "@/lib/bareme/types"
 import type { CovoiturageRole } from "@/lib/bookings/types";
 
 export const dynamic = "force-dynamic";
+
+type BookingAilleursLu = { figurant_id: string; projet_id: string; statut: string; projets: { nom: string } | null };
 
 type BookingRow = Omit<Row, "portraitUrl"> & {
   figurant_id: string;
@@ -174,6 +177,8 @@ export default async function JourneeDashboardPage({
     { data: bookingMajorationsRaw },
     { data: geoRows },
     { data: rebookRaw },
+    { data: ailleursBrut },
+    projetsVisibles,
     initialReplies,
     resolvedSignature,
   ] = await Promise.all([
@@ -271,10 +276,28 @@ export default async function JourneeDashboardPage({
           supabase.from("bookings").select("id").in("rebook_depuis_booking_id", lot).order("id").range(from, to)
         )
       : Promise.resolve({ data: [] as { id: string }[] }),
+    // Même jour, autre projet (30/12/2026) : « ⚠️ Aussi sur … ce jour-là » sur la carte. Seuls les projets que la
+    // personne connectée peut voir sont nommés (filtre ci-dessous).
+    lireParLots<BookingAilleursLu>(figurantIds, (lot, from, to) =>
+      supabase
+        .from("bookings")
+        .select("figurant_id, projet_id, statut, projets(nom)")
+        .eq("date", date)
+        .neq("projet_id", projet_id)
+        .in("figurant_id", lot)
+        .order("id")
+        .range(from, to)
+        .returns<BookingAilleursLu[]>()
+    ),
+    profile ? getAccessibleProjetIds(profile) : Promise.resolve([] as string[]),
     // Réponses des seules personnes bookées dans cette journée.
     getUnreviewedReplies(projet_id, figurantIds),
     signatureDemandee,
   ]);
+  const ailleurs = ailleursParFigurant(
+    (ailleursBrut ?? []).map((b) => ({ figurantId: b.figurant_id, projetId: b.projet_id, projetNom: b.projets?.nom ?? "un autre projet", statut: b.statut })),
+    new Set(projetsVisibles ?? [])
+  );
   const unresolvedAgeAlerts = ageAlerts.filter((message): message is string => message !== null);
   const rebookEnAttente = rebookRaw.length;
 
@@ -338,6 +361,7 @@ export default async function JourneeDashboardPage({
     indispoMotif: indispoMap.get(`${b.figurant_id}|${b.date}`),
     raccord: b.statut === "confirmé" && raccordFigurantIds.has(b.figurant_id),
     autresDates: otherDatesByFigurant.get(b.figurant_id) ?? [],
+    ailleurs: ailleurs.get(b.figurant_id) ?? [],
     indemnites: indemnitesByBooking.get(b.id) ?? [],
     majorations: majorationsByBooking.get(b.id) ?? [],
     candidatureId: candidatureParFigurant.get(b.figurant_id) ?? null,

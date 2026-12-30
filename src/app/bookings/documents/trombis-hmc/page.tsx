@@ -12,6 +12,7 @@ import { getDocumentTemplate } from "@/lib/documents/templates";
 import { BackToJournee } from "@/components/documents/back-to-journee";
 import { parseFields, parseIds, type DocumentField } from "@/lib/documents/fields";
 import { buildFixedOrderTrombiItems, type TrombiItem } from "@/lib/documents/trombi";
+import { couplesDuProjet } from "@/lib/bookings/couples";
 import { formatDateLong } from "@/lib/format-date";
 import { requireProjetAccess } from "@/lib/auth/session";
 
@@ -42,23 +43,24 @@ export default async function TrombisHmcPage({
   const selectedIds = parseIds(booking_ids);
 
   const supabase = createAdminClient();
-  const [{ data: projet }, allBookings] = await Promise.all([
+  const [{ data: projet }, allBookings, couples] = await Promise.all([
     supabase.from("projets").select("nom, realisateur, societe_production").eq("id", projet_id).single(),
     getConfirmedBookings(projet_id, date),
+    couplesDuProjet(projet_id),
   ]);
 
   const bookings = selectedIds ? allBookings.filter((b) => selectedIds.has(b.id)) : allBookings;
   const documentTemplate = await getDocumentTemplate(supabase, projet_id);
 
   const photosByFigurant = await getPhotosDocumentsProjet(projet_id, bookings.map((b) => b.figurant.id));
-  const items: TrombiItem[] = buildFixedOrderTrombiItems(bookings);
+  const items: TrombiItem[] = buildFixedOrderTrombiItems(bookings, couples);
   // Chaque profil a en plus la ligne de cases H/M/C à cocher — un peu plus
   // haut que le trombi standard, marge de sécurité réduite en conséquence.
   // 2 rangées par feuille, comme avant : les cases H / M / C se cochent à la main, on garde de la place.
   const { pages, format, suites } = feuillesTrombi(
     (lignes) => remplirFeuilles(items, (i) => i.headerLabel, lignes),
     (i) => i.headerLabel,
-    { champs: selectedFields.size, supplement: 16, lignesMax: 2 }
+    { champs: selectedFields.size + (items.some((i) => i.couple) ? 1 : 0), supplement: 16, lignesMax: 2 }
   );
 
   return (

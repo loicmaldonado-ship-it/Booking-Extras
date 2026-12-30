@@ -31,6 +31,7 @@ import {
   CATEGORIE_CACHET_LABELS,
   CASTING_MODE_LABELS,
   formatTournageLabel,
+  castingStatutLabel,
   type CastingRole,
   type CastingEntry,
 } from "@/lib/casting/types";
@@ -42,6 +43,9 @@ import { grouperParMode, grouperParPartie, grouperParStatut, selftapeEnvoyee, ty
 import type { PresentielJourneeAvecCreneaux, PresentielAssignment } from "@/lib/casting-presentiel/journees";
 import type { Homonymes } from "@/lib/casting/homonymes";
 import { ordonnerPhotos } from "@/lib/casting/ordre-photos";
+import { COMPARER_MAX, peutComparer } from "@/lib/casting/casting-plus-regles";
+import { ComparerProfils, type ProfilCompare } from "@/components/casting/comparer-profils";
+import { computeAge } from "@/lib/documents/fields";
 
 // Pastille de couleur d'un statut (mêmes tons que les statuts de Bookings).
 const PASTILLE_TON: Record<string, string> = {
@@ -78,6 +82,7 @@ export function CastingRoleSection({
   commentairesReelByEntry,
   origineByEntry,
   homonymesByEntry,
+  indisposByEntry,
   position,
   defaultOpen = false,
 }: {
@@ -102,6 +107,8 @@ export function CastingRoleSection({
   origineByEntry?: Record<string, string>;
   // Fiche sans compte qui porte le même nom qu'un profil de la base : signalée sur la carte.
   homonymesByEntry?: Record<string, Homonymes>;
+  // « Indisponible le 14/01 » par profil : indisponibilités déclarées pendant les dates de tournage du rôle.
+  indisposByEntry?: Record<string, string>;
   // Position 1-indexée dans l'ordre d'affichage actuel du projet — pas
   // juste role.ordre brut (qui peut être décalé/non contigu) : ce que le
   // champ numéro doit montrer et permettre de changer directement.
@@ -116,6 +123,8 @@ export function CastingRoleSection({
   // Fenêtre « 🎬 Vidéos / photos » ouverte depuis une carte (17/12/2026) : tenue ici plutôt que dans la carte, pour
   // rester ouverte quand la carte change de partie (montrée au réal, selftape reçue…).
   const [medias, setMedias] = useState<{ entryId: string; nom: string } | null>(null);
+  // « ⚖️ Comparer » : 2 à 4 profils cochés, côte à côte dans une fenêtre.
+  const [comparer, setComparer] = useState(false);
   // La barre de sélection (messages, statut, booking…) : ActionsSelectionRole, partagée avec la vue globale.
   const actions = useRef<PoigneeActionsSelection>(null);
   // Rangement des profils : par statut (défaut, du plus urgent au plus avancé) ou par ordre alphabétique, avec un filtre
@@ -237,6 +246,7 @@ export function CastingRoleSection({
       avisReel={avisReelByEntry[entry.id] ?? []}
       commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
       origine={origineByEntry?.[entry.id] ?? null}
+      indispo={indisposByEntry?.[entry.id] ?? null}
       homonymes={homonymesByEntry?.[entry.id] ?? null}
       presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
       onOuvrirMedias={() => setMedias({ entryId: entry.id, nom: nomComplet(entry.figurants) || "—" })}
@@ -426,6 +436,17 @@ export function CastingRoleSection({
               Sélectionner les validés ({valides.length})
             </button>
           )}
+          {/* Comparer côte à côte (30/12/2026) : proposé dès que 2 à 4 profils du rôle sont cochés. */}
+          {peutComparer(selected.size) && (
+            <button
+              type="button"
+              onClick={() => setComparer(true)}
+              className="rounded-full border-2 border-text bg-ink px-3 py-0.5 text-xs font-bold text-text transition-colors hover:bg-ink-raised"
+            >
+              ⚖️ Comparer ({selected.size})
+            </button>
+          )}
+          {selected.size > COMPARER_MAX && <span className="text-[11px] text-text-muted">⚖️ Comparer : coche de 2 à 4 profils.</span>}
         </div>
       )}
 
@@ -598,6 +619,36 @@ export function CastingRoleSection({
         presentielAssignments={presentielAssignments}
         poignee={actions}
       />
+      {comparer && peutComparer(selected.size) && (
+        <ComparerProfils
+          roleNom={role.nom}
+          onClose={() => setComparer(false)}
+          profils={entries
+            .filter((e) => selected.has(e.id))
+            .map((e): ProfilCompare => {
+              const age = computeAge(e.figurants?.date_naissance ?? null);
+              const taille = e.figurants?.taille_cm;
+              const vignette = vignetteByEntry.get(e.id);
+              const photos = photosVignetteByEntry.get(e.id) ?? [];
+              // La vignette choisie pour le rôle d'abord, puis les autres photos.
+              const ordonnees = vignette ? [...photos.filter((ph) => ph.url === vignette), ...photos.filter((ph) => ph.url !== vignette)] : photos;
+              return {
+                id: e.id,
+                nom: nomComplet(e.figurants) || "—",
+                infos: [
+                  age !== null ? `${age} ans` : null,
+                  taille ? `${(taille / 100).toFixed(2).replace(".", ",")} m` : null,
+                  e.figurants?.ville ?? null,
+                ].filter((x): x is string => !!x),
+                statut: castingStatutLabel(e.statut),
+                avis: (avisReelByEntry[e.id] ?? []).map((a) => `${AVIS_LIBELLES[a.avis]} — ${a.nom}${a.role ? ` (${a.role})` : ""}`),
+                alerte: indisposByEntry?.[e.id] ?? null,
+                photos: ordonnees.length > 0 ? ordonnees : vignette ? [{ id: "vignette", url: vignette, label: "Photo" }] : [],
+                videos: (videoUrlsByEntry.get(e.id) ?? []).map((v) => ({ url: v.url, label: v.label })),
+              };
+            })}
+        />
+      )}
       {medias && (
         <FicheProfil
           variante="medias"
