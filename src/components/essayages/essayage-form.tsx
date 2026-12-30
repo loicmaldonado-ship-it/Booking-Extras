@@ -4,7 +4,8 @@ import { nomComplet } from "@/lib/noms";
 import { useActionState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
+import { TextareaDictee } from "@/components/ui/dictee";
 import { ESSAYAGE_STATUTS, type Essayage } from "@/lib/essayages/types";
 
 type Action = (
@@ -79,8 +80,8 @@ export function EssayageForm({
             </Select>
           </Field>
         </div>
-        <Field label="Notes">
-          <Textarea name="notes" defaultValue={essayage?.notes ?? ""} />
+        <Field label="Notes" htmlFor="essayage-notes">
+          <TextareaDictee id="essayage-notes" name="notes" defaultValue={essayage?.notes ?? ""} />
         </Field>
       </Card>
 

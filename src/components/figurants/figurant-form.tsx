@@ -6,6 +6,7 @@ import { useActionState, useId, useState, useTransition } from "react";
 import { Card } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { TextareaDictee } from "@/components/ui/dictee";
 import { ChampNomFamille } from "@/components/ui/champ-nom-famille";
 import { DateNaissanceField } from "@/components/ui/date-naissance-field";
 import { AgentNomInput } from "@/components/agents/agent-nom-input";
@@ -451,8 +452,8 @@ export function FigurantForm({
         <Field label="Tags (séparés par des virgules)">
           <Input name="tags" defaultValue={figurant?.tags?.join(", ") ?? ""} />
         </Field>
-        <Field label="Notes internes">
-          <Textarea name="notes_internes" defaultValue={figurant?.notes_internes ?? ""} />
+        <Field label="Notes internes" htmlFor="fiche-notes-internes">
+          <TextareaDictee id="fiche-notes-internes" name="notes_internes" defaultValue={figurant?.notes_internes ?? ""} />
         </Field>
       </Card>
 

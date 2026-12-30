@@ -1540,7 +1540,11 @@ export default function AidePage() {
         </Callout>
         <Callout>
           <strong className="text-text">Notes.</strong> Un petit champ sous chaque profil (rôle ou casting
-          présentiel) pour noter une spécificité repérée — se sauvegarde tout seul en quittant le champ.
+          présentiel) pour noter une spécificité repérée — se sauvegarde tout seul en quittant le champ. Quand tu
+          cliques dans le champ, <UI>🎤 Dicter</UI> apparaît dessous : tu parles, le texte s&apos;écrit à la suite de
+          ce qui est déjà noté ; <UI>⏹ Arrêter la dictée</UI> enregistre la note. Le navigateur te demande
+          l&apos;accès au micro la première fois. Le bouton ne s&apos;affiche que là où le navigateur sait dicter
+          (Chrome, Safari, Edge) ; sur iPhone, le micro du clavier fait la même chose.
         </Callout>
         <Callout>
           <strong className="text-text">Changer un profil de rôle.</strong> Un profil mis dans le mauvais rôle (ou qui
@@ -1683,7 +1687,9 @@ export default function AidePage() {
               les autres fonctions du projet, ou <UI>➕ Nouvelle fonction…</UI> — une même fonction tapée autrement
               (« passant », « PASSANT ») reprend l&apos;orthographe enregistrée. <UI>⚙️ Fonctions du projet</UI>{" "}
               permet de retirer une faute de frappe de la liste. Chaque carte a aussi une case{" "}
-              <strong className="text-text">Notes</strong> (spécificités, retours…), enregistrée en quittant le champ.
+              <strong className="text-text">Notes</strong> (spécificités, retours…), enregistrée en quittant le champ ;
+              une fois dans le champ, <UI>🎤 Dicter</UI> te laisse la dire à voix haute au lieu de la taper (même
+              bouton sous les notes d&apos;une fiche, d&apos;un booking et d&apos;un essayage).
             </>,
             <>
               Sur chaque carte, coche <UI>Répondu booking</UI> quand la personne accepte la proposition : elle
