@@ -1934,6 +1934,16 @@ export default function AidePage() {
           convocation, sans email, ou annulé·e / désisté·e. Tu peux corriger ou envoyer quand même.
         </p>
         <p className="text-sm text-text-muted">
+          <strong className="text-text">Trois styles de cartes.</strong> Dans une journée, en vue{" "}
+          <UI>🖼️ Trombinoscope</UI>, le choix <UI>Cartes :</UI> change la forme des cartes.{" "}
+          <UI>Classiques</UI> : la carte habituelle. <UI>Portrait</UI> : la photo en grand, l&apos;heure posée sur la
+          photo, le statut toujours au même endroit et les cases <UI>Booking</UI> / <UI>Convoc</UI> en bas.{" "}
+          <UI>Visages</UI> : tout le monde sur un écran, huit par ligne — photo, nom, heure et fonction, statut écrit
+          en toutes lettres et petits repères (« ✓ Bien reçu », « 👫 couple », « ⚠️ ailleurs ») ; pratique quand il y a
+          du monde. En Visages, rien ne se modifie sur la carte : coche puis passe par la barre du bas. Une carte
+          cochée prend un contour noir épais. Ton choix est retenu sur ton navigateur, chacun·e garde le sien.
+        </p>
+        <p className="text-sm text-text-muted">
           Photos des trombis et fiches : dans la journée, <UI>📷 Photos</UI> à côté d&apos;un nom permet de choisir
           jusqu&apos;à 3 photos dans l&apos;ordre (la 1 est la photo principale du trombi). Sans choix : photos de
           l&apos;essayage sur le projet, sinon les 3 premières de la candidature (portrait d&apos;abord), sinon celles

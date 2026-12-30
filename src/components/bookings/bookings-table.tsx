@@ -8,7 +8,7 @@ import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
 import { paquets } from "@/lib/paquets";
 import { lotsDeRetour, resumeModification, type Modification, type ValeursBooking } from "@/lib/bookings/annuler-regles";
 import { PhotosTrombiPicker } from "@/components/bookings/photos-trombi-picker";
-import { Fragment, useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/ui/lien";
 import Image from "@/components/ui/image";
@@ -41,6 +41,7 @@ import { mettreBookingsEnReserve } from "@/lib/reserve/actions";
 import { ajouterPartenaireALaJournee, mettreEnCouple, separerCouple } from "@/lib/bookings/couples-actions";
 import { choixCouple, couplesIncomplets, neVientPlus, type LigneCouple } from "@/lib/bookings/couples-regles";
 import { compterGenres, listeCourte, phraseAilleurs, rienAVerifier, verifierConvocations } from "@/lib/bookings/journee-regles";
+import { MEMOIRE_STYLE_CARTES, STYLES_CARTES, grilleCartes, styleCartesLu, type StyleCartes } from "@/lib/bookings/cartes-trombi-regles";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
 import { checkEmailReplies, clearUnreviewedReplies } from "@/lib/bookings/inbox-actions";
 import { sendFigurantsToEssayage } from "@/lib/essayages/actions";
@@ -611,8 +612,22 @@ export function BookingsTable({
   const [bulkCachet, setBulkCachet] = useState("");
   const [bulkHeure, setBulkHeure] = useState("");
   const [viewMode, setViewMode] = useState<"liste" | "trombi">("trombi");
-  // Prototype 30/12/2026 : style des cartes du trombinoscope, à comparer sur place.
-  const [styleCartes, setStyleCartes] = useState<"actuelles" | "portrait" | "visages">("portrait");
+  // Style des cartes du trombinoscope (30/12/2026) : classiques, Portrait ou Visages. Le choix est retenu sur ce navigateur.
+  const [styleCartes, setStyleCartes] = useState<StyleCartes>("actuelles");
+  useEffect(() => {
+    const lecture = setTimeout(() => {
+      try {
+        setStyleCartes(styleCartesLu(window.localStorage.getItem(MEMOIRE_STYLE_CARTES)));
+      } catch {}
+    }, 0);
+    return () => clearTimeout(lecture);
+  }, []);
+  const choisirStyleCartes = (style: StyleCartes) => {
+    setStyleCartes(style);
+    try {
+      window.localStorage.setItem(MEMOIRE_STYLE_CARTES, style);
+    } catch {}
+  };
   const [essayageOpen, setEssayageOpen] = useState(false);
   const [castingOpen, setCastingOpen] = useState(false);
   const [addDatesOpen, setAddDatesOpen] = useState(false);
@@ -1745,7 +1760,7 @@ export function BookingsTable({
     );
   }
 
-  // ── Prototype 30/12/2026 : deux autres styles de cartes pour la vue Trombinoscope ──
+  // ── Deux autres styles de cartes pour la vue Trombinoscope (30/12/2026) ──
   const libelleStatut = (r: Row) => STATUTS.find((x) => x.value === r.statut)?.label ?? r.statut;
   const ligneFonction = (r: Row) => [r.heure_convocation?.slice(0, 5), r.fonction, r.cachet].filter(Boolean).join(" · ");
   const classesCarte = (r: Row) =>
@@ -2263,16 +2278,13 @@ export function BookingsTable({
         {viewMode === "trombi" && (
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-medium text-text-muted">Cartes :</span>
-            {[
-              { value: "actuelles" as const, label: "Actuelles" },
-              { value: "portrait" as const, label: "Portrait" },
-              { value: "visages" as const, label: "Visages" },
-            ].map((c) => (
+            {STYLES_CARTES.map((c) => (
               <button
                 key={c.value}
                 type="button"
+                title={c.aide}
                 aria-pressed={styleCartes === c.value}
-                onClick={() => setStyleCartes(c.value)}
+                onClick={() => choisirStyleCartes(c.value)}
                 className={cn(
                   "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
                   styleCartes === c.value ? "border-coral bg-coral text-ink" : "border-border-strong text-text hover:border-text"
@@ -3159,16 +3171,7 @@ export function BookingsTable({
                   </Button>
                 </div>
               )}
-              <div
-                className={cn(
-                  "grid",
-                  styleCartes === "visages"
-                    ? "grid-cols-3 items-stretch gap-2.5 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8"
-                    : styleCartes === "portrait"
-                      ? "grid-cols-2 items-stretch gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-                      : "grid-cols-2 items-start gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-                )}
-              >
+              <div className={cn("grid", grilleCartes(styleCartes))}>
                 {rapprocherCouples([...group.rows].sort((a, b) => comparerNoms(a.figurants, b.figurants)))
                   .map(renderTrombiCard)}
               </div>
