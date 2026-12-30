@@ -692,17 +692,12 @@ nav[data-glissant] > a[data-ici] { background-color: transparent; }
 @keyframes avis-pose { 0% { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.12); } 100% { transform: none; } }
 .avis-pose { animation: avis-pose 320ms ease-out; transform-origin: left center; }
 
-/* 9. Visages d'une carte de rôle : ils se soulèvent l'un après l'autre au survol de la carte ; celui qu'on pointe
-   grossit pour qu'on le reconnaisse (souris seulement). */
+/* 9. Portraits d'une carte de rôle : celui qu'on pointe s'agrandit pour qu'on le reconnaisse (souris seulement).
+   30/12/2026, Loïc : « Enlève l'effet accordéon. Juste ça s'agrandit quand on passe la souris dessus » — l'éventail
+   au survol de la carte est retiré, les autres portraits ne bougent plus. */
 @media (hover: hover) {
-  .visages > * { transition: transform 180ms ease-out; transition-delay: calc(var(--rang, 0) * 35ms); }
-  /* Huitième série : au survol de la carte, les visages ne font plus que se soulever, ils s'ouvrent en éventail,
-     comme une main de cartes (--rang et --milieu sont posés par la carte). */
-  .carte-role:hover .visages > * {
-    --ecart: calc(var(--rang, 0) - var(--milieu, 0));
-    transform: translate(calc(var(--ecart) * 4px), calc(-10px + var(--ecart) * var(--ecart) * 2px)) rotate(calc(var(--ecart) * 8deg));
-  }
-  .carte-role .visages > *:hover { position: relative; z-index: 1; transform: translateY(-4px) scale(var(--zoom-visage, 1.45)); transition-delay: 0ms; }
+  .visages > * { transition: transform 180ms ease-out; }
+  .carte-role .visages > *:hover { position: relative; z-index: 1; transform: translateY(-4px) scale(var(--zoom-visage, 1.45)); }
 }
 
 /* 10. Liste vide : un petit clap claque une fois devant le message. */
@@ -714,7 +709,7 @@ nav[data-glissant] > a[data-ici] { background-color: transparent; }
   .tampon, .photo-revelee, .avis-pose, .liste-vide::before { animation: none; }
   .tampon { display: none; }
   .onglet-glissant, .nombre-defile, .visages > * { transition: none; }
-  .carte-role:hover .visages > *, .carte-role .visages > *:hover { transform: none; }
+  .carte-role .visages > *:hover { transform: none; }
 }
 
 

@@ -75,7 +75,7 @@ test('photo envoyée, compteur de recherche, avis du réal, visages, liste vide'
   assert.match(lire('src/components/casting/avis-reel.tsx'), /&& "avis-pose"/);
   assert.match(lire('src/components/casting/casting-real-entry-card.tsx'), /&& "avis-pose"/);
   // Visages : à la souris seulement.
-  assert.match(css, /@media \(hover: hover\) \{\n  \.visages > \* \{ transition: transform 180ms ease-out;/);
+  assert.match(css, /@media \(hover: hover\) \{\n  \.visages > \* \{ transition: transform 180ms ease-out; \}/);
   assert.match(lire('src/components/casting/casting-roles-liste.tsx'), /className="visages grid grid-cols-5 gap-1\.5"/);
   assert.match(css, /\.liste-vide::before \{ content: "🎬";/);
   for (const p of ['src/app/candidatures/page.tsx', 'src/app/casting/page.tsx', 'src/app/bookings/page.tsx', 'src/components/notifications-bell.tsx']) {
