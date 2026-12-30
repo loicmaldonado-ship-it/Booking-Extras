@@ -25,7 +25,9 @@ test('couple : le ou la partenaire s\'ouvre dans une fenêtre, sans quitter la p
 
 test('couple en booking : chaque carte porte l\'autre, les deux restent côte à côte', () => {
   const page = lire('src/app/bookings/documents/page.tsx');
-  assert.match(page, /partenairesDuProjet\(projet_id\)/);
+  // 30/12/2026 : candidatures à deux ET couples posés par l'équipe, lus ensemble.
+  assert.match(page, /couplesDuProjet\(projet_id\)/);
+  assert.match(lire('src/lib/bookings/couples.ts'), /Promise\.all\(\[partenairesDuProjet\(projetId\), couplesManuelsDuProjet\(projetId\)\]\)/);
   assert.match(page, /b\.partenaire = \{ id: p\.id, prenom: p\.prenom, nom: p\.nomFamille, ville: p\.ville, portraitUrl:/);
   const table = lire('src/components/bookings/bookings-table.tsx');
   assert.match(table, /export function rapprocherCouples</);

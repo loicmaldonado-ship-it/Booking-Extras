@@ -1,3 +1,4 @@
+import { rapprocherPartenaires } from "@/lib/bookings/couples-regles";
 import { nomComplet, comparerNoms } from "@/lib/noms";
 import { formatHeureConvocation } from "./fields";
 import type { ConfirmedBooking, CovoiturageInfo } from "./data";
@@ -44,7 +45,23 @@ function dimensionLabel(b: ConfirmedBooking, dim: Dimension): string {
 }
 
 // groupCount : nombre de personnes du groupe entier (toutes feuilles confondues), écrit à côté de son titre.
-export type TrombiItem = { booking: ConfirmedBooking; headerLabel: string | null; badge?: string; groupCount?: number };
+// couple : « Prénom NOM » du ou de la partenaire, quand les deux sont dans le document (écrit sous le nom).
+export type TrombiItem = { booking: ConfirmedBooking; headerLabel: string | null; badge?: string; groupCount?: number; couple?: string };
+
+// Couples du projet, personne → partenaire (30/12/2026, Loïc : « comment les couples sortiront sur le trombi si on n'a
+// pas mis les fonctions couples ? »). Un couple sort côte à côte dans son groupe, avec « 👫 avec Prénom NOM » sous
+// chaque nom : plus besoin d'écrire « Couple » dans la fonction. Triés par genre, les deux peuvent être dans deux
+// groupes différents : la mention reste.
+export type CouplesTrombi = ReadonlyMap<string, { id: string; nom: string }>;
+
+function avecCouples(tries: ConfirmedBooking[], couples: CouplesTrombi | undefined, presents: ReadonlySet<string>) {
+  const partenaire = (id: string) => {
+    const p = couples?.get(id);
+    return p && presents.has(p.id) ? p : undefined;
+  };
+  const ordre = couples && couples.size > 0 ? rapprocherPartenaires(tries, (b) => b.figurant.id, (id) => partenaire(id)?.id) : tries;
+  return ordre.map((booking) => ({ booking, couple: partenaire(booking.figurant.id)?.nom }));
+}
 
 // Découpe en pages en respectant les groupes (même en-tête) autant que
 // possible, plutôt qu'un simple découpage par nombre fixe — un en-tête
@@ -106,8 +123,9 @@ export function paginateGroupedItems<T>(
 
 // Aucun tri choisi : liste simple triée par nom, sans regroupement ni
 // en-tête imposé — on n'invente pas un découpage par défaut.
-function flatByName(bookings: ConfirmedBooking[]): TrombiItem[] {
-  return [...bookings].sort(nomSort).map((booking) => ({ booking, headerLabel: null }));
+function flatByName(bookings: ConfirmedBooking[], couples?: CouplesTrombi): TrombiItem[] {
+  const presents = new Set(bookings.map((b) => b.figurant.id));
+  return avecCouples([...bookings].sort(nomSort), couples, presents).map((i) => ({ ...i, headerLabel: null }));
 }
 
 // Tri additif : un seul en-tête par combinaison de dimensions choisies, quel
@@ -115,8 +133,9 @@ function flatByName(bookings: ConfirmedBooking[]): TrombiItem[] {
 // une autre à 15h se retrouvent dans le même groupe "Silhouette" si seul le
 // cachet est trié, pour maximiser le regroupement (et donc minimiser les
 // pages) plutôt que fragmenter par heure.
-export function buildTrombiItems(bookings: ConfirmedBooking[], docSort: DocSort): TrombiItem[] {
-  if (docSort.length === 0) return flatByName(bookings);
+export function buildTrombiItems(bookings: ConfirmedBooking[], docSort: DocSort, couples?: CouplesTrombi): TrombiItem[] {
+  if (docSort.length === 0) return flatByName(bookings, couples);
+  const presents = new Set(bookings.map((b) => b.figurant.id));
 
   const map = new Map<string, ConfirmedBooking[]>();
   for (const b of bookings) {
@@ -138,7 +157,7 @@ export function buildTrombiItems(bookings: ConfirmedBooking[], docSort: DocSort)
   });
 
   return groups.flatMap(([label, items]) =>
-    [...items].sort(nomSort).map((booking) => ({ booking, headerLabel: label, groupCount: items.length }))
+    avecCouples([...items].sort(nomSort), couples, presents).map((i) => ({ ...i, headerLabel: label, groupCount: items.length }))
   );
 }
 

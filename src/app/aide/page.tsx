@@ -729,8 +729,17 @@ export default function AidePage() {
               ses photos en grand). La recherche trouve aussi le nom du
               ou de la partenaire. <strong className="text-text">Envoyer un couple en booking envoie les deux</strong>{" "}
               dans la même journée : chaque carte de la journée porte <UI>👫 En couple avec…</UI> (son aperçu, avec son
-              booking du jour), les deux cartes restent côte à côte, et la carte dit{" "}
-              <UI>Pas dans cette journée</UI> quand l&apos;autre n&apos;y est pas. Dans le casting, la fiche montre aussi{" "}
+              booking du jour) et les deux cartes restent côte à côte.{" "}
+              <strong className="text-text">S&apos;il manque le ou la partenaire</strong>, la journée te prévient : un
+              encadré <UI>⚠️ Couples incomplets dans cette journée</UI> au-dessus de la liste, et{" "}
+              <UI>⚠️ Pas dans cette journée</UI> (ou <UI>⚠️ Ne vient plus</UI>) sur la carte. <UI>＋ L&apos;ajouter</UI>{" "}
+              met la personne dans la journée avec la même fonction, le même cachet et le même horaire, sans envoyer de
+              message. <strong className="text-text">Tu peux aussi faire un couple toi-même</strong> : coche deux
+              personnes de la journée, puis <UI>👫 Mettre en couple</UI> dans la barre du bas (rangée{" "}
+              <UI>Ranger :</UI>) ; le couple vaut pour tout le projet. <UI>✂️ Séparer le couple</UI> enlève un couple fait
+              ainsi (un couple venu d&apos;une candidature à deux reste attaché à sa candidature).{" "}
+              <strong className="text-text">Sur le trombi</strong>, un couple sort côte à côte dans son groupe, avec{" "}
+              <UI>👫 avec Prénom NOM</UI> sous chaque nom : pas besoin d&apos;écrire « Couple » dans la fonction. Dans le casting, la fiche montre aussi{" "}
               <UI>👫 En couple avec Prénom NOM</UI> (même aperçu sur place) et{" "}
               <UI>📷 Photos de Prénom</UI>. Sur le lien réal, la vignette montre les deux portraits côte à côte et la fiche
               ouverte montre les photos des deux ; dans <UI>👁️ Aperçu du lien</UI>, les photos du ou de la partenaire
