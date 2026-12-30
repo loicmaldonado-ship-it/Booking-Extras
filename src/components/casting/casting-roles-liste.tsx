@@ -796,15 +796,14 @@ export function CastingRolesListe({
                 {it.nbProfils > 0 ? (
                   <span
                     className="visages grid grid-cols-5 gap-1.5"
-                    // Milieu de la bande : au survol de la carte les portraits s'ouvrent en éventail autour de lui (globals.css).
-                    style={{ "--milieu": (Math.min(it.nbProfils, 5) - 1) / 2, "--zoom-visage": 1.2 } as CSSProperties}
+                    // Le portrait pointé s'agrandit (globals.css) ; les autres ne bougent pas.
+                    style={{ "--zoom-visage": 1.25 } as CSSProperties}
                   >
-                    {it.visages.slice(0, it.nbProfils > 5 ? 4 : 5).map((v, i) => (
+                    {it.visages.slice(0, it.nbProfils > 5 ? 4 : 5).map((v) => (
                       // Un clic sur un portrait : la carte s'ouvre et la page va jusqu'à ce profil.
                       <button
                         key={v.figurantId}
                         type="button"
-                        style={{ "--rang": i } as CSSProperties}
                         title={`Aller à ${v.nom}`}
                         aria-label={`Aller à ${v.nom}`}
                         onClick={(e) => {
@@ -824,7 +823,6 @@ export function CastingRolesListe({
                     ))}
                     {it.nbProfils > 5 && (
                       <span
-                        style={{ "--rang": 4 } as CSSProperties}
                         className="flex aspect-[3/4] w-full items-center justify-center rounded-lg border-2 border-border-strong bg-ink text-base font-bold tabular-nums text-text"
                       >
                         +{it.nbProfils - 4}

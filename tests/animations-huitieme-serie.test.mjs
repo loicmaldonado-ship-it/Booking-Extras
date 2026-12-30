@@ -60,10 +60,14 @@ test("retour de l'avion : seulement pour une ligne déjà affichée sans répons
   assert.match(lire("src/components/messages/messages-journee.tsx"), /useRetourAvion\(rows\);/);
 });
 
-test("visages en éventail : à la souris seulement, autour du milieu de la rangée", () => {
-  assert.match(css, /@media \(hover: hover\) \{[\s\S]*?\.carte-role:hover \.visages > \* \{\s+--ecart: calc\(var\(--rang, 0\) - var\(--milieu, 0\)\);/);
-  assert.match(css, /\.carte-role:hover \.visages > \*, \.carte-role \.visages > \*:hover \{ transform: none; \}/);
-  assert.match(lire("src/components/casting/casting-roles-liste.tsx"), /style=\{\{ "--milieu": \(Math\.min\(it\.nbProfils, 5\) - 1\) \/ 2, "--zoom-visage": 1\.2 \} as CSSProperties\}/);
+// 30/12/2026, Loïc : « Enlève l'effet accordéon pour les cartes rôles repliées. Juste ça s'agrandit quand on passe la
+// souris dessus » — l'éventail est retiré, seul le portrait pointé grossit.
+test("visages : plus d'éventail au survol de la carte, seul le portrait pointé s'agrandit", () => {
+  assert.doesNotMatch(css, /\.carte-role:hover \.visages/);
+  assert.doesNotMatch(css, /--ecart|--milieu/);
+  assert.match(css, /\.carte-role \.visages > \*:hover \{ position: relative; z-index: 1; transform: translateY\(-4px\) scale\(var\(--zoom-visage, 1\.45\)\); \}/);
+  assert.match(css, /\n  \.carte-role \.visages > \*:hover \{ transform: none; \}/); // mouvement réduit
+  assert.doesNotMatch(lire("src/components/casting/casting-roles-liste.tsx"), /--milieu|--rang/);
 });
 
 test("cartes qui se rangent : places relevées avant de changer de vue, seulement si la vue change", () => {
