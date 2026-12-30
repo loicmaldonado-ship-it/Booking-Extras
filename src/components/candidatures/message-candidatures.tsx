@@ -112,6 +112,7 @@ export function MessageCandidatures({
         <textarea
           data-lettre
           value={corps}
+          data-requis
           onChange={(e) => setCorps(e.target.value)}
           rows={8}
           autoFocus

@@ -1088,7 +1088,7 @@ function Ecrire({
           <PiecesDuMessage pieces={pieces} onRetirer={verrouille ? undefined : (id) => setRetirees((r) => [...r, id])} />
           <label className="flex flex-col gap-1 text-sm font-medium">
             Nom du message (pour le retrouver dans le suivi)
-            <Input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Parking, Horaire avancé, Tenue…" maxLength={80} disabled={verrouille} />
+            <Input data-requis value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Parking, Horaire avancé, Tenue…" maxLength={80} disabled={verrouille} />
           </label>
           {!texto && (
             <label className="flex flex-col gap-1 text-sm font-medium">
@@ -1098,7 +1098,7 @@ function Ecrire({
           )}
           <label className="flex flex-col gap-1 text-sm font-medium">
             {texto ? "Texto" : "Message"}
-            <Textarea data-lettre rows={texto ? 6 : 12} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
+            <Textarea data-lettre data-requis rows={texto ? 6 : 12} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
             <span className="text-xs font-normal text-text-muted">
               {"{prenom} {date} {heure} {lieu} {fonction} {cachet} {signature}"} sont remplacés pour chaque personne
               {texto ? ` · ${corps.length} caractères` : ""}

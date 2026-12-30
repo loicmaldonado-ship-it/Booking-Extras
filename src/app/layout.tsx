@@ -1,3 +1,4 @@
+import { AidesRegard } from "@/components/ui/aides-regard";
 import { SITE_URL } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <body className="min-h-full flex flex-col text-text">
         <RegisterServiceWorker />
+        <AidesRegard />
         <AppShell profile={profile} supportChef={supportChef}>
           {children}
         </AppShell>

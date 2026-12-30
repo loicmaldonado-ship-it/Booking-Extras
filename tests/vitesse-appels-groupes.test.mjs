@@ -80,7 +80,7 @@ test('changement de page : plus d’écran d’attente gris (300 ms minimum), un
   assert.throws(() => lire('src/app/loading.tsx'));
   const lien = lire('src/components/ui/lien.tsx');
   assert.match(lien, /const \{ pending \} = useLinkStatus\(\);\s+return pending \? <TraitChargement \/> : null;/);
-  assert.match(lien, /\{children\}\s+<TemoinLien \/>/);
+  assert.match(lien, /\{avecFleche\(children\)\}\s+<TemoinLien \/>/);
   // Jamais par le seul mouvement ni la seule couleur : annoncé aux lecteurs d'écran, fixe si les animations sont réduites.
   assert.match(lien, /className="trait-chargement" role="progressbar" aria-label="Chargement de la page"/);
   const css = lire('src/app/globals.css');

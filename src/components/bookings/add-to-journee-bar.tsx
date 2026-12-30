@@ -135,7 +135,7 @@ export function AddToJourneeBar({
           ))}
         </SelectMenu>
       </div>
-      <div className="relative flex flex-col gap-1" ref={popoverRef}>
+      <div data-requis={dates.length > 0 ? undefined : "vide"} className="relative flex flex-col gap-1" ref={popoverRef}>
         <label className="text-xs text-text-muted">
           Date{dates.length > 0 ? `s (${dates.length})` : ""}
         </label>
@@ -182,6 +182,7 @@ export function AddToJourneeBar({
           id={`${fieldId}-fonction`}
           type="text"
           list="fonctions-ajout-journee"
+          data-requis={fonctionFacultative ? undefined : ""}
           value={fonction}
           onChange={(e) => setFonction(e.target.value)}
           placeholder="Passant, Silhouette videur..."
@@ -189,7 +190,7 @@ export function AddToJourneeBar({
           className="w-48 rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral disabled:opacity-60"
         />
       </div>
-      <div className="flex flex-col gap-1">
+      <div data-requis={cachet ? undefined : "vide"} className="flex flex-col gap-1">
 <label htmlFor={`${fieldId}-cachet`} className="text-xs text-text-muted">Cachet <span className="text-danger">*</span></label>
         <SelectMenu
           id={`${fieldId}-cachet`}

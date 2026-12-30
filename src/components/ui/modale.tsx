@@ -52,6 +52,20 @@ export function Modale({
     };
   }, [onClose, bloquee, masquee]);
 
+  // « Le reflet » : à l'ouverture, une lumière douce passe une fois sur le bouton principal (jamais sur « Supprimer »).
+  useEffect(() => {
+    if (masquee) return;
+    const boutons = [...(ref.current?.querySelectorAll<HTMLButtonElement>(".btn-plein:not(:disabled, [class*='bg-danger'])") ?? [])];
+    const principal = boutons.at(-1);
+    if (!principal) return;
+    principal.classList.add("btn-reflet");
+    const fin = setTimeout(() => principal.classList.remove("btn-reflet"), 1200);
+    return () => {
+      clearTimeout(fin);
+      principal.classList.remove("btn-reflet");
+    };
+  }, [masquee]);
+
   if (typeof document === "undefined") return null;
 
   return createPortal(

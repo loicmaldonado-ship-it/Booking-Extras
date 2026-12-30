@@ -718,6 +718,7 @@ export function ActionsSelectionRole({
               <textarea
                 data-lettre
                 value={bulkMessage}
+                data-requis
                 onChange={(e) => setBulkMessage(e.target.value)}
                 rows={8}
                 className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
