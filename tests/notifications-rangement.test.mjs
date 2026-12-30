@@ -115,7 +115,7 @@ test('cloche lisible : les 3 dernières « À faire » écrites sans déplier, r
   assert.match(page, /e\.figurant_id === params\.profil && e\.role_id === params\.role/);
   // Arrivée depuis une autre page : si la carte n'est pas à l'écran après le défilement, on y retourne.
   const liste = readFileSync(new URL('../src/components/casting/casting-roles-liste.tsx', import.meta.url), 'utf8');
-  assert.match(liste, /if \(bottom > 0 && top < window\.innerHeight\) return;\s+el\.scrollIntoView\(\{ behavior: "auto", block: "center" \}\);/);
+  assert.match(liste, /if \(top >= 80 && top < window\.innerHeight - 80\) return;\s+el\.scrollIntoView\(\{ behavior: "auto", block: "center" \}\);/);
 });
 
 // 30/12/2026, Loïc : « Tu peux améliorer les boutons de filtres ? Ils sont cachés derrière une barre ».
