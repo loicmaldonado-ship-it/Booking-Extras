@@ -1300,9 +1300,10 @@ export default function AidePage() {
           <UI>⚖️ Comparer</UI> : coche de 2 à 4 profils d&apos;un rôle, le bouton apparaît à côté de{" "}
           <UI>Sélectionner les validés</UI> et ouvre une fenêtre avec leurs photos, leurs vidéos, leur âge, leur taille,
           leur statut et l&apos;avis du réal côte à côte (rien n&apos;est modifié dans cette fenêtre).{" "}
-          <strong className="text-text">Qui a ouvert le lien</strong> : dans <UI>Partager au réal</UI>, chaque lien dit{" "}
-          <UI>👁 Ouvert par Prénom (réal) le 30/12 à 14 h 05</UI> ou <UI>👁 Personne ne l&apos;a encore ouvert</UI> — le
-          même suivi que sur la page Partage ; une personne est comptée quand elle a donné son prénom sur le lien.{" "}
+          <strong className="text-text">Qui a ouvert le lien</strong> : sous chaque lien de partage (lien réal, documents,
+          essayages…), la ligne de suivi nomme directement les personnes, sans avoir à déplier :{" "}
+          <UI>👁 Ouvert par Prénom (réal) le 30/12 à 14 h 05</UI>, ou <UI>👁 Personne ne l&apos;a encore ouvert</UI>. Une
+          personne apparaît quand elle a donné son prénom sur le lien.{" "}
           <strong className="text-text">Disponibilité</strong> : quand un rôle a ses dates de tournage et qu&apos;un profil
           s&apos;est déclaré indisponible un de ces jours-là dans son espace, sa carte porte{" "}
           <UI>⚠️ Indisponible le 14/01</UI>. Sans indisponibilité déclarée, rien n&apos;est affiché : ce n&apos;est pas une

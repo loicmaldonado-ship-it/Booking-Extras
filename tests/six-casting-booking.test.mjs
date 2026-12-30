@@ -75,7 +75,7 @@ test('casting : indisponibilité pendant les dates du rôle', () => {
   assert.match(lire('src/components/casting/casting-entry-manage-card.tsx'), /\{indispo && <span className="[^"]*">⚠️ \{indispo\}<\/span>\}/);
 });
 
-test('casting : qui a ouvert le lien réal', () => {
+test('liens de partage : la ligne de suivi dit qui a ouvert et quand', () => {
   assert.equal(c.phraseOuvertures([]), "Personne ne l'a encore ouvert");
   // 13 h 05 UTC = 14 h 05 à Paris en hiver ; la visite la plus récente d'abord.
   assert.equal(
@@ -87,10 +87,10 @@ test('casting : qui a ouvert le lien réal', () => {
   );
   const quatre = ['a', 'b', 'c', 'd'].map((p, i) => ({ prenom: p, role: '', derniereVue: `2026-12-2${i}T10:00:00Z` }));
   assert.match(c.phraseOuvertures(quatre), / · et 1 autre$/);
-  // Lu avec le reste de la page, pour les liens réal de ce projet seulement.
-  const lecture = lire('src/lib/partage/ouvertures.ts');
-  assert.match(lecture, /\.eq\("projet_id", projetId\)\.eq\("type", "casting"\)/);
-  assert.match(lire('src/app/casting/page.tsx'), /👁 \{phraseOuvertures\(ouverturesLiens\[lien\.cat \?\? "tout"\] \?\? \[\]\)\}/);
+  // Même suivi que la carte du lien (déjà en place) : la ligne nomme les personnes, sans lecture en plus.
+  const carte = lire('src/components/partage/suivi-partage.tsx');
+  assert.match(carte, /👁 \{phraseOuvertures\(suivi\.visites\.map\(/);
+  assert.doesNotMatch(lire('src/app/casting/page.tsx'), /partage_visites|ouverturesLiens/);
 });
 
 test('casting : comparer de 2 à 4 profils cochés', () => {

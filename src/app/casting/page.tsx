@@ -18,8 +18,7 @@ import { CastingDocsVisibilityToggle } from "@/components/casting/casting-docs-v
 import { CastingReelOptions } from "@/components/casting/casting-reel-options";
 import { getReelOptions } from "@/lib/partage/data";
 import { lireParLots } from "@/lib/supabase/par-lots";
-import { ouverturesLiensCasting } from "@/lib/partage/ouvertures";
-import { indisposDuRole, phraseIndispo, phraseOuvertures } from "@/lib/casting/casting-plus-regles";
+import { indisposDuRole, phraseIndispo } from "@/lib/casting/casting-plus-regles";
 import { getRetourReel } from "@/lib/casting/reel-data";
 import { getOriginesEntrees } from "@/lib/casting/origine-data";
 import { getHomonymesEntrees } from "@/lib/casting/homonymes";
@@ -184,7 +183,6 @@ export default async function CastingPage({
     [liensCategorie, lienTout],
     { data: fichesComediens },
     { data: bac },
-    ouverturesLiens,
     { data: indisposLues },
   ] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
@@ -213,8 +211,6 @@ export default async function CastingPage({
     lireBac
       ? supabase.from("casting_presentiel_videos_bac").select("journee_id").eq("projet_id", currentProjetId).limit(5000)
       : Promise.resolve({ data: [] as { journee_id: string }[] }),
-    // Qui a ouvert les liens réal du projet (rappelé à côté de chaque lien).
-    ouverturesLiensCasting(currentProjetId),
     // Indisponibilités déclarées pendant les dates de tournage des rôles affichés (30/12/2026).
     premierJour && dernierJour
       ? lireParLots<{ figurant_id: string; date: string }>([...new Set(filteredEntries.map((e) => e.figurant_id))], (lot, from, to) =>
@@ -332,10 +328,6 @@ export default async function CastingPage({
                   titre={lien.titre}
                   titrePlaceholder={lien.cat ? `${CATEGORIE_CACHET_LABELS[lien.cat]}s — ${projet.nom}` : `Casting — ${projet.nom}`}
                 >
-                  {/* Qui a ouvert ce lien (30/12/2026) : pour savoir si le·la réal a regardé avant de relancer. */}
-                  {lien.token && (
-                    <p className="text-sm font-semibold text-text">👁 {phraseOuvertures(ouverturesLiens[lien.cat ?? "tout"] ?? [])}</p>
-                  )}
                   <CastingDocsVisibilityToggle
                     projetId={currentProjetId}
                     categorie={lien.cat}
