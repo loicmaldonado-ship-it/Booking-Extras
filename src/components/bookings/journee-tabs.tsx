@@ -188,6 +188,7 @@ export function JourneeTabs({
             date={date}
             templates={templates}
             journeeLieu={journeeLieu}
+            publicOrigin={publicOrigin}
             convocationSettings={convocationSettings}
             initialReplies={initialReplies}
             messagesByFigurant={messagesByFigurant}

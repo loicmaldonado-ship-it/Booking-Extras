@@ -1101,7 +1101,7 @@ function Ecrire({
             {texto ? "Texto" : "Message"}
             <Textarea data-lettre rows={texto ? 6 : 12} value={corps} onChange={(e) => setCorps(e.target.value)} disabled={verrouille} />
             <span className="text-xs font-normal text-text-muted">
-              {"{prenom} {date} {lieu} {fonction} {cachet} {signature}"} sont remplacés pour chaque personne
+              {"{prenom} {date} {heure} {lieu} {fonction} {cachet} {signature}"} sont remplacés pour chaque personne
               {texto ? ` · ${corps.length} caractères` : ""}
             </span>
           </label>

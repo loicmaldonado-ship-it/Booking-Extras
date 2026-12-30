@@ -50,8 +50,10 @@ import type { InboxReply } from "@/lib/email/inbox";
 import { STATUTS, type BookingStatut, type CovoiturageRole } from "@/lib/bookings/types";
 import { CACHETS } from "@/lib/candidatures/types";
 import { computeAge } from "@/lib/documents/fields";
-import { buildConvocationMailto, substituteTokens, type ConvocationSettings } from "@/lib/bookings/convocation";
+import { buildConvocationMailto, formatHeure, substituteTokens, type ConvocationSettings } from "@/lib/bookings/convocation";
 import { projetNomPublic } from "@/lib/projets/types";
+import { DecalerConvocation } from "@/components/bookings/decaler-convocation";
+import { personnesDecalage } from "@/lib/bookings/decalage-regles";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
 import { BoutonPartenaire } from "@/components/figurants/bouton-partenaire";
@@ -277,6 +279,8 @@ export function rowTokens(r: Row, journeeLieu?: string | null) {
     lieu: journeeLieu || r.projets?.lieu || "",
     cachet: r.cachet ?? "",
     fonction: r.fonction ?? "",
+    // Son heure de convocation ce jour-là : après un « ⏱ Décaler la convocation », c'est la nouvelle.
+    heure: r.heure_convocation ? formatHeure(r.heure_convocation) : "",
     signature: r.projets?.signature ?? "",
   };
 }
@@ -549,6 +553,7 @@ export function BookingsTable({
   date,
   templates = [],
   journeeLieu = null,
+  publicOrigin = "",
   convocationSettings = null,
   initialReplies = [],
   messagesByFigurant = {},
@@ -567,6 +572,8 @@ export function BookingsTable({
   date?: string;
   templates?: MessageTemplate[];
   journeeLieu?: string | null;
+  // Adresse publique du site, pour les liens « Bien reçu » du décalage de convocation.
+  publicOrigin?: string;
   convocationSettings?: ConvocationSettings | null;
   initialReplies?: InboxReply[];
   messagesByFigurant?: Record<string, MessageRow[]>;
@@ -635,6 +642,9 @@ export function BookingsTable({
   const [essayageOpen, setEssayageOpen] = useState(false);
   const [castingOpen, setCastingOpen] = useState(false);
   const [addDatesOpen, setAddDatesOpen] = useState(false);
+  // « ⏱ Décaler la convocation » sur les personnes cochées ; la fenêtre reste ouverte tant que le message n'est pas parti.
+  const [decalerOpen, setDecalerOpen] = useState(false);
+  const [decalerVerrou, setDecalerVerrou] = useState(false);
   const [changeDateOpen, setChangeDateOpen] = useState(false);
   const [changeDateMessage, setChangeDateMessage] = useState<string | null>(null);
   const [espacePersoOpen, setEspacePersoOpen] = useState(false);
@@ -1255,7 +1265,7 @@ export function BookingsTable({
   }
 
   const selectedRows = rows.filter((r) => selected.has(r.id));
-  function ouvrirOutil(outil: "essayage" | "casting" | "changeDate" | "addDates") {
+  function ouvrirOutil(outil: "essayage" | "casting" | "changeDate" | "addDates" | "decaler") {
     setFigee({
       bookingIds: selectedRows.map((r) => r.id),
       figurantIds: selectedRows.map((r) => r.figurant_id).filter((id): id is string => !!id),
@@ -1264,6 +1274,7 @@ export function BookingsTable({
     setCastingOpen(outil === "casting");
     setChangeDateOpen(outil === "changeDate");
     setAddDatesOpen(outil === "addDates");
+    setDecalerOpen(outil === "decaler");
     if (outil === "essayage") setEssayageResult(null);
   }
 
@@ -2585,6 +2596,27 @@ export function BookingsTable({
         </Modale>
       )}
 
+      {decalerOpen && projetId && date && (
+        <Modale
+          titre="⏱ Décaler la convocation"
+          sousTitre={`${formatDateLong(date)} · ${figee.bookingIds.length} personne${figee.bookingIds.length > 1 ? "s" : ""} cochée${figee.bookingIds.length > 1 ? "s" : ""}`}
+          large
+          bloquee={decalerVerrou}
+          onClose={() => setDecalerOpen(false)}
+        >
+          <DecalerConvocation
+            projetId={projetId}
+            date={date}
+            dateLongue={formatDateLong(date)}
+            projetNom={projetNomPublic(rows[0]?.projets ?? null, "notre tournage")}
+            signature={rows[0]?.projets?.signature ?? ""}
+            personnes={personnesDecalage(rows.filter((r) => figee.bookingIds.includes(r.id)))}
+            publicOrigin={publicOrigin}
+            onVerrou={setDecalerVerrou}
+          />
+        </Modale>
+      )}
+
       {addDatesOpen && projetId && (
         <Modale titre="📅 Ajouter des dates" sousTitre={`${figee.figurantIds.length} personne${figee.figurantIds.length > 1 ? "s" : ""}`} onClose={() => setAddDatesOpen(false)} bloquee={pending}>
           <AddToJourneeBar
@@ -2691,6 +2723,11 @@ export function BookingsTable({
               <Button type="button" variant="secondary" disabled={pending || sendPending} onClick={openLibreCompose}>
                 💬 Message libre
               </Button>
+              {projetId && date && (
+                <Button type="button" variant="secondary" disabled={pending || sendPending} onClick={() => ouvrirOutil("decaler")}>
+                  ⏱ Décaler la convocation
+                </Button>
+              )}
               {projetId && (
                 <Button
                   type="button"
