@@ -177,10 +177,10 @@ export default async function JourneeDashboardPage({
     { data: bookingMajorationsRaw },
     { data: geoRows },
     { data: rebookRaw },
-    initialReplies,
-    resolvedSignature,
     { data: ailleursBrut },
     projetsVisibles,
+    initialReplies,
+    resolvedSignature,
   ] = await Promise.all([
     Promise.all(bookingsRaw.filter(b => b.statut !== "annulé").map(async b => {
       const age = ageOnDate(b.figurants?.date_naissance, b.date);
@@ -276,9 +276,6 @@ export default async function JourneeDashboardPage({
           supabase.from("bookings").select("id").in("rebook_depuis_booking_id", lot).order("id").range(from, to)
         )
       : Promise.resolve({ data: [] as { id: string }[] }),
-    // Réponses des seules personnes bookées dans cette journée.
-    getUnreviewedReplies(projet_id, figurantIds),
-    signatureDemandee,
     // Même jour, autre projet (30/12/2026) : « ⚠️ Aussi sur … ce jour-là » sur la carte. Seuls les projets que la
     // personne connectée peut voir sont nommés (filtre ci-dessous).
     lireParLots<BookingAilleursLu>(figurantIds, (lot, from, to) =>
@@ -293,6 +290,9 @@ export default async function JourneeDashboardPage({
         .returns<BookingAilleursLu[]>()
     ),
     profile ? getAccessibleProjetIds(profile) : Promise.resolve([] as string[]),
+    // Réponses des seules personnes bookées dans cette journée.
+    getUnreviewedReplies(projet_id, figurantIds),
+    signatureDemandee,
   ]);
   const ailleurs = ailleursParFigurant(
     (ailleursBrut ?? []).map((b) => ({ figurantId: b.figurant_id, projetId: b.projet_id, projetNom: b.projets?.nom ?? "un autre projet", statut: b.statut })),
