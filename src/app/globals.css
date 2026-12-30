@@ -827,7 +827,7 @@ button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); out
   .ticket-sort, .ticket-sort > *, .ticket-talon { animation: none; }
   .ticket-sort::before { display: none; }
   .bouton-allume, .champ-manque, .manque-mot, .tu-etais-la { animation: none !important; }
-  .fleche, .btn::after { transition: none !important; translate: none !important; }
+  .fleche { transition: none !important; translate: none !important; }
   .btn-reflet::before { display: none !important; }
 }
 @media print { .confettis, .avion-envoi { display: none; } }
@@ -977,7 +977,7 @@ button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); out
 }
 @media print { .photo-vol, .lettre-pli, .avion-retour, .bouquet-reaction { display: none; } }
 
-/* ---- Aides pour l'œil (30/12/2026, choisies par Loïc : A à F). Chacune ne joue qu'une fois, rien ne clignote, et
+/* ---- Aides pour l'œil (30/12/2026, choisies par Loïc ; le contour au survol, D, retiré à sa demande). Chacune ne joue qu'une fois, rien ne clignote, et
    aucune n'est seule à porter une information. Déclenchées par aides-regard.tsx (A, B, F) et modale.tsx (E). ---- */
 /* A. Le bon bouton s'allume : de pâle à plein, avec un léger souffle. */
 .bouton-allume { animation: bouton-allume 480ms cubic-bezier(0.3, 1.3, 0.5, 1); }
@@ -1003,25 +1003,10 @@ button.jour-calendrier:focus-visible { outline: 2px solid var(--color-text); out
   :is(a, button):hover .fleche-retour { translate: -4px 0; }
   :is(a, button):hover .fleche-dehors { translate: 2px -2px; }
 }
-/* D. Le contour qui se dessine : au survol, un trait fait le tour du bouton, une fois. Pas sur les choix à coche ni les
-   onglets, qui ont leur propre signe. */
-@property --tour { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* E. Le reflet : à l'ouverture d'une fenêtre, sur le bouton principal. */
 @layer components {
   .btn { position: relative; }
 }
-@media (hover: hover) {
-  .btn:not([aria-pressed], [class*="rounded-t-"], [role="tab"])::after {
-    content: ""; position: absolute; inset: -4px; border-radius: inherit; padding: 2px; pointer-events: none; opacity: 0;
-    background: conic-gradient(from -90deg, var(--color-text) var(--tour), transparent 0);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    transition: opacity 120ms ease-out;
-  }
-  .btn:not([aria-pressed], [class*="rounded-t-"], [role="tab"]):hover:not(:disabled)::after {
-    opacity: 1; --tour: 360deg; transition: --tour 420ms ease-out;
-  }
-}
-/* E. Le reflet : à l'ouverture d'une fenêtre, sur le bouton principal. */
 .btn-reflet::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.6) 50%, transparent 65%) no-repeat 150% 0 / 220% 100%;

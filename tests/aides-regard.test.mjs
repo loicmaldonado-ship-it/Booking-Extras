@@ -1,4 +1,4 @@
-// Six aides pour l'œil (30/12/2026, choisies par Loïc) : elles ne jouent qu'une fois, ne changent pas les boutons, et ne
+// Cinq aides pour l'œil (30/12/2026, choisies par Loïc) : elles ne jouent qu'une fois, ne changent pas les boutons, et ne
 // sont jamais seules à porter une information.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,6 +44,10 @@ test('le reflet ne met jamais en avant un bouton qui supprime', () => {
 
 test('le reflet attend que le bouton soit à l’écran, et ne joue qu’une fois', () => {
   assert.match(lire('src/components/ui/modale.tsx'), /isIntersecting\) return;\s+guetteur\.disconnect\(\);\s+principal\.classList\.add\("btn-reflet"\)/);
+});
+
+test('pas de trait qui fait le tour du bouton au survol (retiré à la demande de Loïc)', () => {
+  assert.doesNotMatch(css, /--tour|\.btn[^{}]*::after/);
 });
 
 test('montées une seule fois, pour tout le site', () => {
