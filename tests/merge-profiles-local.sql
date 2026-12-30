@@ -7,6 +7,8 @@ begin begin
  insert into public.candidatures(id,figurant_id,annonce_id,message) values(candidature,merged,announcement,'Message fictif fusion');
  insert into public.bookings(id,figurant_id,projet_id,candidature_id,date,notes) values(booking,merged,project,candidature,current_date+10,'Historique fictif');
  insert into public.figurant_photos(id,figurant_id,type,storage_path) values(photo,merged,'portrait',merged::text||'/fictif.png');
+ insert into public.figurant_photos(figurant_id,type,storage_path) values(kept,'portrait',kept::text||'/fictif.png');
+ update public.figurant_photos_etat set photos_demandees_le=current_date-3 where figurant_id=merged;
  insert into public.figurant_liens(figurant_id,label,url) values(merged,'Démo','https://example.test/demo');
  insert into public.figurant_messages(figurant_id,projet_id,sender,corps) values(merged,project,'staff','Message privé fictif');
  insert into public.figurant_sessions(figurant_id,token,expires_at) values(merged,gen_random_uuid()::text,now()+interval '1 hour');
@@ -38,6 +40,8 @@ begin begin
  assert (select figurant_id=kept from public.candidatures where id=candidature),'Candidature non reprise';
  assert (select figurant_id=kept from public.bookings where id=booking),'Booking non repris';
  assert (select figurant_id=kept from public.figurant_photos where id=photo),'Photo non reprise';
+ assert (select photos_demandees_le=current_date-3 and photos_maj_le is not null from public.figurant_photos_etat where figurant_id=kept),'Demande de photos non reprise';
+ assert not exists(select 1 from public.figurant_photos_etat where figurant_id=merged),'État des photos en double';
  assert exists(select 1 from public.figurant_messages where figurant_id=kept and corps='Message privé fictif'),'Message non repris';
  assert exists(select 1 from public.figurant_liens where figurant_id=kept),'Lien non repris';
  -- Deux comptes déjà actifs : aucun écrasement de mot de passe ni transfert partiel.
