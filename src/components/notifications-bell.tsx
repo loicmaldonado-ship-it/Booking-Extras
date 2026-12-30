@@ -393,7 +393,7 @@ export function NotificationsBell() {
 
       {open && (
         <div className="fixed inset-x-3 top-16 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border-2 border-border-strong bg-ink-raised-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[calc(100vh-5.5rem)] sm:w-[36rem]">
-          <div className="flex items-center justify-between gap-3 border-b-2 border-border px-4 py-3">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-border px-4 py-3">
             <h2 className="text-xl font-bold max-sm:text-lg">Notifications</h2>
             {unreadCount > 0 ? (
               <button type="button" onClick={handleMarkAllRead} className={cn(BOUTON_LIGNE, "shrink-0 whitespace-nowrap max-sm:px-3")}>
@@ -405,7 +405,9 @@ export function NotificationsBell() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto border-b-2 border-border px-4 py-2.5">
+          {/* shrink-0 : sans lui, quand la liste est longue, cette rangée (qui défile en largeur) se faisait écraser en
+              hauteur et les filtres passaient sous le trait — signalé par Loïc le 30/12/2026. */}
+          <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b-2 border-border px-4 py-3">
             {FILTERS.filter((f) => f.key === "tous" || nouveauxParType.has(f.key)).map((f) => {
               const n = f.key === "tous" ? 0 : (nouveauxParType.get(f.key) ?? 0);
               return (
@@ -427,7 +429,7 @@ export function NotificationsBell() {
           </div>
 
           {erreur && (
-            <p role="alert" className="border-b border-border bg-danger/10 px-4 py-2 text-sm font-semibold text-danger">
+            <p role="alert" className="shrink-0 border-b border-border bg-danger/10 px-4 py-2 text-sm font-semibold text-danger">
               {erreur}
             </p>
           )}
@@ -467,7 +469,7 @@ export function NotificationsBell() {
           </div>
 
           {/* Pied du panneau : le rappel « Lu / Traité » et le réglage du son, sortis de l'en-tête pour le laisser clair. */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-border px-4 py-2.5 max-sm:px-3 max-sm:py-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-border px-4 py-2.5 max-sm:px-3 max-sm:py-2">
             <p className="text-[13px] text-text-muted max-sm:hidden">
               <strong className="text-text">Lu</strong> : la ligne reste, sans « Nouveau ». <strong className="text-text">Traité</strong> : elle
               s&apos;enlève, pour toute l&apos;équipe.
