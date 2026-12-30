@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { rangerNotifications, libelleJour, debutHierParis } from '../src/lib/notifications/rangement.ts';
 
 const maintenant = new Date('2026-12-10T13:00:00Z'); // 14h à Paris
@@ -115,4 +116,16 @@ test('cloche lisible : les 3 dernières « À faire » écrites sans déplier, r
   // Arrivée depuis une autre page : si la carte n'est pas à l'écran après le défilement, on y retourne.
   const liste = readFileSync(new URL('../src/components/casting/casting-roles-liste.tsx', import.meta.url), 'utf8');
   assert.match(liste, /if \(bottom > 0 && top < window\.innerHeight\) return;\s+el\.scrollIntoView\(\{ behavior: "auto", block: "center" \}\);/);
+});
+
+// 30/12/2026, Loïc : « Tu peux améliorer les boutons de filtres ? Ils sont cachés derrière une barre ».
+// Le panneau est une colonne à hauteur limitée : tout ce qui n'est pas la liste doit refuser d'être écrasé,
+// sinon la rangée des filtres (qui défile en largeur) perdait sa hauteur et passait sous le trait.
+test('panneau de notifications : en-tête, filtres et pied gardent leur hauteur quand la liste est longue', () => {
+  const src = readFileSync(new URL('../src/components/notifications-bell.tsx', import.meta.url), 'utf8');
+  assert.match(src, /<div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-border px-4 py-3">/);
+  assert.match(src, /<div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b-2 border-border px-4 py-3">/);
+  assert.match(src, /<div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-border/);
+  // Seule la liste se réduit et défile.
+  assert.match(src, /<div className="flex-1 overflow-y-auto bg-ink-raised">/);
 });
