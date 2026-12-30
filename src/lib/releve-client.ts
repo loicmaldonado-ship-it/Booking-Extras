@@ -58,6 +58,10 @@ export const releverMails = (projetId: string) =>
     body: JSON.stringify({ quoi: "mails", projetId }),
   });
 
+// « 📱 Relever les textos » : où en est la demande faite au relais Mac.
+export const releverTextos = () =>
+  lire<{ enCours: boolean; nouvelles: number; erreur: string | null }>({ adresse: "/api/releve?quoi=textos" });
+
 // Chat d'équipe : signale que la personne écrit dans ce fil, et pose ou retire une réaction sur un message.
 const posterEquipe = <T>(corps: Record<string, string>) =>
   lire<T>({ adresse: "/api/releve", method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });

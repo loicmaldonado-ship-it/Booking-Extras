@@ -40,6 +40,12 @@ export async function checkEmailReplies(projetId?: string | null, date?: string 
   };
 }
 
+// Réponses à traiter de la journée, sans interroger la boîte mail (après une relève des textos).
+export async function lireReponsesJournee(projetId: string, date: string) {
+  if (await checkProjetAccess(projetId)) return null;
+  return getUnreviewedReplies(projetId, await figurantsDeLaJournee(projetId, date));
+}
+
 // Relève automatique depuis l'onglet Messages ouvert : au plus une fois par
 // minute et par boîte (la tâche planifiée passe aussi toutes les 5 min).
 export async function releverReponsesAuto(projetId: string): Promise<{ nouvelles: number; releveLe: string | null; erreur?: string }> {
