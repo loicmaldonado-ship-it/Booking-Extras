@@ -61,6 +61,7 @@ import type { Genre, PhotoType } from "@/lib/figurants/types";
 import { toGalleryPhotos, galleryIndexOfUrl } from "@/lib/figurants/photo-labels";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { TempsTravailMineur } from "@/components/minors/temps-travail";
+import { alerteJour, dateFr, moins16DansLaJournee, moinsDe16Le } from "@/lib/minors/seize-ans-regles";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
 import { texteAvecLiens, type PieceJointe } from "@/lib/pieces/types";
 import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
@@ -827,6 +828,19 @@ export function BookingsTable({
         ⚠️ {phraseAilleurs(r.ailleurs)}
       </span>
     ) : null;
+  // Moins de 16 ans le jour du tournage (30/12/2026) : la carte le dit, avec la date des 16 ans. Rien pour qui ne vient plus.
+  const alerteMoins16 = (r: Row, centre = true) => {
+    const texte = neVientPlus(r.statut) ? null : alerteJour(r.figurants?.date_naissance, r.date);
+    return texte ? (
+      <span className={cn("rounded-xl border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text", centre && "self-center text-center")}>
+        ⚠️ {texte}
+      </span>
+    ) : null;
+  };
+  // En tête de liste : qui a moins de 16 ans dans ce qui est affiché, parmi celles et ceux qui viennent.
+  const moins16 = moins16DansLaJournee(
+    rows.map((r) => ({ nom: r.figurants ? nomComplet(r.figurants) : "Une personne", naissance: r.figurants?.date_naissance, jour: r.date, vient: !neVientPlus(r.statut) }))
+  );
   // Couples de la journée : ce qui manque (bandeau en haut de la liste) et ce que la sélection permet.
   const versLigneCouple = (r: Row): LigneCouple => ({
     id: r.id,
@@ -1264,6 +1278,11 @@ export function BookingsTable({
     }))
   );
 
+  // Moins de 16 ans le jour dit, parmi celles et ceux à qui la convocation partirait.
+  const moins16Convoques = selectedRows
+    .filter((r) => !r.convocation_envoyee && !neVientPlus(r.statut) && moinsDe16Le(r.figurants?.date_naissance, r.date))
+    .map((r) => (r.figurants ? nomComplet(r.figurants).trim() : "Une personne"));
+
   function convocationFor(r: Row) {
     return buildConvocationMailto({
       figurantPrenom: r.figurants!.prenom,
@@ -1536,6 +1555,7 @@ export function BookingsTable({
           </Link>
           {r.partenaire && <div className="mt-1 flex flex-col items-start gap-1">{boutonPartenaire(r, false)}</div>}
           {alerteAilleurs(r, false) && <div className="mt-1">{alerteAilleurs(r, false)}</div>}
+          {alerteMoins16(r, false) && <div className="mt-1">{alerteMoins16(r, false)}</div>}
           {bulleDe(r, true)}
           {r.candidatureId && (
             <div className="mt-1">
@@ -1856,6 +1876,7 @@ export function BookingsTable({
             <BadgeMesBooking mes={r.mes} />
             {boutonPartenaire(r, false)}
             {alerteAilleurs(r, false)}
+            {alerteMoins16(r, false)}
             <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
             {r.essaiOk && <Badge tone="turquoise">Essai OK</Badge>}
             {r.indispoMotif !== undefined && (
@@ -1918,6 +1939,7 @@ export function BookingsTable({
       },
       r.ailleurs && r.ailleurs.length > 0 && !neVientPlus(r.statut) && { cle: "ailleurs", texte: "⚠️ ailleurs", titre: phraseAilleurs(r.ailleurs) },
       r.indispoMotif !== undefined && { cle: "indispo", texte: "⚠ indispo", titre: "Indisponible déclaré·e" },
+      !neVientPlus(r.statut) && alerteJour(r.figurants?.date_naissance, r.date) && { cle: "moins16", texte: "⚠️ −16 ans", titre: alerteJour(r.figurants?.date_naissance, r.date)! },
       bulleDe(r) && { cle: "reponse", texte: "💬 a écrit", titre: "A écrit une réponse : passe en cartes Portrait pour la lire" },
     ].filter((x): x is { cle: string; texte: string; titre: string } => !!x);
     return (
@@ -2017,6 +2039,7 @@ export function BookingsTable({
           {ageEtVille(r) && <div className="-mt-1 text-xs text-text-muted">{ageEtVille(r)}</div>}
           {boutonPartenaire(r)}
           {alerteAilleurs(r)}
+          {alerteMoins16(r)}
           <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
           <div className="flex flex-wrap justify-center gap-1" title="A répondu : à la proposition de booking (passe en CONFIRMÉ) / à la convocation (BIEN REÇU)">
             <label
@@ -2198,6 +2221,22 @@ export function BookingsTable({
             )}
           </div>
         </div>
+      )}
+
+      {/* Moins de 16 ans (30/12/2026, Loïc : « il faudrait pas qu'on lui propose le 11 février par erreur »). */}
+      {moins16.length > 0 && (
+        <section aria-label="Moins de 16 ans" className="flex flex-col gap-1.5 rounded-2xl border-2 border-text bg-ink-raised px-4 py-3">
+          <p className="text-sm font-bold text-text">
+            ⚠️ {moins16.length} personne{moins16.length > 1 ? "s" : ""} de moins de 16 ans le jour du tournage : autorisation DRIEETS obligatoire
+          </p>
+          <ul className="flex flex-col gap-0.5 text-sm text-text">
+            {moins16.map((m) => (
+              <li key={`${m.nom}-${m.seizeAnsLe}`}>
+                <strong className="font-bold">{m.nom}</strong> — 16 ans le {dateFr(m.seizeAnsLe)} : embauche sans DRIEETS à partir de cette date.
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* Couples incomplets (30/12/2026, Loïc : « des warning, attention il manque le/la partenaire »). Dans la page,
@@ -2865,7 +2904,7 @@ export function BookingsTable({
                   )}
                 </span>
               </div>
-              {!rienAVerifier(verifConvocation) && (
+              {(!rienAVerifier(verifConvocation) || moins16Convoques.length > 0) && (
                 <div role="status" className="flex flex-col gap-1 rounded-lg border-2 border-text bg-ink p-3 text-sm text-text">
                   <p className="font-bold">⚠️ À vérifier avant d&apos;envoyer</p>
                   {verifConvocation.sansHeure.length > 0 && (
@@ -2887,6 +2926,12 @@ export function BookingsTable({
                     <p>
                       <strong className="font-bold">{verifConvocation.sansEmail.length} sans email</strong> : ne{" "}
                       {verifConvocation.sansEmail.length > 1 ? "recevront" : "recevra"} rien — {listeCourte(verifConvocation.sansEmail)}.
+                    </p>
+                  )}
+                  {moins16Convoques.length > 0 && (
+                    <p>
+                      <strong className="font-bold">{moins16Convoques.length} de moins de 16 ans ce jour-là</strong> (autorisation DRIEETS
+                      obligatoire) : {listeCourte(moins16Convoques)}.
                     </p>
                   )}
                   <p className="text-xs text-text-muted">Tu peux fermer et corriger, ou envoyer quand même.</p>

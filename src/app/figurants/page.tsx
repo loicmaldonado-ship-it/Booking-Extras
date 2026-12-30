@@ -13,6 +13,8 @@ import { buildFigurantsQuery } from "@/lib/figurants/query";
 import { comedienPoolClause } from "@/lib/figurants/comedien-privacy";
 import { getPhotosByFigurantId, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
 import { computeAge } from "@/lib/documents/fields";
+import { alerteCourte } from "@/lib/minors/seize-ans-regles";
+import { todayInParis } from "@/lib/minors/model";
 import { FigurantsTrombiGrid } from "@/components/figurants/figurants-trombi-grid";
 import { FigurantsCarte } from "@/components/figurants/figurants-carte";
 import { geoAJour } from "@/lib/geo/geocode";
@@ -62,6 +64,8 @@ export default async function FigurantsPage({
   const contexte = lireContexteListe(params);
   const { filters, vue, page: pageParam, recherche, parCriteres, typeRecherche } = contexte;
   const isCarte = vue === "carte";
+  // Moins de 16 ans : alerte sur les cartes et les lignes (DRIEETS obligatoire jusqu'à la veille des 16 ans).
+  const aujourdhui = todayInParis();
   const isTrombi = vue !== "liste" && !isCarte;
   // Paramètre de vue à garder dans les liens (la liste et la carte ont le leur ; le trombinoscope est la vue par défaut).
   const vueParam = isCarte ? "carte" : !isTrombi ? "liste" : null;
@@ -357,6 +361,7 @@ export default async function FigurantsPage({
             nom: f.nom,
             ville: f.ville,
             age: computeAge(f.date_naissance),
+            moins16: alerteCourte(f.date_naissance, aujourdhui),
             tailleCm: f.taille_cm,
             poidsKg: f.poids_kg,
             portraitUrl: portraitsCarte.get(f.id) ?? null,
@@ -376,6 +381,7 @@ export default async function FigurantsPage({
             nom: f.nom,
             ville: f.ville,
             age: computeAge(f.date_naissance),
+            moins16: alerteCourte(f.date_naissance, aujourdhui),
             tailleCm: f.taille_cm,
             poidsKg: f.poids_kg,
             telephone: f.telephone,
@@ -402,6 +408,9 @@ export default async function FigurantsPage({
               <PreviewButton items={previewItems} index={i} ficheSuffixe={ficheSuffixe} />
             </div>
             {f.cree_via_casting && <Badge tone="coral">Lien casting</Badge>}
+            {alerteCourte(f.date_naissance, aujourdhui) && (
+              <span className="w-fit rounded-full border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text">⚠️ {alerteCourte(f.date_naissance, aujourdhui)}</span>
+            )}
             <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
               <dt className="text-text-muted">Âge</dt><dd>{computeAge(f.date_naissance) != null ? `${computeAge(f.date_naissance)} ans` : "—"}</dd>
               <dt className="text-text-muted">Taille</dt><dd>{f.taille_cm ? `${f.taille_cm} cm` : "—"}</dd>
@@ -457,6 +466,11 @@ export default async function FigurantsPage({
                 </td>
                 <td className="px-6 py-3 text-text-muted tabular-nums">
                   {computeAge(f.date_naissance) != null ? `${computeAge(f.date_naissance)} ans` : "—"}
+                  {alerteCourte(f.date_naissance, aujourdhui) && (
+                    <span className="ml-2 whitespace-nowrap rounded-full border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text" title="Autorisation DRIEETS obligatoire avant ses 16 ans">
+                      ⚠️ {alerteCourte(f.date_naissance, aujourdhui)}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-3 text-text-muted tabular-nums">{f.taille_cm ? `${f.taille_cm} cm` : "—"}</td>
                 <td className="px-6 py-3 text-text-muted tabular-nums">{f.poids_kg ? `${f.poids_kg} kg` : "—"}</td>

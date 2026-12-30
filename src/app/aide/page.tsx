@@ -1934,6 +1934,17 @@ export default function AidePage() {
           convocation, sans email, ou annulé·e / désisté·e. Tu peux corriger ou envoyer quand même.
         </p>
         <p className="text-sm text-text-muted">
+          <strong className="text-text">Moins de 16 ans.</strong> Avant ses 16 ans, un·e mineur·e ne peut être
+          embauché·e qu&apos;avec l&apos;autorisation de la DRIEETS ; à partir du jour de ses 16 ans, plus besoin. Le
+          site le rappelle partout où on peut se tromper : sur la fiche (<UI>⚠️ Moins de 16 ans : embauche sans DRIEETS à
+          partir du 12/02/2027</UI>), sur les cartes et les lignes de la Base Profils (<UI>⚠️ Moins de 16 ans
+          jusqu&apos;au 11/02/2027</UI>), au moment d&apos;ajouter des dates (la fenêtre nomme la personne et les dates qui
+          tombent avant ses 16 ans), en tête d&apos;une journée de Bookings et sur sa carte (<UI>⚠️ Moins de 16 ans ce
+          jour-là</UI>), et dans <UI>⚠️ À vérifier avant d&apos;envoyer</UI> les convocations. Ce sont des rappels : rien
+          n&apos;est bloqué, puisqu&apos;un tournage avec autorisation reste possible. Sans date de naissance sur la
+          fiche, le site ne peut rien dire.
+        </p>
+        <p className="text-sm text-text-muted">
           <strong className="text-text">Trois styles de cartes.</strong> Dans une journée, en vue{" "}
           <UI>🖼️ Trombinoscope</UI>, le choix <UI>Cartes :</UI> change la forme des cartes.{" "}
           <UI>Classiques</UI> : la carte habituelle. <UI>Portrait</UI> : la photo en grand, l&apos;heure posée sur la

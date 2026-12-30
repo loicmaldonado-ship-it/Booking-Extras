@@ -21,6 +21,8 @@ import { PhotoDropzones } from "@/components/figurants/photo-dropzones";
 import { ZoomableImage } from "@/components/ui/zoomable-image";
 import { galleryIndexOfUrl, toGalleryPhotos } from "@/lib/figurants/photo-labels";
 import { computeAge } from "@/lib/documents/fields";
+import { alerteFiche } from "@/lib/minors/seize-ans-regles";
+import { todayInParis } from "@/lib/minors/model";
 import { BackLink } from "@/components/ui/back-link";
 import { MessageriePanel } from "@/components/figurants/messagerie-panel";
 import { FigurantAgentPanel } from "@/components/figurants/figurant-agent-panel";
@@ -369,6 +371,12 @@ export default async function FigurantDetailPage({
             </p>
             {/* Fraîcheur de la fiche (30/12/2026) : toute modification compte, qu'elle vienne de la personne ou de l'équipe. */}
             {miseAJour && <p className="mt-1 text-sm text-text-muted">🕓 {miseAJour}</p>}
+            {/* Moins de 16 ans (30/12/2026) : la date à partir de laquelle on peut l'embaucher sans DRIEETS, bien en vue. */}
+            {alerteFiche(figurant.date_naissance, todayInParis()) && (
+              <p role="note" className="mt-2 w-fit rounded-xl border-2 border-text bg-ink px-3 py-1.5 text-sm font-bold text-text">
+                ⚠️ {alerteFiche(figurant.date_naissance, todayInParis())}
+              </p>
+            )}
           </div>
 
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
