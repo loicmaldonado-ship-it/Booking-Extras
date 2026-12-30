@@ -89,6 +89,7 @@ export function EnvoyerEnBooking({
         </label>
         <Input
           value={fonction}
+          data-requis
           onChange={(e) => setFonction(e.target.value)}
           placeholder="Fonction"
           maxLength={120}

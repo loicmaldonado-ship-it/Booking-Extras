@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import Link from "@/components/ui/lien";
+import { avecFleche } from "@/components/ui/fleche";
 import type { ComponentProps } from "react";
 
 // « btn » : finition commune à tous les boutons (léger reflet, trait d'un pixel, ombre très courte ; le bouton ne bouge
@@ -36,10 +37,13 @@ export function Button({
   className,
   variant = "primary",
   taille = "normal",
+  children,
   ...props
 }: ComponentProps<"button"> & { variant?: Variant; taille?: Taille }) {
   return (
-    <button className={cn(base, tailles[taille], variants[variant], className)} {...props} />
+    <button className={cn(base, tailles[taille], variants[variant], className)} {...props}>
+      {avecFleche(children)}
+    </button>
   );
 }
 
@@ -61,7 +65,12 @@ export function AnchorButton({
   className,
   variant = "primary",
   taille = "normal",
+  children,
   ...props
 }: ComponentProps<"a"> & { variant?: Variant; taille?: Taille }) {
-  return <a className={cn(base, tailles[taille], variants[variant], className)} {...props} />;
+  return (
+    <a className={cn(base, tailles[taille], variants[variant], className)} {...props}>
+      {avecFleche(children)}
+    </a>
+  );
 }

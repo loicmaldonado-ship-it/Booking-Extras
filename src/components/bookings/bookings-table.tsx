@@ -3185,6 +3185,7 @@ export function BookingsTable({
                   <textarea
                     data-lettre
                     value={libreMessage}
+                    data-requis
                     onChange={(e) => setLibreMessage(e.target.value)}
                     placeholder="Votre message"
                     rows={8}

@@ -3,6 +3,7 @@
 import NextLink, { useLinkStatus } from "next/link";
 import { useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
+import { avecFleche } from "@/components/ui/fleche";
 
 // Lien du site (vitesse, 12/12/2026) — c'est lui qu'on importe partout à la place du lien de Next
 // (tests/vitesse-appels-groupes.test.mjs le vérifie). Deux différences, mesurées :
@@ -34,7 +35,7 @@ export default function Lien({ prefetch, onMouseEnter, onTouchStart, onFocus, ch
         onFocus?.(e);
       }}
     >
-      {children}
+      {avecFleche(children)}
       <TemoinLien />
     </NextLink>
   );

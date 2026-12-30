@@ -215,6 +215,12 @@ export default function AidePage() {
                 longues listes, <UI>↑ Haut de page</UI> apparaît en bas à gauche dès que tu as beaucoup défilé.
               </>,
               <>
+                <strong className="text-text">Le site t&apos;aide à trouver où cliquer.</strong> Un bouton pâle attend
+                encore quelque chose : si tu cliques dessus, la page va jusqu&apos;au champ oublié, l&apos;encadre et
+                écrit <UI>Il manque ça</UI> ; il s&apos;allume quand tout est prêt. Et quand tu reviens sur une liste
+                après avoir ouvert une fiche, la carte que tu avais ouverte est encadrée un instant.
+              </>,
+              <>
                 La barre et la fenêtre te ramènent à la{" "}
                 <strong className="text-text">dernière page ouverte dans la section</strong> (ex. Casting ›
                 Silhouettes, avec l&apos;onglet, les rôles ouverts, la recherche et les filtres), même après un détour

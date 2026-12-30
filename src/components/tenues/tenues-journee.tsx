@@ -354,7 +354,7 @@ function Demander({
       </div>
       <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
         Message (précédé de « Bonjour Prénom, », suivi du lien personnel et de ta signature)
-        <Textarea rows={3} value={consigne} maxLength={2000} onChange={(e) => setConsigne(e.target.value)} />
+        <Textarea rows={3} data-requis value={consigne} maxLength={2000} onChange={(e) => setConsigne(e.target.value)} />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" disabled={pending || choisies.length === 0 || !consigne.trim()} onClick={() => setConfirmer(true)}>

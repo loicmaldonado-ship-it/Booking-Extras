@@ -147,13 +147,14 @@ export function AjoutRapideBooking({ projetId, date }: { projetId: string; date:
                   name="fonction"
                   list="fonctions-ajout-rapide"
                   value={fonction}
+                  data-requis
                   onChange={(e) => setFonction(e.target.value)}
                   placeholder="Passant, Silhouette videur…"
                   disabled={pending}
                   className={champClasse}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-text-muted">
+              <label data-requis={cachet ? undefined : "vide"} className="flex flex-col gap-1 text-xs text-text-muted">
                 <span>
                   Cachet <span className="text-danger">*</span>
                 </span>
