@@ -1,4 +1,5 @@
 import Link from "@/components/ui/lien";
+import { TitreOnglet } from "@/components/titre-onglet";
 import {
   ChevronRight,
   Clapperboard as ClapIcon,
@@ -180,6 +181,7 @@ export default async function Home() {
 
   return (
     <div className="flex flex-col gap-7">
+      <TitreOnglet titre="Tableau de bord" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-3xl font-semibold">
