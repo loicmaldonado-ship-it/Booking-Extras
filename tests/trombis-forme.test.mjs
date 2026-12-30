@@ -103,10 +103,20 @@ test('la feuille est remplie : grandes photos, rangées réparties, 24 profils m
   }
 });
 
-test('les règles de tri ne sont pas modifiées par cette branche', () => {
+// Garde-fou du 14/12/2026 (« sans toucher au tri »). À l'origine il refusait toute ligne changée dans
+// src/lib/documents : valable pour la branche de mise en forme, plus pour les demandes suivantes de Loïc (30/12/2026 :
+// compteur par groupe, couples côte à côte). On garde ce qu'il protégeait vraiment : les critères de tri (sort.ts)
+// ne bougent pas, et le trombi range toujours les groupes puis les noms de la même façon.
+test('les règles de tri du trombi restent les mêmes', () => {
+  const trombi = lire('src/lib/documents/trombi.ts');
+  assert.match(trombi, /const key = docSort\.map\(\(d\) => dimensionLabel\(b, d\)\)\.join\(" · "\);/);
+  assert.match(trombi, /const diff = cachetOrder\(itemsA\[0\]\.cachet\) - cachetOrder\(itemsB\[0\]\.cachet\);/);
+  assert.match(trombi, /return labelA\.localeCompare\(labelB\);/);
+  assert.match(trombi, /\[\.\.\.items\]\.sort\(nomSort\)/);
+  assert.match(trombi, /\[\.\.\.bookings\]\.sort\(nomSort\)/);
   let diff = '';
   try {
-    diff = execFileSync('git', ['diff', 'origin/main...HEAD', '--', 'src/lib/documents'], { encoding: 'utf8' });
+    diff = execFileSync('git', ['diff', 'origin/main...HEAD', '--', 'src/lib/documents/sort.ts'], { encoding: 'utf8' });
   } catch {
     return; // pas de dépôt complet (archive) : rien à comparer
   }

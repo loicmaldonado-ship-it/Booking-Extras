@@ -1895,6 +1895,12 @@ export default function AidePage() {
           passe à 16. Les trombis HMC restent à 16 par feuille.
         </p>
         <p className="text-sm text-text-muted">
+          <strong className="text-text">Compteurs du trombi.</strong> Dès que tu choisis un tri (<UI>Trier par :</UI>{" "}
+          fonction, cachet, genre, âge, heure), le titre de chaque groupe porte son nombre de personnes : « Barman (1) »,
+          « Femme (12) », « Homme (4) ». Le nombre compte le groupe entier, même s&apos;il continue sur la feuille
+          suivante. Au-dessus des feuilles, à l&apos;écran, une ligne rappelle le total et chaque groupe.
+        </p>
+        <p className="text-sm text-text-muted">
           Photos des trombis et fiches : dans la journée, <UI>📷 Photos</UI> à côté d&apos;un nom permet de choisir
           jusqu&apos;à 3 photos dans l&apos;ordre (la 1 est la photo principale du trombi). Sans choix : photos de
           l&apos;essayage sur le projet, sinon les 3 premières de la candidature (portrait d&apos;abord), sinon celles
