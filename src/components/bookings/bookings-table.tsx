@@ -46,7 +46,8 @@ import { choixCouple, couplesIncomplets, neVientPlus, type LigneCouple } from "@
 import { compterGenres, listeCourte, phraseAilleurs, rienAVerifier, verifierConvocations } from "@/lib/bookings/journee-regles";
 import { MEMOIRE_STYLE_CARTES, STYLES_CARTES, grilleCartes, styleCartesLu, type StyleCartes } from "@/lib/bookings/cartes-trombi-regles";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
-import { checkEmailReplies, clearUnreviewedReplies } from "@/lib/bookings/inbox-actions";
+import { checkEmailReplies, clearUnreviewedReplies, lireReponsesJournee } from "@/lib/bookings/inbox-actions";
+import { ReleveTextos } from "@/components/textos/releve-textos";
 import { sendFigurantsToEssayage } from "@/lib/essayages/actions";
 import { toggleMessageRepondu } from "@/lib/figurants/messages-actions";
 import type { InboxReply } from "@/lib/email/inbox";
@@ -1216,6 +1217,14 @@ export function BookingsTable({
     });
   }
 
+  // Après « 📱 Relever les textos » : les bulles et l'historique reprennent ce qui vient d'arriver.
+  async function relireReponses() {
+    if (!projetId || !date) return;
+    const liste = await lireReponsesJournee(projetId, date);
+    if (liste) setReplies(liste);
+    router.refresh();
+  }
+
   function checkReplies() {
     setRepliesPending(true);
     setRepliesError(null);
@@ -2214,8 +2223,9 @@ export function BookingsTable({
             </button>
           )}
           <Button type="button" variant="ghost" disabled={repliesPending} onClick={checkReplies}>
-            {repliesPending ? "Vérification..." : "Vérifier les réponses"}
+            {repliesPending ? "Vérification..." : "✉️ Vérifier les mails"}
           </Button>
+          {projetId && date && <ReleveTextos onFini={relireReponses} />}
         </div>
       )}
 

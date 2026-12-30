@@ -4,6 +4,7 @@ import { fetchMyTeamPresence } from "@/lib/auth/team-presence-actions";
 import { activiteNouvelle, etatEquipe, lireActivite, lireFil, lireRappels, reagirMessage, signalerSaisie } from "@/lib/equipe-fil/actions";
 import { releverReponsesAuto } from "@/lib/bookings/inbox-actions";
 import { lirePointage } from "@/lib/bookings/pointage-actions";
+import { etatReleveTextos } from "@/lib/textos/actions";
 import type { SectionActivite } from "@/lib/equipe-fil/activite";
 
 // Relevés automatiques de la page (cloche, présence de l'équipe, fenêtre d'équipe) — vitesse, 12/12/2026.
@@ -30,6 +31,8 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     return NextResponse.json(await lirePointage(params.get("projet") ?? "", params.get("date") ?? ""), { headers: SANS_CACHE });
   }
+  // « 📱 Relever les textos » : où en est la demande faite au relais Mac de la personne connectée.
+  if (quoi === "textos") return NextResponse.json(await etatReleveTextos(), { headers: SANS_CACHE });
   return NextResponse.json({ error: "Relevé inconnu." }, { status: 400, headers: SANS_CACHE });
 }
 

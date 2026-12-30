@@ -206,7 +206,8 @@ export function PanneauTextos({ statut, origin }: { statut: StatutRelais | null;
               <span className="text-danger">{statut.reponsesErreur}</span>
             ) : statut.reponsesLe ? (
               <span>
-                ✓ Les réponses à tes textos remontent toutes seules (dernière relève : {formatDateTime(statut.reponsesLe)}).
+                ✓ Prêt. Les réponses à tes textos ne sont lues que quand tu cliques sur <strong>📱 Relever les textos</strong> (Bookings)
+                {statut.reponsesServiesLe ? ` ; dernière lecture : ${formatDateTime(statut.reponsesServiesLe)}.` : "."}
               </span>
             ) : (
               <span className="text-text-muted">

@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { hacherCle } from "./relais";
+import { demandeActive } from "./demande-regles";
 import { telephoneInternational, type DestinataireTexto } from "./telephone";
 import { contactsReserves } from "@/lib/figurants/sensibles";
 
@@ -33,6 +34,8 @@ export type StatutRelais = {
   // Remontée des réponses texto (lecture de l'app Messages sur le Mac).
   reponsesLe: string | null;
   reponsesErreur: string | null;
+  // Dernière lecture des réponses, faite sur demande.
+  reponsesServiesLe: string | null;
   // Le relais s'est mis en pause tout seul (Messages ne répond plus) : depuis quand, et pourquoi.
   pauseDepuis: string | null;
   pauseRaison: string | null;
@@ -52,7 +55,7 @@ export async function statutRelais(): Promise<StatutRelais | null> {
     return q;
   };
   const [{ data: relais }, { count: enAttente }, { count: envoi }, { count: erreurs }, { count: envoyes }] = await Promise.all([
-    supabase.from("relais_textos").select("derniere_activite, reponses_le, reponses_erreur, pause_depuis, pause_raison, contacts_le").eq("profile_id", profile.id).maybeSingle(),
+    supabase.from("relais_textos").select("derniere_activite, reponses_le, reponses_erreur, reponses_servies_le, pause_depuis, pause_raison, contacts_le").eq("profile_id", profile.id).maybeSingle(),
     compter("en_attente"),
     compter("envoi"),
     compter("erreur"),
@@ -68,9 +71,43 @@ export async function statutRelais(): Promise<StatutRelais | null> {
     envoyesAujourdhui: envoyes ?? 0,
     reponsesLe: relais?.reponses_le ?? null,
     reponsesErreur: relais?.reponses_erreur ?? null,
+    reponsesServiesLe: relais?.reponses_servies_le ?? null,
     pauseDepuis: relais?.pause_depuis ?? null,
     pauseRaison: relais?.pause_raison ?? null,
     contactsPret: !!relais?.contacts_le,
+  };
+}
+
+// « 📱 Relever les textos » : le relais Mac de la personne connectée lit les réponses à SES textos à son prochain
+// passage (une minute environ). Sans clic, rien n'est lu.
+export async function demanderReleveTextos(): Promise<{ error?: string; macAbsent?: boolean }> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { error: "Non connecté·e." };
+  const { data, error } = await createAdminClient()
+    .from("relais_textos")
+    .update({ reponses_demandees_le: new Date().toISOString(), reponses_nouvelles: 0 })
+    .eq("profile_id", profile.id)
+    .select("derniere_activite")
+    .maybeSingle();
+  if (error) return { error: "La demande n'a pas pu partir, réessaie." };
+  if (!data) return { error: "Le relais Mac n'est pas installé sur ton compte (Mon compte → Textos en masse)." };
+  const vuLe = data.derniere_activite ? new Date(data.derniere_activite).getTime() : 0;
+  return { macAbsent: Date.now() - vuLe > 5 * 60_000 };
+}
+
+// Où en est la demande (relu par la page toutes les quelques secondes après le clic).
+export async function etatReleveTextos(): Promise<{ enCours: boolean; nouvelles: number; erreur: string | null }> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { enCours: false, nouvelles: 0, erreur: "Non connecté·e." };
+  const { data } = await createAdminClient()
+    .from("relais_textos")
+    .select("reponses_demandees_le, reponses_servies_le, reponses_nouvelles, reponses_erreur")
+    .eq("profile_id", profile.id)
+    .maybeSingle();
+  return {
+    enCours: demandeActive({ demandeesLe: data?.reponses_demandees_le ?? null, serviesLe: data?.reponses_servies_le ?? null }, Date.now()),
+    nouvelles: data?.reponses_nouvelles ?? 0,
+    erreur: data?.reponses_erreur ?? null,
   };
 }
 

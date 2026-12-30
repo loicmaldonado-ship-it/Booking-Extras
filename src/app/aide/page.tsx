@@ -1714,7 +1714,7 @@ export default function AidePage() {
               place). En haut de la journée, une ligne compte les réponses à traiter : <UI>Les passer en revue</UI> ouvre la
               première, <UI>Voir seulement ces profils</UI> ne garde à l&apos;écran que les personnes qui ont répondu, et{" "}
               <UI>Tout marquer traité</UI> retire toutes les bulles d&apos;un coup (les messages restent dans l&apos;historique de
-              chaque profil). <UI>Vérifier les réponses</UI> va relever la boîte mail tout de suite.{" "}
+              chaque profil). <UI>✉️ Vérifier les mails</UI> va relever la boîte mail tout de suite ; <UI>📱 Relever les textos</UI> va lire les réponses aux textos (jamais lues sans ce clic).{" "}
               <strong className="text-text">Répondre à un mail, c&apos;est comme depuis ta messagerie</strong> : si sa réponse
               est arrivée par mail, la tienne part dans la même conversation, avec le même objet et son message recopié
               dessous. Si elle a répondu depuis une autre adresse que celle de sa fiche, sa réponse arrive quand même dans sa
@@ -1879,8 +1879,8 @@ export default function AidePage() {
           changement de date, c&apos;est à elles qu&apos;il faut écrire.
           Les réponses par mail sont relevées toutes seules dans la boîte d&apos;envoi du projet (sans les marquer
           lues dans Gmail) ; une fois traitée, <UI>✓ Marquer comme lu dans Gmail</UI> la passe en lu dans la boîte.
-          Les réponses par texto remontent aussi toutes seules si le relais Mac est installé et autorisé à lire
-          Messages (Mon compte → Textos) ; sinon, à marquer à la main. <UI>Ouvrir ses messages</UI> ouvre la fiche
+          Les réponses par texto, elles, ne sont lues que sur demande : <UI>📱 Relever les textos</UI> (relais Mac installé
+          et autorisé à lire Messages, Mon compte → Textos) ; sinon, à marquer à la main. <UI>Ouvrir ses messages</UI> ouvre la fiche
           du profil : statut, <UI>Répondu booking</UI> (passe en CONFIRMÉ), <UI>Répondu convocation</UI> (carte en
           jaune), chaque message d&apos;info, et l&apos;<strong className="text-text">historique des messages</strong> rangé par journée
           (celle que tu regardes d&apos;abord, puis les autres), chaque message envoyé avec les réponses qu&apos;il a
@@ -2365,7 +2365,9 @@ export default function AidePage() {
               </>,
               <>
                 <strong className="text-text">Réponses texto sur le site.</strong> Le relais Mac peut aussi remonter
-                les réponses reçues dans Messages (onglet Messages de la journée, fiche du profil). Une seule fois :
+                les réponses reçues dans Messages (onglet Messages de la journée, fiche du profil), seulement quand tu
+                cliques sur <UI>📱 Relever les textos</UI> dans Bookings : compte une à deux minutes. Chacun·e relève les
+                réponses aux textos partis de son propre numéro. Une seule fois :
                 Réglages Système → Confidentialité et sécurité → <UI>Accès complet au disque</UI> → + → Cmd+Maj+G →{" "}
                 <code>/bin/bash</code>, et l&apos;activer. Seules les réponses à un texto envoyé depuis l&apos;appli
                 (ces 30 derniers jours) sont remontées, et seulement celles reçues après cet envoi : un échange perso avec

@@ -21,6 +21,7 @@ import { grouperReponses, personneSuivante, texteSansCitation } from "@/lib/book
 import type { InboxReply } from "@/lib/email/inbox";
 import { Modale } from "@/components/ui/modale";
 import { useConfirmation } from "@/components/ui/confirmation";
+import { ReleveTextos } from "@/components/textos/releve-textos";
 import { releverMails } from "@/lib/releve-client";
 import { mettreEnFileTextos } from "@/lib/textos/actions";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
@@ -780,7 +781,7 @@ function Panneau(props: PanneauProps) {
       }
       setReleve({ le: res.releveLe, erreur: res.erreur, enCours: false });
       // À l'ouverture, la page vient d'être lue : on ne la recharge que si la relève a trouvé du nouveau. Ensuite,
-      // toutes les 2 minutes, on recharge aussi pour les réponses texto remontées par le relais Mac.
+      // toutes les 2 minutes, on recharge aussi pour les mails relevés entre-temps par la tâche planifiée.
       if (!aLOuverture || res.nouvelles > 0) router.refresh();
     }
     relever(true);
@@ -850,10 +851,8 @@ function Panneau(props: PanneauProps) {
             {releve.enCours ? "📥 Relève des réponses par mail…" : heureReleve ? `📥 Réponses par mail relevées à ${heureReleve} (auto)` : "📥 Relève automatique des réponses par mail"}
           </p>
           {releve.erreur && <p className="text-xs text-danger">Boîte mail du projet : {releve.erreur}</p>}
-          <p className="text-[11px] text-text-muted">
-            Les réponses texto remontent toutes seules si le relais Mac est installé et autorisé (Mon compte → Textos) ;
-            sinon, coche « Marquer reçu » à la main.
-          </p>
+          {/* Les textos, eux, ne sont lus que sur demande (30/12/2026). */}
+          <ReleveTextos onFini={() => router.refresh()} />
         </>
       )}
     </div>
