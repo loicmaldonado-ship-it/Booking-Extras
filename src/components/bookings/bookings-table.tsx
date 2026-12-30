@@ -1760,7 +1760,7 @@ export function BookingsTable({
       <label
         title={titre}
         className={cn(
-          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 px-2 py-1 text-xs font-semibold",
+          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-1.5 py-1 text-xs font-semibold",
           coche ? "border-text bg-text text-ink" : "border-border-strong bg-ink text-text hover:border-text"
         )}
       >
@@ -1771,7 +1771,7 @@ export function BookingsTable({
           onChange={(e) => updateRow(r.id, champ === "reponse_booking" ? { reponse_booking: e.target.checked } : { reponse_recue: e.target.checked })}
           className="h-3.5 w-3.5 rounded border-border accent-coral"
         />
-        {coche ? `✓ ${libelle}` : libelle}
+        {libelle}
       </label>
     );
   };
