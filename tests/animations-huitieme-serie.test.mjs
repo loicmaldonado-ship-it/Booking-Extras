@@ -63,7 +63,7 @@ test("retour de l'avion : seulement pour une ligne déjà affichée sans répons
 test("visages en éventail : à la souris seulement, autour du milieu de la rangée", () => {
   assert.match(css, /@media \(hover: hover\) \{[\s\S]*?\.carte-role:hover \.visages > \* \{\s+--ecart: calc\(var\(--rang, 0\) - var\(--milieu, 0\)\);/);
   assert.match(css, /\.carte-role:hover \.visages > \*, \.carte-role \.visages > \*:hover \{ transform: none; \}/);
-  assert.match(lire("src/components/casting/casting-roles-liste.tsx"), /style=\{\{ "--milieu": \(Math\.min\(it\.nbProfils, it\.visages\.length \+ 1\) - 1\) \/ 2 \} as CSSProperties\}/);
+  assert.match(lire("src/components/casting/casting-roles-liste.tsx"), /style=\{\{ "--milieu": \(Math\.min\(it\.nbProfils, 5\) - 1\) \/ 2, "--zoom-visage": 1\.2 \} as CSSProperties\}/);
 });
 
 test("cartes qui se rangent : places relevées avant de changer de vue, seulement si la vue change", () => {

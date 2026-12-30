@@ -702,7 +702,7 @@ nav[data-glissant] > a[data-ici] { background-color: transparent; }
     --ecart: calc(var(--rang, 0) - var(--milieu, 0));
     transform: translate(calc(var(--ecart) * 4px), calc(-10px + var(--ecart) * var(--ecart) * 2px)) rotate(calc(var(--ecart) * 8deg));
   }
-  .carte-role .visages > *:hover { position: relative; z-index: 1; transform: translateY(-4px) scale(1.45); transition-delay: 0ms; }
+  .carte-role .visages > *:hover { position: relative; z-index: 1; transform: translateY(-4px) scale(var(--zoom-visage, 1.45)); transition-delay: 0ms; }
 }
 
 /* 10. Liste vide : un petit clap claque une fois devant le message. */

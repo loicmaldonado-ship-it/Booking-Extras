@@ -49,9 +49,11 @@ export type ItemRole = {
   ouvertAgents: boolean;
   // Nom du PDF du calibrage (null = aucun), pour le chargement de PDF en masse.
   pdfFilename: string | null;
-  // Premiers profils de la carte repliée : visage (photo de la carte, sinon initiales) — 21/12/2026, Loïc : « qu'on
-  // voit les visages des profils à l'intérieur ».
-  visages: { nom: string; initiales: string; photo: string | null }[];
+  // Premiers profils de la carte repliée : portrait (photo de la carte, sinon initiales) — 21/12/2026, Loïc : « qu'on
+  // voit les visages des profils à l'intérieur ». Un clic sur un portrait emmène à ce profil (30/12/2026).
+  visages: { figurantId: string; nom: string; initiales: string; photo: string | null }[];
+  // Profils à traiter (ont envoyé) et validés : les chiffres de la carte repliée.
+  compte: { aTraiter: number; valides: number };
   // Avis du réal reçus sur les profils du rôle (27/12/2026) : visibles sans ouvrir la carte.
   avisReel: CompteAvis;
   // « Prénom NOM » de tous les profils du rôle : la recherche les trouve aussi (10/12/2026).
@@ -425,10 +427,12 @@ export function CastingRolesListe({
       setTimeout(() => el.classList.remove("ring-4", "ring-coral"), 2500);
       // En arrivant d'une autre page (clic dans la cloche), le changement de page remonte tout en haut et coupe le
       // défilement : la carte s'entourait mais restait hors de l'écran (27/12/2026). On vérifie, et on y retourne.
+      // « Bien en vue » = le haut de la carte sous la barre collée du rôle et au-dessus du bas de l'écran : un rôle qui
+      // se déplie fait bouger la page pendant le défilement, et la carte pouvait finir à moitié cachée (30/12/2026).
       let retours = 0;
       const verifier = () => {
-        const { top, bottom } = el.getBoundingClientRect();
-        if (bottom > 0 && top < window.innerHeight) return;
+        const { top } = el.getBoundingClientRect();
+        if (top >= 80 && top < window.innerHeight - 80) return;
         el.scrollIntoView({ behavior: "auto", block: "center" });
         if (++retours < 4) setTimeout(verifier, 400);
       };
@@ -725,7 +729,7 @@ export function CastingRolesListe({
           </p>
         </Card>
       ) : (
-        <div ref={grille} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div ref={grille} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visibles.map((it) => {
             if (ouverts.has(it.id)) return blocOuvert(it);
             const etat = ETATS.find((e) => e.value === it.etat)!;
@@ -783,7 +787,70 @@ export function CastingRolesListe({
                     )}
                   </span>
                 </span>
-                <span className="flex flex-wrap items-center gap-1.5">
+                {/* Carte repliée « Portraits » (30/12/2026, choix de Loïc) : une ligne pour situer le rôle, la bande de
+                    portraits, les chiffres, puis l'état et les deux réglages. */}
+                <span className="-mt-1 text-sm font-medium text-text-muted">
+                  {CASTING_MODE_LABELS[it.mode]} · {it.nbProfils > 0 ? `${it.nbProfils} profil${it.nbProfils > 1 ? "s" : ""}` : "aucun profil"}
+                  {vueEffective === "all" && o ? ` · 🗂️ ${onglets.find((x) => x.id === o)?.nom}` : ""}
+                </span>
+                {it.nbProfils > 0 ? (
+                  <span
+                    className="visages grid grid-cols-5 gap-1.5"
+                    // Milieu de la bande : au survol de la carte les portraits s'ouvrent en éventail autour de lui (globals.css).
+                    style={{ "--milieu": (Math.min(it.nbProfils, 5) - 1) / 2, "--zoom-visage": 1.2 } as CSSProperties}
+                  >
+                    {it.visages.slice(0, it.nbProfils > 5 ? 4 : 5).map((v, i) => (
+                      // Un clic sur un portrait : la carte s'ouvre et la page va jusqu'à ce profil.
+                      <button
+                        key={v.figurantId}
+                        type="button"
+                        style={{ "--rang": i } as CSSProperties}
+                        title={`Aller à ${v.nom}`}
+                        aria-label={`Aller à ${v.nom}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          allerAuProfil(it.id, v.figurantId);
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        className="aspect-[3/4] w-full overflow-hidden rounded-lg border border-border-strong bg-ink-raised-2 text-sm font-bold text-text hover:border-text"
+                      >
+                        {v.photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- vignette signée (stockage privé), petite, chargée à la demande
+                          <img src={v.photo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                        ) : (
+                          v.initiales
+                        )}
+                      </button>
+                    ))}
+                    {it.nbProfils > 5 && (
+                      <span
+                        style={{ "--rang": 4 } as CSSProperties}
+                        className="flex aspect-[3/4] w-full items-center justify-center rounded-lg border-2 border-border-strong bg-ink text-base font-bold tabular-nums text-text"
+                      >
+                        +{it.nbProfils - 4}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="rounded-lg border-2 border-dashed border-border-strong px-3 py-4 text-center text-sm text-text-muted">
+                    Aucun profil pour l&apos;instant
+                  </span>
+                )}
+                {it.nbProfils > 0 && (
+                  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-text">
+                    {it.compte.aTraiter > 0 && <span>🎥 {it.compte.aTraiter} à traiter</span>}
+                    {it.compte.valides > 0 && (
+                      <span>
+                        ✅ {it.compte.valides} validé{it.compte.valides > 1 ? "s" : ""}
+                      </span>
+                    )}
+                    {it.nbProfils - it.compte.aTraiter - it.compte.valides > 0 && (
+                      <span className="font-medium text-text-muted">⏳ {it.nbProfils - it.compte.aTraiter - it.compte.valides} en attente</span>
+                    )}
+                  </span>
+                )}
+                <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className={cn("rounded-full px-3 py-1 text-sm font-bold", etat.badge)}>{etat.label}</span>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -792,10 +859,7 @@ export function CastingRolesListe({
                     }}
                     onKeyDown={(e) => e.stopPropagation()}
                     title={estVisible(it) ? "Visible sur le lien réal : cliquer pour cacher" : "Invisible sur le lien réal : cliquer pour montrer"}
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs font-medium",
-                      estVisible(it) ? "border-turquoise/60 bg-turquoise/10 text-turquoise" : "border-border-strong text-text-muted"
-                    )}
+                    className="ml-auto rounded-full border border-border-strong bg-ink px-2.5 py-1 text-xs font-semibold text-text hover:border-text"
                   >
                     {estVisible(it) ? "👁️ Visible" : "🙈 Invisible"}
                   </button>
@@ -807,58 +871,10 @@ export function CastingRolesListe({
                     }}
                     onKeyDown={(e) => e.stopPropagation()}
                     title={ouvertAuxAgents(it) ? "Ouvert aux agents : cliquer pour fermer" : "Fermé aux agents : cliquer pour ouvrir"}
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs font-medium",
-                      ouvertAuxAgents(it) ? "border-coral/60 bg-coral/10 text-coral" : "border-border-strong text-text-muted"
-                    )}
+                    className="rounded-full border border-border-strong bg-ink px-2.5 py-1 text-xs font-semibold text-text hover:border-text"
                   >
-                    🤝 {ouvertAuxAgents(it) ? "Agents" : "—"}
+                    🤝 {ouvertAuxAgents(it) ? "Agents" : "Sans agents"}
                   </button>
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", etat.badge)}>{etat.label}</span>
-                </span>
-                <span
-                  className="mt-auto flex items-center justify-between gap-2"
-                  // Milieu de la rangée de visages : au survol ils s'ouvrent en éventail autour de lui (globals.css).
-                  style={{ "--milieu": (Math.min(it.nbProfils, it.visages.length + 1) - 1) / 2 } as CSSProperties}
-                >
-                  <span className="visages flex items-center gap-1">
-                    {it.visages.map((v, i) =>
-                      v.photo ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- vignette signée (stockage privé), petite, chargée à la demande
-                        <img
-                          key={i}
-                          style={{ "--rang": i } as CSSProperties}
-                          src={v.photo}
-                          alt={v.nom}
-                          title={v.nom}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-11 w-11 shrink-0 rounded-full border-2 border-ink object-cover shadow-sm"
-                        />
-                      ) : (
-                        <span
-                          key={i}
-                          style={{ "--rang": i } as CSSProperties}
-                          title={v.nom}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold"
-                        >
-                          {v.initiales}
-                        </span>
-                      )
-                    )}
-                    {it.nbProfils > it.visages.length && (
-                      <span
-                        style={{ "--rang": it.visages.length } as CSSProperties}
-                        className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink-raised-2 text-xs font-semibold tabular-nums"
-                      >
-                        +{it.nbProfils - it.visages.length}
-                      </span>
-                    )}
-                  </span>
-                  <span className="truncate text-xs text-text-muted">
-                    {vueEffective === "all" && o ? `🗂️ ${onglets.find((x) => x.id === o)?.nom} · ` : ""}
-                    {CASTING_MODE_LABELS[it.mode]} · {it.nbProfils > 0 ? `${it.nbProfils} profil${it.nbProfils > 1 ? "s" : ""}` : "—"}
-                  </span>
                 </span>
                 <ResumeAvisReel compte={it.avisReel} />
               </div>
