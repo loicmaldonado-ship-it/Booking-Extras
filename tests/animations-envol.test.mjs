@@ -43,5 +43,6 @@ test("les cartes et lignes d'où partent des profils portent leur repère", () =
     ["src/app/figurants/[id]/page.tsx", "data-envol={id}"],
   ]) assert.ok(lire(chemin).includes(repere), chemin);
   assert.equal(lire("src/components/candidatures/candidatures-table.tsx").split("data-envol={r.figurants?.id}").length - 1, 2);
-  assert.equal(lire("src/components/bookings/bookings-table.tsx").split("data-envol={r.figurant_id}").length - 1, 2);
+  // Ligne de liste + les trois styles de cartes du trombinoscope (classiques, Portrait, Visages — 30/12/2026).
+  assert.equal(lire("src/components/bookings/bookings-table.tsx").split("data-envol={r.figurant_id}").length - 1, 4);
 });

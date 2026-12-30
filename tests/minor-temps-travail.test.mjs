@@ -17,7 +17,8 @@ test("temps de tournage : les quatre tranches du guide de la commission", () => 
 
 test("temps de tournage : rappelé sur les cartes de Booking et dans le dossier mineur", () => {
   const table = readFileSync(new URL("../src/components/bookings/bookings-table.tsx", import.meta.url), "utf8");
-  assert.equal((table.match(/<TempsTravailMineur /g) ?? []).length, 2);
+  // Ligne de liste, carte classique et carte Portrait (30/12/2026). La carte Visages ne porte que photo, nom et statut.
+  assert.equal((table.match(/<TempsTravailMineur /g) ?? []).length, 3);
   const page = readFileSync(new URL("../src/app/projets/[id]/mineurs/page.tsx", import.meta.url), "utf8");
   assert.match(page, /<TempsTravailMineur /);
 });
