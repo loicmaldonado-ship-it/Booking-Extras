@@ -1,4 +1,6 @@
 import { ageOnDate } from "@/lib/minors/model";
+import { dossiersOuverts } from "@/lib/minors/etat-dossiers";
+import { etatDossier } from "@/lib/minors/seize-ans-regles";
 import { journeeDuJour } from "@/lib/bookings/journee-du-jour";
 import { TitreOnglet } from "@/components/titre-onglet";
 import { titrePage, jourCourt } from "@/lib/onglet/titre-regles";
@@ -160,6 +162,11 @@ export default async function JourneeDashboardPage({
   type IndemniteLiee = { booking_id: string; projet_indemnites: { id: string; label: string; montant: number } | null };
   type MajorationLiee = { booking_id: string; bareme_majorations: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null } | null };
 
+  // Mineur·es de la journée : leur dossier est-il complet (réponse du contrôle ci-dessous) et ouvert ?
+  const dossiersComplets = new Map<string, boolean>();
+  const mineursDeLaJournee = [
+    ...new Set(bookingsRaw.filter((b) => b.statut !== "annulé" && (ageOnDate(b.figurants?.date_naissance, b.date) ?? 18) < 18).map((b) => b.figurant_id)),
+  ];
   const [
     ageAlerts,
     candidatureParFigurant,
@@ -179,6 +186,7 @@ export default async function JourneeDashboardPage({
     { data: rebookRaw },
     { data: ailleursBrut },
     projetsVisibles,
+    dossiersMineursOuverts,
     initialReplies,
     resolvedSignature,
   ] = await Promise.all([
@@ -187,6 +195,7 @@ export default async function JourneeDashboardPage({
       if (age === null) return `${nomComplet(b.figurants ?? { prenom: "Profil", nom: "" })} : date de naissance à compléter`;
       if (age >= 18) return null;
       const { data: complete, error } = await supabase.rpc("minor_dossier_complete", { p_project: projet_id, p_child: b.figurant_id, p_date: b.date });
+      dossiersComplets.set(b.figurant_id, !error && complete === true);
       return error || complete !== true ? `${nomComplet(b.figurants ?? { prenom: "Profil", nom: "" })} : dossier mineur incomplet ou non vérifié` : null;
     })),
     getCandidatureParFigurant(projet_id, figurantIds),
@@ -291,6 +300,8 @@ export default async function JourneeDashboardPage({
     ),
     profile ? getAccessibleProjetIds(profile) : Promise.resolve([] as string[]),
     // Réponses des seules personnes bookées dans cette journée.
+    // Dossiers DRIEETS ouverts sur ce projet pour les mineur·es de la journée (une lecture, vide s'il n'y en a pas).
+    dossiersOuverts(projet_id, mineursDeLaJournee),
     getUnreviewedReplies(projet_id, figurantIds),
     signatureDemandee,
   ]);
@@ -362,6 +373,12 @@ export default async function JourneeDashboardPage({
     raccord: b.statut === "confirmé" && raccordFigurantIds.has(b.figurant_id),
     autresDates: otherDatesByFigurant.get(b.figurant_id) ?? [],
     ailleurs: ailleurs.get(b.figurant_id) ?? [],
+    dossierMineur: dossiersComplets.has(b.figurant_id)
+      ? {
+          etat: etatDossier(dossiersMineursOuverts.has(b.figurant_id), dossiersComplets.get(b.figurant_id) === true),
+          commission: dossiersMineursOuverts.get(b.figurant_id) ?? null,
+        }
+      : null,
     indemnites: indemnitesByBooking.get(b.id) ?? [],
     majorations: majorationsByBooking.get(b.id) ?? [],
     candidatureId: candidatureParFigurant.get(b.figurant_id) ?? null,

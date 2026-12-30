@@ -40,7 +40,7 @@ test('sur la fiche et sur les cartes de la Base Profils', () => {
   assert.equal(m.alerteFiche(NEE, '2027-02-12'), null);
   assert.equal(m.alerteCourte(NEE, '2026-12-30'), "Moins de 16 ans jusqu'au 11/02/2027");
   assert.equal(m.alerteCourte('2009-01-01', '2026-12-30'), null); // 17 ans : mineur·e, mais plus de DRIEETS
-  assert.match(lire('src/app/figurants/[id]/page.tsx'), /⚠️ \{alerteFiche\(figurant\.date_naissance, todayInParis\(\)\)\}/);
+  assert.match(lire('src/app/figurants/[id]/page.tsx'), /⚠️ \{alerteFiche\(figurant\.date_naissance, jourParis\)\}/);
   const base = lire('src/app/figurants/page.tsx');
   assert.equal(base.split('moins16: alerteCourte(f.date_naissance, aujourdhui),').length - 1, 2);
   assert.match(lire('src/components/figurants/figurants-trombi-grid.tsx'), /\{f\.moins16 && <span[^>]*>⚠️ \{f\.moins16\}<\/span>\}/);
@@ -75,7 +75,7 @@ test('dans une journée : bandeau, carte, vérification avant convocation', () =
     { nom: 'Tom PARTI', naissance: '2012-06-01', jour: '2027-02-11', vient: false }, // annulé : rien
     { nom: 'Paul ADULTE', naissance: '1990-01-01', jour: '2027-02-11', vient: true },
   ]);
-  assert.deepEqual(liste, [{ nom: 'Lina LIU', seizeAnsLe: '2027-02-12' }]);
+  assert.deepEqual(liste, [{ nom: 'Lina LIU', seizeAnsLe: '2027-02-12', dossier: null }]);
   const table = lire('src/components/bookings/bookings-table.tsx');
   assert.match(table, /<section aria-label="Moins de 16 ans"/);
   assert.equal(table.split('{alerteMoins16(r)}').length - 1, 1); // carte classique
@@ -83,4 +83,41 @@ test('dans une journée : bandeau, carte, vérification avant convocation', () =
   assert.match(table, /cle: "moins16", texte: "⚠️ −16 ans"/); // carte Visages
   assert.match(table, /\(!rienAVerifier\(verifConvocation\) \|\| moins16Convoques\.length > 0\)/);
   assert.match(lire('src/app/aide/page.tsx'), /Moins de 16 ans\.<\/strong>/);
+});
+
+// 30/12/2026, Loïc : « c'est bien si l'info dossier en cours ou autorisation DRIEETS apparaît dans le booking et sur la
+// fiche. Sans faire de blocage, juste des warnings. »
+test('état du dossier DRIEETS : aucun, en cours, complet — en mots, avec la commission', () => {
+  assert.equal(m.etatDossier(false, false), 'aucun');
+  assert.equal(m.etatDossier(true, false), 'en_cours');
+  assert.equal(m.etatDossier(true, true), 'complet');
+  const JOUR = '2026-12-30';
+  assert.equal(m.phraseDossier(null, JOUR), '✕ Aucun dossier DRIEETS ouvert');
+  assert.equal(m.phraseDossier({ etat: 'aucun', commission: null }, JOUR), '✕ Aucun dossier DRIEETS ouvert');
+  assert.equal(m.phraseDossier({ etat: 'en_cours', commission: null }, JOUR), '⏳ Dossier DRIEETS en cours');
+  assert.equal(m.phraseDossier({ etat: 'en_cours', commission: '2027-02-04' }, JOUR), '⏳ Dossier DRIEETS en cours · commission le 04/02/2027');
+  assert.equal(
+    m.phraseDossier({ etat: 'complet', commission: '2026-12-01' }, JOUR),
+    '✓ Dossier DRIEETS complet et validé · commission passée le 01/12/2026'
+  );
+  // Le bandeau de la journée reprend l'état de chaque personne.
+  const [lina] = m.moins16DansLaJournee([
+    { nom: 'Lina LIU', naissance: NEE, jour: '2027-02-11', vient: true, dossier: { etat: 'en_cours', commission: '2027-02-04' } },
+  ]);
+  assert.deepEqual(lina.dossier, { etat: 'en_cours', commission: '2027-02-04' });
+});
+
+test('état du dossier : lu une fois par journée, affiché sur la fiche, la carte et le bandeau, sans rien bloquer', () => {
+  const journee = lire('src/app/bookings/documents/page.tsx');
+  assert.match(journee, /dossiersOuverts\(projet_id, mineursDeLaJournee\),/);
+  assert.match(journee, /dossierMineur: dossiersComplets\.has\(b\.figurant_id\)/);
+  const table = lire('src/components/bookings/bookings-table.tsx');
+  assert.equal(table.split('phraseDossier(').length - 1, 2); // carte + bandeau
+  const fiche = lire('src/app/figurants/[id]/page.tsx');
+  assert.match(fiche, /estMineur \? await dossiersDuProfil\(id, accessibleIds\) : \[\]/);
+  assert.match(fiche, /phraseDossier\(d, jourParis\)/);
+  // La lecture ne sort que l'état et la date de commission : ni pièces, ni représentants.
+  const lecture = lire('src/lib/minors/etat-dossiers.ts');
+  assert.doesNotMatch(lecture, /minor_documents|minor_guardians/);
+  assert.match(lecture, /\.select\("figurant_id, commission_date"\)/);
 });

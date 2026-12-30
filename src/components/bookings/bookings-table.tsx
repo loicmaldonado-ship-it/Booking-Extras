@@ -61,7 +61,8 @@ import type { Genre, PhotoType } from "@/lib/figurants/types";
 import { toGalleryPhotos, galleryIndexOfUrl } from "@/lib/figurants/photo-labels";
 import { nomModele, type MessageTemplate } from "@/lib/templates/types";
 import { TempsTravailMineur } from "@/components/minors/temps-travail";
-import { alerteJour, dateFr, moins16DansLaJournee, moinsDe16Le } from "@/lib/minors/seize-ans-regles";
+import { alerteJour, dateFr, moins16DansLaJournee, moinsDe16Le, phraseDossier, type DossierMineur } from "@/lib/minors/seize-ans-regles";
+import { todayInParis } from "@/lib/minors/model";
 import { PiecesDuMessage } from "@/components/pieces/pieces-du-message";
 import { texteAvecLiens, type PieceJointe } from "@/lib/pieces/types";
 import { prolongerPiecesEnvoi } from "@/lib/pieces/actions";
@@ -196,6 +197,8 @@ export type Row = {
   autresDates?: { date: string; statut: string }[];
   // Autres projets (visibles par la personne connectée) où la personne vient le même jour.
   ailleurs?: string[];
+  // Mineur·e : où en est son dossier sur ce projet (null pour les majeur·es).
+  dossierMineur?: DossierMineur | null;
   indemnites?: { id: string; label: string; montant: number }[];
   majorations?: { id: string; label: string; valeur_type: MajorationValeurType; valeur: number | null }[];
 };
@@ -828,18 +831,21 @@ export function BookingsTable({
         ⚠️ {phraseAilleurs(r.ailleurs)}
       </span>
     ) : null;
-  // Moins de 16 ans le jour du tournage (30/12/2026) : la carte le dit, avec la date des 16 ans. Rien pour qui ne vient plus.
+  // Moins de 16 ans le jour du tournage (30/12/2026) : la carte le dit, avec la date des 16 ans et l'état du dossier
+  // DRIEETS sur ce projet. Rien pour qui ne vient plus.
+  const aujourdhuiParis = todayInParis();
   const alerteMoins16 = (r: Row, centre = true) => {
     const texte = neVientPlus(r.statut) ? null : alerteJour(r.figurants?.date_naissance, r.date);
     return texte ? (
       <span className={cn("rounded-xl border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text", centre && "self-center text-center")}>
         ⚠️ {texte}
+        <span className="block font-semibold">{phraseDossier(r.dossierMineur, aujourdhuiParis)}</span>
       </span>
     ) : null;
   };
   // En tête de liste : qui a moins de 16 ans dans ce qui est affiché, parmi celles et ceux qui viennent.
   const moins16 = moins16DansLaJournee(
-    rows.map((r) => ({ nom: r.figurants ? nomComplet(r.figurants) : "Une personne", naissance: r.figurants?.date_naissance, jour: r.date, vient: !neVientPlus(r.statut) }))
+    rows.map((r) => ({ nom: r.figurants ? nomComplet(r.figurants) : "Une personne", naissance: r.figurants?.date_naissance, jour: r.date, vient: !neVientPlus(r.statut), dossier: r.dossierMineur }))
   );
   // Couples de la journée : ce qui manque (bandeau en haut de la liste) et ce que la sélection permet.
   const versLigneCouple = (r: Row): LigneCouple => ({
@@ -2232,7 +2238,8 @@ export function BookingsTable({
           <ul className="flex flex-col gap-0.5 text-sm text-text">
             {moins16.map((m) => (
               <li key={`${m.nom}-${m.seizeAnsLe}`}>
-                <strong className="font-bold">{m.nom}</strong> — 16 ans le {dateFr(m.seizeAnsLe)} : embauche sans DRIEETS à partir de cette date.
+                <strong className="font-bold">{m.nom}</strong> — <strong className="font-bold">{phraseDossier(m.dossier, aujourdhuiParis)}</strong>. 16 ans le{" "}
+                {dateFr(m.seizeAnsLe)} : embauche sans DRIEETS à partir de cette date.
               </li>
             ))}
           </ul>

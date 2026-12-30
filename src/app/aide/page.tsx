@@ -1940,9 +1940,12 @@ export default function AidePage() {
           partir du 12/02/2027</UI>), sur les cartes et les lignes de la Base Profils (<UI>⚠️ Moins de 16 ans
           jusqu&apos;au 11/02/2027</UI>), au moment d&apos;ajouter des dates (la fenêtre nomme la personne et les dates qui
           tombent avant ses 16 ans), en tête d&apos;une journée de Bookings et sur sa carte (<UI>⚠️ Moins de 16 ans ce
-          jour-là</UI>), et dans <UI>⚠️ À vérifier avant d&apos;envoyer</UI> les convocations. Ce sont des rappels : rien
-          n&apos;est bloqué, puisqu&apos;un tournage avec autorisation reste possible. Sans date de naissance sur la
-          fiche, le site ne peut rien dire.
+          jour-là</UI>), et dans <UI>⚠️ À vérifier avant d&apos;envoyer</UI> les convocations. La fiche et la journée
+          disent aussi où en est son dossier, projet par projet : <UI>✕ Aucun dossier DRIEETS ouvert</UI>,{" "}
+          <UI>⏳ Dossier DRIEETS en cours</UI> ou <UI>✓ Dossier DRIEETS complet et validé</UI>, avec la date de la
+          commission quand elle est choisie. Ces alertes sont des rappels, elles ne bloquent rien par elles-mêmes ; la
+          règle du chapitre <UI>Mineurs / DRIEETS</UI> reste la même : tant que le dossier n&apos;est pas complet, le
+          site refuse de booker un·e mineur·e. Sans date de naissance sur la fiche, le site ne peut rien dire.
         </p>
         <p className="text-sm text-text-muted">
           <strong className="text-text">Trois styles de cartes.</strong> Dans une journée, en vue{" "}

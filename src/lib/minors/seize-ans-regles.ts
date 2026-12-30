@@ -55,19 +55,36 @@ export function alerteJour(naissance: string | null | undefined, jour: string): 
   return `Moins de 16 ans ce jour-là : DRIEETS obligatoire (16 ans le ${dateFr(le)})`;
 }
 
+// Où en est le dossier DRIEETS d'un·e mineur·e sur un projet (30/12/2026, Loïc : « l'info dossier en cours ou
+// autorisation DRIEETS », en simple avertissement). « complet » = tout est reçu et validé dans Mineurs / DRIEETS.
+export type EtatDossier = "complet" | "en_cours" | "aucun";
+export type DossierMineur = { etat: EtatDossier; commission: string | null };
+
+export function etatDossier(ouvert: boolean, complet: boolean): EtatDossier {
+  return complet ? "complet" : ouvert ? "en_cours" : "aucun";
+}
+
+// « ⏳ Dossier DRIEETS en cours · commission le 04/02/2027 » : l'état se lit au symbole et aux mots.
+export function phraseDossier(d: DossierMineur | null | undefined, aujourdhui: string): string {
+  const etat = d?.etat ?? "aucun";
+  if (etat === "aucun") return "✕ Aucun dossier DRIEETS ouvert";
+  const commission = d?.commission ? ` · commission ${d.commission < aujourdhui ? "passée le" : "le"} ${dateFr(d.commission)}` : "";
+  return `${etat === "complet" ? "✓ Dossier DRIEETS complet et validé" : "⏳ Dossier DRIEETS en cours"}${commission}`;
+}
+
 // Dans la liste des bookings affichés : qui a moins de 16 ans le jour de son booking, parmi celles et ceux qui viennent.
 // Une personne n'est citée qu'une fois, même si elle a plusieurs jours.
 export function moins16DansLaJournee(
-  lignes: { nom: string; naissance: string | null | undefined; jour: string; vient: boolean }[]
-): { nom: string; seizeAnsLe: string }[] {
+  lignes: { nom: string; naissance: string | null | undefined; jour: string; vient: boolean; dossier?: DossierMineur | null }[]
+): { nom: string; seizeAnsLe: string; dossier: DossierMineur | null }[] {
   const vus = new Set<string>();
-  const liste: { nom: string; seizeAnsLe: string }[] = [];
+  const liste: { nom: string; seizeAnsLe: string; dossier: DossierMineur | null }[] = [];
   for (const l of lignes) {
     if (!l.vient || !moinsDe16Le(l.naissance, l.jour)) continue;
     const cle = `${l.nom}|${l.naissance}`;
     if (vus.has(cle)) continue;
     vus.add(cle);
-    liste.push({ nom: l.nom, seizeAnsLe: seizeAnsLe(l.naissance)! });
+    liste.push({ nom: l.nom, seizeAnsLe: seizeAnsLe(l.naissance)!, dossier: l.dossier ?? null });
   }
   return liste;
 }

@@ -21,8 +21,10 @@ import { PhotoDropzones } from "@/components/figurants/photo-dropzones";
 import { ZoomableImage } from "@/components/ui/zoomable-image";
 import { galleryIndexOfUrl, toGalleryPhotos } from "@/lib/figurants/photo-labels";
 import { computeAge } from "@/lib/documents/fields";
-import { alerteFiche } from "@/lib/minors/seize-ans-regles";
-import { todayInParis } from "@/lib/minors/model";
+import { alerteFiche, phraseDossier } from "@/lib/minors/seize-ans-regles";
+import { ageOnDate, todayInParis } from "@/lib/minors/model";
+import { dossiersDuProfil } from "@/lib/minors/etat-dossiers";
+import { hasSectionAccess } from "@/lib/auth/sections";
 import { BackLink } from "@/components/ui/back-link";
 import { MessageriePanel } from "@/components/figurants/messagerie-panel";
 import { FigurantAgentPanel } from "@/components/figurants/figurant-agent-panel";
@@ -118,6 +120,12 @@ export default async function FigurantDetailPage({
     .from("figurant_indisponibilites")
     .select("date")
     .eq("figurant_id", id);
+
+  // Mineur·e : où en sont ses dossiers (DRIEETS avant 16 ans), projet par projet. Rien n'est lu pour les majeur·es.
+  const jourParis = todayInParis();
+  const estMineur = (ageOnDate(figurant.date_naissance, jourParis) ?? 18) < 18;
+  const dossiersMineur = estMineur ? await dossiersDuProfil(id, accessibleIds) : [];
+  const voitMineurs = hasSectionAccess(profile, "/mineurs");
 
 
   // La fiche figurant est partagée entre cheffes, mais la messagerie interne
@@ -372,10 +380,31 @@ export default async function FigurantDetailPage({
             {/* Fraîcheur de la fiche (30/12/2026) : toute modification compte, qu'elle vienne de la personne ou de l'équipe. */}
             {miseAJour && <p className="mt-1 text-sm text-text-muted">🕓 {miseAJour}</p>}
             {/* Moins de 16 ans (30/12/2026) : la date à partir de laquelle on peut l'embaucher sans DRIEETS, bien en vue. */}
-            {alerteFiche(figurant.date_naissance, todayInParis()) && (
+            {alerteFiche(figurant.date_naissance, jourParis) && (
               <p role="note" className="mt-2 w-fit rounded-xl border-2 border-text bg-ink px-3 py-1.5 text-sm font-bold text-text">
-                ⚠️ {alerteFiche(figurant.date_naissance, todayInParis())}
+                ⚠️ {alerteFiche(figurant.date_naissance, jourParis)}
               </p>
+            )}
+            {/* Où en est le dossier, projet par projet (simple rappel : rien n'est bloqué ici). */}
+            {alerteFiche(figurant.date_naissance, jourParis) && dossiersMineur.length === 0 && (
+              <p className="mt-1 text-sm font-semibold text-text">{phraseDossier(null, jourParis)} pour l&apos;instant.</p>
+            )}
+            {dossiersMineur.length > 0 && (
+              <ul aria-label="Dossiers mineur" className="mt-1 flex flex-col gap-0.5 text-sm text-text">
+                {dossiersMineur.map((d) => (
+                  <li key={d.projetId}>
+                    <strong className="font-bold">{d.projetNom}</strong> : <span className="font-semibold">{phraseDossier(d, jourParis)}</span>
+                    {voitMineurs && (
+                      <>
+                        {" "}
+                        <Link href={`/projets/${d.projetId}/mineurs?enfant=${id}`} className="font-semibold underline">
+                          Ouvrir le dossier
+                        </Link>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
