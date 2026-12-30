@@ -18,12 +18,13 @@ type Ligne = {
   prenom: string;
   nom: string;
   arriveLe: string | null;
+  aRepondu: boolean;
   detail: string;
   telephone: string | null;
   portraitUrl: string | null;
 };
 
-// Pointage le jour J (29/12/2026) : la liste de la journée, pensée pour le téléphone — une grosse case par personne,
+// Pointage le jour J (29/12/2026) : la liste des personnes qui ont répondu à la convocation, pensée pour le téléphone — une grosse case par personne,
 // le compteur en haut, les personnes pas encore arrivées d'abord (avec leur numéro). Plusieurs personnes peuvent
 // pointer en même temps : la liste se relit toute seule toutes les 20 secondes.
 export function PointageJournee({ rows, projetId, date }: { rows: Row[]; projetId: string; date: string }) {
@@ -60,13 +61,14 @@ export function PointageJournee({ rows, projetId, date }: { rows: Row[]; projetI
     };
   }, [projetId, date]);
 
-  const { attendus, autres } = useMemo(() => {
+  const { attendus, sansReponse } = useMemo(() => {
     const lignes: Ligne[] = rows.map((r) => ({
       id: r.id,
       statut: r.statut,
       prenom: formatPrenom(r.figurants?.prenom),
       nom: formatNom(r.figurants?.nom),
       arriveLe: arrivees[r.id] ?? null,
+      aRepondu: Boolean(r.reponse_recue),
       detail: [r.fonction, r.heure_convocation ? `convoqué·e à ${r.heure_convocation.slice(0, 5).replace(":", "h")}` : null].filter(Boolean).join(" · "),
       telephone: r.figurants?.telephone ?? null,
       portraitUrl: r.portraitUrl,
@@ -140,7 +142,7 @@ export function PointageJournee({ rows, projetId, date }: { rows: Row[]; projetI
 
   const pasArrives = attendus.filter((l) => !l.arriveLe).filter(filtre);
   const dejaArrives = attendus.filter((l) => l.arriveLe).filter(filtre);
-  const autresFiltres = autres.filter(filtre);
+  const sansReponseFiltres = sansReponse.filter(filtre);
 
   return (
     <div className="flex flex-col gap-4">
@@ -151,11 +153,12 @@ export function PointageJournee({ rows, projetId, date }: { rows: Row[]; projetI
           </p>
           <p className="text-sm font-semibold text-text">
             {attendus.length === 0
-              ? "Personne n'est encore confirmé pour cette journée."
+              ? "Personne n'a encore répondu à la convocation de cette journée."
               : manquants === 0
                 ? "✓ Tout le monde est là."
                 : `Il manque ${manquants} personne${manquants > 1 ? "s" : ""}.`}
           </p>
+          <p className="text-sm text-text">Attendu·es : les personnes qui ont répondu à la convocation.</p>
         </div>
         <label className="flex w-full flex-col gap-1 text-sm font-semibold text-text sm:w-64">
           Chercher un nom
@@ -183,17 +186,20 @@ export function PointageJournee({ rows, projetId, date }: { rows: Row[]; projetI
         </section>
       )}
 
-      {recherche.trim() && pasArrives.length + dejaArrives.length + autresFiltres.length === 0 && (
+      {recherche.trim() && pasArrives.length + dejaArrives.length + sansReponseFiltres.length === 0 && (
         <p className="py-4 text-center text-sm text-text-muted">Personne ne correspond à « {recherche.trim()} » dans cette journée.</p>
       )}
 
-      {autresFiltres.length > 0 && (
-        <details className="rounded-2xl border-2 border-border-strong bg-ink p-3" open={Boolean(recherche.trim())}>
+      {sansReponseFiltres.length > 0 && (
+        // Ouvert d'office quand personne n'a répondu (journée sans convocation envoyée par le site) ou pendant une recherche.
+        <details className="rounded-2xl border-2 border-border-strong bg-ink p-3" open={attendus.length === 0 || Boolean(recherche.trim())}>
           <summary className="cursor-pointer text-base font-bold text-text">
-            Pas encore confirmé·es dans cette journée ({autresFiltres.length})
+            Confirmé·es sans réponse à la convocation ({sansReponseFiltres.length})
           </summary>
-          <p className="mt-1 text-sm text-text-muted">Si l&apos;une de ces personnes se présente, tu peux la pointer ici ; son statut ne change pas.</p>
-          <ul className="mt-1 flex flex-col">{autresFiltres.map(ligne)}</ul>
+          <p className="mt-1 text-sm text-text-muted">
+            Si l&apos;une de ces personnes se présente, tu peux la pointer ici : elle rejoint alors la liste du haut. Son statut ne change pas.
+          </p>
+          <ul className="mt-1 flex flex-col">{sansReponseFiltres.map(ligne)}</ul>
         </details>
       )}
     </div>

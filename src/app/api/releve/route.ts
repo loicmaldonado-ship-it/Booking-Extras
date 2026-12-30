@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const nouveau = await activiteNouvelle(params.get("projet") ?? "", (params.get("section") ?? "") as SectionActivite);
     return NextResponse.json({ nouveau }, { headers: SANS_CACHE });
   }
-  // Onglet « ✅ Pointage » d'une journée : la lecture vérifie elle-même le compte et le projet.
+  // « ✅ Pointage » d'une journée (fin de l'onglet Documents) : la lecture vérifie elle-même le compte et le projet.
   if (quoi === "pointage") {
     const params = request.nextUrl.searchParams;
     return NextResponse.json(await lirePointage(params.get("projet") ?? "", params.get("date") ?? ""), { headers: SANS_CACHE });

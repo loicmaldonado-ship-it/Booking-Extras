@@ -33,7 +33,7 @@ export const releverActivite = (projetId: string, section: SectionActivite) =>
     body: JSON.stringify({ quoi: "activite", projetId, section }),
   });
 
-// Onglet « ✅ Pointage » d'une journée : l'heure d'arrivée par booking, relue toutes les 20 secondes.
+// « ✅ Pointage » d'une journée (fin de l'onglet Documents) : l'heure d'arrivée par booking, relue toutes les 20 secondes.
 export const releverPointage = (projetId: string, date: string) =>
   lire<{ error?: string; arrivees: Record<string, string> }>({
     adresse: `/api/releve?quoi=pointage&projet=${encodeURIComponent(projetId)}&date=${encodeURIComponent(date)}`,
