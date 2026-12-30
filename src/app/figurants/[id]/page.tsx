@@ -1,4 +1,6 @@
 import { PhotoArrivee } from "@/components/ui/photo-arrivee";
+import { libelleMiseAJour } from "@/lib/figurants/mise-a-jour-regles";
+import { TitreOnglet } from "@/components/titre-onglet";
 import { formatPrenom, nomComplet } from "@/lib/noms";
 import { AjouterContactsMac } from "@/components/contacts/ajouter-contacts-mac";
 import { EnvoyerEnCasting } from "@/components/figurants/envoyer-en-casting";
@@ -273,6 +275,7 @@ export default async function FigurantDetailPage({
   ]
     .filter(Boolean)
     .join(", ");
+  const miseAJour = libelleMiseAJour(figurant.updated_at);
   const initiales = `${figurant.prenom?.[0] ?? ""}${figurant.nom?.[0] ?? ""}`.toLocaleUpperCase("fr-FR") || "?";
   const aujourdhui = aujourdhuiIsoParis();
   const journeesAVenir = (bookings ?? []).filter((b) => b.date >= aujourdhui).length;
@@ -284,6 +287,7 @@ export default async function FigurantDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
+      <TitreOnglet titre={nomComplet(figurant) || "Fiche profil"} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackLink href={retourHref} label={depuisListe && filtresListe ? "Retour à la liste filtrée" : "Base Profils"} />
         {voisins && voisins.total > 1 && (
@@ -363,6 +367,8 @@ export default async function FigurantDetailPage({
               {figurant.genre ? ` · ${figurant.genre}` : ""}
               {figurant.tranche_age ? ` · ${figurant.tranche_age}` : ""}
             </p>
+            {/* Fraîcheur de la fiche (30/12/2026) : toute modification compte, qu'elle vienne de la personne ou de l'équipe. */}
+            {miseAJour && <p className="mt-1 text-sm text-text-muted">🕓 {miseAJour}</p>}
           </div>
 
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">

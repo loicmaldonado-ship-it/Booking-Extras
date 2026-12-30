@@ -4,6 +4,8 @@ import { Mail } from "lucide-react";
 import { piecesDesModeles } from "@/lib/pieces/data";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Modèles de messages" };
 
 export default async function ModelesPage() {
   const templates = await getModelesEquipe();

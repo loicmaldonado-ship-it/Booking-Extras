@@ -590,6 +590,8 @@ export function BookingsTable({
   const [onlyNonRepondus, setOnlyNonRepondus] = useState(false);
   const [bulkStatut, setBulkStatut] = useState("");
   const [modifierOpen, setModifierOpen] = useState(false);
+  // Nombre de noms qui viennent d'être copiés (le bouton le dit pendant 3 secondes).
+  const [nomsCopies, setNomsCopies] = useState(0);
   // Réponses à traiter : une bulle au-dessus de la carte de chaque personne, une fenêtre au clic (figurant_id ouvert),
   // et un bouton pour ne voir que ces profils.
   const [reponsesDe, setReponsesDe] = useState<string | null>(null);
@@ -921,6 +923,20 @@ export function BookingsTable({
       setSelected(new Set());
       setModifierOpen(false);
     });
+  }
+
+  // « 📋 Copier les noms » (30/12/2026) : la sélection en « Prénom NOM », une personne par ligne, par ordre
+  // alphabétique — à coller dans un mail ou un message à la production.
+  async function copierNoms() {
+    const noms = rows
+      .filter((r) => selected.has(r.id))
+      .sort((a, b) => comparerNoms(a.figurants, b.figurants))
+      .map((r) => nomComplet(r.figurants).trim())
+      .filter(Boolean);
+    if (noms.length === 0) return;
+    await copyTextToClipboard(noms.join("\n"));
+    setNomsCopies(noms.length);
+    window.setTimeout(() => setNomsCopies(0), 3000);
   }
 
   async function retirerSelection() {
@@ -2274,6 +2290,9 @@ export function BookingsTable({
                   </AnchorButton>
                 </>
               )}
+              <Button type="button" variant="secondary" onClick={copierNoms} aria-live="polite">
+                {nomsCopies > 0 ? `✓ ${nomsCopies} nom${nomsCopies > 1 ? "s" : ""} copié${nomsCopies > 1 ? "s" : ""}` : "📋 Copier les noms"}
+              </Button>
             </div>
             {projetId && (
               <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">

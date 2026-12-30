@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { definirCompteurOnglet } from "@/lib/onglet/titre";
 import Link from "@/components/ui/lien";
 import { Bell, Check, CheckCheck, ChevronDown, Clapperboard, Share2, FileText, MessageCircle, UserPlus, Video, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -195,6 +196,14 @@ export function NotificationsBell() {
   const pourInfo = filtrer(rangement.pourInfo);
   const ancien = rangement.ancien.filter(garde);
   const maintenant = new Date();
+
+  // Onglet du navigateur : le nombre de « À faire » non lues passe devant le titre (« (3) Bookings · HG · 19/12 »),
+  // visible depuis une autre fenêtre. Seulement « À faire », comme le son : les « Pour info » arrivent toute la journée.
+  const aFaireNonLues = rangement.aFaire.reduce((n, bloc) => n + bloc.lignes.reduce((m, l) => m + l.nbNonLus, 0), 0);
+  useEffect(() => {
+    definirCompteurOnglet(aFaireNonLues);
+  }, [aFaireNonLues]);
+  useEffect(() => () => definirCompteurOnglet(0), []);
 
   // Nouvelle notification : la cloche se balance une fois et le chiffre saute.
   const [compteVu, setCompteVu] = useState(unreadCount);

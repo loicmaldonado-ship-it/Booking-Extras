@@ -1,4 +1,6 @@
 import { alerteDistance, pointValide, type AlerteDistance } from "@/lib/geo/distance";
+import { TitreOnglet } from "@/components/titre-onglet";
+import { titrePage } from "@/lib/onglet/titre-regles";
 import { COLONNES_GEO, localiserProfils, pointDuProfil, type ProfilGeo } from "@/lib/geo/figurant-geo";
 import { geoAJour } from "@/lib/geo/geocode";
 import { ReprendreJours } from "@/components/candidatures/reprendre-jours";
@@ -1132,6 +1134,7 @@ export default async function CandidaturesPage({
 
   return (
     <div className="flex flex-col gap-4">
+      <TitreOnglet titre={titrePage("Candidatures", annonce?.titre)} />
       {entete}
       {bandeau}
 

@@ -7,6 +7,8 @@ import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth
 import { isOwner } from "@/lib/auth/owner";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Essayages" };
 
 export default async function EssayagesPage({
   searchParams,

@@ -5,6 +5,9 @@ import { PanneauTextos } from "@/components/textos/panneau-textos";
 import { statutRelais } from "@/lib/textos/actions";
 import { getSiteOrigin } from "@/lib/partage/data";
 
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Mon compte" };
+
 export default async function MonComptePage() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
