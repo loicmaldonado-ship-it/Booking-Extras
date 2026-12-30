@@ -42,6 +42,10 @@ test('le reflet ne met jamais en avant un bouton qui supprime', () => {
   assert.match(lire('src/components/ui/modale.tsx'), /\.btn-plein:not\(:disabled, \[class\*='bg-danger'\]\)/);
 });
 
+test('le reflet attend que le bouton soit à l’écran, et ne joue qu’une fois', () => {
+  assert.match(lire('src/components/ui/modale.tsx'), /isIntersecting\) return;\s+guetteur\.disconnect\(\);\s+principal\.classList\.add\("btn-reflet"\)/);
+});
+
 test('montées une seule fois, pour tout le site', () => {
   assert.equal(lire('src/app/layout.tsx').match(/<AidesRegard \/>/g).length, 1);
 });
