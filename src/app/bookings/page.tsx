@@ -18,6 +18,8 @@ import { EnteteProjet, prechargerEnteteProjet } from "@/components/bookings/ente
 import { ongletBookings } from "@/components/bookings/onglets-bookings";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Bookings" };
 
 type SearchParams = {
   switch?: string;

@@ -6,6 +6,8 @@ import { getReserve } from "@/lib/reserve/data";
 import { requireProjetAccess } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Bookings · Réserve" };
 
 // La réserve du projet : tous les profils mis de côté, en trombinoscope.
 export default async function ReservePage({ searchParams }: { searchParams: Promise<{ projet_id?: string }> }) {

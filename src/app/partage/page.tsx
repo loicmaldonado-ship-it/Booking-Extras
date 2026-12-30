@@ -7,6 +7,8 @@ import { projetNomPublic } from "@/lib/projets/types";
 import { Share2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Partage" };
 
 // Page Partage (refaite le 11/12/2026) : tous les liens ouverts, projet par projet — costume, documents, journées,
 // essayages, propositions de tenues, validation, lien réal. Seuls les projets accessibles à la personne connectée.

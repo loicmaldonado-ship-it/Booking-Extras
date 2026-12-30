@@ -1,5 +1,6 @@
 "use client";
 
+import { HautDePage } from "@/components/haut-de-page";
 import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 import Link from "@/components/ui/lien";
 import { usePathname, useRouter } from "next/navigation";
@@ -310,6 +311,7 @@ export function AppShell({
       )}
       {profile && <ReconnexionSession email={profile.email} />}
       {profile && <FenetreEquipe />}
+      {profile && <HautDePage />}
       <main ref={zonePage} className="flex-1 px-6 py-8 md:px-10 md:py-10 print:p-0">
         {children}
       </main>

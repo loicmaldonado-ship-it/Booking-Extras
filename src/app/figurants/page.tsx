@@ -37,6 +37,8 @@ import { getCurrentProjetId, setCurrentProjet } from "@/lib/projet-context";
 import { Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Base Profils" };
 
 type SearchParams = ParamsListe;
 

@@ -14,6 +14,8 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { hasSectionAccess } from "@/lib/auth/sections";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Annonces & candidatures" };
 
 type SearchParams = {
   q?: string;

@@ -128,6 +128,9 @@ const NAV = [
   { id: "autres", label: "Modèles, Barème, RGPD" },
 ];
 
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Guide" };
+
 export default function AidePage() {
   return (
     <div className="flex flex-col gap-8">
@@ -203,6 +206,13 @@ export default function AidePage() {
                 grandes tuiles (Modèles, Barème, Mineurs, Équipe…). Clique une tuile, ou tape la touche écrite dessus :{" "}
                 <UI>M</UI> puis <UI>1</UI> t&apos;emmène dans Modèles sans la souris. <UI>Échap</UI> ferme la fenêtre.
                 Sur téléphone, la barre défile du doigt et le bouton <UI>Menus</UI> reste en haut.
+              </>,
+              <>
+                <strong className="text-text">L&apos;onglet du navigateur dit où tu es</strong> — « Bookings · HG ·
+                19/12 », « Casting · HG », le nom du profil sur une fiche : pratique quand plusieurs onglets sont ouverts.
+                Quand des notifications <strong className="text-text">« À faire »</strong> ne sont pas lues, leur nombre
+                passe devant, entre parenthèses (« (3) Casting · HG ») — visible même depuis une autre fenêtre. Sur les
+                longues listes, <UI>↑ Haut de page</UI> apparaît en bas à gauche dès que tu as beaucoup défilé.
               </>,
               <>
                 La barre et la fenêtre te ramènent à la{" "}
@@ -477,7 +487,9 @@ export default function AidePage() {
               carte <UI>🔑 Espace personnel</UI> de la fiche.
             </>,
             <>
-              En haut de chaque fiche, <UI>🗂️ Parcours</UI> dit d&apos;un coup d&apos;œil ce que la personne a fait chez
+              Sous le nom, la ligne <strong className="text-text">🕓 Fiche mise à jour le…</strong> donne la date de la
+              dernière modification de la fiche (par la personne ou par l&apos;équipe) : tu sais si les infos datent de
+              la semaine dernière ou d&apos;il y a deux ans. En haut de chaque fiche, <UI>🗂️ Parcours</UI> dit d&apos;un coup d&apos;œil ce que la personne a fait chez
               nous : nombre de projets, journées tournées, la dernière, celles à venir, castings, annulations.
               Dessous, une carte par projet (fonctions, journées, casting) ; <UI>Voir le fil</UI> déplie le détail
               daté — a postulé, ajouté·e au casting, selftape reçue, booké·e, convocation, réponse, a tourné. Le nom
@@ -1533,7 +1545,9 @@ export default function AidePage() {
               <UI>Vue globale</UI>, <UI>🕘 Activité</UI>, <UI>📄 Candidatures</UI>, <UI>🎬 Casting</UI>. Puis quatre onglets : <UI>🎬 Journées de tournage</UI>,{" "}
               <UI>👗 Essayages</UI>, <UI>🗄️ Réserve</UI> et <UI>✅ Liens de validation</UI>. Juste dessous, la rangée
               des journées (J1, J2…, <UI>← Précédente</UI>, <UI>Suivante →</UI>) : un clic change de journée, sans
-              repasser par une liste. Sous la rangée, le nom de la journée ouverte, ses compteurs et ses boutons (
+              repasser par une liste. <UI>📍 Aujourd&apos;hui</UI> ramène à la journée du jour ; s&apos;il n&apos;y en a
+              pas, le bouton s&apos;appelle <UI>📍 Prochaine journée</UI> (il disparaît quand tu y es déjà, ou une fois
+              le tournage terminé). Sous la rangée, le nom de la journée ouverte, ses compteurs et ses boutons (
               <UI>+ Ajouter un profil</UI>, <UI>⚡ Ajout rapide</UI>, <UI>🔀 Nouvelle journée PDT</UI>,{" "}
               <UI>📋 Dupliquer la journée</UI>).
             </>,
@@ -1670,7 +1684,8 @@ export default function AidePage() {
               Dès que tu coches quelqu&apos;un, une <strong className="text-text">barre reste en bas de l&apos;écran</strong>, où que tu
               sois dans la liste : <UI>✏️ Modifier</UI> (statut, fonction, cachet, heure, indemnité ou majoration, dans une
               fenêtre), puis <strong className="text-text">Envoyer</strong> (convocation, message libre, lien espace perso,
-              trombi, fiches), <strong className="text-text">Déplacer</strong> (changer de date, ajouter des dates,
+              trombi, fiches, et <UI>📋 Copier les noms</UI> : la sélection en « Prénom NOM », une personne par ligne,
+              à coller dans un mail ou un message), <strong className="text-text">Déplacer</strong> (changer de date, ajouter des dates,
               essayage, casting) et <strong className="text-text">Ranger</strong> (réserve, masquer, retirer). Après une
               modification de statut, de fonction, de cachet ou d&apos;heure sur la sélection, la barre reste en place
               avec ce qui vient d&apos;être fait (« 30 personnes modifiées : statut → CONFIRMÉ ») et un bouton{" "}

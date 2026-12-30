@@ -1,4 +1,7 @@
 import { ageOnDate } from "@/lib/minors/model";
+import { journeeDuJour } from "@/lib/bookings/journee-du-jour";
+import { TitreOnglet } from "@/components/titre-onglet";
+import { titrePage, jourCourt } from "@/lib/onglet/titre-regles";
 import { nomComplet } from "@/lib/noms";
 import { getCandidatureParFigurant } from "@/lib/candidatures/documents";
 import { getLiens, dernierVoteParProfil } from "@/lib/validation/data";
@@ -143,6 +146,8 @@ export default async function JourneeDashboardPage({
   const currentIndex = journees.findIndex((j) => j.date === date);
   const currentJournee = currentIndex >= 0 ? journees[currentIndex] : null;
   const prevJournee = currentIndex > 0 ? journees[currentIndex - 1] : null;
+  // « 📍 Aujourd'hui » : la journée du jour, sinon la prochaine à venir (rien une fois le tournage terminé).
+  const cibleJour = journeeDuJour(journees, aujourdhuiIsoParis());
   const nextJournee =
     currentIndex >= 0 && currentIndex < journees.length - 1 ? journees[currentIndex + 1] : null;
   // Dernier avis de la MES (lien de validation Bookings) par figurant·e.
@@ -390,6 +395,7 @@ export default async function JourneeDashboardPage({
       {/* Bookings en une seule page (12/12/2026, Loïc : « on passe trop d'une page à une autre ») : le bandeau du
           projet et ses boutons (Changer de projet, Vue globale, Activité, Candidatures, Casting), les onglets Journées /
           Essayages / Réserve / Liens de validation, puis la journée ouverte. Il n'y a plus de page de liste. */}
+      <TitreOnglet titre={titrePage("Bookings", projet?.nom, jourCourt(date))} />
       <EnteteProjet
         projetId={projet_id}
         projet={{
@@ -410,11 +416,24 @@ export default async function JourneeDashboardPage({
           date={date}
           journees={journees.map((j) => ({ id: j.id, date: j.date, numero: j.numero }))}
           avant={
-            prevJournee ? (
+            <>
+            {cibleJour && cibleJour.journee.date !== date ? (
+              <ButtonLink
+                variant="secondary"
+                taille="petit"
+                className="mb-1.5 shrink-0"
+                href={`/bookings/documents?projet_id=${projet_id}&date=${cibleJour.journee.date}`}
+                title={`J${cibleJour.journee.numero} · ${formatDateLong(cibleJour.journee.date)}`}
+              >
+                {cibleJour.exact ? "📍 Aujourd'hui" : "📍 Prochaine journée"}
+              </ButtonLink>
+            ) : null}
+            {prevJournee ? (
               <ButtonLink variant="secondary" taille="petit" className="mb-1.5 shrink-0" href={`/bookings/documents?projet_id=${projet_id}&date=${prevJournee.date}`} aria-label={`Journée précédente : J${prevJournee.numero}`}>
                 ← Précédente
               </ButtonLink>
-            ) : null
+            ) : null}
+            </>
           }
           apres={
             <>

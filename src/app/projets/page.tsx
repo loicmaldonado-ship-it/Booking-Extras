@@ -8,6 +8,8 @@ import { chargerCartesProjets } from "@/lib/projets/cartes";
 import { GrilleProjets } from "@/components/projets/grille-projets";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Projets" };
 
 export default async function ProjetsPage() {
   const supabase = createAdminClient();

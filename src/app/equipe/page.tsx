@@ -9,6 +9,8 @@ import { ReglagesMails } from "@/components/equipe/reglages-mails";
 import { regrouperEquipe, type Invitation } from "@/lib/equipe/regrouper";
 
 export const dynamic = "force-dynamic";
+// Titre de l'onglet du navigateur (30/12/2026).
+export const metadata = { title: "Équipe" };
 
 export default async function EquipePage() {
   const profile = await getCurrentProfile();

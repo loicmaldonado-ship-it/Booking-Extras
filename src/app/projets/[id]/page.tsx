@@ -1,4 +1,6 @@
 import Link from "@/components/ui/lien";
+import { TitreOnglet } from "@/components/titre-onglet";
+import { titrePage } from "@/lib/onglet/titre-regles";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -103,6 +105,7 @@ export default async function ProjetDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
+      <TitreOnglet titre={titrePage("Projet", projet.nom)} />
       <header className="carte-cascade grid overflow-hidden rounded-2xl border-2 border-border-strong bg-ink shadow-sm lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <ImageProjetModifiable
           projetId={id}

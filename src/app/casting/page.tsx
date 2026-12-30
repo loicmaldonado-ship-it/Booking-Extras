@@ -1,4 +1,6 @@
 import { BoutonActivite } from "@/components/equipe-fil/bouton-activite";
+import { TitreOnglet } from "@/components/titre-onglet";
+import { titrePage } from "@/lib/onglet/titre-regles";
 import { compterAvisProfils } from "@/lib/casting/avis";
 import { nomComplet } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -232,6 +234,7 @@ export default async function CastingPage({
 
   return (
     <div className="flex flex-col gap-6">
+      <TitreOnglet titre={titrePage("Casting", projet?.nom)} />
       <BandeauProjet
         surtitre={
           <>
