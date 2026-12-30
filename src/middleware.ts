@@ -32,6 +32,8 @@ const PUBLIC_PREFIXES = [
   "/api/erreurs-client",
   "/relais-textos",
   "/recu/",
+  // Sondage de disponibilités : lien personnel de réponse (jeton = accès, sans compte).
+  "/sondage/",
   "/compte",
   "/mineurs/depot/",
   "/mineurs/partage/",
