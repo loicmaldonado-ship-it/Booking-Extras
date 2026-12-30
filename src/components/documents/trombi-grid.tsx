@@ -4,6 +4,7 @@ import Image from "@/components/ui/image";
 import { pickPortrait, type FigurantPhotoWithUrl } from "@/lib/documents/data";
 import { computeAge, type DocumentField } from "@/lib/documents/fields";
 import type { TrombiItem } from "@/lib/documents/trombi";
+import { libelleGroupe } from "@/lib/documents/trombi-compteurs";
 import { LARGEUR_COLONNE_TROMBI, type FormatTrombi } from "@/components/documents/trombi-feuille";
 import { EnTeteGroupeTrombi, CLASSE_GRILLE_TROMBI, CLASSE_PHOTO_TROMBI } from "@/components/documents/trombi-style";
 
@@ -41,7 +42,7 @@ export function TrombiGrid({
           <Fragment key={item.booking.id}>
             {showHeader && (
               <EnTeteGroupeTrombi>
-                {item.headerLabel}
+                {libelleGroupe(item.headerLabel ?? "", item.groupCount)}
                 {suite && index === 0 ? " (suite)" : ""}
               </EnTeteGroupeTrombi>
             )}

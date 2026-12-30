@@ -43,7 +43,8 @@ function dimensionLabel(b: ConfirmedBooking, dim: Dimension): string {
   return ageBracket(b.figurant.date_naissance);
 }
 
-export type TrombiItem = { booking: ConfirmedBooking; headerLabel: string | null; badge?: string };
+// groupCount : nombre de personnes du groupe entier (toutes feuilles confondues), écrit à côté de son titre.
+export type TrombiItem = { booking: ConfirmedBooking; headerLabel: string | null; badge?: string; groupCount?: number };
 
 // Découpe en pages en respectant les groupes (même en-tête) autant que
 // possible, plutôt qu'un simple découpage par nombre fixe — un en-tête
@@ -136,7 +137,9 @@ export function buildTrombiItems(bookings: ConfirmedBooking[], docSort: DocSort)
     return labelA.localeCompare(labelB);
   });
 
-  return groups.flatMap(([label, items]) => [...items].sort(nomSort).map((booking) => ({ booking, headerLabel: label })));
+  return groups.flatMap(([label, items]) =>
+    [...items].sort(nomSort).map((booking) => ({ booking, headerLabel: label, groupCount: items.length }))
+  );
 }
 
 // Ordre d'affichage du genre — les groupes HMC (habillage/maquillage/

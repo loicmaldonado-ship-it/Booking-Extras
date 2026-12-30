@@ -14,6 +14,7 @@ import { BackToJournee } from "@/components/documents/back-to-journee";
 import { parseFields, parseIds } from "@/lib/documents/fields";
 import { parseDocSort } from "@/lib/documents/sort";
 import { buildTrombiItems, type TrombiItem } from "@/lib/documents/trombi";
+import { libelleGroupe, libelleTotal, recapGroupes } from "@/lib/documents/trombi-compteurs";
 import { formatDateLong } from "@/lib/format-date";
 import { requireProjetAccess } from "@/lib/auth/session";
 import { parseDocStatut } from "@/lib/documents/statuts";
@@ -54,6 +55,7 @@ export default async function TrombisPage({
 
   const photosByFigurant = await getPhotosDocumentsProjet(projet_id, bookings.map((b) => b.figurant.id));
   const items: TrombiItem[] = buildTrombiItems(bookings, docSort);
+  const recap = recapGroupes(items);
   const { pages, format, suites } = feuillesTrombi(
     (lignes) => remplirFeuilles(items, (i) => i.headerLabel, lignes),
     (i) => i.headerLabel,
@@ -78,6 +80,19 @@ export default async function TrombisPage({
         baseParams={{ projet_id, date, fields, booking_ids, statut: docStatut.key }}
         current={docSort}
       />
+
+      {/* Compteurs (30/12/2026) : le total, puis chaque groupe du tri choisi — « Femme (12) · Homme (4) ». Les mêmes
+          nombres sont écrits sur les feuilles, à côté du titre de chaque groupe. */}
+      {items.length > 0 && (
+        <p className="print-hide flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-border bg-ink-raised px-4 py-3 text-sm text-text">
+          <strong className="font-bold">{libelleTotal(items.length)}</strong>
+          {recap.map((g) => (
+            <span key={g.label} className="rounded-full border border-border-strong bg-ink px-2.5 py-0.5 text-xs font-semibold">
+              {libelleGroupe(g.label, g.nombre)}
+            </span>
+          ))}
+        </p>
+      )}
 
       <FieldsToggle
         projetId={projet_id}
