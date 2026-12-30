@@ -50,6 +50,11 @@ import { ListeJourneesPresentiel } from "@/components/casting/panneau-presentiel
 import { VoletAdresse } from "@/components/casting/volet-adresse";
 import { JourneePresentielContenu } from "@/components/casting-presentiel/journee-contenu";
 import { cn } from "@/lib/cn";
+import { derniersEchanges } from "@/lib/messages/derniers-echanges";
+import { lireMailsRevenus, mailRevenuDe } from "@/lib/email/mails-revenus";
+import { echeanceDuRole } from "@/lib/casting/echeance-regles";
+import { attendSelftape } from "@/lib/casting/vue-globale";
+import type { SuiviCarte } from "@/components/messages/dernier-echange";
 
 export const dynamic = "force-dynamic";
 
@@ -184,6 +189,8 @@ export default async function CastingPage({
     { data: fichesComediens },
     { data: bac },
     { data: indisposLues },
+    echanges,
+    mailsRevenus,
   ] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCastingVideoUrlPairsByEntries(
@@ -225,6 +232,9 @@ export default async function CastingPage({
             .range(from, to)
         )
       : Promise.resolve({ data: [] as { figurant_id: string; date: string }[] }),
+    // Sur chaque carte : « Éléa lui a écrit il y a 2 jours » et « ⚠️ Mail revenu » (30/12/2026).
+    derniersEchanges(currentProjetId, figurantIds),
+    lireMailsRevenus(filteredEntries.flatMap((e) => [e.figurants?.email, e.figurants?.agent_email])),
   ]);
   // Par fiche : « Indisponible le 14/01 » quand une indisponibilité tombe dans les dates de tournage de son rôle.
   const indisposParPersonne = new Map<string, string[]>();
@@ -235,6 +245,11 @@ export default async function CastingPage({
     const role = roleParId.get(e.role_id);
     const jours = role ? indisposDuRole(indisposParPersonne.get(e.figurant_id) ?? [], role.date_tournage, role.date_tournage_fin) : [];
     if (jours.length > 0) indisposByEntry[e.id] = phraseIndispo(jours);
+  }
+  const suiviByEntry: Record<string, SuiviCarte> = {};
+  const maintenant = new Date().toISOString();
+  for (const e of filteredEntries) {
+    suiviByEntry[e.id] = { echange: echanges.get(e.figurant_id) ?? null, mailRevenu: mailRevenuDe(mailsRevenus, e.figurants), maintenant };
   }
   if (idsComediens.length > 0) {
     const pool = comedienPoolIdFor(profile);
@@ -484,6 +499,11 @@ export default async function CastingPage({
               aTraiter: profils.filter((e) => e.statut === "envoyé").length,
               valides: profils.filter((e) => e.statut === "valide" || e.statut === "confirmé").length,
             },
+            echeance: echeanceDuRole(
+              role.date_limite_envoi,
+              profils.map((e) => ({ recue: !!e.submitted_at, attendue: attendSelftape(e), datePerso: e.date_limite_perso })),
+              maintenant.slice(0, 10)
+            ),
             avisReel: compterAvisProfils(profils.map((e) => retourReel.avisParEntry[e.id] ?? [])),
             // Clé obligatoire : la carte part du serveur comme un morceau à part et s'affiche au milieu d'autres
             // éléments ; sans elle, React signale une « key » manquante dans la liste des rôles.
@@ -509,6 +529,7 @@ export default async function CastingPage({
                 origineByEntry={origineByEntry}
                 homonymesByEntry={homonymesByEntry}
                 indisposByEntry={indisposByEntry}
+                suiviByEntry={suiviByEntry}
                 position={i + 1}
                 defaultOpen
               />

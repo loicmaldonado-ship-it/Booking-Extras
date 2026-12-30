@@ -948,7 +948,8 @@ export default function AidePage() {
               <>
                 Les rôles s&apos;affichent en <strong className="text-text">cartes</strong> : le numéro et le nom, une
                 bande de portraits des premiers profils (la dernière case compte les autres), où ils en sont (
-                <UI>🎥 à traiter</UI>, <UI>✅ validés</UI>, <UI>⏳ en attente</UI>), l&apos;état du rôle et les réglages{" "}
+                <UI>🎥 à traiter</UI>, <UI>✅ validés</UI>, <UI>⏳ en attente</UI>), la date limite avec ce qui manque (<UI>⏰ Selftapes avant le 14/01 : il en manque
+                5</UI>, encadré la veille et le jour même), l&apos;état du rôle et les réglages{" "}
                 <UI>👁️ Visible</UI> / <UI>🤝 Agents</UI>. Clique sur un portrait pour aller droit à ce profil : la
                 carte se déplie et la page descend jusqu&apos;à lui. Clique ailleurs sur la carte pour déplier le rôle
                 sur place, en grand. Tant que tu es dans ce rôle,
@@ -1977,7 +1978,18 @@ export default function AidePage() {
           <UI>⚠️ Aussi sur [projet] ce jour-là</UI> quand la personne est bookée le même jour sur un autre de tes
           projets (un projet que tu ne vois pas n&apos;est jamais nommé). Et avant d&apos;envoyer les convocations, la
           fenêtre te dit ce qui manque, avec les noms : <UI>⚠️ À vérifier avant d&apos;envoyer</UI> — sans heure de
-          convocation, sans email, ou annulé·e / désisté·e. Tu peux corriger ou envoyer quand même.
+          convocation, sans email, dont le dernier mail est revenu, ou annulé·e / désisté·e. Tu peux corriger ou envoyer
+          quand même.
+        </p>
+        <p className="text-sm text-text-muted">
+          <strong className="text-text">Dernier échange et mail revenu.</strong> Dans Bookings et dans le Casting, chaque
+          carte dit le dernier échange sur le projet : <UI>✉️ Éléa lui a écrit il y a 2 jours</UI>,{" "}
+          <UI>📱 Loïc lui a envoyé un texto hier</UI> ou <UI>💬 A répondu il y a 3 h</UI>, pour ne pas écrire deux fois à
+          la même personne. Et quand un mail n&apos;a pas pu être remis, la carte et la fiche le disent :{" "}
+          <UI>⚠️ Mail revenu le 30/12 : adresse introuvable</UI> (ou <UI>sa boîte est pleine</UI>,{" "}
+          <UI>sa messagerie l&apos;a refusé</UI>). La personne n&apos;a rien reçu : corrige l&apos;adresse sur sa fiche,
+          l&apos;alerte s&apos;en va toute seule, ou écris-lui par texto. Si l&apos;adresse remarche, clique sur{" "}
+          <UI>C&apos;est réglé</UI> dans la fiche.
         </p>
         <p className="text-sm text-text-muted">
           <strong className="text-text">Moins de 16 ans.</strong> Avant ses 16 ans, un·e mineur·e ne peut être

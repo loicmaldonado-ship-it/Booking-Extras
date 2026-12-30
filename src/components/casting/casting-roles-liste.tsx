@@ -3,6 +3,7 @@
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { ResumeAvisReel } from "@/components/casting/avis-reel";
 import type { CompteAvis } from "@/lib/casting/avis";
+import type { Echeance } from "@/lib/casting/echeance-regles";
 import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useGlissement } from "@/components/ui/use-glissement";
@@ -54,6 +55,8 @@ export type ItemRole = {
   visages: { figurantId: string; nom: string; initiales: string; photo: string | null }[];
   // Profils à traiter (ont envoyé) et validés : les chiffres de la carte repliée.
   compte: { aTraiter: number; valides: number };
+  // Date limite d'envoi et selftapes manquantes (30/12/2026) : « Selftapes avant le 14/01 : il en manque 5 ».
+  echeance: Echeance | null;
   // Avis du réal reçus sur les profils du rôle (27/12/2026) : visibles sans ouvrir la carte.
   avisReel: CompteAvis;
   // « Prénom NOM » de tous les profils du rôle : la recherche les trouve aussi (10/12/2026).
@@ -845,6 +848,11 @@ export function CastingRolesListe({
                     {it.nbProfils - it.compte.aTraiter - it.compte.valides > 0 && (
                       <span className="font-medium text-text-muted">⏳ {it.nbProfils - it.compte.aTraiter - it.compte.valides} en attente</span>
                     )}
+                  </span>
+                )}
+                {it.echeance && (
+                  <span className={cn("text-sm text-text", it.echeance.urgent ? "w-fit rounded-lg border-2 border-text px-2 py-0.5 font-bold" : "font-semibold")}>
+                    ⏰ {it.echeance.texte}
                   </span>
                 )}
                 <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">

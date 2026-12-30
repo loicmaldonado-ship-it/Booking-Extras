@@ -81,7 +81,7 @@ test('dans une journée : bandeau, carte, vérification avant convocation', () =
   assert.equal(table.split('{alerteMoins16(r)}').length - 1, 1); // carte classique
   assert.equal(table.split('{alerteMoins16(r, false)}').length - 1, 2); // ligne de liste + carte Portrait
   assert.match(table, /cle: "moins16", texte: "⚠️ −16 ans"/); // carte Visages
-  assert.match(table, /\(!rienAVerifier\(verifConvocation\) \|\| moins16Convoques\.length > 0\)/);
+  assert.match(table, /\(!rienAVerifier\(verifConvocation\) \|\| moins16Convoques\.length > 0 \|\| mailsRevenus\.length > 0\)/);
   assert.match(lire('src/app/aide/page.tsx'), /Moins de 16 ans\.<\/strong>/);
 });
 

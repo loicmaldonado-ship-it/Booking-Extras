@@ -41,6 +41,8 @@ import { BoutonJournees, SupprimerJourneeVide } from "@/components/bookings/bout
 import { RangeeJournees } from "@/components/bookings/rangee-journees";
 import { getUnreviewedReplies } from "@/lib/email/inbox";
 import { requireProjetAccess, getCurrentProfile, getAccessibleProjetIds } from "@/lib/auth/session";
+import { derniersEchanges } from "@/lib/messages/derniers-echanges";
+import { lireMailsRevenus, mailRevenuDe } from "@/lib/email/mails-revenus";
 import { ailleursParFigurant } from "@/lib/bookings/journee-regles";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { lireParLots } from "@/lib/supabase/par-lots";
@@ -190,6 +192,8 @@ export default async function JourneeDashboardPage({
     { data: ailleursBrut },
     projetsVisibles,
     dossiersMineursOuverts,
+    echanges,
+    mailsRevenus,
     initialReplies,
     resolvedSignature,
   ] = await Promise.all([
@@ -305,6 +309,9 @@ export default async function JourneeDashboardPage({
     // Réponses des seules personnes bookées dans cette journée.
     // Dossiers DRIEETS ouverts sur ce projet pour les mineur·es de la journée (une lecture, vide s'il n'y en a pas).
     dossiersOuverts(projet_id, mineursDeLaJournee),
+    // Sur chaque carte : « Éléa lui a écrit il y a 2 jours » et « ⚠️ Mail revenu » (30/12/2026).
+    derniersEchanges(projet_id, figurantIds),
+    lireMailsRevenus(rawBookings.map((b) => b.figurants?.email)),
     getUnreviewedReplies(projet_id, figurantIds),
     signatureDemandee,
   ]);
@@ -376,6 +383,8 @@ export default async function JourneeDashboardPage({
     raccord: b.statut === "confirmé" && raccordFigurantIds.has(b.figurant_id),
     autresDates: otherDatesByFigurant.get(b.figurant_id) ?? [],
     ailleurs: ailleurs.get(b.figurant_id) ?? [],
+    echange: echanges.get(b.figurant_id) ?? null,
+    mailRevenu: mailRevenuDe(mailsRevenus, b.figurants),
     dossierMineur: dossiersComplets.has(b.figurant_id)
       ? {
           etat: etatDossier(dossiersMineursOuverts.has(b.figurant_id), dossiersComplets.get(b.figurant_id) === true),

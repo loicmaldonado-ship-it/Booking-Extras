@@ -45,6 +45,9 @@ import { ajouterPartenaireALaJournee, mettreEnCouple, separerCouple } from "@/li
 import { choixCouple, couplesIncomplets, neVientPlus, type LigneCouple } from "@/lib/bookings/couples-regles";
 import { compterGenres, listeCourte, phraseAilleurs, rienAVerifier, verifierConvocations } from "@/lib/bookings/journee-regles";
 import { MEMOIRE_STYLE_CARTES, STYLES_CARTES, grilleCartes, styleCartesLu, type StyleCartes } from "@/lib/bookings/cartes-trombi-regles";
+import { DernierEchangeLigne } from "@/components/messages/dernier-echange";
+import { phraseMailRevenu, type MailRevenu } from "@/lib/email/mail-revenu-regles";
+import type { DernierEchange } from "@/lib/messages/dernier-echange-regles";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
 import { checkEmailReplies, clearUnreviewedReplies, lireReponsesJournee } from "@/lib/bookings/inbox-actions";
 import { ReleveTextos } from "@/components/textos/releve-textos";
@@ -203,6 +206,9 @@ export type Row = {
   autresDates?: { date: string; statut: string }[];
   // Autres projets (visibles par la personne connectée) où la personne vient le même jour.
   ailleurs?: string[];
+  // Dernier message envoyé ou reçu sur ce projet, et adresse mail qui ne marche pas.
+  echange?: DernierEchange | null;
+  mailRevenu?: MailRevenu | null;
   // Mineur·e : où en est son dossier sur ce projet (null pour les majeur·es).
   dossierMineur?: DossierMineur | null;
   indemnites?: { id: string; label: string; montant: number }[];
@@ -861,6 +867,15 @@ export function BookingsTable({
         ⚠️ {phraseAilleurs(r.ailleurs)}
       </span>
     ) : null;
+  // L'adresse de la fiche ne marche pas : la personne n'a rien reçu (30/12/2026).
+  const alerteMail = (r: Row, centre = true) =>
+    r.mailRevenu ? (
+      <span className={cn("rounded-xl border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text", centre && "self-center text-center")}>
+        ⚠️ {phraseMailRevenu(r.mailRevenu)}
+      </span>
+    ) : null;
+  // Dernier échange ; la ligne « Envoyée il y a… » de la convocation ferait doublon, elle ne reste que sans lui.
+  const ligneEchange = (r: Row) => (r.echange ? <DernierEchangeLigne echange={r.echange} maintenant={now} /> : null);
   // Moins de 16 ans le jour du tournage (30/12/2026) : la carte le dit, avec la date des 16 ans et l'état du dossier
   // DRIEETS sur ce projet. Rien pour qui ne vient plus.
   const aujourdhuiParis = todayInParis();
@@ -1314,6 +1329,7 @@ export function BookingsTable({
   const convocationAEnvoyer = selectedWithEmail.filter((r) => !r.convocation_envoyee);
   const convocationDejaEnvoyee = selectedWithEmail.filter((r) => r.convocation_envoyee);
   // Avant d'envoyer (30/12/2026) : ce qui manque dans la sélection, avec les noms.
+  const mailsRevenus = selectedRows.filter((r) => r.mailRevenu && !r.convocation_envoyee).map((r) => (r.figurants ? nomComplet(r.figurants).trim() : "Une personne"));
   const verifConvocation = verifierConvocations(
     selectedRows.map((r) => ({
       nom: r.figurants ? nomComplet(r.figurants).trim() : "Une personne",
@@ -1600,6 +1616,7 @@ export function BookingsTable({
             ))}
           </Link>
           {r.partenaire && <div className="mt-1 flex flex-col items-start gap-1">{boutonPartenaire(r, false)}</div>}
+          {alerteMail(r, false) && <div className="mt-1">{alerteMail(r, false)}</div>}
           {alerteAilleurs(r, false) && <div className="mt-1">{alerteAilleurs(r, false)}</div>}
           {alerteMoins16(r, false) && <div className="mt-1">{alerteMoins16(r, false)}</div>}
           {bulleDe(r, true)}
@@ -1610,7 +1627,8 @@ export function BookingsTable({
           )}
           <div className="truncate text-xs text-text-muted">{ageEtVille(r)}</div>
           <TempsTravailMineur compact className="mt-1" naissance={r.figurants?.date_naissance} date={r.date} />
-          {rowDelai && (
+          {ligneEchange(r)}
+          {rowDelai && !(rowDelai.muted && r.echange) && (
             <div className={cn("text-[10px]", rowDelai.muted ? "text-yellow" : "text-turquoise")}>{rowDelai.text}</div>
           )}
           <div className="flex items-center gap-1">
@@ -1921,6 +1939,7 @@ export function BookingsTable({
           <div className="flex flex-col items-start gap-1.5 empty:hidden">
             <BadgeMesBooking mes={r.mes} />
             {boutonPartenaire(r, false)}
+            {alerteMail(r, false)}
             {alerteAilleurs(r, false)}
             {alerteMoins16(r, false)}
             <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
@@ -1941,6 +1960,7 @@ export function BookingsTable({
               </Badge>
             ))}
           </div>
+          {ligneEchange(r)}
           {r.notes && !ouverte && <p className="line-clamp-2 text-xs text-text-muted">📝 {r.notes}</p>}
           <div className="mt-auto flex flex-col gap-2 pt-1">
             <div className="flex gap-1.5">
@@ -1983,6 +2003,7 @@ export function BookingsTable({
         texte: coupleIncomplet ? "⚠️ 👫 seul·e" : "👫 couple",
         titre: coupleIncomplet ? `En couple avec ${nomComplet(r.partenaire)}, qui n'est pas dans cette journée` : `En couple avec ${nomComplet(r.partenaire)}`,
       },
+      r.mailRevenu && { cle: "mail", texte: "⚠️ mail revenu", titre: phraseMailRevenu(r.mailRevenu) },
       r.ailleurs && r.ailleurs.length > 0 && !neVientPlus(r.statut) && { cle: "ailleurs", texte: "⚠️ ailleurs", titre: phraseAilleurs(r.ailleurs) },
       r.indispoMotif !== undefined && { cle: "indispo", texte: "⚠ indispo", titre: "Indisponible déclaré·e" },
       !neVientPlus(r.statut) && alerteJour(r.figurants?.date_naissance, r.date) && { cle: "moins16", texte: "⚠️ −16 ans", titre: alerteJour(r.figurants?.date_naissance, r.date)! },
@@ -2084,6 +2105,7 @@ export function BookingsTable({
           <BadgeMesBooking mes={r.mes} />
           {ageEtVille(r) && <div className="-mt-1 text-xs text-text-muted">{ageEtVille(r)}</div>}
           {boutonPartenaire(r)}
+          {alerteMail(r)}
           {alerteAilleurs(r)}
           {alerteMoins16(r)}
           <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
@@ -2129,7 +2151,8 @@ export function BookingsTable({
               {r.reponse_recue ? "✓ Convoc" : "Convoc"}
             </label>
           </div>
-          {cardDelai && (
+          {ligneEchange(r)}
+          {cardDelai && !(cardDelai.muted && r.echange) && (
             <div className={cn("text-[10px]", cardDelai.muted ? "text-yellow" : "text-turquoise")}>{cardDelai.text}</div>
           )}
           {r.essaiOk && <Badge tone="turquoise">Essai OK</Badge>}
@@ -2992,7 +3015,7 @@ export function BookingsTable({
                   )}
                 </span>
               </div>
-              {(!rienAVerifier(verifConvocation) || moins16Convoques.length > 0) && (
+              {(!rienAVerifier(verifConvocation) || moins16Convoques.length > 0 || mailsRevenus.length > 0) && (
                 <div role="status" className="flex flex-col gap-1 rounded-lg border-2 border-text bg-ink p-3 text-sm text-text">
                   <p className="font-bold">⚠️ À vérifier avant d&apos;envoyer</p>
                   {verifConvocation.sansHeure.length > 0 && (
@@ -3014,6 +3037,14 @@ export function BookingsTable({
                     <p>
                       <strong className="font-bold">{verifConvocation.sansEmail.length} sans email</strong> : ne{" "}
                       {verifConvocation.sansEmail.length > 1 ? "recevront" : "recevra"} rien — {listeCourte(verifConvocation.sansEmail)}.
+                    </p>
+                  )}
+                  {mailsRevenus.length > 0 && (
+                    <p>
+                      <strong className="font-bold">
+                        {mailsRevenus.length} dont le dernier mail est revenu
+                      </strong>{" "}
+                      (adresse à corriger sur la fiche, ou texto) : {listeCourte(mailsRevenus)}.
                     </p>
                   )}
                   {moins16Convoques.length > 0 && (
