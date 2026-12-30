@@ -452,8 +452,8 @@ export function FigurantForm({
         <Field label="Tags (séparés par des virgules)">
           <Input name="tags" defaultValue={figurant?.tags?.join(", ") ?? ""} />
         </Field>
-        <Field label="Notes internes">
-          <TextareaDictee name="notes_internes" defaultValue={figurant?.notes_internes ?? ""} />
+        <Field label="Notes internes" htmlFor="fiche-notes-internes">
+          <TextareaDictee id="fiche-notes-internes" name="notes_internes" defaultValue={figurant?.notes_internes ?? ""} />
         </Field>
       </Card>
 

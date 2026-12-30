@@ -80,8 +80,8 @@ export function EssayageForm({
             </Select>
           </Field>
         </div>
-        <Field label="Notes">
-          <TextareaDictee name="notes" defaultValue={essayage?.notes ?? ""} />
+        <Field label="Notes" htmlFor="essayage-notes">
+          <TextareaDictee id="essayage-notes" name="notes" defaultValue={essayage?.notes ?? ""} />
         </Field>
       </Card>
 

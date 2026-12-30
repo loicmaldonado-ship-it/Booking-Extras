@@ -49,8 +49,8 @@ test('branché sur les notes : cartes Bookings et Casting (bouton discret), fich
   assert.match(table, /<BoutonDictee\s+className=\{BOUTON_DICTEE_DISCRET\}\s+disabled=\{disabled\}/);
   assert.match(table, /onFin=\{enregistrer\}/);
   assert.match(lire('src/components/ui/dictee.tsx'), /BOUTON_DICTEE_DISCRET = "hidden group-focus-within\/dictee:flex data-\[ecoute=true\]:flex"/);
-  assert.match(lire('src/components/figurants/figurant-form.tsx'), /<TextareaDictee name="notes_internes"/);
+  assert.match(lire('src/components/figurants/figurant-form.tsx'), /htmlFor="fiche-notes-internes">\s*<TextareaDictee id="fiche-notes-internes" name="notes_internes"/);
   assert.match(lire('src/components/bookings/booking-form.tsx'), /<TextareaDictee name="notes"/);
-  assert.match(lire('src/components/essayages/essayage-form.tsx'), /<TextareaDictee name="notes"/);
+  assert.match(lire('src/components/essayages/essayage-form.tsx'), /htmlFor="essayage-notes">\s*<TextareaDictee id="essayage-notes" name="notes"/);
   assert.match(lire('src/app/aide/page.tsx'), /<UI>🎤 Dicter<\/UI> apparaît dessous/);
 });
