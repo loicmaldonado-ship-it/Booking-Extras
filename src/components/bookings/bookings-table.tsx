@@ -8,7 +8,9 @@ import { nomComplet, formatPrenom, comparerNoms } from "@/lib/noms";
 import { paquets } from "@/lib/paquets";
 import { lotsDeRetour, resumeModification, type Modification, type ValeursBooking } from "@/lib/bookings/annuler-regles";
 import { PhotosTrombiPicker } from "@/components/bookings/photos-trombi-picker";
-import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { BOUTON_DICTEE_DISCRET, BoutonDictee, ZONE_DICTEE_DISCRETE } from "@/components/ui/dictee";
+import { ajouterDictee } from "@/lib/dictee/dictee-regles";
 import { useRouter } from "next/navigation";
 import Link from "@/components/ui/lien";
 import Image from "@/components/ui/image";
@@ -525,18 +527,32 @@ function FonctionSelect({
 // Notes du profil sur ce booking (spécificités, retours…), comme sur les
 // cartes de casting : enregistrées en quittant le champ.
 function NotesBooking({ r, disabled, onSave }: { r: Row; disabled: boolean; onSave: (notes: string | null) => void }) {
+  const champ = useRef<HTMLTextAreaElement>(null);
+  const enregistrer = () => {
+    const value = champ.current?.value.trim() || null;
+    if (value !== r.notes) onSave(value);
+  };
   return (
-    <textarea
-      defaultValue={r.notes ?? ""}
-      placeholder="Notes (spécificités...)"
-      rows={2}
-      disabled={disabled}
-      className="w-full resize-none rounded-lg border border-border bg-ink px-2 py-1.5 text-xs outline-none focus:border-coral disabled:opacity-60"
-      onBlur={(e) => {
-        const value = e.target.value.trim() || null;
-        if (value !== r.notes) onSave(value);
-      }}
-    />
+    <div className={cn("flex flex-col gap-1", ZONE_DICTEE_DISCRETE)}>
+      <textarea
+        ref={champ}
+        defaultValue={r.notes ?? ""}
+        placeholder="Notes (spécificités...)"
+        rows={2}
+        disabled={disabled}
+        className="w-full resize-none rounded-lg border border-border bg-ink px-2 py-1.5 text-xs outline-none focus:border-coral disabled:opacity-60"
+        onBlur={enregistrer}
+      />
+      {/* 🎤 Dicter : visible quand on est dans le champ ; la note s'enregistre quand la dictée s'arrête. */}
+      <BoutonDictee
+        className={BOUTON_DICTEE_DISCRET}
+        disabled={disabled}
+        onTexte={(t) => {
+          if (champ.current) champ.current.value = ajouterDictee(champ.current.value, t);
+        }}
+        onFin={enregistrer}
+      />
+    </div>
   );
 }
 

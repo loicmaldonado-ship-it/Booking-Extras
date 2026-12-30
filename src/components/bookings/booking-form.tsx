@@ -5,7 +5,8 @@ import { nomComplet } from "@/lib/noms";
 import { useActionState, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
+import { TextareaDictee } from "@/components/ui/dictee";
 import { CACHETS, type Cachet } from "@/lib/candidatures/types";
 import { STATUTS, COVOITURAGE_ROLES, type Booking, type BookingStatut } from "@/lib/bookings/types";
 import type { BaremeCachet } from "@/lib/bareme/types";
@@ -206,7 +207,7 @@ export function BookingForm({
 
       <Card className="flex flex-col gap-4">
         <h2 id="booking-notes-titre" className="text-lg font-semibold">Notes</h2>
-        <Textarea name="notes" aria-labelledby="booking-notes-titre" defaultValue={booking?.notes ?? ""} />
+        <TextareaDictee name="notes" aria-labelledby="booking-notes-titre" defaultValue={booking?.notes ?? ""} />
       </Card>
 
       <div className="flex gap-3">
