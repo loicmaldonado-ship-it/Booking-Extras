@@ -31,6 +31,7 @@ export type ProfilCarte = {
   ville: string | null;
   age: number | null;
   tailleCm: number | null;
+  moins16?: string | null;
   poidsKg: number | null;
   portraitUrl: string | null;
   lat: number | null;
@@ -229,6 +230,7 @@ export function FigurantsCarte({
                       .filter(Boolean)
                       .join(" · ") || "—"}
                   </div>
+                  {p.moins16 && <span className="mt-0.5 inline-block rounded-full border-2 border-text bg-ink px-2 text-[11px] font-bold text-text">⚠️ {p.moins16}</span>}
                 </div>
                 {positionne ? (
                   <button

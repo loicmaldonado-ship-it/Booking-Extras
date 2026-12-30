@@ -9,7 +9,8 @@ begin begin
  set local role service_role;
  perform public.save_minor_guardians(child,parents);
  perform public.save_minor_guardians(older,jsonb_set(parents,'{second}','{"absence_reason":"decede"}'));
- begin insert into public.bookings(figurant_id,projet_id,date) values(child,project,shooting); raise exception using errcode='ZX002',message='Booking sans dossier accepté'; exception when check_violation then null; end;
+ -- 30/12/2026 (Loïc : « il faut qu'on puisse avoir les gosses dans les journées ») : le booking passe sans dossier ; l'essai est annulé (ZX003) pour la suite.
+ begin insert into public.bookings(figurant_id,projet_id,date) values(child,project,shooting); raise exception using errcode='ZX003',message='Essai annulé'; exception when sqlstate 'ZX003' then null; end;
  insert into public.minor_dossiers(id,projet_id,figurant_id,tournage_debut,tournage_fin) values(dossier,project,child,shooting,shooting+5),(dossier2,project,older,null,null);
  insert into public.minor_links(dossier_id,token_hash,kind) values(dossier,repeat('a',64),'guardian_1');
  assert public.consume_minor_upload(repeat('a',64),'guardian_2') is null,'Dépôt pour autre représentant autorisé';
@@ -38,8 +39,10 @@ begin begin
  begin delete from public.figurants where id=child; raise exception using errcode='ZX002',message='Profil supprimé laissant fichiers orphelins'; exception when check_violation then null; end;
  insert into public.figurant_messages(figurant_id,projet_id,booking_id,sender,corps,categorie) values(child,project,booking,'staff','Fixture convocation','convocation');
  update public.minor_documents set valid_until=shooting-1 where id=first_document;
- begin insert into public.figurant_messages(figurant_id,projet_id,booking_id,sender,corps,categorie) values(child,project,booking,'staff','Fixture refusée','convocation'); raise exception using errcode='ZX002',message='Convocation mineur après expiration acceptée'; exception when check_violation then null; end;
- begin update public.bookings set date=shooting+1 where id=booking; raise exception using errcode='ZX002',message='Autorisation expirée acceptée'; exception when check_violation then null; end;
+ -- Autorisation expirée : le dossier n'est plus complet, mais ni la convocation ni le déplacement du booking ne sont refusés (avertissements seulement).
+ assert not public.minor_dossier_complete(project,child,shooting),'Autorisation expirée comptée comme valide';
+ insert into public.figurant_messages(figurant_id,projet_id,booking_id,sender,corps,categorie) values(child,project,booking,'staff','Fixture après expiration','convocation');
+ begin update public.bookings set date=shooting+1 where id=booking; raise exception using errcode='ZX003',message='Essai annulé'; exception when sqlstate 'ZX003' then null; end;
  update public.minor_documents set valid_until=shooting+5 where id=first_document;
  perform public.save_minor_guardians(child,parents);
  assert original_hash=public.minor_guardian_fingerprint(child,1::smallint),'Coordonnées inchangées invalidées';
@@ -83,5 +86,5 @@ begin begin
  assert not has_function_privilege('authenticated','public.minor_dossier_complete(uuid,uuid,date)','execute'),'Dossier exposé en RPC';
  assert not (select public from storage.buckets where id='minor-documents'),'Bucket public';
  raise exception using errcode='ZX001',message='Rollback fixtures';
-exception when sqlstate 'ZX001' then raise notice 'PASS dossiers par projet, autorisations/signatures, expiration, changements représentants, pièces supplémentaires, blocages bookings, liens/quota/révocation et confidentialité; fixtures annulées'; end;
+exception when sqlstate 'ZX001' then raise notice 'PASS dossiers par projet, autorisations/signatures, expiration, changements représentants, pièces supplémentaires, bookings et convocations sans refus, liens/quota/révocation et confidentialité; fixtures annulées'; end;
 end $test$;

@@ -9,6 +9,8 @@ import { createBookingsFromDropBulk } from "@/lib/bookings/actions";
 import { CACHETS, type Cachet } from "@/lib/candidatures/types";
 import { MultiDateCalendar } from "@/components/ui/multi-date-calendar";
 import { lancerEnvol } from "@/components/ui/effets";
+import { moins16AuxDates } from "@/lib/minors/seize-ans-actions";
+import { phraseAvant16Ans } from "@/lib/minors/seize-ans-regles";
 
 export function AddToJourneeBar({
   figurantIds,
@@ -37,6 +39,26 @@ export function AddToJourneeBar({
   const popoverRef = useRef<HTMLDivElement>(null);
   const barre = useRef<HTMLDivElement>(null);
   const fieldId = useId();
+  // Moins de 16 ans à l'une des dates choisies (30/12/2026) : prévenu avant d'ajouter, jamais bloquant.
+  const [avant16, setAvant16] = useState<{ nom: string; seizeAnsLe: string; dates: string[] }[]>([]);
+  const cleProfils = figurantIds.join(",");
+  const cleDates = dates.join(",");
+  useEffect(() => {
+    let annule = false;
+    const lecture = setTimeout(() => {
+      const ids = cleProfils ? cleProfils.split(",") : [];
+      const jours = cleDates ? cleDates.split(",") : [];
+      (ids.length > 0 && jours.length > 0 ? moins16AuxDates(ids, jours) : Promise.resolve([]))
+        .then((liste) => {
+          if (!annule) setAvant16(liste);
+        })
+        .catch(() => {});
+    }, 250);
+    return () => {
+      annule = true;
+      clearTimeout(lecture);
+    };
+  }, [cleProfils, cleDates]);
 
   useEffect(() => {
     if (!calendarOpen) return;
@@ -186,6 +208,17 @@ export function AddToJourneeBar({
           ))}
         </SelectMenu>
       </div>
+      {avant16.length > 0 && (
+        <div role="status" className="flex basis-full flex-col gap-1 rounded-lg border-2 border-text bg-ink p-3 text-sm text-text">
+          <p className="font-bold">⚠️ Moins de 16 ans à ces dates : autorisation DRIEETS obligatoire</p>
+          <ul className="flex flex-col gap-0.5">
+            {avant16.map((p) => (
+              <li key={`${p.nom}-${p.seizeAnsLe}`}>{phraseAvant16Ans(p)}.</li>
+            ))}
+          </ul>
+          <p className="text-xs text-text-muted">Tu peux retirer la date, ou envoyer quand même : la journée affichera où en est son dossier DRIEETS.</p>
+        </div>
+      )}
       <Button
         type="button"
         disabled={pending || !projetId || dates.length === 0 || !cachet || (!fonctionFacultative && !fonction.trim())}

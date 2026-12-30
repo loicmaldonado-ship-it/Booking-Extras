@@ -7,7 +7,7 @@ import { getCurrentProfile, checkProjetAccess } from "@/lib/auth/session";
 import { getGuardiansForVerifiedCandidate } from "@/lib/minors/data";
 import { ageOnDate, todayInParis } from "@/lib/minors/model";
 
-export type MinorDossier = { id: string; projet_id: string; figurant_id: string; tournage_debut: string | null; tournage_fin: string | null; commission_date: string | null; role_label: string | null; cachet_info: string | null };
+export type MinorDossier = { id: string; projet_id: string; figurant_id: string; tournage_debut: string | null; tournage_fin: string | null; commission_date: string | null; role_label: string | null; cachet_info: string | null; commission_avis?: "favorable" | "defavorable" | null };
 export type MinorDocument = { id: string; dossier_id: string; source_key: string; state: "requested" | "received" | "validated" | "refused"; storage_path: string | null; filename: string | null; valid_until: string | null; internal_note: string | null; guardian_fingerprint: string | null; current_guardian_fingerprint?: string | null; validationCurrent?: boolean };
 export type MinorRequirement = { id: string; label: string; required: boolean; active: boolean };
 export const MINOR_BUCKET = "minor-documents";

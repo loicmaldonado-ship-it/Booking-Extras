@@ -1934,6 +1934,23 @@ export default function AidePage() {
           convocation, sans email, ou annulé·e / désisté·e. Tu peux corriger ou envoyer quand même.
         </p>
         <p className="text-sm text-text-muted">
+          <strong className="text-text">Moins de 16 ans.</strong> Avant ses 16 ans, un·e mineur·e ne peut être
+          embauché·e qu&apos;avec l&apos;autorisation de la DRIEETS ; à partir du jour de ses 16 ans, plus besoin. Le
+          site le rappelle partout où on peut se tromper : sur la fiche (<UI>⚠️ Moins de 16 ans : embauche sans DRIEETS à
+          partir du 12/02/2027</UI>), sur les cartes et les lignes de la Base Profils (<UI>⚠️ Moins de 16 ans
+          jusqu&apos;au 11/02/2027</UI>), au moment d&apos;ajouter des dates (la fenêtre nomme la personne et les dates qui
+          tombent avant ses 16 ans), en tête d&apos;une journée de Bookings et sur sa carte (<UI>⚠️ Moins de 16 ans ce
+          jour-là</UI>), et dans <UI>⚠️ À vérifier avant d&apos;envoyer</UI> les convocations. La fiche et la journée
+          disent aussi où en est son dossier, projet par projet : <UI>⚠️ Aucun dossier DRIEETS ouvert</UI>,{" "}
+          <UI>⚠️ Dossier pas complet</UI> ou <UI>✓ Dossier complet</UI>, puis la commission :{" "}
+          <UI>⚠️ commission pas encore passée</UI>, et une fois qu&apos;elle est passée <UI>✓ avis favorable</UI> ou{" "}
+          <UI>✕ avis défavorable</UI>. L&apos;avis se note dans <UI>Mineurs / DRIEETS</UI>, sur la ligne de
+          l&apos;enfant, à partir du jour de la commission. Ce sont des avertissements : un·e mineur·e peut entrer dans
+          une journée avant que son dossier soit complet, pour qu&apos;on sache où on en est, et sa convocation part
+          aussi — la fenêtre d&apos;envoi rappelle alors où en est son dossier. Rien n&apos;est refusé : c&apos;est à toi
+          de vérifier avant de convoquer. Sans date de naissance sur la fiche, le site ne peut rien dire.
+        </p>
+        <p className="text-sm text-text-muted">
           <strong className="text-text">Trois styles de cartes.</strong> Dans une journée, en vue{" "}
           <UI>🖼️ Trombinoscope</UI>, le choix <UI>Cartes :</UI> change la forme des cartes.{" "}
           <UI>Classiques</UI> : la carte habituelle. <UI>Portrait</UI> : la photo en grand, l&apos;heure posée sur la
@@ -2157,8 +2174,10 @@ export default function AidePage() {
               l&apos;ancien ; l&apos;adresse ne s&apos;affiche qu&apos;une fois, copie-la tout de suite.
             </>,
             <>
-              Dans <UI>Bookings</UI>, la carte d&apos;un·e mineur·e rappelle son temps de tournage autorisé. Tant que
-              son dossier n&apos;est pas complet, le site refuse de le ou la booker.
+              Dans <UI>Bookings</UI>, la carte d&apos;un·e mineur·e rappelle son temps de tournage autorisé. Tu
+              peux l&apos;ajouter à une journée avant que son dossier soit complet : la journée, sa carte et sa fiche
+              disent ce qui manque (dossier, commission, avis), et la fenêtre d&apos;envoi des convocations le rappelle.
+              Rien n&apos;est refusé : vérifie avant de convoquer.
             </>,
           ]}
         />

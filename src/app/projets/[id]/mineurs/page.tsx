@@ -29,6 +29,8 @@ import {
   MinorRoleForm,
 } from "@/components/minors/dossier-forms";
 import { AnchorButton, ButtonLink } from "@/components/ui/button";
+import { AvisCommission } from "@/components/minors/avis-commission";
+import { commissionPassee } from "@/lib/minors/seize-ans-regles";
 export const dynamic = "force-dynamic";
 
 const ETATS: Record<EtatPiece, string> = {
@@ -139,7 +141,7 @@ export default async function MinorProjectPage({ params, searchParams }: { param
     <ButtonLink variant="ghost" taille="petit" className="self-start" href={`/projets/${id}`}>← {project.nom}</ButtonLink>
     <div>
       <h1 className="text-3xl font-semibold">Mineurs / DRIEETS</h1>
-      <p className="mt-2 text-sm text-text-muted">Règle le projet une fois, puis suis le dossier de chaque enfant. Un enfant ne peut être ajouté à une journée de booking qu’une fois son dossier complet et validé.</p>
+      <p className="mt-2 text-sm text-text-muted">Règle le projet une fois, puis suis le dossier de chaque enfant. Un enfant peut être ajouté à une journée de booking avant que son dossier soit complet : la journée et sa fiche le signalent tant qu’il manque quelque chose, et la fenêtre d’envoi des convocations le rappelle. Rien n’est refusé : à toi de vérifier avant de convoquer.</p>
     </div>
 
     <Card className="flex flex-col gap-5">
@@ -196,6 +198,8 @@ export default async function MinorProjectPage({ params, searchParams }: { param
           <p className="text-sm"><span className="font-semibold">📎 {l.recus} document{l.recus > 1 ? "s" : ""} reçu{l.recus > 1 ? "s" : ""} sur {l.pieces.length}</span> · {etatLien(l.lien)}</p>
           {l.resume.manque.length > 0 && <p className="text-sm"><span className="font-semibold">Il manque :</span> {l.resume.manque.join(" · ")}</p>}
           {tempsTravail(l.age) && <p className="text-sm"><span className="font-semibold">⏱️ Temps de tournage :</span> {tempsTravail(l.age)!.court}</p>}
+          {l.moins16 && <AvisCommission key={`${l.dossier.commission_date}:${l.dossier.commission_avis ?? ""}`} dossierId={l.dossier.id} avis={l.dossier.commission_avis ?? null}
+            dateCommission={l.dossier.commission_date ? formatDateShort(l.dossier.commission_date) : null} passee={commissionPassee(l.dossier.commission_date, today)} />}
         </li>;
       })}</ul>
       <div className="flex flex-col gap-2 border-t-2 border-border pt-4">

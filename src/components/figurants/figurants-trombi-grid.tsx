@@ -28,6 +28,8 @@ type FigurantCard = {
   ville: string | null;
   age: number | null;
   tailleCm?: number | null;
+  // « Moins de 16 ans jusqu'au 11/02/2027 », ou rien.
+  moins16?: string | null;
   poidsKg?: number | null;
   telephone?: string | null;
   email?: string | null;
@@ -238,6 +240,7 @@ export function FigurantsTrombiGrid({
               <Link href={`/figurants/${f.id}${ficheSuffixe}`} onClick={() => noterDepartPhoto(f.id)} className="flex flex-col items-center gap-2">
                 <div className="text-sm font-medium">{nomComplet(f)}</div>
                 <div className="text-xs text-text-muted">{[f.age != null ? `${f.age} ans` : null, f.tailleCm ? `${f.tailleCm} cm` : null, f.poidsKg ? `${f.poidsKg} kg` : null, f.ville].filter(Boolean).join(" · ") || "—"}</div>
+                {f.moins16 && <span className="rounded-full border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text">⚠️ {f.moins16}</span>}
                 {f.aptitudes && <div className="line-clamp-2 text-xs text-text">{f.aptitudes}</div>}
                 {f.castings && f.castings.length > 0 && (
                   <div className="line-clamp-2 text-xs font-medium text-text" title={f.castings.join("\n")}>
