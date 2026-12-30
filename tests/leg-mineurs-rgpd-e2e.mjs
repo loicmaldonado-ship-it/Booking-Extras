@@ -166,9 +166,16 @@ try {
   // ---------- LEG-05 : anonymisation ----------
   const D = iso(debut);
   sql(`insert into journees(projet_id,date) values('${P}','${D}') on conflict do nothing;`);
+  // 30/12/2026 (Loïc) : un·e mineur·e entre dans une journée avant que son dossier soit complet (la journée et la fiche
+  // l'affichent en avertissement) ; c'est sa convocation qui reste refusée. Chaque essai se fait dans une transaction
+  // annulée : rien ne reste pour la suite.
+  const bookingEnfant = `insert into bookings(figurant_id,projet_id,date,statut,cachet) values('${enfantId}','${P}','${D}','confirmé','Figurant');`;
   let bookingRefuse = "";
-  try { sql(`insert into bookings(figurant_id,projet_id,date,statut,cachet) values('${enfantId}','${P}','${D}','confirmé','Figurant');`); } catch (e) { bookingRefuse = String(e.stderr || e.message); }
-  check("LEG-02", "Booking d'un mineur refusé tant que le dossier est incomplet (autorisation 2 et pièce requise manquantes)", /Dossier mineur incomplet/.test(bookingRefuse), bookingRefuse.slice(0, 80));
+  try { sql(`begin; ${bookingEnfant} rollback;`); } catch (e) { bookingRefuse = String(e.stderr || e.message); }
+  check("LEG-02", "Un mineur peut entrer dans une journée avant que son dossier soit complet", bookingRefuse === "", bookingRefuse.slice(0, 80));
+  let convocationRefusee = "";
+  try { sql(`begin; ${bookingEnfant} insert into figurant_messages(figurant_id,projet_id,booking_id,sender,categorie,corps) values('${enfantId}','${P}',(select id from bookings where figurant_id='${enfantId}' and projet_id='${P}' and date='${D}'),'staff','convocation','Convocation ${M}'); rollback;`); } catch (e) { convocationRefusee = String(e.stderr || e.message); }
+  check("LEG-02", "Convocation d'un mineur refusée tant que le dossier est incomplet (autorisation 2 et pièce requise manquantes)", /Dossier mineur incomplet : convocation refusée/.test(convocationRefusee), convocationRefusee.slice(0, 80));
   sql(`insert into figurant_messages(figurant_id,projet_id,sender,categorie,corps) values('${enfantId}','${P}','staff','libre','Message ${M}');`);
   const fichiers = sql(`select count(*) from figurant_photos where figurant_id='${enfantId}';`);
   const chemins = sql(`select string_agg(storage_path, ',') from figurant_photos where figurant_id='${enfantId}';`).split(",").filter(Boolean);

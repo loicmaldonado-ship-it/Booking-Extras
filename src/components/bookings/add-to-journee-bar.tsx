@@ -216,7 +216,7 @@ export function AddToJourneeBar({
               <li key={`${p.nom}-${p.seizeAnsLe}`}>{phraseAvant16Ans(p)}.</li>
             ))}
           </ul>
-          <p className="text-xs text-text-muted">Tu peux retirer la date. Sinon, le site n&apos;accepte ces dates que si son dossier est complet dans Mineurs / DRIEETS.</p>
+          <p className="text-xs text-text-muted">Tu peux retirer la date, ou envoyer quand même : la journée affichera où en est son dossier DRIEETS.</p>
         </div>
       )}
       <Button

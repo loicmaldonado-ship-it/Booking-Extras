@@ -55,21 +55,38 @@ export function alerteJour(naissance: string | null | undefined, jour: string): 
   return `Moins de 16 ans ce jour-là : DRIEETS obligatoire (16 ans le ${dateFr(le)})`;
 }
 
-// Où en est le dossier DRIEETS d'un·e mineur·e sur un projet (30/12/2026, Loïc : « l'info dossier en cours ou
-// autorisation DRIEETS », en simple avertissement). « complet » = tout est reçu et validé dans Mineurs / DRIEETS.
+// Où en est le dossier DRIEETS d'un·e mineur·e sur un projet (30/12/2026, Loïc : « toujours warning avec attention dossier
+// pas complet et commission pas passée. Une fois commission passée on peut mettre favorable ou pas »).
+// « complet » = tout est reçu et validé dans Mineurs / DRIEETS.
 export type EtatDossier = "complet" | "en_cours" | "aucun";
-export type DossierMineur = { etat: EtatDossier; commission: string | null };
+export type AvisCommission = "favorable" | "defavorable";
+export type DossierMineur = { etat: EtatDossier; commission: string | null; avis?: AvisCommission | null };
 
 export function etatDossier(ouvert: boolean, complet: boolean): EtatDossier {
   return complet ? "complet" : ouvert ? "en_cours" : "aucun";
 }
 
-// « ⏳ Dossier DRIEETS en cours · commission le 04/02/2027 » : l'état se lit au symbole et aux mots.
-export function phraseDossier(d: DossierMineur | null | undefined, aujourdhui: string): string {
+// La commission est passée à partir du jour de sa réunion : c'est là qu'on peut noter son avis.
+export function commissionPassee(commission: string | null | undefined, aujourdhui: string): boolean {
+  return !!commission && commission <= aujourdhui;
+}
+
+// Les avertissements d'un dossier, un par sujet (le dossier, puis la commission). L'état se lit au symbole et aux mots.
+export function avertissementsDossier(d: DossierMineur | null | undefined, aujourdhui: string): string[] {
   const etat = d?.etat ?? "aucun";
-  if (etat === "aucun") return "✕ Aucun dossier DRIEETS ouvert";
-  const commission = d?.commission ? ` · commission ${d.commission < aujourdhui ? "passée le" : "le"} ${dateFr(d.commission)}` : "";
-  return `${etat === "complet" ? "✓ Dossier DRIEETS complet et validé" : "⏳ Dossier DRIEETS en cours"}${commission}`;
+  if (etat === "aucun") return ["⚠️ Aucun dossier DRIEETS ouvert"];
+  const dossier = etat === "complet" ? "✓ Dossier complet" : "⚠️ Dossier pas complet";
+  const commission = d?.commission ?? null;
+  if (!commission) return [dossier, "⚠️ date de commission à choisir"];
+  if (!commissionPassee(commission, aujourdhui)) return [dossier, `⚠️ commission pas encore passée (${dateFr(commission)})`];
+  if (d?.avis === "favorable") return [dossier, `✓ avis favorable de la commission (${dateFr(commission)})`];
+  if (d?.avis === "defavorable") return [dossier, `✕ avis défavorable de la commission (${dateFr(commission)})`];
+  return [dossier, `⚠️ commission passée le ${dateFr(commission)} : avis à noter`];
+}
+
+// « ⚠️ Dossier pas complet · ⚠️ commission pas encore passée (07/01/2027) »
+export function phraseDossier(d: DossierMineur | null | undefined, aujourdhui: string): string {
+  return avertissementsDossier(d, aujourdhui).join(" · ");
 }
 
 // Dans la liste des bookings affichés : qui a moins de 16 ans le jour de son booking, parmi celles et ceux qui viennent.

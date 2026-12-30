@@ -376,7 +376,8 @@ export default async function JourneeDashboardPage({
     dossierMineur: dossiersComplets.has(b.figurant_id)
       ? {
           etat: etatDossier(dossiersMineursOuverts.has(b.figurant_id), dossiersComplets.get(b.figurant_id) === true),
-          commission: dossiersMineursOuverts.get(b.figurant_id) ?? null,
+          commission: dossiersMineursOuverts.get(b.figurant_id)?.commission ?? null,
+          avis: dossiersMineursOuverts.get(b.figurant_id)?.avis ?? null,
         }
       : null,
     indemnites: indemnitesByBooking.get(b.id) ?? [],

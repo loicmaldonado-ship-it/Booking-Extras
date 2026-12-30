@@ -86,20 +86,37 @@ test('dans une journée : bandeau, carte, vérification avant convocation', () =
 });
 
 // 30/12/2026, Loïc : « c'est bien si l'info dossier en cours ou autorisation DRIEETS apparaît dans le booking et sur la
-// fiche. Sans faire de blocage, juste des warnings. »
-test('état du dossier DRIEETS : aucun, en cours, complet — en mots, avec la commission', () => {
+// fiche. Sans faire de blocage, juste des warnings. » Puis : « Toujours warning avec attention dossier pas complet et
+// commission pas passée. Une fois commission passée on peut mettre favorable ou pas. »
+test('dossier DRIEETS : toujours un avertissement sur le dossier, puis sur la commission', () => {
   assert.equal(m.etatDossier(false, false), 'aucun');
   assert.equal(m.etatDossier(true, false), 'en_cours');
   assert.equal(m.etatDossier(true, true), 'complet');
   const JOUR = '2026-12-30';
-  assert.equal(m.phraseDossier(null, JOUR), '✕ Aucun dossier DRIEETS ouvert');
-  assert.equal(m.phraseDossier({ etat: 'aucun', commission: null }, JOUR), '✕ Aucun dossier DRIEETS ouvert');
-  assert.equal(m.phraseDossier({ etat: 'en_cours', commission: null }, JOUR), '⏳ Dossier DRIEETS en cours');
-  assert.equal(m.phraseDossier({ etat: 'en_cours', commission: '2027-02-04' }, JOUR), '⏳ Dossier DRIEETS en cours · commission le 04/02/2027');
+  assert.equal(m.phraseDossier(null, JOUR), '⚠️ Aucun dossier DRIEETS ouvert');
+  assert.equal(m.phraseDossier({ etat: 'aucun', commission: null }, JOUR), '⚠️ Aucun dossier DRIEETS ouvert');
+  assert.equal(m.phraseDossier({ etat: 'en_cours', commission: null }, JOUR), '⚠️ Dossier pas complet · ⚠️ date de commission à choisir');
   assert.equal(
-    m.phraseDossier({ etat: 'complet', commission: '2026-12-01' }, JOUR),
-    '✓ Dossier DRIEETS complet et validé · commission passée le 01/12/2026'
+    m.phraseDossier({ etat: 'en_cours', commission: '2027-01-07' }, JOUR),
+    '⚠️ Dossier pas complet · ⚠️ commission pas encore passée (07/01/2027)'
   );
+  assert.equal(m.phraseDossier({ etat: 'complet', commission: '2027-01-07' }, JOUR), '✓ Dossier complet · ⚠️ commission pas encore passée (07/01/2027)');
+  // Commission passée : tant que l'avis n'est pas noté, on le rappelle ; ensuite il s'affiche en mots.
+  assert.equal(m.phraseDossier({ etat: 'complet', commission: '2026-12-01' }, JOUR), '✓ Dossier complet · ⚠️ commission passée le 01/12/2026 : avis à noter');
+  assert.equal(
+    m.phraseDossier({ etat: 'complet', commission: '2026-12-01', avis: 'favorable' }, JOUR),
+    '✓ Dossier complet · ✓ avis favorable de la commission (01/12/2026)'
+  );
+  assert.equal(
+    m.phraseDossier({ etat: 'en_cours', commission: '2026-12-01', avis: 'defavorable' }, JOUR),
+    '⚠️ Dossier pas complet · ✕ avis défavorable de la commission (01/12/2026)'
+  );
+  // Un avis noté ne s'affiche pas si la commission est repoussée à plus tard.
+  assert.equal(m.phraseDossier({ etat: 'complet', commission: '2027-02-04', avis: 'favorable' }, JOUR), '✓ Dossier complet · ⚠️ commission pas encore passée (04/02/2027)');
+  // Le jour même de la réunion, la commission compte comme passée.
+  assert.equal(m.commissionPassee('2026-12-30', JOUR), true);
+  assert.equal(m.commissionPassee('2026-12-31', JOUR), false);
+  assert.equal(m.commissionPassee(null, JOUR), false);
   // Le bandeau de la journée reprend l'état de chaque personne.
   const [lina] = m.moins16DansLaJournee([
     { nom: 'Lina LIU', naissance: NEE, jour: '2027-02-11', vient: true, dossier: { etat: 'en_cours', commission: '2027-02-04' } },
@@ -107,7 +124,7 @@ test('état du dossier DRIEETS : aucun, en cours, complet — en mots, avec la c
   assert.deepEqual(lina.dossier, { etat: 'en_cours', commission: '2027-02-04' });
 });
 
-test('état du dossier : lu une fois par journée, affiché sur la fiche, la carte et le bandeau, sans rien bloquer', () => {
+test('état du dossier : lu une fois par journée, affiché sur la fiche, la carte et le bandeau', () => {
   const journee = lire('src/app/bookings/documents/page.tsx');
   assert.match(journee, /dossiersOuverts\(projet_id, mineursDeLaJournee\),/);
   assert.match(journee, /dossierMineur: dossiersComplets\.has\(b\.figurant_id\)/);
@@ -116,8 +133,30 @@ test('état du dossier : lu une fois par journée, affiché sur la fiche, la car
   const fiche = lire('src/app/figurants/[id]/page.tsx');
   assert.match(fiche, /estMineur \? await dossiersDuProfil\(id, accessibleIds\) : \[\]/);
   assert.match(fiche, /phraseDossier\(d, jourParis\)/);
-  // La lecture ne sort que l'état et la date de commission : ni pièces, ni représentants.
+  // La lecture ne sort que l'état, la date de commission et l'avis : ni pièces, ni représentants.
   const lecture = lire('src/lib/minors/etat-dossiers.ts');
   assert.doesNotMatch(lecture, /minor_documents|minor_guardians/);
-  assert.match(lecture, /\.select\("figurant_id, commission_date"\)/);
+  assert.match(lecture, /\.select\("figurant_id, commission_date, commission_avis"\)/);
+});
+
+// 30/12/2026, Loïc : « il faut qu'on puisse avoir les gosses dans les journées sinon on sait plus où on en est ».
+test('un·e mineur·e entre dans une journée sans dossier complet ; la convocation reste refusée', () => {
+  const sql = lire('supabase/migrations/20261230000002_mineurs_journee_sans_blocage.sql');
+  const fonction = sql.slice(sql.indexOf('create or replace function public.enforce_minor_booking()'), sql.indexOf('$fn$;'));
+  assert.doesNotMatch(fonction, /minor_dossier_complete|Dossier mineur incomplet/);
+  assert.match(fonction, /Date de naissance valide obligatoire avant booking/); // la date de naissance reste exigée
+  assert.doesNotMatch(sql, /enforce_minor_convocation\(\)\s+returns/); // la convocation n'est pas touchée
+  assert.match(sql, /add column if not exists commission_avis text check \(commission_avis in \('favorable','defavorable'\)\)/);
+});
+
+test('avis de la commission : se note dans Mineurs / DRIEETS, seulement une fois la commission passée', () => {
+  const action = lire('src/lib/minors/avis-actions.ts');
+  assert.match(action, /const acces = await staffDossier\(dossierId\);\s+if \(!acces\) return \{ error: "Non autorisé\." \};/);
+  assert.match(action, /avis !== null && !commissionPassee\(acces\.dossier\.commission_date, todayInParis\(\)\)/);
+  const page = lire('src/app/projets/[id]/mineurs/page.tsx');
+  assert.match(page, /\{l\.moins16 && <AvisCommission /);
+  const boutons = lire('src/components/minors/avis-commission.tsx');
+  assert.match(boutons, /aria-pressed=\{choix === a\}/);
+  assert.match(boutons, /bouton\("favorable", "Favorable"\)/);
+  assert.match(boutons, /bouton\("defavorable", "Défavorable"\)/);
 });
