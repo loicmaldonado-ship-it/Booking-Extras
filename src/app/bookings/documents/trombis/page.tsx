@@ -15,6 +15,7 @@ import { parseFields, parseIds } from "@/lib/documents/fields";
 import { parseDocSort } from "@/lib/documents/sort";
 import { buildTrombiItems, type TrombiItem } from "@/lib/documents/trombi";
 import { libelleGroupe, libelleTotal, recapGroupes } from "@/lib/documents/trombi-compteurs";
+import { couplesDuProjet } from "@/lib/bookings/couples";
 import { formatDateLong } from "@/lib/format-date";
 import { requireProjetAccess } from "@/lib/auth/session";
 import { parseDocStatut } from "@/lib/documents/statuts";
@@ -45,21 +46,24 @@ export default async function TrombisPage({
   const docStatut = parseDocStatut(statut, !!booking_ids);
 
   const supabase = createAdminClient();
-  const [{ data: projet }, allBookings] = await Promise.all([
+  const [{ data: projet }, allBookings, couples] = await Promise.all([
     supabase.from("projets").select("nom, realisateur, societe_production").eq("id", projet_id).single(),
     getConfirmedBookings(projet_id, date, docStatut.statuts),
+    couplesDuProjet(projet_id),
   ]);
 
   const bookings = selectedIds ? allBookings.filter((b) => selectedIds.has(b.id)) : allBookings;
   const documentTemplate = await getDocumentTemplate(supabase, projet_id);
 
   const photosByFigurant = await getPhotosDocumentsProjet(projet_id, bookings.map((b) => b.figurant.id));
-  const items: TrombiItem[] = buildTrombiItems(bookings, docSort);
+  const items: TrombiItem[] = buildTrombiItems(bookings, docSort, couples);
   const recap = recapGroupes(items);
+  // Couples entiers dans le document (les deux personnes y sont) : une ligne « 👫 avec … » de plus sous chaque nom.
+  const enCouple = items.filter((i) => i.couple).length;
   const { pages, format, suites } = feuillesTrombi(
     (lignes) => remplirFeuilles(items, (i) => i.headerLabel, lignes),
     (i) => i.headerLabel,
-    { champs: selectedFields.size }
+    { champs: selectedFields.size + (items.some((i) => i.couple) ? 1 : 0) }
   );
 
   return (
@@ -91,6 +95,11 @@ export default async function TrombisPage({
               {libelleGroupe(g.label, g.nombre)}
             </span>
           ))}
+          {enCouple > 1 && (
+            <span className="rounded-full border border-border-strong bg-ink px-2.5 py-0.5 text-xs font-semibold">
+              👫 {Math.floor(enCouple / 2)} couple{enCouple >= 4 ? "s" : ""}
+            </span>
+          )}
         </p>
       )}
 

@@ -65,6 +65,9 @@ export function TrombiGrid({
                 {item.badge ? `${item.badge} ` : ""}
                 {nomComplet(item.booking.figurant)}
               </span>
+              {item.couple && (
+                <span className="block w-full truncate text-[8px] font-semibold leading-tight text-black">👫 avec {item.couple}</span>
+              )}
               {selectedFields.has("ville") && item.booking.figurant.ville && (
                 <span className="block w-full truncate text-[8px] leading-tight text-gray-500">
                   {item.booking.figurant.ville}

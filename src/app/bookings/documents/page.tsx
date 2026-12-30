@@ -25,7 +25,7 @@ import { ModifierPdt, BandeauJourneeBasculee } from "@/components/bookings/modif
 import { MODELE_PDT_DEFAUT } from "@/lib/bookings/pdt";
 import { DupliquerJournee } from "@/components/bookings/dupliquer-journee";
 import { getPhotosByFigurantId, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
-import { partenairesDuProjet } from "@/lib/casting/partenaires";
+import { couplesDuProjet } from "@/lib/bookings/couples";
 import { getJournees } from "@/lib/bookings/journees";
 import { getBesoinsByJournee } from "@/lib/bookings/besoins";
 import { getJourneePartageLien } from "@/lib/partage/actions";
@@ -351,11 +351,11 @@ export default async function JourneeDashboardPage({
   const sansPortrait = rawBookings
     .filter((b) => !(photosTrombi.get(b.figurant_id)?.[0]?.url ?? pickPortrait(photosByFigurant.get(b.figurant_id), projet_id)?.url))
     .map((b) => b.figurant_id);
-  const [visagesDeSecours, couples] = await Promise.all([getPortraitsByFigurantId(sansPortrait), partenairesDuProjet(projet_id)]);
-  // Couples (candidature à deux) : chaque carte porte son ou sa partenaire, pour l'ouvrir sur place et garder les deux
+  const [visagesDeSecours, couples] = await Promise.all([getPortraitsByFigurantId(sansPortrait), couplesDuProjet(projet_id)]);
+  // Couples (candidature à deux, ou posés par l'équipe) : chaque carte porte son ou sa partenaire, pour l'ouvrir sur place et garder les deux
   // côte à côte. Son visage vient de la journée s'il ou elle y est, sinon de sa fiche.
   const partenaireDe = new Map(bookings.flatMap((b) => {
-    const p = b.figurant_id ? couples.parFigurant.get(b.figurant_id) : undefined;
+    const p = b.figurant_id ? couples.get(b.figurant_id) : undefined;
     return p && b.figurant_id ? [[b.figurant_id, p] as const] : [];
   }));
   if (partenaireDe.size > 0) {
@@ -364,7 +364,7 @@ export default async function JourneeDashboardPage({
     const visagesHorsJournee = horsJournee.length > 0 ? await getPortraitsByFigurantId(horsJournee) : new Map<string, string>();
     for (const b of bookings) {
       const p = b.figurant_id ? partenaireDe.get(b.figurant_id) : undefined;
-      if (p) b.partenaire = { id: p.id, prenom: p.prenom, nom: p.nomFamille, ville: p.ville, portraitUrl: visageJournee.get(p.id) ?? visagesHorsJournee.get(p.id) ?? null };
+      if (p) b.partenaire = { id: p.id, prenom: p.prenom, nom: p.nomFamille, ville: p.ville, portraitUrl: visageJournee.get(p.id) ?? visagesHorsJournee.get(p.id) ?? null, manuel: p.manuel };
     }
   }
   const covoiturageRows: CovoiturageRow[] = rawBookings.map((b) => {

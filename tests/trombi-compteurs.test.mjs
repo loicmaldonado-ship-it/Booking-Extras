@@ -36,7 +36,7 @@ test('trombi : le nombre est celui du groupe entier, écrit sur la feuille et ra
   // Compté sur le groupe entier avant le découpage en feuilles : une suite de groupe garde le même nombre.
   assert.match(
     lire('src/lib/documents/trombi.ts'),
-    /\[\.\.\.items\]\.sort\(nomSort\)\.map\(\(booking\) => \(\{ booking, headerLabel: label, groupCount: items\.length \}\)\)/
+    /\[\.\.\.items\]\.sort\(nomSort\)[^\n]*headerLabel: label, groupCount: items\.length \}\)\)/
   );
   assert.match(lire('src/components/documents/trombi-grid.tsx'), /\{libelleGroupe\(item\.headerLabel \?\? "", item\.groupCount\)\}\s*\{suite && index === 0 \? " \(suite\)" : ""\}/);
   const page = lire('src/app/bookings/documents/trombis/page.tsx');

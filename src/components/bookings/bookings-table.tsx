@@ -38,6 +38,8 @@ import { ChangeDateBar } from "@/components/bookings/change-date-bar";
 import { BulleReponses, FenetreReponses } from "@/components/bookings/bulles-reponses";
 import { grouperReponses, personneSuivante } from "@/lib/bookings/reponses";
 import { mettreBookingsEnReserve } from "@/lib/reserve/actions";
+import { ajouterPartenaireALaJournee, mettreEnCouple, separerCouple } from "@/lib/bookings/couples-actions";
+import { choixCouple, couplesIncomplets, neVientPlus, type LigneCouple } from "@/lib/bookings/couples-regles";
 import { AddToCastingBar } from "@/components/casting/add-to-casting-bar";
 import { checkEmailReplies, clearUnreviewedReplies } from "@/lib/bookings/inbox-actions";
 import { sendFigurantsToEssayage } from "@/lib/essayages/actions";
@@ -141,7 +143,8 @@ function BadgeMesBooking({ mes }: { mes: Row["mes"] }) {
 export type Row = {
   id: string;
   // Couple (candidature à deux sur ce projet) : le ou la partenaire, qu'il ou elle soit dans cette journée ou non.
-  partenaire?: { id: string; prenom: string; nom: string; ville: string | null; portraitUrl: string | null } | null;
+  // `manuel` : couple posé par l'équipe (« 👫 Mettre en couple »), qui se sépare depuis la barre de sélection.
+  partenaire?: { id: string; prenom: string; nom: string; ville: string | null; portraitUrl: string | null; manuel?: boolean } | null;
   // Candidature d'origine (annonce de ce projet), pour la rouvrir.
   candidatureId?: string | null;
   // Dernier avis de la MES sur le lien de validation du projet.
@@ -778,13 +781,80 @@ export function BookingsTable({
   const boutonPartenaire = (r: Row, centre = true) => {
     if (!r.partenaire) return null;
     const ligne = ligneParFigurant.get(r.partenaire.id);
+    // Avertissement (30/12/2026) : le ou la partenaire manque dans la journée, ou y est mais ne vient plus.
+    const manque = !ligne ? "Pas dans cette journée" : neVientPlus(ligne.statut) ? "Ne vient plus" : null;
     return (
       <>
         <BoutonPartenaire partenaire={ligne ? itemDeLaLigne(ligne) : r.partenaire} className={centre ? "self-center" : ""} />
-        {!ligne && <span className="-mt-1 text-[11px] font-medium text-text-muted">Pas dans cette journée</span>}
+        {manque && !neVientPlus(r.statut) && (
+          <span className={cn("flex flex-wrap items-center gap-1.5", centre && "justify-center")}>
+            <span className="rounded-full border-2 border-text bg-ink px-2 py-0.5 text-[11px] font-bold text-text">⚠️ {manque}</span>
+            {!ligne && (
+              <Button type="button" variant="secondary" taille="petit" disabled={pending} onClick={() => ajouterPartenaire(r.id)}>
+                ＋ L&apos;ajouter
+              </Button>
+            )}
+          </span>
+        )}
+        {manque && neVientPlus(r.statut) && !ligne && <span className="-mt-1 text-[11px] font-medium text-text-muted">Pas dans cette journée</span>}
       </>
     );
   };
+  // Couples de la journée : ce qui manque (bandeau en haut de la liste) et ce que la sélection permet.
+  const versLigneCouple = (r: Row): LigneCouple => ({
+    id: r.id,
+    figurantId: r.figurant_id ?? null,
+    statut: r.statut,
+    nom: r.figurants ? nomComplet(r.figurants).trim() : "Une personne",
+    partenaire: r.partenaire ? { id: r.partenaire.id, nom: nomComplet(r.partenaire).trim(), manuel: !!r.partenaire.manuel } : null,
+  });
+  const incomplets = couplesIncomplets(rows.map(versLigneCouple));
+  const couplesSelection = choixCouple(rows.filter((r) => selected.has(r.id)).map(versLigneCouple));
+  const [coupleErreur, setCoupleErreur] = useState("");
+
+  function ajouterPartenaire(bookingId: string) {
+    setCoupleErreur("");
+    startTransition(async () => {
+      const res = await ajouterPartenaireALaJournee(bookingId);
+      if (res.error) setCoupleErreur(res.error);
+    });
+  }
+
+  function formerCouple() {
+    const deux = rows.filter((r) => selected.has(r.id) && r.figurant_id);
+    if (!projetId || deux.length !== 2) return;
+    setCoupleErreur("");
+    startTransition(async () => {
+      const res = await mettreEnCouple(projetId, deux[0].figurant_id!, deux[1].figurant_id!);
+      if (res.error) setCoupleErreur(res.error);
+      else setSelected(new Set());
+    });
+  }
+
+  async function separerCouples() {
+    if (!projetId || couplesSelection.separer.length === 0) return;
+    const noms = couplesSelection.separer.map((l) => `${l.nom} et ${l.partenaire!.nom}`).join(" ; ");
+    if (
+      !(await confirmer({
+        titre: `Séparer ${couplesSelection.separer.length > 1 ? "ces couples" : "ce couple"} : ${noms} ?`,
+        detail: "Les deux personnes restent dans leurs journées, avec leur booking. Seul le lien « en couple » est enlevé ; tu peux le remettre avec « 👫 Mettre en couple ».",
+        bouton: "Oui, séparer",
+        reversible: true,
+      }))
+    )
+      return;
+    setCoupleErreur("");
+    startTransition(async () => {
+      for (const l of couplesSelection.separer) {
+        const res = await separerCouple(projetId, l.figurantId!);
+        if (res.error) {
+          setCoupleErreur(res.error);
+          return;
+        }
+      }
+      setSelected(new Set());
+    });
+  }
   const previewIndexByBookingId = new Map(filteredRows.filter((r) => r.figurant_id).map((r, i) => [r.id, i]));
 
 
@@ -1878,6 +1948,42 @@ export function BookingsTable({
         </div>
       )}
 
+      {/* Couples incomplets (30/12/2026, Loïc : « des warning, attention il manque le/la partenaire »). Dans la page,
+          au-dessus de la liste : jamais en bandeau flottant. Le pictogramme et le texte portent l'information. */}
+      {incomplets.length > 0 && (
+        <section aria-label="Couples incomplets" className="flex flex-col gap-2 rounded-2xl border-2 border-text bg-ink-raised px-4 py-3">
+          <p className="text-sm font-bold text-text">
+            ⚠️ {incomplets.length} couple{incomplets.length > 1 ? "s" : ""} incomplet{incomplets.length > 1 ? "s" : ""} dans cette journée
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {incomplets.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm text-text">
+                <span>
+                  {c.etat === "absent" ? (
+                    <>
+                      Il manque <strong className="font-bold">{c.partenaire}</strong>, partenaire de {c.personne}.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="font-bold">{c.partenaire}</strong> ne vient plus (partenaire de {c.personne}).
+                    </>
+                  )}
+                </span>
+                {c.etat === "absent" && (
+                  <Button type="button" variant="secondary" taille="petit" disabled={pending} onClick={() => ajouterPartenaire(c.id)}>
+                    ＋ L&apos;ajouter à cette journée
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-text-muted">
+            « ＋ L&apos;ajouter » met la personne dans la journée avec la même fonction, le même cachet et le même horaire. Aucun message n&apos;est envoyé.
+          </p>
+        </section>
+      )}
+      {coupleErreur && <p role="alert" className="text-sm font-semibold text-danger">{coupleErreur}</p>}
+
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -2316,6 +2422,16 @@ export function BookingsTable({
               <Button type="button" variant="secondary" disabled={pending} onClick={mettreEnReserve}>
                 🗄️ Mettre en réserve
               </Button>
+              {projetId && couplesSelection.former && (
+                <Button type="button" variant="secondary" disabled={pending} onClick={formerCouple}>
+                  👫 Mettre en couple
+                </Button>
+              )}
+              {projetId && couplesSelection.separer.length > 0 && (
+                <Button type="button" variant="secondary" disabled={pending} onClick={separerCouples}>
+                  ✂️ Séparer le couple
+                </Button>
+              )}
               <Button type="button" variant="ghost" disabled={pending} onClick={hideSelection}>
                 ✖️ Masquer de l&apos;écran
               </Button>
