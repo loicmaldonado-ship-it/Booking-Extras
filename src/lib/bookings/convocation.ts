@@ -9,7 +9,8 @@ function formatDateFr(date: string) {
   return `${weekday} ${d.getDate()} ${month}`;
 }
 
-function formatHeure(heure: string) {
+// « 07H30 » : l'heure telle que l'écrit la convocation (aussi la variable {heure} des messages).
+export function formatHeure(heure: string) {
   const [h, m] = heure.slice(0, 5).split(":");
   return `${h}H${m}`;
 }
@@ -40,6 +41,8 @@ export type MessageTokenKey =
   | "role"
   | "lien"
   | "horaire"
+  // Heure de convocation de la personne ce jour-là (« 07H30 »), vide tant qu'elle n'est pas donnée.
+  | "heure"
   | "deadline";
 
 export function substituteTokens(text: string, tokens: Partial<Record<MessageTokenKey, string>>) {

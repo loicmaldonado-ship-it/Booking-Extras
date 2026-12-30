@@ -24,6 +24,8 @@ import { JourneeTabs } from "@/components/bookings/journee-tabs";
 import { QuickAddFigurant } from "@/components/bookings/quick-add-figurant";
 import { AjoutRapideBooking } from "@/components/bookings/ajout-rapide-booking";
 import { ModifierPdt, BandeauJourneeBasculee } from "@/components/bookings/modifier-pdt";
+import { BoutonDecalerConvocation } from "@/components/bookings/decaler-convocation";
+import { personnesDecalage } from "@/lib/bookings/decalage-regles";
 import { MODELE_PDT_DEFAUT } from "@/lib/bookings/pdt";
 import { DupliquerJournee } from "@/components/bookings/dupliquer-journee";
 import { getPhotosByFigurantId, getPortraitsByFigurantId, pickPortrait } from "@/lib/documents/data";
@@ -33,6 +35,7 @@ import { getBesoinsByJournee } from "@/lib/bookings/besoins";
 import { getJourneePartageLien } from "@/lib/partage/actions";
 import { getSiteOrigin } from "@/lib/partage/data";
 import { aujourdhuiIsoParis, formatDateLong } from "@/lib/format-date";
+import { projetNomPublic } from "@/lib/projets/types";
 import { EnteteProjet, prechargerEnteteProjet } from "@/components/bookings/entete-projet";
 import { BoutonJournees, SupprimerJourneeVide } from "@/components/bookings/bouton-journees";
 import { RangeeJournees } from "@/components/bookings/rangee-journees";
@@ -510,6 +513,16 @@ export default async function JourneeDashboardPage({
             <QuickAddFigurant projetId={projet_id} date={date} alreadyBookedIds={figurantIds} />
             <AjoutRapideBooking projetId={projet_id} date={date} />
             <ModifierPdt projetId={projet_id} date={date} modeleInitial={projet?.modele_message_pdt || MODELE_PDT_DEFAUT} />
+            {/* Convocation déjà partie et heure décalée par le plateau : l'heure change avec le message qui prévient. */}
+            <BoutonDecalerConvocation
+              projetId={projet_id}
+              date={date}
+              dateLongue={formatDateLong(date)}
+              projetNom={projetNomPublic(bookings[0]?.projets ?? null, "notre tournage")}
+              signature={bookings[0]?.projets?.signature ?? ""}
+              personnes={personnesDecalage(bookings)}
+              publicOrigin={publicOrigin}
+            />
             {currentJournee && (
               <DupliquerJournee
                 projetId={projet_id}

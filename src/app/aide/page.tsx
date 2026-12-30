@@ -1730,6 +1730,22 @@ export default function AidePage() {
               reconfirme. <UI>📅 Ajouter des dates</UI>, lui, garde la date actuelle et en ajoute d&apos;autres.
             </>,
             <>
+              <strong className="text-text">La convocation est partie et le plateau décale l&apos;heure</strong> (« 30
+              minutes plus tard » à 20 h la veille) : <UI>⏱ Décaler la convocation</UI>, en haut de la journée pour
+              tout le monde, ou dans la barre du bas pour les seules personnes cochées. Choisis le décalage (15, 30,
+              45 minutes, 1 heure, plus tard ou plus tôt) ou <UI>Une heure précise</UI>, puis <UI>✉️ Mail</UI> ou{" "}
+              <UI>📱 Texto</UI>. La fenêtre montre les heures avant et après, et le message tel qu&apos;il sera reçu.
+              L&apos;heure et le message partent ensemble : les personnes déjà convoquées reçoivent « Changement
+              d&apos;horaire » avec leur nouvelle heure et un lien « 👍 Bien reçu » — il n&apos;existe pas de bouton
+              pour décaler sans prévenir. Celles qui ne sont pas encore convoquées changent d&apos;heure sans message
+              (elle sera dans leur convocation). Qui a vu le changement se lit dans l&apos;onglet{" "}
+              <UI>💬 Messages</UI>, bulle « Changement d&apos;horaire », avec les relances. Les personnes sans email
+              (ou sans portable) sont nommées avant et après l&apos;envoi, pour les joindre autrement. Si rien ne part
+              (boîte mail en panne, relais éteint), la fenêtre reste ouverte : <UI>🔁 Réessayer l&apos;envoi</UI> ou{" "}
+              <UI>↩️ Remettre les anciennes heures</UI>. Dans tes propres messages, la variable{" "}
+              <UI>{"{heure}"}</UI> écrit l&apos;heure de convocation de chaque personne.
+            </>,
+            <>
               Pour <strong className="text-text">enlever quelqu&apos;un de la journée</strong>, coche-le·la puis{" "}
               <UI>🗑 Retirer de la journée</UI> (après confirmation, sans message envoyé). Retiré·e par erreur ?{" "}
               <UI>🗑 Corbeille</UI> (bandeau du projet) le·la remet dans la journée pendant 30 jours, avec son statut, son
