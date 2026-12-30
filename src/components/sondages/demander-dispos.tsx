@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import { SelectMenu } from "@/components/ui/menu-choix";
 import { MultiDateCalendar } from "@/components/ui/multi-date-calendar";
-import { creerEtEnvoyerSondage } from "@/lib/sondages/sondage-actions";
-import { SONDAGE_DATES_MAX, SONDAGE_DESTINATAIRES_MAX, SONDAGE_MESSAGE_MAX, jourEcrit, mailSondage } from "@/lib/sondages/sondage-regles";
+import { creerSondage, envoyerPaquetSondage } from "@/lib/sondages/sondage-actions";
+import { SONDAGE_DATES_MAX, SONDAGE_DESTINATAIRES_MAX, SONDAGE_MESSAGE_MAX, bilanEnvoiSondage, envoyerParPaquets, jourEcrit, mailSondage } from "@/lib/sondages/sondage-regles";
 
 // Sondage de disponibilités (30/12/2026) : la fenêtre « 📅 Demander les disponibilités ». On choisit le projet et les
 // dates, on voit le mail qui va partir (envoi en groupe = on confirme en voyant ce qui part), puis le bilan.
@@ -27,6 +27,7 @@ export function DemanderDispos({
   const [dates, setDates] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState("");
   const [enCours, demarrer] = useTransition();
+  const [faits, setFaits] = useState(0);
   const [bilan, setBilan] = useState<{ error?: string; message?: string } | null>(null);
   const n = figurantIds.length;
   const choisies = [...dates].sort();
@@ -45,9 +46,14 @@ export function DemanderDispos({
 
   function envoyer() {
     demarrer(async () => {
-      const res = await creerEtEnvoyerSondage({ projetId, dates: choisies, message: message.trim() || null, figurantIds });
-      setBilan(res);
-      if (!res.error) onDone?.();
+      const { error, sondageId, destinataireIds } = await creerSondage({ projetId, dates: choisies, message: message.trim() || null, figurantIds });
+      if (error || !sondageId || !destinataireIds) {
+        setBilan({ error: error ?? "Demande impossible à créer, réessaie." });
+        return;
+      }
+      const envoi = await envoyerParPaquets(destinataireIds, (paquet) => envoyerPaquetSondage(sondageId, paquet), setFaits);
+      setBilan({ message: `${bilanEnvoiSondage(envoi)} Les réponses arrivent dans Bookings, bouton « 📅 Disponibilités ».` });
+      onDone?.();
     });
   }
 
@@ -123,7 +129,7 @@ export function DemanderDispos({
       )}
       <div>
         <Button type="button" disabled={enCours || trop || !projetId || choisies.length === 0} onClick={envoyer}>
-          {enCours ? "Envoi en cours…" : `📅 Envoyer la demande à ${n} profil${n > 1 ? "s" : ""}`}
+          {enCours ? `Envoi en cours… ${faits}/${n} (garde cette page ouverte)` : `📅 Envoyer la demande à ${n} profil${n > 1 ? "s" : ""}`}
         </Button>
       </div>
     </div>

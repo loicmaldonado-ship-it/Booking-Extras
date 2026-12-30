@@ -61,6 +61,18 @@ test('le bilan d\'un envoi, en mots', () => {
   assert.equal(m.bilanEnvoiSondage({ envoyes: 1, sansEmail: 2, echecs: 1 }), '1 demande envoyée · 2 profils sans email · ⚠️ 1 envoi en échec.');
 });
 
+test('les mails partent par paquets de 10 ; un paquet coupé ne bloque pas les suivants', async () => {
+  const ids = Array.from({ length: 23 }, (_, i) => `d${i}`);
+  const vus = [];
+  const total = await m.envoyerParPaquets(ids, async (paquet) => {
+    vus.push(paquet.length);
+    if (vus.length === 2) throw new Error('coupure');
+    return { bilan: { envoyes: paquet.length, sansEmail: 0, echecs: 0 } };
+  });
+  assert.deepEqual(vus, [10, 10, 3]);
+  assert.deepEqual(total, { envoyes: 13, sansEmail: 0, echecs: 10 });
+});
+
 test('la base : deux tables fermées au public, lues par le serveur seulement', () => {
   const sql = lire('supabase/migrations/20261230000004_sondages_dispos.sql');
   for (const t of ['sondages_dispos', 'sondage_dispos_destinataires']) {
@@ -80,8 +92,9 @@ test('les actions : accès au projet vérifié, jamais de fiche « Rôle », ré
   assert.match(a, /\.in\("id", ids\)\.eq\("est_comedien", false\)/);
   // Le mail part comme un message ordinaire : il est gardé dans l'historique de la fiche.
   assert.match(a, /recordFigurantMessage\(\{ figurantId: l\.figurant_id, corps, categorie: "libre", email, subject: sujet, projetId: sondage\.projet_id \}\)/);
-  // Relance : seulement les personnes sans réponse.
-  assert.match(a, /\.eq\("sondage_id", sondageId\)\s+\.is\("repondu_le", null\)/);
+  // Envoi et relance : par paquets, seulement les personnes sans réponse.
+  assert.match(a, /ids\.length > SONDAGE_PAQUET/);
+  assert.match(a, /\.eq\("sondage_id", sondageId\)\s+\.in\("id", ids\)\s+\.is\("repondu_le", null\)/);
   // Réponse publique : jeton vérifié, dates relues en base, « pas disponible » noté au calendrier de la fiche.
   const rep = a.slice(a.indexOf('export async function repondreSondage'));
   assert.match(rep, /if \(!UUID\.test\(token\)\) return \{ error: "Lien invalide\." \};/);

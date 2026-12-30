@@ -4,6 +4,8 @@
 export const SONDAGE_DATES_MAX = 31;
 export const SONDAGE_DESTINATAIRES_MAX = 150;
 export const SONDAGE_MESSAGE_MAX = 600;
+// Mails envoyés par appel au serveur : 150 d'un coup dépasseraient le temps permis et s'arrêteraient en route.
+export const SONDAGE_PAQUET = 10;
 
 export type DestinataireSondage = {
   id: string;
@@ -100,8 +102,30 @@ export function reponseValide(datesSondage: string[], reponses: Record<string, b
   return { ok: true, dispos: datesSondage.filter((d) => reponses[d] === true) };
 }
 
+export type BilanSondage = { envoyes: number; sansEmail: number; echecs: number };
+
+// Envoie paquet par paquet et additionne. Un paquet qui échoue en entier compte en échecs, les suivants partent quand même.
+export async function envoyerParPaquets(
+  ids: string[],
+  envoyer: (paquet: string[]) => Promise<{ error?: string; bilan?: BilanSondage }>,
+  avancement?: (faits: number) => void
+): Promise<BilanSondage> {
+  const total = { envoyes: 0, sansEmail: 0, echecs: 0 };
+  for (let i = 0; i < ids.length; i += SONDAGE_PAQUET) {
+    const paquet = ids.slice(i, i + SONDAGE_PAQUET);
+    avancement?.(i);
+    const res = await envoyer(paquet).catch(() => ({ error: "coupure", bilan: undefined }));
+    if (res.bilan) {
+      total.envoyes += res.bilan.envoyes;
+      total.sansEmail += res.bilan.sansEmail;
+      total.echecs += res.bilan.echecs;
+    } else total.echecs += paquet.length;
+  }
+  return total;
+}
+
 // Le bilan d'un envoi, en une phrase.
-export function bilanEnvoiSondage(r: { envoyes: number; sansEmail: number; echecs: number }): string {
+export function bilanEnvoiSondage(r: BilanSondage): string {
   const s = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
   return `${[
     r.envoyes > 0 ? s(r.envoyes, "demande envoyée", "demandes envoyées") : "Aucune demande envoyée",

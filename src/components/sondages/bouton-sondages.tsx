@@ -6,8 +6,8 @@ import { Modale } from "@/components/ui/modale";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
 import { nomComplet } from "@/lib/noms";
-import { lireSondages, relancerSondage, supprimerSondage } from "@/lib/sondages/sondage-actions";
-import { jourEcrit, reponsesParDate, resumeSondage, titreSondage, type DestinataireSondage, type Sondage } from "@/lib/sondages/sondage-regles";
+import { envoyerPaquetSondage, lireSondages, supprimerSondage } from "@/lib/sondages/sondage-actions";
+import { bilanEnvoiSondage, envoyerParPaquets, jourEcrit, reponsesParDate, resumeSondage, titreSondage, type DestinataireSondage, type Sondage } from "@/lib/sondages/sondage-regles";
 
 const jour = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" });
 const noms = (liste: DestinataireSondage[]) => liste.map((d) => nomComplet(d)).join(", ");
@@ -43,10 +43,11 @@ export function BoutonSondages({ projetId, projetNom }: { projetId: string; proj
   }
 
   function relancer(s: Sondage) {
-    setInfo(null);
+    const ids = reponsesParDate(s).sansReponse.map((d) => d.id);
+    setInfo("Envoi en cours… garde cette page ouverte.");
     demarrer(async () => {
-      const res = await relancerSondage(s.id);
-      setInfo(res.error ? `⚠️ ${res.error}` : (res.message ?? null));
+      const envoi = await envoyerParPaquets(ids, (paquet) => envoyerPaquetSondage(s.id, paquet), (faits) => setInfo(`Envoi en cours… ${faits}/${ids.length} (garde cette page ouverte)`));
+      setInfo(bilanEnvoiSondage(envoi));
       const relu = await lireSondages(projetId);
       if (!relu.error) setSondages(relu.sondages ?? []);
     });
@@ -135,9 +136,9 @@ export function BoutonSondages({ projetId, projetNom }: { projetId: string; proj
                         <p className="text-sm text-text">
                           <strong className="font-bold">⏳ Sans réponse ({sansReponse.length})</strong> : {noms(sansReponse)}
                         </p>
-                        {sansReponse.some((d) => d.erreur) && (
+                        {sansReponse.some((d) => d.erreur || !d.envoyeLe) && (
                           <p className="text-sm font-semibold text-text">
-                            ⚠️ Mail pas parti : {sansReponse.filter((d) => d.erreur).map((d) => `${nomComplet(d)} (${d.erreur})`).join(", ")}
+                            ⚠️ Mail pas parti : {sansReponse.filter((d) => d.erreur || !d.envoyeLe).map((d) => `${nomComplet(d)} (${d.erreur ?? "envoi interrompu"})`).join(", ")}
                           </p>
                         )}
                       </div>

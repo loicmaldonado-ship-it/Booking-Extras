@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { comparerNoms, formatPrenom } from "@/lib/noms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
@@ -11,10 +10,11 @@ import {
   SONDAGE_DATES_MAX,
   SONDAGE_DESTINATAIRES_MAX,
   SONDAGE_MESSAGE_MAX,
-  bilanEnvoiSondage,
+  SONDAGE_PAQUET,
   datesValides,
   mailSondage,
   reponseValide,
+  type BilanSondage,
   type Sondage,
 } from "@/lib/sondages/sondage-regles";
 
@@ -46,9 +46,8 @@ async function projetDuSondage(sondageId: string) {
 async function envoyerAux(
   sondage: { id: string; projet_id: string; dates: string[]; message: string | null },
   projetNom: string,
-  lignes: LigneDestinataire[],
-  relance: boolean
-) {
+  lignes: LigneDestinataire[]
+): Promise<BilanSondage> {
   const supabase = createAdminClient();
   const origine = await getSiteOrigin();
   const bilan = { envoyes: 0, sansEmail: 0, echecs: 0 };
@@ -69,19 +68,21 @@ async function envoyerAux(
     bilan.envoyes++;
     await supabase
       .from("sondage_dispos_destinataires")
-      .update(relance ? { relances: l.relances + 1, erreur: null } : { envoye_le: new Date().toISOString(), erreur: null })
+      // Déjà reçu une fois : c'est une relance. Sinon (premier envoi, ou premier envoi raté) : c'est l'envoi.
+      .update(l.envoye_le ? { relances: l.relances + 1, erreur: null } : { envoye_le: new Date().toISOString(), erreur: null })
       .eq("id", l.id);
   }
   return bilan;
 }
 
-// « 📅 Demander les disponibilités » : crée la demande, ses destinataires, et envoie un mail à chacun.
-export async function creerEtEnvoyerSondage(params: {
+// « 📅 Demander les disponibilités » : crée la demande et ses destinataires. Les mails partent ensuite par paquets
+// (envoyerPaquetSondage), lancés par la fenêtre.
+export async function creerSondage(params: {
   projetId: string;
   dates: string[];
   message: string | null;
   figurantIds: string[];
-}): Promise<{ error?: string; message?: string }> {
+}): Promise<{ error?: string; sondageId?: string; destinataireIds?: string[] }> {
   if (!UUID.test(params.projetId)) return { error: "Choisis un projet." };
   const refus = await checkProjetAccess(params.projetId);
   if (refus) return { error: refus };
@@ -96,33 +97,26 @@ export async function creerEtEnvoyerSondage(params: {
 
   const supabase = createAdminClient();
   const acteur = await getCurrentProfile();
-  const [{ data: projet }, { data: fiches }] = await Promise.all([
-    supabase.from("projets").select("nom, confidentiel, nom_code").eq("id", params.projetId).maybeSingle(),
-    // Jamais de fiche « Rôle » ici : la figuration seulement (les rôles passent par le Casting et leurs agents).
-    supabase.from("figurants").select("id").in("id", ids).eq("est_comedien", false),
-  ]);
-  if (!projet) return { error: "Projet introuvable." };
+  // Jamais de fiche « Rôle » ici : la figuration seulement (les rôles passent par le Casting et leurs agents).
+  const { data: fiches } = await supabase.from("figurants").select("id").in("id", ids).eq("est_comedien", false);
   if (!fiches || fiches.length === 0) return { error: "Aucun profil à qui écrire." };
 
   const { data: sondage, error } = await supabase
     .from("sondages_dispos")
     .insert({ projet_id: params.projetId, dates, message, cree_par: acteur?.id ?? null })
-    .select("id, projet_id, dates, message")
+    .select("id")
     .single();
   if (error || !sondage) return { error: "Demande impossible à créer, réessaie." };
   const { data: lignes, error: errLignes } = await supabase
     .from("sondage_dispos_destinataires")
     .insert(fiches.map((f) => ({ sondage_id: sondage.id, figurant_id: f.id })))
-    .select("id, figurant_id, token, envoye_le, erreur, relances, repondu_le, dispos, figurants(prenom, nom, email)")
-    .returns<LigneDestinataire[]>();
+    .select("id");
   if (errLignes || !lignes) {
     await supabase.from("sondages_dispos").delete().eq("id", sondage.id);
     return { error: "Destinataires impossibles à enregistrer, réessaie." };
   }
 
-  const bilan = await envoyerAux(sondage, projetNomPublic(projet), lignes, false);
-  revalidatePath("/bookings/documents");
-  return { message: `${bilanEnvoiSondage(bilan)} Les réponses arrivent dans Bookings, bouton « 📅 Disponibilités ».` };
+  return { sondageId: sondage.id, destinataireIds: lignes.map((l) => l.id) };
 }
 
 // Les demandes d'un projet et leurs réponses (lues à l'ouverture de la fenêtre « 📅 Disponibilités »).
@@ -163,22 +157,24 @@ export async function lireSondages(projetId: string): Promise<{ error?: string; 
   };
 }
 
-// « 🔔 Relancer » : le même mail, seulement aux personnes qui n'ont pas encore répondu.
-export async function relancerSondage(sondageId: string): Promise<{ error?: string; message?: string }> {
+// Envoie le mail à un paquet de destinataires d'une demande (premier envoi, ou « 🔔 Relancer »). Qui a déjà répondu
+// n'est jamais relancé.
+export async function envoyerPaquetSondage(sondageId: string, destinataireIds: string[]): Promise<{ error?: string; bilan?: BilanSondage }> {
   const sondage = await projetDuSondage(sondageId);
   if (!sondage) return { error: "Demande introuvable." };
   const refus = await checkProjetAccess(sondage.projet_id);
   if (refus) return { error: refus };
+  const ids = [...new Set(destinataireIds)].filter((id) => UUID.test(id));
+  if (ids.length === 0 || ids.length > SONDAGE_PAQUET) return { error: "Paquet invalide." };
   const { data: lignes, error } = await createAdminClient()
     .from("sondage_dispos_destinataires")
     .select("id, figurant_id, token, envoye_le, erreur, relances, repondu_le, dispos, figurants(prenom, nom, email)")
     .eq("sondage_id", sondageId)
+    .in("id", ids)
     .is("repondu_le", null)
     .returns<LigneDestinataire[]>();
   if (error) return { error: "Impossible de lire les destinataires. Réessaie." };
-  if (!lignes || lignes.length === 0) return { message: "Tout le monde a déjà répondu." };
-  const bilan = await envoyerAux(sondage, projetNomPublic(sondage.projets), lignes, true);
-  return { message: bilanEnvoiSondage(bilan).replace("demande", "relance") };
+  return { bilan: await envoyerAux(sondage, projetNomPublic(sondage.projets), lignes ?? []) };
 }
 
 // Supprime une demande et ses réponses (les indisponibilités déjà notées sur les fiches restent).
