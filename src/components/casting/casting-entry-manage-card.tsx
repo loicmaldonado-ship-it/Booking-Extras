@@ -854,6 +854,7 @@ export function CastingEntryManageCard({
   commentairesReel = 0,
   ficheMensu = false,
   origine = null,
+  indispo = null,
   homonymes = null,
   presentiel,
   roleNom = null,
@@ -879,6 +880,8 @@ export function CastingEntryManageCard({
   ficheMensu?: boolean;
   // D'où vient le profil (agent, lien du rôle, ajouté par quelqu'un de l'équipe), pages de l'équipe seulement.
   origine?: string | null;
+  // « Indisponible le 14/01 » : la personne s'est déclarée indisponible pendant les dates de tournage du rôle.
+  indispo?: string | null;
   // Même nom qu'un profil de la base (fiche sans compte, proposée par un agent par exemple).
   homonymes?: Homonymes | null;
   // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
@@ -1121,6 +1124,7 @@ export function CastingEntryManageCard({
             </span>
           )}
           {origine && <span className="text-sm text-text-muted">{origine}</span>}
+          {indispo && <span className="w-fit rounded-full border-2 border-text bg-ink px-2 py-0.5 text-xs font-bold text-text">⚠️ {indispo}</span>}
         </span>
         <span className="shrink-0 rounded-full border border-border-strong px-2 py-0.5 text-xs font-medium">
           🎬 Vidéos / photos

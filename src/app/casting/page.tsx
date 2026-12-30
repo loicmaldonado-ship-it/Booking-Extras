@@ -17,6 +17,9 @@ import { getSiteOrigin, getCastingDocsVisibility } from "@/lib/partage/data";
 import { CastingDocsVisibilityToggle } from "@/components/casting/casting-docs-visibility-toggle";
 import { CastingReelOptions } from "@/components/casting/casting-reel-options";
 import { getReelOptions } from "@/lib/partage/data";
+import { lireParLots } from "@/lib/supabase/par-lots";
+import { ouverturesLiensCasting } from "@/lib/partage/ouvertures";
+import { indisposDuRole, phraseIndispo, phraseOuvertures } from "@/lib/casting/casting-plus-regles";
 import { getRetourReel } from "@/lib/casting/reel-data";
 import { getOriginesEntrees } from "@/lib/casting/origine-data";
 import { getHomonymesEntrees } from "@/lib/casting/homonymes";
@@ -168,6 +171,10 @@ export default async function CastingPage({
   const idsComediens = isOwner(profile) ? [] : [...new Set(entries.filter((e) => e.figurants?.est_comedien).map((e) => e.figurant_id))];
   // Vidéos à ranger par journée (bac des vidéos), seulement quand le volet des journées est ouvert.
   const lireBac = voletPresentiel && !journeeOuverte && presentielJournees.length > 0;
+  // Dates de tournage des rôles affichés : la fenêtre dans laquelle chercher les indisponibilités déclarées.
+  const joursRoles = roles.flatMap((r) => (r.date_tournage ? [r.date_tournage, r.date_tournage_fin ?? r.date_tournage] : []));
+  const premierJour = joursRoles.length > 0 ? joursRoles.reduce((a, b) => (a < b ? a : b)) : null;
+  const dernierJour = joursRoles.length > 0 ? joursRoles.reduce((a, b) => (a > b ? a : b)) : null;
   const [
     photosByFigurant,
     videoPairsByEntry,
@@ -177,6 +184,8 @@ export default async function CastingPage({
     [liensCategorie, lienTout],
     { data: fichesComediens },
     { data: bac },
+    ouverturesLiens,
+    { data: indisposLues },
   ] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCastingVideoUrlPairsByEntries(
@@ -204,7 +213,33 @@ export default async function CastingPage({
     lireBac
       ? supabase.from("casting_presentiel_videos_bac").select("journee_id").eq("projet_id", currentProjetId).limit(5000)
       : Promise.resolve({ data: [] as { journee_id: string }[] }),
+    // Qui a ouvert les liens réal du projet (rappelé à côté de chaque lien).
+    ouverturesLiensCasting(currentProjetId),
+    // Indisponibilités déclarées pendant les dates de tournage des rôles affichés (30/12/2026).
+    premierJour && dernierJour
+      ? lireParLots<{ figurant_id: string; date: string }>([...new Set(filteredEntries.map((e) => e.figurant_id))], (lot, from, to) =>
+          supabase
+            .from("figurant_indisponibilites")
+            .select("figurant_id, date")
+            .in("figurant_id", lot)
+            .gte("date", premierJour)
+            .lte("date", dernierJour)
+            .order("figurant_id")
+            .order("date")
+            .range(from, to)
+        )
+      : Promise.resolve({ data: [] as { figurant_id: string; date: string }[] }),
   ]);
+  // Par fiche : « Indisponible le 14/01 » quand une indisponibilité tombe dans les dates de tournage de son rôle.
+  const indisposParPersonne = new Map<string, string[]>();
+  for (const i of indisposLues ?? []) indisposParPersonne.set(i.figurant_id, [...(indisposParPersonne.get(i.figurant_id) ?? []), i.date]);
+  const roleParId = new Map(roles.map((r) => [r.id, r]));
+  const indisposByEntry: Record<string, string> = {};
+  for (const e of filteredEntries) {
+    const role = roleParId.get(e.role_id);
+    const jours = role ? indisposDuRole(indisposParPersonne.get(e.figurant_id) ?? [], role.date_tournage, role.date_tournage_fin) : [];
+    if (jours.length > 0) indisposByEntry[e.id] = phraseIndispo(jours);
+  }
   if (idsComediens.length > 0) {
     const pool = comedienPoolIdFor(profile);
     const autres = new Set((fichesComediens ?? []).filter((f) => f.comedien_pool_id !== pool).map((f) => f.id));
@@ -297,6 +332,10 @@ export default async function CastingPage({
                   titre={lien.titre}
                   titrePlaceholder={lien.cat ? `${CATEGORIE_CACHET_LABELS[lien.cat]}s — ${projet.nom}` : `Casting — ${projet.nom}`}
                 >
+                  {/* Qui a ouvert ce lien (30/12/2026) : pour savoir si le·la réal a regardé avant de relancer. */}
+                  {lien.token && (
+                    <p className="text-sm font-semibold text-text">👁 {phraseOuvertures(ouverturesLiens[lien.cat ?? "tout"] ?? [])}</p>
+                  )}
                   <CastingDocsVisibilityToggle
                     projetId={currentProjetId}
                     categorie={lien.cat}
@@ -471,6 +510,7 @@ export default async function CastingPage({
                 commentairesReelByEntry={retourReel.commentairesParEntry}
                 origineByEntry={origineByEntry}
                 homonymesByEntry={homonymesByEntry}
+                indisposByEntry={indisposByEntry}
                 position={i + 1}
                 defaultOpen
               />

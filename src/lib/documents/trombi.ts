@@ -176,7 +176,8 @@ function genreOrder(genre: string | null) {
 // document a son propre tri imposé, indépendant du tri additif des autres
 // documents. Le genre est séparé pour que l'équipe HMC organise ses postes
 // de prépa (femme/homme/non-binaire) sans avoir à trier elle-même.
-export function buildFixedOrderTrombiItems(bookings: ConfirmedBooking[]): TrombiItem[] {
+export function buildFixedOrderTrombiItems(bookings: ConfirmedBooking[], couples?: CouplesTrombi): TrombiItem[] {
+  const presents = new Set(bookings.map((b) => b.figurant.id));
   const byHeure = new Map<string, ConfirmedBooking[]>();
   for (const b of bookings) {
     const key = b.heure_convocation ?? "";
@@ -216,8 +217,9 @@ export function buildFixedOrderTrombiItems(bookings: ConfirmedBooking[]): Trombi
           (a, b) => (a.fonction ?? "").localeCompare(b.fonction ?? "") || nomSort(a, b)
         );
         const headerLabel = `${heureLabel} · ${genreLabel} · ${sorted[0]?.cachet ?? "Cachet non assigné"}`;
-        for (const booking of sorted) {
-          items.push({ booking, headerLabel });
+        // Le nombre du groupe à côté de son titre ; un couple reste côte à côte dans son groupe (30/12/2026).
+        for (const i of avecCouples(sorted, couples, presents)) {
+          items.push({ ...i, headerLabel, groupCount: sorted.length });
         }
       }
     }
