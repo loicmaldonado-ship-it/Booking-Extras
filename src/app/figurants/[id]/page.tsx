@@ -22,6 +22,8 @@ import { ZoomableImage } from "@/components/ui/zoomable-image";
 import { galleryIndexOfUrl, toGalleryPhotos } from "@/lib/figurants/photo-labels";
 import { computeAge } from "@/lib/documents/fields";
 import { alerteFiche, phraseDossier } from "@/lib/minors/seize-ans-regles";
+import { demandeRecente, photosAnciennes, phrasePhotos, type EtatPhotos } from "@/lib/figurants/photos-fraicheur-regles";
+import { DemanderPhotos } from "@/components/figurants/demander-photos";
 import { ageOnDate, todayInParis } from "@/lib/minors/model";
 import { dossiersDuProfil } from "@/lib/minors/etat-dossiers";
 import { hasSectionAccess } from "@/lib/auth/sections";
@@ -116,10 +118,15 @@ export default async function FigurantDetailPage({
   if (accessibleIds !== null) bookingsQuery = bookingsQuery.in("projet_id", idsOrNone(accessibleIds));
   const { data: bookings } = await bookingsQuery.returns<FigurantBookingRow[]>();
 
-  const { data: indispos } = await supabase
-    .from("figurant_indisponibilites")
-    .select("date")
-    .eq("figurant_id", id);
+  // Indisponibilités et état des photos (de quand date la dernière, demande en cours) : lus ensemble.
+  const [{ data: indispos }, { data: etatPhotos }] = await Promise.all([
+    supabase.from("figurant_indisponibilites").select("date").eq("figurant_id", id),
+    supabase
+      .from("figurant_photos_etat")
+      .select("photos_maj_le, photos_demandees_le, refaites")
+      .eq("figurant_id", id)
+      .maybeSingle<EtatPhotos>(),
+  ]);
 
   // Mineur·e : où en sont ses dossiers (DRIEETS avant 16 ans), projet par projet. Rien n'est lu pour les majeur·es.
   const jourParis = todayInParis();
@@ -379,6 +386,10 @@ export default async function FigurantDetailPage({
             </p>
             {/* Fraîcheur de la fiche (30/12/2026) : toute modification compte, qu'elle vienne de la personne ou de l'équipe. */}
             {miseAJour && <p className="mt-1 text-sm text-text-muted">🕓 {miseAJour}</p>}
+            {/* Photos à rafraîchir (30/12/2026) : photos de plus d'un an, demande envoyée, ou photos refaites depuis. */}
+            {phrasePhotos(etatPhotos ?? null, jourParis) && (
+              <p className="mt-1 text-sm font-semibold text-text">{phrasePhotos(etatPhotos ?? null, jourParis)}</p>
+            )}
             {/* Moins de 16 ans (30/12/2026) : la date à partir de laquelle on peut l'embaucher sans DRIEETS, bien en vue. */}
             {alerteFiche(figurant.date_naissance, jourParis) && (
               <p role="note" className="mt-2 w-fit rounded-xl border-2 border-text bg-ink px-3 py-1.5 text-sm font-bold text-text">
@@ -472,6 +483,18 @@ export default async function FigurantDetailPage({
           <section className={BLOC} aria-label="Photos">
             <h2 className={TITRE}>📷 Photos</h2>
             <PhotoDropzones figurantId={id} photos={photos} partie="personne" />
+            {/* Photos à rafraîchir : la demande part d'ici, une personne à la fois (jamais une fiche « Rôle », ni deux fois en 30 jours). */}
+            {!figurant.est_comedien && figurant.email && (
+              <div className="empty:hidden">
+                <DemanderPhotos
+                  figurantId={id}
+                  prenom={formatPrenom(figurant.prenom)}
+                  nom={nomComplet(figurant)}
+                  anciennes={photosAnciennes(etatPhotos ?? null, jourParis)}
+                  dejaDemandees={demandeRecente(etatPhotos ?? null, jourParis)}
+                />
+              </div>
+            )}
           </section>
 
           <section className={BLOC} aria-label="Mensurations">
