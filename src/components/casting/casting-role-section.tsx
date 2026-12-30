@@ -19,6 +19,7 @@ import { cn } from "@/lib/cn";
 import { formatDateLong } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
 import { FicheProfil } from "@/components/casting/vue-globale-fiche";
+import type { SuiviCarte } from "@/components/messages/dernier-echange";
 import { nomComplet } from "@/lib/noms";
 import type { AvisReel } from "@/lib/casting/avis";
 import type { PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -83,6 +84,7 @@ export function CastingRoleSection({
   origineByEntry,
   homonymesByEntry,
   indisposByEntry,
+  suiviByEntry,
   position,
   defaultOpen = false,
 }: {
@@ -109,6 +111,8 @@ export function CastingRoleSection({
   homonymesByEntry?: Record<string, Homonymes>;
   // « Indisponible le 14/01 » par profil : indisponibilités déclarées pendant les dates de tournage du rôle.
   indisposByEntry?: Record<string, string>;
+  // Dernier échange et adresse mail qui ne marche pas, par profil.
+  suiviByEntry?: Record<string, SuiviCarte>;
   // Position 1-indexée dans l'ordre d'affichage actuel du projet — pas
   // juste role.ordre brut (qui peut être décalé/non contigu) : ce que le
   // champ numéro doit montrer et permettre de changer directement.
@@ -247,6 +251,7 @@ export function CastingRoleSection({
       commentairesReel={commentairesReelByEntry[entry.id] ?? 0}
       origine={origineByEntry?.[entry.id] ?? null}
       indispo={indisposByEntry?.[entry.id] ?? null}
+      suivi={suiviByEntry?.[entry.id] ?? null}
       homonymes={homonymesByEntry?.[entry.id] ?? null}
       presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
       onOuvrirMedias={() => setMedias({ entryId: entry.id, nom: nomComplet(entry.figurants) || "—" })}

@@ -55,6 +55,8 @@ import { formatDateLong, formatDayMonth } from "@/lib/format-date";
 import { selftapeEnvoyee } from "@/lib/casting/rangement";
 import { AlerteHomonyme } from "@/components/casting/alerte-homonyme";
 import type { Homonymes } from "@/lib/casting/homonymes";
+import { DernierEchangeLigne, type SuiviCarte } from "@/components/messages/dernier-echange";
+import { phraseMailRevenu } from "@/lib/email/mail-revenu-regles";
 
 // Case d'une photo demandée par le rôle, encore vide : choisir ou glisser une photo, ou la reprendre de son profil.
 // Exportée pour la fenêtre « 🎬 Vidéos / photos » (17/12/2026) : `onAjout` la recharge après la photo ajoutée.
@@ -855,6 +857,7 @@ export function CastingEntryManageCard({
   ficheMensu = false,
   origine = null,
   indispo = null,
+  suivi = null,
   homonymes = null,
   presentiel,
   roleNom = null,
@@ -882,6 +885,8 @@ export function CastingEntryManageCard({
   origine?: string | null;
   // « Indisponible le 14/01 » : la personne s'est déclarée indisponible pendant les dates de tournage du rôle.
   indispo?: string | null;
+  // Dernier échange (« Éléa lui a écrit hier ») et adresse mail qui ne marche pas.
+  suivi?: SuiviCarte | null;
   // Même nom qu'un profil de la base (fiche sans compte, proposée par un agent par exemple).
   homonymes?: Homonymes | null;
   // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
@@ -1125,6 +1130,10 @@ export function CastingEntryManageCard({
           )}
           {origine && <span className="text-sm text-text-muted">{origine}</span>}
           {indispo && <span className="w-fit rounded-full border-2 border-text bg-ink px-2 py-0.5 text-xs font-bold text-text">⚠️ {indispo}</span>}
+          {suivi?.mailRevenu && (
+            <span className="w-fit rounded-xl border-2 border-text bg-ink px-2 py-0.5 text-xs font-bold text-text">⚠️ {phraseMailRevenu(suivi.mailRevenu)}</span>
+          )}
+          {suivi?.echange && <DernierEchangeLigne echange={suivi.echange} maintenant={suivi.maintenant} />}
         </span>
         <span className="shrink-0 rounded-full border border-border-strong px-2 py-0.5 text-xs font-medium">
           🎬 Vidéos / photos

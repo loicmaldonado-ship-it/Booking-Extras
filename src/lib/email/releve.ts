@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProjetEmailCredentials } from "@/lib/projets/email";
 import { AVERTISSEMENT_EXPEDITEUR, expediteurAuthentifie } from "@/lib/email/authentification";
 import { identifiantMailValide, noteAutreAdresse } from "@/lib/email/reponse";
+import { adressesRevenues, estAvisDeRetour } from "@/lib/email/mail-revenu-regles";
 
 // Relève automatique des réponses par mail : chaque projet est relu dans SA
 // boîte d'envoi (celle configurée par la cheffe sur le projet ou sur
@@ -76,13 +77,38 @@ async function releverBoite(boite: Boite): Promise<ReleveResultat> {
     .eq("sender", "staff")
     .in("projet_id", boite.projetIds)
     .order("created_at", { ascending: false })
-    .limit(5000)
+    // La base ne rend jamais plus de 1000 lignes d'un coup : au-delà, l'adresse est cherchée une par une (chercherParAdresse).
+    .limit(1000)
     .returns<{ figurant_id: string; projet_id: string; created_at: string; figurants: { email: string | null } | null }[]>();
   const parEmail = new Map<string, { figurantId: string; projetId: string }>();
   for (const m of envoyes ?? []) {
     const email = m.figurants?.email?.toLowerCase();
     if (email && !parEmail.has(email)) parEmail.set(email, { figurantId: m.figurant_id, projetId: m.projet_id });
   }
+
+  // Personne à qui un projet de cette boîte a écrit, retrouvée par son adresse (ou celle de son agent).
+  const chercherParAdresse = async (adresse: string, champ: "email" | "agent_email" = "email") => {
+    const { data } = await supabase
+      .from("figurant_messages")
+      .select("figurant_id, projet_id, figurants!inner(id)")
+      .eq("sender", "staff")
+      .in("projet_id", boite.projetIds)
+      .ilike(`figurants.${champ}`, adresse.replace(/[\\%_]/g, (c) => `\\${c}`))
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ figurant_id: string; projet_id: string }>();
+    return data ? { figurantId: data.figurant_id, projetId: data.projet_id } : undefined;
+  };
+
+  // Avis de non-remise : seules les adresses de personnes à qui le site a écrit depuis cette boîte sont gardées (la
+  // boîte sert aussi à des mails personnels). L'avis doit être authentique : n'importe qui peut signer « mailer-daemon ».
+  const noterRetour = async (source: string, authResults: string[], de: string, le: string) => {
+    if (!expediteurAuthentifie(authResults, de)) return;
+    for (const { email, raison } of adressesRevenues(source)) {
+      const connue = parEmail.has(email) || (await chercherParAdresse(email)) || (await chercherParAdresse(email, "agent_email"));
+      if (connue) await supabase.from("emails_revenus").upsert({ email, revenu_le: le, raison });
+    }
+  };
 
   const { data: etat } = await supabase.from("boites_mail_releve").select("uidvalidity, dernier_uid").eq("boite", cle).maybeSingle();
 
@@ -118,7 +144,19 @@ async function releverBoite(boite: Boite): Promise<ReleveResultat> {
       try {
         const message = await client.fetchOne(String(uid), { envelope: true }, { uid: true });
         const de = message ? message.envelope?.from?.[0]?.address?.toLowerCase() : undefined;
-        let cible = de ? parEmail.get(de) : undefined;
+        if (message && de && estAvisDeRetour(de)) {
+          const avis = await client.fetchOne(String(uid), { source: true }, { uid: true });
+          if (!avis || !avis.source) continue;
+          const entetes = (await simpleParser(avis.source)).headerLines ?? [];
+          await noterRetour(
+            avis.source.toString("utf8"),
+            entetes.filter((h) => h.key === "authentication-results").map((h) => h.line),
+            de,
+            (message.envelope?.date ?? new Date()).toISOString()
+          );
+          continue;
+        }
+        let cible = de ? (parEmail.get(de) ?? (await chercherParAdresse(de))) : undefined;
         // Adresse inconnue, mais le mail répond à un mail parti du site (« en réponse à » son identifiant) : la
         // personne a répondu depuis une autre de ses adresses. Rattaché à elle, avec l'adresse signalée.
         let autreAdresse: string | null = null;
@@ -151,6 +189,8 @@ async function releverBoite(boite: Boite): Promise<ReleveResultat> {
         // Adresse « De » falsifiable : sans SPF/DKIM/DMARC valide selon Gmail, le message est importé avec un avertissement.
         const authResults = (parsed.headerLines ?? []).filter((h) => h.key === "authentication-results").map((h) => h.line);
         if (!expediteurAuthentifie(authResults, de!)) corps = `${AVERTISSEMENT_EXPEDITEUR}\n\n${corps}`;
+        // Elle nous écrit de cette adresse : elle marche, l'alerte « mail revenu » n'a plus lieu d'être.
+        else await supabase.from("emails_revenus").delete().eq("email", de!).lt("revenu_le", (message.envelope?.date ?? new Date()).toISOString());
         if (autreAdresse) corps = `${noteAutreAdresse(autreAdresse)}\n\n${corps}`;
 
         // Déjà importée par l'ancien bouton « Vérifier les réponses » (sans

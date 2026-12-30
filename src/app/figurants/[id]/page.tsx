@@ -32,6 +32,9 @@ import { MessageriePanel } from "@/components/figurants/messagerie-panel";
 import { FigurantAgentPanel } from "@/components/figurants/figurant-agent-panel";
 import { ContactReserve } from "@/components/figurants/contact-reserve";
 import { avecContactReserve, contactsReserves, voitProfilsSensibles } from "@/lib/figurants/sensibles";
+import { MailRevenuAlerte } from "@/components/figurants/mail-revenu-alerte";
+import { lireMailsRevenus, mailRevenuDe } from "@/lib/email/mails-revenus";
+import { phraseMailRevenu } from "@/lib/email/mail-revenu-regles";
 import { CopyEmailButton } from "@/components/figurants/copy-email-button";
 import { AccesCompteToggle } from "@/components/figurants/acces-compte-toggle";
 import { SendEspacePersoButton } from "@/components/figurants/send-espace-perso-button";
@@ -155,6 +158,8 @@ export default async function FigurantDetailPage({
     .eq("figurant_id", id)
     .not("numero_costume", "is", null);
   if (accessibleIds !== null) costumesQuery = costumesQuery.in("projet_id", idsOrNone(accessibleIds));
+  // « ⚠️ Mail revenu » : l'adresse de la fiche (ou de l'agent) ne marche pas.
+  const mailRevenu = mailRevenuDe(await lireMailsRevenus([figurant.email, figurant.agent_email]), figurant);
   const { data: costumes } = await costumesQuery.returns<{ id: string; numero_costume: string; projets: { nom: string } | null }[]>();
 
   // « 🗂️ Parcours » : ce que le profil a fait chez nous et qui de l'équipe a fait quoi, dans les projets accessibles.
@@ -450,6 +455,7 @@ export default async function FigurantDetailPage({
               <span className="break-all font-semibold">{figurant.email ?? (figurant.sensible && !voitSensibles ? "Email réservé" : "Email non renseigné")}</span>
               {figurant.email && <CopyEmailButton email={figurant.email} />}
             </div>
+            {mailRevenu && <MailRevenuAlerte figurantId={id} phrase={phraseMailRevenu(mailRevenu)} />}
           </div>
 
           <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-border pt-4">
