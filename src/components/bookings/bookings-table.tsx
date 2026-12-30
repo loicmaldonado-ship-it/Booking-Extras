@@ -36,6 +36,7 @@ import type { ProjetIndemnite } from "@/lib/indemnites/types";
 import { applyMajorationToBookings } from "@/lib/bareme/actions";
 import { formatMajorationValeur, type BaremeMajoration, type MajorationValeurType } from "@/lib/bareme/types";
 import { AddToJourneeBar } from "@/components/bookings/add-to-journee-bar";
+import { DemanderDispos } from "@/components/sondages/demander-dispos";
 import { ChangeDateBar } from "@/components/bookings/change-date-bar";
 import { BulleReponses, FenetreReponses } from "@/components/bookings/bulles-reponses";
 import { grouperReponses, personneSuivante } from "@/lib/bookings/reponses";
@@ -658,6 +659,8 @@ export function BookingsTable({
   const [essayageOpen, setEssayageOpen] = useState(false);
   const [castingOpen, setCastingOpen] = useState(false);
   const [addDatesOpen, setAddDatesOpen] = useState(false);
+  // Sondage de disponibilités : demander aux personnes cochées si elles sont libres à d'autres dates (raccord…).
+  const [disposOpen, setDisposOpen] = useState(false);
   // « ⏱ Décaler la convocation » sur les personnes cochées ; la fenêtre reste ouverte tant que le message n'est pas parti.
   const [decalerOpen, setDecalerOpen] = useState(false);
   const [decalerVerrou, setDecalerVerrou] = useState(false);
@@ -1281,7 +1284,7 @@ export function BookingsTable({
   }
 
   const selectedRows = rows.filter((r) => selected.has(r.id));
-  function ouvrirOutil(outil: "essayage" | "casting" | "changeDate" | "addDates" | "decaler") {
+  function ouvrirOutil(outil: "essayage" | "casting" | "changeDate" | "addDates" | "dispos" | "decaler") {
     setFigee({
       bookingIds: selectedRows.map((r) => r.id),
       figurantIds: selectedRows.map((r) => r.figurant_id).filter((id): id is string => !!id),
@@ -1290,6 +1293,7 @@ export function BookingsTable({
     setCastingOpen(outil === "casting");
     setChangeDateOpen(outil === "changeDate");
     setAddDatesOpen(outil === "addDates");
+    setDisposOpen(outil === "dispos");
     setDecalerOpen(outil === "decaler");
     if (outil === "essayage") setEssayageResult(null);
   }
@@ -2643,6 +2647,17 @@ export function BookingsTable({
         </Modale>
       )}
 
+      {disposOpen && projetId && (
+        <Modale titre="📅 Demander les disponibilités" sousTitre={`${figee.figurantIds.length} personne${figee.figurantIds.length > 1 ? "s" : ""}`} onClose={() => setDisposOpen(false)}>
+          <DemanderDispos
+            figurantIds={figee.figurantIds}
+            projets={[{ id: projetId, nom: rows[0]?.projets?.nom ?? "Ce projet" }]}
+            projetId={projetId}
+            onDone={() => setSelected(new Set())}
+          />
+        </Modale>
+      )}
+
       {castingOpen && projetId && (
         <Modale titre="🎬 Envoyer au casting" sousTitre={`${figee.figurantIds.length} personne${figee.figurantIds.length > 1 ? "s" : ""}`} onClose={() => setCastingOpen(false)} bloquee={pending}>
           <AddToCastingBar
@@ -2779,6 +2794,9 @@ export function BookingsTable({
                 </Button>
                 <Button type="button" variant="secondary" disabled={pending} onClick={() => ouvrirOutil("addDates")}>
                   📅 Ajouter des dates
+                </Button>
+                <Button type="button" variant="secondary" disabled={pending} onClick={() => ouvrirOutil("dispos")}>
+                  📅 Demander les dispos
                 </Button>
                 <Button type="button" variant="secondary" disabled={pending} onClick={() => ouvrirOutil("essayage")}>
                   👗 Essayage

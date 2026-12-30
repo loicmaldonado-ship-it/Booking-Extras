@@ -1759,6 +1759,19 @@ export default function AidePage() {
               <UI>{"{heure}"}</UI> écrit l&apos;heure de convocation de chaque personne.
             </>,
             <>
+              <strong className="text-text">Demander les disponibilités</strong> (raccord, jours qui s&apos;ajoutent) :
+              coche des figurant·es de la journée puis <UI>📅 Demander les dispos</UI> — ou coche des profils dans la
+              Base Profils puis <UI>📅 Demander les disponibilités</UI>. Clique les dates à demander, ajoute un mot si
+              tu veux : la fenêtre montre le mail avant l&apos;envoi (il part de la boîte mail du projet, 150 profils et 31 dates au
+              plus). Chacun reçoit un lien personnel, sans compte, où il répond « Disponible » ou « Pas disponible »
+              pour chaque date ; il peut corriger ensuite. Les réponses arrivent dans le bandeau du projet, bouton{" "}
+              <UI>📅 Disponibilités</UI> : pour chaque date, qui est disponible, qui ne l&apos;est pas, qui n&apos;a pas
+              répondu. <UI>＋ Ajouter à une journée</UI> envoie les disponibles d&apos;une date en booking,{" "}
+              <UI>🔔 Relancer</UI> réécrit aux personnes sans réponse, <UI>🗑 Retirer la demande</UI> l&apos;efface
+              après confirmation. Un « Pas disponible » est aussi noté dans le calendrier d&apos;indisponibilités de la
+              fiche. Ce n&apos;est pas une convocation : personne n&apos;est booké tant que tu ne l&apos;ajoutes pas.
+            </>,
+            <>
               Pour <strong className="text-text">enlever quelqu&apos;un de la journée</strong>, coche-le·la puis{" "}
               <UI>🗑 Retirer de la journée</UI> (après confirmation, sans message envoyé). Retiré·e par erreur ?{" "}
               <UI>🗑 Corbeille</UI> (bandeau du projet) le·la remet dans la journée pendant 30 jours, avec son statut, son

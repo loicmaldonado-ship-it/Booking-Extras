@@ -15,6 +15,7 @@ import { ZoomButton } from "@/components/ui/zoomable-image";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton } from "@/components/figurants/figurant-preview-modal";
 import { RangerDansUneListe } from "@/components/figurants/listes-profils";
+import { DemanderDispos } from "@/components/sondages/demander-dispos";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { retirerDeLaListe } from "@/lib/figurants/listes-actions";
 import type { ListeProfils } from "@/lib/figurants/listes-regles";
@@ -65,7 +66,7 @@ export function FigurantsTrombiGrid({
   const [erreurListe, setErreurListe] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Fenêtre d'action ouverte, avec les profils cochés à ce moment-là (elle garde le résultat affiché après l'envoi).
-  const [outil, setOutil] = useState<{ type: "booking" | "casting" | "liste"; ids: string[] } | null>(null);
+  const [outil, setOutil] = useState<{ type: "booking" | "casting" | "liste" | "dispos"; ids: string[] } | null>(null);
 
   // Sort la sélection de la liste ouverte (les fiches ne sont pas touchées).
   async function retirerDeLaListeOuverte() {
@@ -132,6 +133,9 @@ export function FigurantsTrombiGrid({
             <Button type="button" variant="secondary" onClick={() => setOutil({ type: "casting", ids: Array.from(selected) })}>
               🎬 Ajouter au casting ({selected.size})
             </Button>
+            <Button type="button" variant="secondary" onClick={() => setOutil({ type: "dispos", ids: Array.from(selected) })}>
+              📅 Demander les disponibilités ({selected.size})
+            </Button>
             <AjouterContactsMac libelle={`📇 Ajouter à mes contacts (${selected.size})`} demande={() => ({ type: "profils", figurantIds: Array.from(selected) })} />
             <Button type="button" variant="secondary" onClick={() => setOutil({ type: "liste", ids: Array.from(selected) })}>
               ⭐ Ranger dans une liste ({selected.size})
@@ -153,12 +157,22 @@ export function FigurantsTrombiGrid({
 
       {outil && (
         <Modale
-          titre={outil.type === "booking" ? "📋 Envoyer en booking" : outil.type === "casting" ? "🎬 Ajouter au casting" : "⭐ Ranger dans une liste"}
+          titre={
+            outil.type === "booking"
+              ? "📋 Envoyer en booking"
+              : outil.type === "casting"
+                ? "🎬 Ajouter au casting"
+                : outil.type === "dispos"
+                  ? "📅 Demander les disponibilités"
+                  : "⭐ Ranger dans une liste"
+          }
           sousTitre={`${outil.ids.length} profil${outil.ids.length > 1 ? "s" : ""}`}
           onClose={() => setOutil(null)}
         >
           {outil.type === "liste" ? (
             <RangerDansUneListe listes={listes} figurantIds={outil.ids} onDone={() => setSelected(new Set())} />
+          ) : outil.type === "dispos" ? (
+            <DemanderDispos figurantIds={outil.ids} projets={projets} onDone={() => setSelected(new Set())} />
           ) : outil.type === "booking" ? (
             <AddToJourneeBar figurantIds={outil.ids} projets={projets} onDone={() => setSelected(new Set())} />
           ) : (
