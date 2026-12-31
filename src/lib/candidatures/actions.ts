@@ -25,7 +25,7 @@ import { checkProjetAccess } from "@/lib/auth/session";
 import { getPhotosByFigurantId, getPhotosParCandidature } from "@/lib/documents/data";
 import { validateCandidatureChoices } from "./validation";
 import { validateCandidatureBulkIds } from "./bulk-guard";
-import { getOngletsForAnnonce, getTournagesConfirmesCount } from "./onglets";
+import { getOngletsForAnnonce, getHabitudeDe } from "./onglets";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getAnnonceDates } from "@/lib/annonces/data";
 import type { JourCandidature } from "@/components/candidatures/jour-chips";
@@ -862,7 +862,7 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
     { data: reponses },
     { data: dispos },
     { data: lien },
-    tournages,
+    habitude,
     { data: annonceDates },
     { data: joursPrevus },
   ] = await Promise.all([
@@ -878,7 +878,7 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
       .select("disponible, annonce_date_id")
       .eq("candidature_id", id),
     supabase.from("figurant_liens").select("url").eq("figurant_id", f.id).eq("label", LIEN_BANDE_DEMO).maybeSingle(),
-    getTournagesConfirmesCount([f.id]),
+    getHabitudeDe(f.id),
     supabase.from("annonce_dates").select("id, date").eq("annonce_id", c.annonce_id).order("date"),
     c.onglet_id
       ? supabase.from("candidature_onglets").select("annonce_date_id").eq("id", c.onglet_id).maybeSingle()
@@ -953,7 +953,7 @@ export async function getCandidatureTriData(id: string): Promise<{ error?: strin
         dansLaJournee: bookesLe.has(d.date),
       })),
       lienBandeDemo: lien?.url ?? null,
-      tournagesConfirmes: tournages.get(f.id) ?? 0,
+      habitude,
       alerteDistance: await alerteDistancePourFigurant(supabase, c.annonce_id, f.id),
     },
   };

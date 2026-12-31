@@ -1,3 +1,5 @@
+import type { Habitude } from "./deja-venu-regles";
+
 // Conservé pour compat historique (colonne encore en base) — l'app ne lit
 // plus que candidature_onglets / onglet_id pour le rangement des profils.
 export type CandidatureStatut = "en_attente" | "retenu" | "refuse";
@@ -67,7 +69,7 @@ export type TriCandidature = {
   // dans la journée de tournage.
   jours: { id: string; date: string; disponible: boolean; prevu: boolean; dansLaJournee: boolean }[];
   lienBandeDemo: string | null;
-  tournagesConfirmes: number;
+  habitude: Habitude;
   // Hors du rayon du décor (annonce avec ciblage par lieu).
   alerteDistance: { km: number; rayonKm: number } | null;
 };

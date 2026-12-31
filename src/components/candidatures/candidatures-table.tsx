@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { FonctionsDatalist } from "@/components/projets/fonctions-datalist";
 import { TONE_CLASSES } from "@/components/candidatures/onglet-picker";
+import { JAMAIS_VENU, type Habitude } from "@/lib/candidatures/deja-venu-regles";
 import { HabitueBadge } from "@/components/candidatures/habitue-badge";
 import { AlerteDistanceBadge } from "@/components/candidatures/alerte-distance";
 import { JourChips, type JourCandidature } from "@/components/candidatures/jour-chips";
@@ -58,7 +59,7 @@ export type CandidatureSummary = {
   questions: { label: string; reponse: boolean | null; precision?: string | null }[];
   message: string | null;
   age: number | null;
-  tournages: number;
+  habitude: Habitude;
   jours: JourCandidature[];
   // Profils cochés par la personne (« 👫 Couple », « 🎭 Agent de sécurité »…).
   profils?: string[];
@@ -923,7 +924,7 @@ export function CandidaturesTable({
                       </span>
                     )}
                     <ProfilsEtPartenaire s={s} />
-                    <HabitueBadge tournages={s?.tournages ?? 0} className="mt-0.5 self-start" />
+                    <HabitueBadge habitude={s?.habitude ?? JAMAIS_VENU} className="mt-0.5 self-start" />
                     <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-0.5 self-start" />
                   </div>
                   <RangementCarte
@@ -1026,7 +1027,7 @@ export function CandidaturesTable({
                               </div>
                             )}
                             <ProfilsEtPartenaire s={s} />
-                            <HabitueBadge tournages={s?.tournages ?? 0} className="mt-1 inline-block" />
+                            <HabitueBadge habitude={s?.habitude ?? JAMAIS_VENU} className="mt-1 inline-block" />
                             <AlerteDistanceBadge alerte={s?.alerteDistance} className="mt-1" />
                                   </div>
                         </div>

@@ -379,7 +379,7 @@ export function TriRapide({
                           .join(" · ")}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <HabitueBadge tournages={data!.tournagesConfirmes} className="text-xs" />
+                        <HabitueBadge habitude={data!.habitude} className="text-xs" />
                         <AlerteDistanceBadge alerte={data!.alerteDistance} className="text-xs" />
                         <span
                           className={cn(
