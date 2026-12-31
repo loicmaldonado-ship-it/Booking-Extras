@@ -92,7 +92,7 @@ export async function decalerConvocation(params: {
       corps: message.corps,
       canal: params.canal,
       avecAccuse: true,
-      destinataires: convoques.map((l) => ({ figurantId: l.figurant_id!, bookingId: l.id })),
+      destinataires: convoques.map((l) => ({ figurantId: l.figurant_id!, bookingId: l.id, annonce: { heure: change.get(l.id)!.nouvelle } })),
     });
     if (envoi.error || !envoi.envoiId || !envoi.tokens) return { error: envoi.error ?? "Message impossible à préparer : aucune heure n'a été changée." };
     envoiId = envoi.envoiId;

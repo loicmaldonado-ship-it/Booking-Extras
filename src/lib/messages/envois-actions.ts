@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
 import { recordFigurantMessage } from "@/lib/candidats/messaging";
+import { annonceValide } from "@/lib/bookings/annonce-regles";
 
 async function projetDeLEnvoi(envoiId: string) {
   const { data } = await createAdminClient().from("envois").select("projet_id").eq("id", envoiId).maybeSingle();
@@ -20,7 +21,9 @@ export async function creerEnvoi(params: {
   corps: string;
   canal: "email" | "texto";
   avecAccuse: boolean;
-  destinataires: { figurantId: string; bookingId: string | null }[];
+  // `annonce` : l'heure ou le lieu que ce message donne à la personne (convocation décalée ou modifiée). Une fois le
+  // message parti, c'est ce qu'elle sait : sa carte ne signale plus de changement.
+  destinataires: { figurantId: string; bookingId: string | null; annonce?: { heure?: string; lieu?: string } }[];
 }): Promise<{ error?: string; envoiId?: string; tokens?: Record<string, { id: string; token: string }> }> {
   const accessError = await checkProjetAccess(params.projetId);
   if (accessError) return { error: accessError };
@@ -49,7 +52,7 @@ export async function creerEnvoi(params: {
 
   const { data: lignes, error: errLignes } = await supabase
     .from("envoi_destinataires")
-    .insert(params.destinataires.map((d) => ({ envoi_id: envoi.id, figurant_id: d.figurantId, booking_id: d.bookingId })))
+    .insert(params.destinataires.map((d) => ({ envoi_id: envoi.id, figurant_id: d.figurantId, booking_id: d.bookingId, annonce: annonceValide(d.annonce) })))
     .select("id, figurant_id, token");
   if (errLignes) {
     const { error: cleanupError } = await supabase.from("envois").delete().eq("id", envoi.id);

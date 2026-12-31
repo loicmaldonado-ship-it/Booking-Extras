@@ -60,6 +60,8 @@ import { computeAge } from "@/lib/documents/fields";
 import { buildConvocationMailto, formatHeure, substituteTokens, type ConvocationSettings } from "@/lib/bookings/convocation";
 import { projetNomPublic } from "@/lib/projets/types";
 import { DecalerConvocation } from "@/components/bookings/decaler-convocation";
+import { PrevenirChangement, type PersonneAPrevenir } from "@/components/bookings/prevenir-changement";
+import { changementDepuisAnnonce, phrasesChangement } from "@/lib/bookings/annonce-regles";
 import { personnesDecalage } from "@/lib/bookings/decalage-regles";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { PreviewButton, type PreviewItem } from "@/components/figurants/figurant-preview-modal";
@@ -170,6 +172,10 @@ export type Row = {
   statut: BookingStatut;
   convocation_envoyee: boolean;
   convocation_envoyee_le?: string | null;
+  // L'heure et le lieu tels qu'annoncés dans la convocation (31/12/2026) : s'ils ont changé depuis, la carte le dit.
+  annonce_le?: string | null;
+  heure_annoncee?: string | null;
+  lieu_annonce?: string | null;
   reponse_recue: boolean;
   reponse_recue_le?: string | null;
   // Accepté la proposition de booking (case « Répondu booking » → CONFIRMÉ).
@@ -886,6 +892,36 @@ export function BookingsTable({
         ⚠️ {texte}
         <span className="block font-semibold">{phraseDossier(r.dossierMineur, aujourdhuiParis)}</span>
       </span>
+    ) : null;
+  };
+  // Heure ou lieu changés après la convocation (31/12/2026) : la carte le dit, un clic ouvre le message qui prévient.
+  const lieuDuJour = journeeLieu || rows[0]?.projets?.lieu || null;
+  const changes = new Map(
+    rows.flatMap((r) => {
+      const c = r.figurant_id ? changementDepuisAnnonce(r, lieuDuJour, aujourdhuiParis) : null;
+      return c ? [[r.id, c] as const] : [];
+    })
+  );
+  const [aPrevenir, setAPrevenir] = useState<string[] | null>(null);
+  const alerteChangement = (r: Row, centre = true) => {
+    const c = changes.get(r.id);
+    return c ? (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setAPrevenir([r.id]);
+        }}
+        className={cn("rounded-xl border-2 border-text bg-ink px-2 py-1 text-[11px] font-bold text-text hover:bg-ink-raised-2", centre ? "self-center text-center" : "text-left")}
+      >
+        {phrasesChangement(c).map((l) => (
+          <span key={l} className="block">
+            ⚠️ {l}
+          </span>
+        ))}
+        <span className="block underline underline-offset-2">Prévenir</span>
+      </button>
     ) : null;
   };
   // En tête de liste : qui a moins de 16 ans dans ce qui est affiché, parmi celles et ceux qui viennent.
@@ -1618,6 +1654,7 @@ export function BookingsTable({
           {r.partenaire && <div className="mt-1 flex flex-col items-start gap-1">{boutonPartenaire(r, false)}</div>}
           {alerteMail(r, false) && <div className="mt-1">{alerteMail(r, false)}</div>}
           {alerteAilleurs(r, false) && <div className="mt-1">{alerteAilleurs(r, false)}</div>}
+          {changes.has(r.id) && <div className="mt-1">{alerteChangement(r, false)}</div>}
           {alerteMoins16(r, false) && <div className="mt-1">{alerteMoins16(r, false)}</div>}
           {bulleDe(r, true)}
           {r.candidatureId && (
@@ -1941,6 +1978,7 @@ export function BookingsTable({
             {boutonPartenaire(r, false)}
             {alerteMail(r, false)}
             {alerteAilleurs(r, false)}
+            {alerteChangement(r, false)}
             {alerteMoins16(r, false)}
             <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
             {r.essaiOk && <Badge tone="turquoise">Essai OK</Badge>}
@@ -2005,6 +2043,7 @@ export function BookingsTable({
       },
       r.mailRevenu && { cle: "mail", texte: "⚠️ mail revenu", titre: phraseMailRevenu(r.mailRevenu) },
       r.ailleurs && r.ailleurs.length > 0 && !neVientPlus(r.statut) && { cle: "ailleurs", texte: "⚠️ ailleurs", titre: phraseAilleurs(r.ailleurs) },
+      changes.has(r.id) && { cle: "change", texte: "⚠️ a changé", titre: `${phrasesChangement(changes.get(r.id)!).join(" · ")} : pas encore prévenu·e` },
       r.indispoMotif !== undefined && { cle: "indispo", texte: "⚠ indispo", titre: "Indisponible déclaré·e" },
       !neVientPlus(r.statut) && alerteJour(r.figurants?.date_naissance, r.date) && { cle: "moins16", texte: "⚠️ −16 ans", titre: alerteJour(r.figurants?.date_naissance, r.date)! },
       bulleDe(r) && { cle: "reponse", texte: "💬 a écrit", titre: "A écrit une réponse : passe en cartes Portrait pour la lire" },
@@ -2107,6 +2146,7 @@ export function BookingsTable({
           {boutonPartenaire(r)}
           {alerteMail(r)}
           {alerteAilleurs(r)}
+          {alerteChangement(r)}
           {alerteMoins16(r)}
           <TempsTravailMineur compact naissance={r.figurants?.date_naissance} date={r.date} />
           <div className="flex flex-wrap justify-center gap-1" title="A répondu : à la proposition de booking (passe en CONFIRMÉ) / à la convocation (BIEN REÇU)">
@@ -2291,6 +2331,17 @@ export function BookingsTable({
             )}
           </div>
         </div>
+      )}
+
+      {changes.size > 0 && (
+        <section aria-label="Convocations à corriger" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-text bg-ink-raised px-4 py-3">
+          <p className="text-sm font-bold text-text">
+            ⚠️ L&apos;heure ou le lieu a changé depuis la convocation de {changes.size} personne{changes.size > 1 ? "s" : ""} : pas encore prévenue{changes.size > 1 ? "s" : ""}
+          </p>
+          <Button type="button" onClick={() => setAPrevenir([...changes.keys()])}>
+            {changes.size > 1 ? `Prévenir les ${changes.size}` : "Prévenir"}
+          </Button>
+        </section>
       )}
 
       {/* Moins de 16 ans (30/12/2026, Loïc : « il faudrait pas qu'on lui propose le 11 février par erreur »). */}
@@ -2647,6 +2698,25 @@ export function BookingsTable({
             onPartial={(restantIds) => setSelected(new Set(restantIds))}
           />
         </Modale>
+      )}
+
+      {aPrevenir && projetId && date && (
+        <PrevenirChangement
+          personnes={rows.flatMap((r): PersonneAPrevenir[] => {
+            const changement = aPrevenir.includes(r.id) ? changes.get(r.id) : undefined;
+            return changement && r.figurant_id
+              ? [{ bookingId: r.id, figurantId: r.figurant_id, prenom: r.figurants?.prenom ?? "", nom: r.figurants?.nom ?? "", email: r.figurants?.email ?? null, telephone: r.figurants?.telephone ?? null, heure: r.heure_convocation?.slice(0, 5) ?? null, changement }]
+              : [];
+          })}
+          lieu={lieuDuJour}
+          projetId={projetId}
+          date={date}
+          dateLongue={formatDateLong(date)}
+          projetNom={projetNomPublic(rows[0]?.projets ?? null, "notre tournage")}
+          signature={rows[0]?.projets?.signature ?? ""}
+          publicOrigin={publicOrigin}
+          onClose={() => setAPrevenir(null)}
+        />
       )}
 
       {decalerOpen && projetId && date && (

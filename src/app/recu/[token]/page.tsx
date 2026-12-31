@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { apercuProjet } from "@/lib/apercu-lien";
 import Link from "@/components/ui/lien";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,6 +10,7 @@ import { formatPrenom } from "@/lib/noms";
 import { BienRecuBouton } from "@/components/messages/bien-recu-bouton";
 import { journeePourAgenda } from "@/lib/bookings/agenda";
 import { AnchorButton } from "@/components/ui/button";
+import { lienItineraire } from "@/lib/itineraire";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +79,17 @@ export default async function BienRecuPage({ params }: { params: Promise<{ token
                   {journee.heure ? ` — convocation à ${journee.heure.slice(0, 5).replace(":", "h")}` : " — heure à confirmer"}
                   {journee.lieu ? `, ${journee.lieu}` : ""}
                 </p>
+                {journee.lieu && (
+                  <AnchorButton
+                    href={lienItineraire(journee.lieu, (await headers()).get("user-agent"))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="secondary"
+                    className="w-full py-3 text-base"
+                  >
+                    📍 Itinéraire
+                  </AnchorButton>
+                )}
                 {/* Lien classique (pas un lien Next) : c'est un fichier d'agenda que le téléphone ouvre dans son calendrier. */}
                 <AnchorButton href={`/recu/${token}/agenda`} variant="secondary" className="w-full py-3 text-base">
                   📅 Ajouter à mon agenda

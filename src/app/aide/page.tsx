@@ -1731,7 +1731,8 @@ export default function AidePage() {
               se pose au-dessus de sa carte, avec le début de sa réponse. Clique dessus : une fenêtre montre ce qu&apos;elle a
               écrit en entier (le message d&apos;origine recopié par sa messagerie est replié), et tu fais tout au même
               endroit : changer son <strong className="text-text">statut</strong>, cocher <UI>Répondu booking</UI> ou{" "}
-              <UI>Répondu convocation</UI>, <UI>✉️ Envoyer ma réponse</UI> si besoin, puis <UI>✓ Traité</UI> : la bulle
+              <UI>Répondu convocation</UI>, <UI>✉️ Envoyer ma réponse</UI> si besoin (tes phrases toutes prêtes sont juste en dessous : un clic en écrit une
+              dans la réponse, tu relis et tu envoies ; <UI>✏️ Changer mes phrases</UI> met les tiennes), puis <UI>✓ Traité</UI> : la bulle
               disparaît et la fenêtre passe à la personne suivante (<UI>Plus tard, personne suivante →</UI> la laisse en
               place). En haut de la journée, une ligne compte les réponses à traiter : <UI>Les passer en revue</UI> ouvre la
               première, <UI>Voir seulement ces profils</UI> ne garde à l&apos;écran que les personnes qui ont répondu, et{" "}
@@ -1779,6 +1780,13 @@ export default function AidePage() {
               (boîte mail en panne, relais éteint), la fenêtre reste ouverte : <UI>🔁 Réessayer l&apos;envoi</UI> ou{" "}
               <UI>↩️ Remettre les anciennes heures</UI>. Dans tes propres messages, la variable{" "}
               <UI>{"{heure}"}</UI> écrit l&apos;heure de convocation de chaque personne.
+            </>,
+            <>
+              <strong className="text-text">L&apos;heure ou le lieu a changé après la convocation</strong>, à la main cette
+              fois : la carte le dit (« ⚠️ Convoqué·e à 07h00, maintenant 07h30 ») et une ligne en haut de la journée compte
+              les personnes pas encore prévenues. <UI>Prévenir</UI> prépare le message avec la bonne information, par mail
+              ou texto, avec « 👍 Bien reçu ». Si la personne l&apos;a su autrement, <UI>✓ Déjà prévenu·e</UI> retire
+              l&apos;alerte sans rien envoyer.
             </>,
             <>
               <strong className="text-text">Demander les disponibilités</strong> (raccord, jours qui s&apos;ajoutent) :
@@ -1896,7 +1904,8 @@ export default function AidePage() {
           page que la personne ouvre avec son lien « 👍 Bien reçu », un bouton{" "}
           <UI>📅 Ajouter à mon agenda</UI> pose la journée dans le calendrier de son téléphone (date, heure de
           convocation, lieu, rappel la veille) — tant que la journée est à venir et qu&apos;elle y est toujours
-          attendue ; la date et l&apos;heure sont celles du booking au moment où elle clique. Les
+          attendue ; la date et l&apos;heure sont celles du booking au moment où elle clique. <UI>📍 Itinéraire</UI> ouvre
+          le lieu de rendez-vous dans l&apos;application de cartes de son téléphone. Les
           personnes en <strong className="text-text">À REBOOKER</strong> sont aussi dans l&apos;onglet : après un
           changement de date, c&apos;est à elles qu&apos;il faut écrire.
           Les réponses par mail sont relevées toutes seules dans la boîte d&apos;envoi du projet (sans les marquer
