@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/field";
 import { MenuStatut } from "@/components/ui/menu-statut";
 import { STATUTS, type BookingStatut } from "@/lib/bookings/types";
+import { ReponsesPretes } from "@/components/bookings/reponses-pretes";
+import { ajouterPhrase } from "@/lib/bookings/reponses-pretes-regles";
 import { extraitReponse, texteSansCitation } from "@/lib/bookings/reponses";
 import type { InboxReply } from "@/lib/email/inbox";
 import { formatDateTime } from "@/lib/format-date";
@@ -218,6 +220,7 @@ export function FenetreReponses({
               disabled={envoi.enCours}
             />
           </label>
+          <ReponsesPretes disabled={envoi.enCours} onChoisir={(p) => setTexte((t) => ajouterPhrase(t, p))} />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" disabled={occupe || !texte.trim()} onClick={repondre}>
               {envoi.enCours ? "Envoi…" : "✉️ Envoyer ma réponse"}
