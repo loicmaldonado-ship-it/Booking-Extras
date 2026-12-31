@@ -27,7 +27,8 @@ import { ORDRES, lireAge, type Ordre } from "@/lib/candidatures/filtres";
 import { NouvelOnglet } from "@/components/candidatures/nouvel-onglet";
 import { OngletRenommable } from "@/components/candidatures/onglet-renommable";
 import type { JourPanneau } from "@/components/candidatures/jours-panneau";
-import { getOngletsForAnnonce, getTournagesConfirmesCount } from "@/lib/candidatures/onglets";
+import { JAMAIS_VENU } from "@/lib/candidatures/deja-venu-regles";
+import { getOngletsForAnnonce, getHabitudes } from "@/lib/candidatures/onglets";
 import { lireDisposAnnonce } from "@/lib/candidatures/dispos-annonce";
 import { emojiOnglet, sansAccent } from "@/lib/candidatures/onglets-affichage";
 import type { BookingStatut } from "@/lib/bookings/types";
@@ -588,12 +589,13 @@ export default async function CandidaturesPage({
 
   const tournagesTous =
     ordre === "habitues"
-      ? await getTournagesConfirmesCount(
-          candidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)
+      ? await getHabitudes(
+          candidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id),
+          accessibleIds
         )
       : null;
   const ageOf = (c: CandidatureWithFilters) => computeAge(c.figurants?.date_naissance ?? null);
-  const tournagesOf = (c: CandidatureWithFilters) => (c.figurants ? (tournagesTous?.get(c.figurants.id) ?? 0) : 0);
+  const tournagesOf = (c: CandidatureWithFilters) => (c.figurants ? (tournagesTous?.get(c.figurants.id)?.tournages ?? 0) : 0);
   const recentFirst = (a: CandidatureWithFilters, b: CandidatureWithFilters) => b.created_at.localeCompare(a.created_at);
   // Âge inconnu toujours en fin de liste, dans les deux sens.
   const compareOrdre = (a: CandidatureWithFilters, b: CandidatureWithFilters): number => {
@@ -641,7 +643,7 @@ export default async function CandidaturesPage({
           .returns<{ candidature_id: string; reponse: boolean | null; precision_texte: string | null; annonce_questions: { label: string } | null }[]>()
       : Promise.resolve({ data: [] as { candidature_id: string; reponse: boolean | null; precision_texte: string | null; annonce_questions: { label: string } | null }[] }),
     tournagesTous ??
-      getTournagesConfirmesCount(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id)),
+      getHabitudes(pageCandidatures.map((c) => c.figurants?.id).filter((id): id is string => !!id), accessibleIds),
   ]);
 
   // Ciblage par lieu (option de l'annonce) : alerte pour les personnes au-delà du rayon autour du décor. Les adresses
@@ -708,7 +710,7 @@ export default async function CandidaturesPage({
       questions: [],
       message: c.message,
       age: ageOf(c),
-      tournages: c.figurants ? (tournagesPage.get(c.figurants.id) ?? 0) : 0,
+      habitude: (c.figurants && tournagesPage.get(c.figurants.id)) || JAMAIS_VENU,
       // Vue Carte : les jours ne sont pas envoyés pour tout le monde (80 par personne), la fenêtre « Envoyer en booking »
       // les charge à l'ouverture pour la sélection (getJoursDesCandidatures).
       jours: vue === "carte" ? [] : annonceDates.filter((d) => ongletParDate.has(d.id)).map((d) => ({
