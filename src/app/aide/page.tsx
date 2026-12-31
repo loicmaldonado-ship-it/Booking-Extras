@@ -333,7 +333,8 @@ export default function AidePage() {
                 l&apos;écran d&apos;accueil. Touche <UI>Activer sur cet appareil</UI>, réponds Autoriser, puis{" "}
                 <UI>Envoyer un essai</UI>. Trois sortes, que tu gardes ou non :{" "}
                 <strong className="text-text">À faire</strong>, <strong className="text-text">Réponses des profils</strong>{" "}
-                (par mail) et <strong className="text-text">Équipe</strong>. Les candidatures et les comptes créés ne
+                (par mail, coupées au départ) et <strong className="text-text">Équipe</strong> : messages, rappels
+                qu&apos;on te confie, et à 8 h ceux qui te sont confiés et dont c&apos;est l&apos;échéance. Les candidatures et les comptes créés ne
                 sonnent jamais. Ça arrive en une à deux minutes, groupé quand plusieurs choses tombent en même temps ; ce
                 que tu as déjà vu sur le site n&apos;est pas envoyé. Rien de 21 h à 8 h : tout est regroupé à 8 h.
                 Aucun nom ni message n&apos;est écrit sur l&apos;écran verrouillé. En la touchant, tu arrives au bon

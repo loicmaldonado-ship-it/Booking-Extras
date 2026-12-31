@@ -42,8 +42,10 @@ export async function activerAppareil(abonnement: { endpoint: string; p256dh: st
   // réglages neufs et rien de ce qui est arrivé avant.
   const { error: retrait } = await supabase.from("equipe_appareils").delete().eq("endpoint", endpoint);
   if (retrait) return { error: "Activation non enregistrée, réessaie." };
+  // Réponses des profils coupées au départ (Loïc, 31/12/2026 : seulement le lien réal et ce qui est à faire) : un soir de
+  // convocations il en arrive des dizaines. Qui les veut les active dans la fenêtre.
   const { data, error } = await supabase
-    .from("equipe_appareils").insert({ profile_id: profile.id, endpoint, p256dh, auth }).select(COLONNES).single<ReglagesAppareil>();
+    .from("equipe_appareils").insert({ profile_id: profile.id, endpoint, p256dh, auth, reponses: false }).select(COLONNES).single<ReglagesAppareil>();
   return error ? { error: "Activation non enregistrée, réessaie." } : { reglages: data };
 }
 

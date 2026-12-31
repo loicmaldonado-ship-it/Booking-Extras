@@ -10,6 +10,8 @@ import {
   MARGE_MS,
   SORTES,
   enSilence,
+  jourParis,
+  matinParis,
   phraseAFaire,
   phraseEquipe,
   phraseReponses,
@@ -94,13 +96,17 @@ export async function passageNotifsEquipe(
     return premier > plancher ? premier : plancher;
   };
   const [dAFaire, dReponses, dEquipe] = [debut("a_faire"), debut("reponses"), debut("equipe")];
+  // Premier passage après 8 h pour cet appareil : les rappels dont c'est l'échéance partent, une seule fois.
+  const matin = matinParis(maintenant);
+  const auMatin = (repere: string) => Date.parse(repere) < matin && Date.parse(jusqua) >= matin;
+  const matinPourQuelquun = aTraiter.some((t) => t.sorte === "equipe" && auMatin(t.appareil.equipe_jusqua));
 
   type Notif = NotifAFaire & { figurant_id: string | null; created_at: string };
   type Reponse = { figurant_id: string; projet_id: string | null; mail_message_id: string | null; arrive_le: string };
   type Message = { equipe_id: string | null; projet_id: string | null; auteur_id: string | null; created_at: string };
-  type Rappel = { equipe_id: string | null; projet_id: string | null; cree_par: string | null; assigne_a: string | null; created_at: string };
+  type Rappel = { id: string; equipe_id: string | null; projet_id: string | null; cree_par: string | null; assigne_a: string | null; created_at: string };
   const vide = <T,>() => Promise.resolve({ data: [] as T[], error: null });
-  const [notifs, reponses, messages, rappels] = await Promise.all([
+  const [notifs, reponses, messages, rappels, echeances] = await Promise.all([
     dAFaire
       ? supabase.from("notifications").select("type, titre, lien, projet_id, figurant_id, created_at").in("type", TYPES_A_FAIRE)
           .not("projet_id", "is", null).is("lu_at", null).is("traite_at", null).gt("created_at", dAFaire).lte("created_at", jusqua)
@@ -116,14 +122,18 @@ export async function passageNotifsEquipe(
           .order("created_at", { ascending: false }).returns<Message[]>()
       : vide<Message>(),
     dEquipe
-      ? supabase.from("equipe_rappels").select("equipe_id, projet_id, cree_par, assigne_a, created_at").not("assigne_a", "is", null)
+      ? supabase.from("equipe_rappels").select("id, equipe_id, projet_id, cree_par, assigne_a, created_at").not("assigne_a", "is", null)
           .is("fait_at", null).gt("created_at", dEquipe).lte("created_at", jusqua).order("created_at", { ascending: false }).returns<Rappel[]>()
       : vide<Rappel>(),
+    matinPourQuelquun
+      ? supabase.from("equipe_rappels").select("id, equipe_id, projet_id, cree_par, assigne_a, created_at").not("assigne_a", "is", null)
+          .is("fait_at", null).eq("echeance", jourParis(maintenant)).order("created_at", { ascending: false }).returns<Rappel[]>()
+      : vide<Rappel>(),
   ]);
-  if (notifs.error || reponses.error || messages.error || rappels.error) throw new Error("Nouveautés illisibles.");
+  if (notifs.error || reponses.error || messages.error || rappels.error || echeances.error) throw new Error("Nouveautés illisibles.");
   // Les textos ne sont relevés que sur demande : la personne qui a cliqué les a déjà sous les yeux.
   const recues = (reponses.data ?? []).filter((r) => !r.mail_message_id?.startsWith("sms:"));
-  if ((notifs.data ?? []).length + recues.length + (messages.data ?? []).length + (rappels.data ?? []).length === 0) return rien;
+  if (!matinPourQuelquun && (notifs.data ?? []).length + recues.length + (messages.data ?? []).length + (rappels.data ?? []).length === 0) return rien;
 
   const profils = [...new Set(aTraiter.map((t) => t.appareil.profile_id))];
   type AdhesionLue = Adhesion & { projets: { profiles: { id: string; comedien_pool_id: string | null } | null } | null };
@@ -174,11 +184,17 @@ export async function passageNotifsEquipe(
       } else {
         const m = (messages.data ?? []).filter((x) => apres(x.created_at));
         const r = (rappels.data ?? []).filter((x) => apres(x.created_at));
-        nouveau = m.length + r.length > 0;
+        // Le matin, le repère avance dans tous les cas : un rappel écrit plus tard pour le jour même ne sonne qu'une fois.
+        const estMatin = auMatin(repere);
+        nouveau = estMatin || m.length + r.length > 0;
+        // Confiés à moi, même écrits par moi et même déjà vus : c'est aujourd'hui qu'il faut les faire.
+        const duJour = estMatin ? (echeances.data ?? []).filter((x) => x.assigne_a === moi && filVisible(x)) : [];
+        const dejaDits = new Set(duJour.map((x) => x.id));
         envoi = phraseEquipe(
           m.filter((x) => x.auteur_id !== moi && filVisible(x) && pasVu(`chat:${filDe(x).cle}`, x.created_at)).map(filDe),
-          r.filter((x) => x.assigne_a === moi && x.cree_par !== moi && filVisible(x) && pasVu("rappels", x.created_at)).map(filDe),
-          noms
+          r.filter((x) => !dejaDits.has(x.id) && x.assigne_a === moi && x.cree_par !== moi && filVisible(x) && pasVu("rappels", x.created_at)).map(filDe),
+          noms,
+          duJour.map(filDe)
         );
       }
       if (!nouveau) return;

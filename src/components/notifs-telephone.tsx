@@ -13,8 +13,8 @@ import type { ReglagesAppareil, SorteNotif } from "@/lib/push/equipe-regles";
 
 const CHOIX: { sorte: SorteNotif; titre: string; detail: string }[] = [
   { sorte: "a_faire", titre: "⚡ À faire", detail: "Selftapes reçues, propositions d'agents, avis du réal, retours de la MES, commentaires et tenues." },
-  { sorte: "reponses", titre: "💬 Réponses des profils", detail: "Quand un profil répond à un mail." },
-  { sorte: "equipe", titre: "👥 Équipe", detail: "Messages de la discussion et rappels qu'on te confie." },
+  { sorte: "reponses", titre: "💬 Réponses des profils", detail: "Quand un profil répond à un mail. Coupé au départ : il peut y en avoir beaucoup." },
+  { sorte: "equipe", titre: "👥 Équipe", detail: "Messages de la discussion, rappels qu'on te confie, et le matin ceux à faire dans la journée." },
 ];
 
 type Etat = { capacite: Capacite | null; endpoint: string | null; reglages: ReglagesAppareil | null };
@@ -131,8 +131,8 @@ export function NotifsTelephone({ onClose }: { onClose: () => void }) {
         {c === "ok" && !reglages && (
           <>
             <p>
-              Reçois une notification <strong>sur cet appareil</strong> quand il y a quelque chose à faire, qu&apos;un profil répond ou que
-              l&apos;équipe t&apos;écrit. Pour ton téléphone, ouvre cette fenêtre <strong>depuis ton téléphone</strong>.
+              Reçois une notification <strong>sur cet appareil</strong> quand il y a quelque chose à faire ou que l&apos;équipe
+              t&apos;écrit. Pour ton téléphone, ouvre cette fenêtre <strong>depuis ton téléphone</strong>.
             </p>
             <Button type="button" onClick={activer} disabled={occupe} className="self-start">
               {occupe ? "Activation…" : "Activer sur cet appareil"}

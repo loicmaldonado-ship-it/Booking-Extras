@@ -27,6 +27,17 @@ export function enSilence(maintenant: Date): boolean {
   return h >= SILENCE_DEBUT || h < SILENCE_FIN;
 }
 
+// « 2026-12-31 », à Paris : comparé à l'échéance d'un rappel.
+export function jourParis(maintenant: Date): string {
+  return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(maintenant);
+}
+// 8 h aujourd'hui à Paris. Les rappels dont c'est l'échéance partent au premier passage qui franchit cette heure : le
+// repère de l'appareil est avant, le passage après. Une seule fois par jour, sans rien avoir à noter de plus.
+export function matinParis(maintenant: Date): number {
+  const huitUtc = new Date(`${jourParis(maintenant)}T0${SILENCE_FIN}:00:00Z`);
+  return huitUtc.getTime() - (heureParis(huitUtc) - SILENCE_FIN) * 3_600_000;
+}
+
 export function tropTot(dernierEnvoi: string | null, sorte: SorteNotif, maintenant: Date): boolean {
   return !!dernierEnvoi && maintenant.getTime() - new Date(dernierEnvoi).getTime() < ECART_MS[sorte];
 }
@@ -124,18 +135,29 @@ export function phraseReponses(reponses: { figurant_id: string; projet_id: strin
 }
 
 // `cle` : « general » ou l'identifiant du projet, comme dans la fenêtre d'équipe. Du plus récent au plus ancien.
-export function phraseEquipe(messages: { cle: string }[], rappels: { cle: string }[], projets: ReadonlyMap<string, string>): Envoi | null {
+// `echeances` : rappels à faire aujourd'hui, une fois, le matin.
+export function phraseEquipe(
+  messages: { cle: string }[],
+  rappels: { cle: string }[],
+  projets: ReadonlyMap<string, string>,
+  echeances: { cle: string }[] = []
+): Envoi | null {
   const m = messages.length;
   const r = rappels.length;
-  if (m + r === 0) return null;
-  const cles = [...new Set([...messages, ...rappels].map((x) => x.cle))];
+  const e = echeances.length;
+  if (m + r + e === 0) return null;
+  const cles = [...new Set([...echeances, ...messages, ...rappels].map((x) => x.cle))];
   const noms = cles.map((c) => (c === "general" ? "Général" : projets.get(c))).filter((n): n is string => !!n);
-  const texteM = m > 1 ? `${m} messages de l'équipe` : "1 message de l'équipe";
-  const texteR = r > 1 ? `${r} rappels pour toi` : "1 rappel pour toi";
+  const morceaux = [
+    e > 0 ? (e > 1 ? `${e} rappels à faire aujourd'hui` : "1 rappel à faire aujourd'hui") : null,
+    m > 0 ? (m > 1 ? `${m} messages de l'équipe` : "1 message de l'équipe") : null,
+    r > 0 ? (r > 1 ? `${r} rappels pour toi` : "1 rappel pour toi") : null,
+  ].filter((x): x is string => x !== null);
+  const emoji = e > 0 ? "⏰" : m > 0 ? "👥" : "✅";
   return {
-    title: m > 0 && r > 0 ? `👥 ${texteM} et ${texteR}` : m > 0 ? `👥 ${texteM}` : `✅ ${texteR}`,
+    title: `${emoji} ${morceaux.length > 1 ? `${morceaux.slice(0, -1).join(", ")} et ${morceaux.at(-1)}` : morceaux[0]}`,
     body: noms.length > 3 ? `${noms.slice(0, 3).join(", ")}…` : noms.join(", "),
-    url: `/notifs?equipe=${m > 0 ? encodeURIComponent(messages[0].cle) : "rappels"}`,
+    url: `/notifs?equipe=${m > 0 && e === 0 ? encodeURIComponent(messages[0].cle) : "rappels"}`,
   };
 }
 

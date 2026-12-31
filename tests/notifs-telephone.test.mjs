@@ -211,6 +211,35 @@ test("équipe : ni mes messages, ni ceux déjà vus, ni les rappels des autres",
   assert.equal(vu.recus.length, 0);
 });
 
+test("rappels à faire aujourd'hui : le matin, une seule fois, seulement les miens", async () => {
+  const rap = (id, x) => ({ id, equipe_id: "moi", projet_id: null, cree_par: "moi", assigne_a: "moi", fait_at: null, echeance: "2027-01-01", created_at: "2026-12-20T10:00:00.000Z", ...x });
+  const m = monde({ equipe_rappels: [
+    rap("a"), rap("b", { cree_par: "collegue", created_at: "2026-12-31T22:00:00.000Z" }), // écrit dans la nuit : compté une fois
+    rap("c", { assigne_a: "autre" }), rap("d", { assigne_a: null }), rap("e", { fait_at: ilYA(1) }), rap("f", { echeance: "2027-01-02" }),
+  ], equipe_vues: [{ profile_id: "moi", cle: "rappels", vu_at: "2026-12-31T19:00:00.000Z" }] });
+  m.base.equipe_appareils[0].equipe_jusqua = "2026-12-31T19:30:00.000Z";
+  await m.passer(new Date("2027-01-01T06:59:00Z")); // 7 h 59
+  assert.equal(m.recus.length, 0);
+  await m.passer(new Date("2027-01-01T07:01:00Z"));
+  assert.deepEqual(m.recus, [{ title: "⏰ 2 rappels à faire aujourd'hui", body: "Général", url: "/notifs?equipe=rappels" }]);
+  // Ajouté dans la journée par soi-même, pour le jour même : pas de second envoi.
+  m.base.equipe_rappels.push(rap("g", { created_at: "2027-01-01T09:00:00.000Z" }));
+  await m.passer(new Date("2027-01-01T10:00:00Z"));
+  assert.equal(m.recus.length, 1);
+  // Matin sans rien à faire : aucun envoi, mais le repère avance.
+  const vide = monde();
+  vide.base.equipe_appareils[0].equipe_jusqua = "2026-12-31T19:30:00.000Z";
+  await vide.passer(new Date("2027-01-01T07:01:00Z"));
+  assert.equal(vide.recus.length, 0);
+  assert.equal(vide.base.equipe_appareils[0].equipe_jusqua, "2027-01-01T07:00:45.000Z");
+});
+
+test("8 h à Paris, été comme hiver", () => {
+  assert.equal(new Date(regles.matinParis(new Date("2027-01-01T12:00:00Z"))).toISOString(), "2027-01-01T07:00:00.000Z");
+  assert.equal(new Date(regles.matinParis(new Date("2027-07-01T12:00:00Z"))).toISOString(), "2027-07-01T06:00:00.000Z");
+  assert.equal(regles.jourParis(new Date("2026-12-31T23:30:00Z")), "2027-01-01");
+});
+
 test("téléphone désabonné : retiré ; panne passagère : réessayé plus tard ; refus : pas de boucle", async () => {
   const perdu = monde({ notifications: [notif()] });
   await perdu.passer(MAINTENANT, "perdu");
@@ -236,6 +265,8 @@ test("branchements : tâche chaque minute, table fermée, réglage dans la cloch
   assert.match(lire("../src/app/aide/page.tsx"), /📱 Sur mon téléphone/);
   // La page d'arrivée passe par la connexion : elle ne doit jamais devenir publique.
   assert.doesNotMatch(lire("../src/middleware.ts"), /"\/notifs/);
+  // Réponses des profils : coupées tant que la personne ne les demande pas.
+  assert.match(lire("../src/lib/push/equipe-actions.ts"), /insert\(\{ profile_id: profile\.id, endpoint, p256dh, auth, reponses: false \}\)/);
   // Chaque action vérifie le compte avant tout.
   const actions = lire("../src/lib/push/equipe-actions.ts").split("export async function ").slice(1);
   assert.equal(actions.length, 5);
