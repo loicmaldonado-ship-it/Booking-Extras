@@ -54,6 +54,13 @@ const PUBLIC_PREFIXES = [
   "/google4b793a29b6128bef.html",
 ];
 
+// Page à retrouver après la connexion : null pour l'accueil, la connexion elle-même et les appels de fond (/api).
+function pageDemandee(request: NextRequest): string | null {
+  const { pathname, search } = request.nextUrl;
+  if (pathname === "/" || pathname === "/login" || pathname.startsWith("/api/")) return null;
+  return `${pathname}${search ?? ""}`;
+}
+
 // « / » est l'accueil public pour un·e visiteur·se non connecté·e (et le
 // tableau de bord pour l'équipe) : exact, sinon tout serait public.
 function isPublic(pathname: string) {
@@ -130,7 +137,12 @@ async function traiter(request: NextRequest, suivant: () => NextResponse): Promi
     etat = data as EtatSession | null;
     if (sessionError || !etat) {
       await supabase.auth.signOut();
-      const signedOutResponse = NextResponse.redirect(new URL("/login", request.url));
+      // Session terminée (1 h sans activité) : après la connexion, retour à la page demandée — indispensable quand on
+      // arrive d'une notification du téléphone.
+      const connexion = new URL("/login", request.url);
+      const demandee = pageDemandee(request);
+      if (demandee) connexion.searchParams.set("next", demandee);
+      const signedOutResponse = NextResponse.redirect(connexion);
       // Preserve the auth cookie removals written by Supabase on the redirect.
       for (const cookie of response.cookies.getAll()) signedOutResponse.cookies.set(cookie);
       signedOutResponse.cookies.delete(SESSION_STARTED_AT_COOKIE);
@@ -171,7 +183,9 @@ async function traiter(request: NextRequest, suivant: () => NextResponse): Promi
   if (!user && !isPublic(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", request.nextUrl.pathname);
+    url.search = "";
+    // Avec ses réglages (« ?projet=… ») : sans eux, on revenait sur la bonne page mais pas au bon endroit.
+    url.searchParams.set("next", pageDemandee(request) ?? request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
 

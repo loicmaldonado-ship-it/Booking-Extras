@@ -20,9 +20,10 @@ test('expired staff session redirects with the auth cookie deletion returned by 
   };
   const exports = {};
   new Function('require', 'exports', code)(name => mocks[name], exports);
-  const request = { url: 'http://localhost/projets', nextUrl: { pathname: '/projets' }, cookies: { getAll: () => [], set: () => {}, get: () => undefined } };
+  const request = { url: 'http://localhost/projets?vue=1', nextUrl: { pathname: '/projets', search: '?vue=1' }, cookies: { getAll: () => [], set: () => {}, get: () => undefined } };
   const result = await exports.middleware(request);
-  assert.equal(result.url, 'http://localhost/login');
+  // Retour à la page demandée après la connexion, réglages compris (notification du téléphone).
+  assert.equal(result.url, 'http://localhost/login?next=%2Fprojets%3Fvue%3D1');
   assert.equal(result.values.get('sb-auth-token')?.maxAge, 0);
   assert.equal(result.values.get('session_started_at')?.maxAge, 0);
 });

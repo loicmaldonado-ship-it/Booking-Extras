@@ -9,6 +9,7 @@ const ts = require("typescript");
 const routes = [
   "src/app/api/cron/releve-mails/route.ts",
   "src/app/api/cron/alleger-videos/route.ts",
+  "src/app/api/cron/notifs-telephone/route.ts",
 ];
 
 function chargerRoute(path, secret) {
@@ -17,7 +18,7 @@ function chargerRoute(path, secret) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {};
-  const appels = { db: 0, mails: 0, videos: 0 };
+  const appels = { db: 0, mails: 0, videos: 0, notifs: 0 };
   runInNewContext(compiled, {
     exports,
     process: { env: { CRON_SECRET: secret } },
@@ -30,6 +31,9 @@ function chargerRoute(path, secret) {
       }
       if (name === "@/lib/email/releve") {
         return { releverReponsesMail: async () => { appels.mails++; return []; } };
+      }
+      if (name === "@/lib/push/equipe") {
+        return { passageNotifsEquipe: async () => { appels.notifs++; return { envoyees: 0, echecs: 0 }; } };
       }
       if (name === "@/lib/casting/allegement") {
         return {
@@ -47,29 +51,29 @@ function requete(token) {
   return { headers: { get: () => token } };
 }
 
-test("les deux CRON refusent toute requête si CRON_SECRET manque", async () => {
+test("les tâches planifiées refusent toute requête si CRON_SECRET manque", async () => {
   for (const path of routes) {
     const route = chargerRoute(path, undefined);
     const res = await route.get(requete(null));
     assert.equal(res.status, 401, path);
-    assert.deepEqual(route.appels, { db: 0, mails: 0, videos: 0 });
+    assert.deepEqual(route.appels, { db: 0, mails: 0, videos: 0, notifs: 0 });
   }
 });
 
-test("les deux CRON refusent un jeton incorrect", async () => {
+test("les tâches planifiées refusent un jeton incorrect", async () => {
   for (const path of routes) {
     const route = chargerRoute(path, "un-secret-de-test");
     const res = await route.get(requete("Bearer mauvais"));
     assert.equal(res.status, 401, path);
-    assert.deepEqual(route.appels, { db: 0, mails: 0, videos: 0 });
+    assert.deepEqual(route.appels, { db: 0, mails: 0, videos: 0, notifs: 0 });
   }
 });
 
-test("les deux CRON acceptent le jeton correct", async () => {
+test("les tâches planifiées acceptent le jeton correct", async () => {
   for (const path of routes) {
     const route = chargerRoute(path, "un-secret-de-test");
     const res = await route.get(requete("Bearer un-secret-de-test"));
     assert.equal(res.status, 200, path);
-    assert.equal(route.appels.mails + route.appels.videos, 1, path);
+    assert.equal(route.appels.mails + route.appels.videos + route.appels.notifs, 1, path);
   }
 });

@@ -326,6 +326,21 @@ export default function AidePage() {
                 quand le site est à l&apos;écran. Jamais à l&apos;ouverture d&apos;une page pour ce qui était déjà là.
               </>,
               <>
+                <strong className="text-text">Notifications sur le téléphone</strong> — en bas du panneau de la cloche,{" "}
+                <UI>📱 Sur mon téléphone</UI>, à faire <strong className="text-text">depuis ton téléphone</strong>. Sur
+                iPhone, installe d&apos;abord le site : dans Safari, <strong className="text-text">Partager</strong> →{" "}
+                <strong className="text-text">Sur l&apos;écran d&apos;accueil</strong>, puis ouvre Booking Extras depuis
+                l&apos;écran d&apos;accueil. Touche <UI>Activer sur cet appareil</UI>, réponds Autoriser, puis{" "}
+                <UI>Envoyer un essai</UI>. Trois sortes, que tu gardes ou non :{" "}
+                <strong className="text-text">À faire</strong>, <strong className="text-text">Réponses des profils</strong>{" "}
+                (par mail, coupées au départ) et <strong className="text-text">Équipe</strong> : messages, rappels
+                qu&apos;on te confie, et à 8 h ceux qui te sont confiés et dont c&apos;est l&apos;échéance. Les candidatures et les comptes créés ne
+                sonnent jamais. Ça arrive en une à deux minutes, groupé quand plusieurs choses tombent en même temps ; ce
+                que tu as déjà vu sur le site n&apos;est pas envoyé. Rien de 21 h à 8 h : tout est regroupé à 8 h.
+                Aucun nom ni message n&apos;est écrit sur l&apos;écran verrouillé. En la touchant, tu arrives au bon
+                endroit, après connexion si ta session s&apos;est fermée.
+              </>,
+              <>
                 <strong className="text-text">Ta photo</strong> — en haut à droite, pour changer ton avatar et
                 (sur mobile) te déconnecter. <UI>Mon profil</UI> dans ce menu ouvre ta fiche membre.
               </>,

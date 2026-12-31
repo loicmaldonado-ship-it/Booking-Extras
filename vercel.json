@@ -9,6 +9,10 @@
       "schedule": "*/5 * * * *"
     },
     {
+      "path": "/api/cron/notifs-telephone",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/alleger-videos",
       "schedule": "*/10 * * * *"
     },

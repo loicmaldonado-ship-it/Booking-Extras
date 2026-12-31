@@ -21,6 +21,7 @@ import {
   type VuPar,
 } from "@/lib/equipe-fil/activite";
 import type { MembreEquipe, RappelEquipe } from "@/lib/equipe-fil/rappels";
+import { ouvertureEquipe } from "@/lib/push/equipe-regles";
 import { ListeMessages, SaisieMessage } from "./discussion-equipe";
 import { RappelsEquipe } from "./rappels-equipe";
 
@@ -57,6 +58,21 @@ export function FenetreEquipe() {
   const [vuPar, setVuPar] = useState<VuPar | null>(null);
   const [enAttente, setEnAttente] = useState<EnAttente[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Arrivée depuis une notification du téléphone (/notifs → « /?equipe=<fil> ») : la fenêtre s'ouvre sur ce fil, ou sur
+  // les rappels ; l'adresse est nettoyée. Un fil non permis est refusé par le serveur, comme toujours.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const cible = ouvertureEquipe(url.searchParams.get("equipe"));
+    if (!cible) return;
+    const depart = setTimeout(() => {
+      url.searchParams.delete("equipe");
+      window.history.replaceState(window.history.state, "", url);
+      if (cible !== "rappels") setChoix(cible);
+      setOnglet(cible === "rappels" ? "rappels" : "chat");
+      setOuverte(true);
+    }, 0);
+    return () => clearTimeout(depart);
+  }, [pathname]);
   // La relève en cours d'usage, pour la relancer tout de suite après une réaction.
   const releverMaintenant = useRef<() => void>(() => {});
 

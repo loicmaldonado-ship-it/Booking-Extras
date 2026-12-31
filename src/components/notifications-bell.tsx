@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { definirCompteurOnglet } from "@/lib/onglet/titre";
 import Link from "@/components/ui/lien";
 import { Bell, Check, CheckCheck, ChevronDown, Clapperboard, Share2, FileText, MessageCircle, UserPlus, Video, type LucideIcon } from "lucide-react";
@@ -14,6 +16,9 @@ import { releverCloche } from "@/lib/releve-client";
 import { aDuNouveau, jouerSonNotif, preparerSon, reglerSon, sonActif, suivreReglageSon, type RelevePrecedent, releveUtile } from "@/lib/son-notifs";
 import type { AppNotification, NotificationType } from "@/lib/notifications/types";
 import { libelleJour, retirerTraitees, type BlocProjet, type LigneNotif, type PanneauRange } from "@/lib/notifications/rangement";
+
+// Chargée seulement quand on l'ouvre.
+const NotifsTelephone = dynamic(() => import("@/components/notifs-telephone").then((m) => m.NotifsTelephone), { ssr: false });
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -60,6 +65,20 @@ function appliquerLu(r: PanneauRange, ids: Set<string>, now: string): PanneauRan
 
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
+  // Réglage « 📱 Sur mon téléphone » : à part du panneau, qui se ferme dès qu'on clique ailleurs.
+  const [telephone, setTelephone] = useState(false);
+  // Arrivée depuis une notification du téléphone (/notifs → « /?notifs=1 ») : le panneau s'ouvre, l'adresse est nettoyée.
+  const pathname = usePathname();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("notifs")) return;
+    const timeout = setTimeout(() => {
+      url.searchParams.delete("notifs");
+      window.history.replaceState(window.history.state, "", url);
+      setOpen(true);
+    }, 0);
+    return () => clearTimeout(timeout);
+  }, [pathname]);
   const [rangement, setRangement] = useState<PanneauRange>(VIDE);
   // Notification arrivée pendant que la page est ouverte : sa ligne descend dans le panneau et reste encadrée un
   // instant (une seule fois, jamais pour celles déjà là au premier relevé).
@@ -503,10 +522,22 @@ export function NotificationsBell() {
                     {sorte === "cloche" ? "▶ Notification" : "▶ Équipe"}
                   </button>
                 ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setTelephone(true);
+                }}
+                title="Recevoir une notification sur ton téléphone, même quand le site est fermé"
+                className="rounded-full border-2 border-border-strong bg-ink px-3 py-1 text-sm font-semibold text-text transition-colors hover:border-text max-sm:px-2.5 max-sm:text-[13px]"
+              >
+                📱 Sur mon téléphone
+              </button>
             </span>
           </div>
         </div>
       )}
+      {telephone && <NotifsTelephone onClose={() => setTelephone(false)} />}
     </div>
   );
 }
