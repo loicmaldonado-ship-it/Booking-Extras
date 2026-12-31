@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Modale } from "@/components/ui/modale";
 import { EnvoyerTextos } from "@/components/textos/envoyer-textos";
+import { BoutonEssai } from "@/components/messages/bouton-essai";
 import { substituteTokens } from "@/lib/bookings/convocation";
 import { recordCandidatureMessage } from "@/lib/candidatures/actions";
 import { enregistrerDernierMessage, lireDernierMessage } from "@/lib/messages/derniers-actions";
@@ -145,6 +146,15 @@ export function MessageCandidatures({
               </div>
             ))}
           </div>
+        )}
+
+        {plusieurs && (
+          <BoutonEssai
+            projetId={avecEmail[0]?.annonces?.projet_id ?? null}
+            pour={avecEmail[0] ? nomComplet(avecEmail[0].figurants) : null}
+            disabled={!corps.trim() || pending}
+            message={() => ({ sujet: substituteTokens(sujet, tokensDe(avecEmail[0])), corps: substituteTokens(corps, tokensDe(avecEmail[0])) })}
+          />
         )}
 
         {progression && <BarreProgression fait={progression.fait} total={progression.total} />}

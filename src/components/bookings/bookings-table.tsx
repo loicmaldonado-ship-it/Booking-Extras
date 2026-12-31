@@ -57,6 +57,7 @@ import type { InboxReply } from "@/lib/email/inbox";
 import { STATUTS, type BookingStatut, type CovoiturageRole } from "@/lib/bookings/types";
 import { CACHETS } from "@/lib/candidatures/types";
 import { computeAge } from "@/lib/documents/fields";
+import { BoutonEssai } from "@/components/messages/bouton-essai";
 import { buildConvocationMailto, formatHeure, substituteTokens, type ConvocationSettings } from "@/lib/bookings/convocation";
 import { projetNomPublic } from "@/lib/projets/types";
 import { DecalerConvocation } from "@/components/bookings/decaler-convocation";
@@ -3185,6 +3186,16 @@ export function BookingsTable({
                 pieces={piecesConvocation}
                 note="Fichiers de la convocation de cette journée : joints aux mails, en lien pour les textos. Pour en changer : « ⚙ Calibrer la convocation »."
               />
+              <BoutonEssai
+                projetId={projetId ?? null}
+                pour={convocationAEnvoyer[0] ? nomComplet(convocationAEnvoyer[0].figurants) : null}
+                disabled={sendPending}
+                pieceIds={piecesConvocation.map((p) => p.id)}
+                message={() => {
+                  const { subject, body } = convocationFor(convocationAEnvoyer[0]);
+                  return { sujet: subject, corps: body };
+                }}
+              />
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" disabled={sendPending} onClick={cancelMessageComposer}>
                   Annuler
@@ -3260,6 +3271,16 @@ export function BookingsTable({
                     placeholder="Votre message"
                     rows={8}
                     className="w-full rounded-lg border border-border bg-ink px-3 py-2 text-sm outline-none focus:border-coral"
+                  />
+                  <BoutonEssai
+                    projetId={projetId ?? null}
+                    pour={selectedWithEmail[0] ? nomComplet(selectedWithEmail[0].figurants) : null}
+                    disabled={!libreMessage.trim()}
+                    pieceIds={piecesLibre.map((p) => p.id)}
+                    message={() => {
+                      const tokens = rowTokens(selectedWithEmail[0], journeeLieu);
+                      return { sujet: substituteTokens(libreSubject, tokens), corps: substituteTokens(libreMessage, tokens) };
+                    }}
                   />
                   <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="ghost" onClick={cancelMessageComposer}>

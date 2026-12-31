@@ -98,7 +98,7 @@ test("Écrire : une grande fenêtre qui garde le brouillon, avec l'aperçu pour 
   assert.match(ecrire, /<Modale[\s\S]{0,400}masquee=\{!ouverte\}[\s\S]{0,80}tresLarge/);
   assert.match(ecrire, /Aperçu pour/);
   // L'aperçu passe par la même fonction que l'envoi : ce qu'on lit est ce qui part.
-  assert.match(ecrire, /texteFinal\(corps, apercu, journeeLieu, avecAccuse, "\(son lien personnel\)"\)/);
+  assert.match(ecrire, /texteFinal\(corps, apercu, journeeLieu, avecAccuse, LIEN_PERSONNEL\)/);
   assert.match(ecrire, /substituteTokens\(sujet, rowTokens\(apercu, journeeLieu\)\)/);
   // Les personnes sans contact sont nommées avant l'envoi.
   assert.match(ecrire, /ne recevra rien/);
