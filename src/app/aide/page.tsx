@@ -1905,7 +1905,7 @@ export default function AidePage() {
           message comme Parking ou Horaire avancé, objet, texte, lien <UI>👍 Bien reçu</UI> si tu le demandes) ; à
           droite la liste des destinataires (celles et ceux sans email ou sans numéro sont signalés : ils ne recevront
           rien) et l&apos;<strong className="text-text">aperçu</strong> du message tel que le lira la personne choisie dans{" "}
-          <UI>Aperçu pour</UI>, prénom, date et lieu déjà remplacés. <UI>Envoyer à N personnes</UI> demande toujours
+          <UI>Aperçu pour</UI>, prénom, date et lieu déjà remplacés. <UI>✉️ M&apos;envoyer un essai</UI> t&apos;envoie ce mail à toi seul·e, avec ses pièces jointes (objet précédé de « [Essai] », rien n&apos;est noté dans les échanges) ; le bouton existe aussi dans les fenêtres d&apos;envoi de Bookings, du Casting et des Candidatures. <UI>Envoyer à N personnes</UI> demande toujours
           une confirmation. Si tu fermes la fenêtre pour cocher d&apos;autres profils, ton texte est gardé. Sur la
           page que la personne ouvre avec son lien « 👍 Bien reçu », un bouton{" "}
           <UI>📅 Ajouter à mon agenda</UI> pose la journée dans le calendrier de son téléphone (date, heure de

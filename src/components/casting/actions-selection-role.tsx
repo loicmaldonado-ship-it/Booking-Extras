@@ -13,6 +13,7 @@ import { LibelleEnvoi } from "@/components/ui/libelle-envoi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/field";
+import { BoutonEssai, LIEN_PERSONNEL } from "@/components/messages/bouton-essai";
 import { substituteTokens, substituteTokensHtml } from "@/lib/bookings/convocation";
 import {
   recordCastingMessage,
@@ -776,6 +777,26 @@ export function ActionsSelectionRole({
                     </div>
                   ))}
               </div>
+              {(() => {
+                const premier = entries.find((e) => selected.has(e.id) && joignable(e));
+                return (
+                  <BoutonEssai
+                    projetId={projetId}
+                    pour={premier ? nomComplet(premier.figurants) : null}
+                    disabled={!bulkMessage.trim() || aCompleter}
+                    roleId={role.id}
+                    message={() => {
+                      if (!premier) return null;
+                      const tk = { ...tokens(premier), lien: LIEN_PERSONNEL };
+                      return {
+                        sujet: sujetPourMail(substituteTokens(bulkSubject, tk), premier.figurants),
+                        corps: substituteTokens(bulkMessage, tk),
+                        html: substituteTokensHtml(bulkMessage, tk, { bold: ["role", "projet"], italic: ["signature"] }),
+                      };
+                    }}
+                  />
+                );
+              })()}
               <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
                 <Button type="button" variant="ghost" onClick={() => setMessageOuvert(false)}>
                   Fermer

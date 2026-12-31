@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { ContactIcons } from "@/components/ui/contact-icons";
 import { rowTokens, type Row, type MessageRow } from "@/components/bookings/bookings-table";
+import { BoutonEssai, LIEN_PERSONNEL } from "@/components/messages/bouton-essai";
 import { substituteTokens } from "@/lib/bookings/convocation";
 import { STATUTS, statutTone, type BookingStatut } from "@/lib/bookings/types";
 import { bulkUpdateBookings, recordBookingMessage } from "@/lib/bookings/actions";
@@ -1163,7 +1164,7 @@ function Ecrire({
                   </span>
                 )}
                 <p className="whitespace-pre-wrap break-words border-t border-border pt-2">
-                  {texteFinal(corps, apercu, journeeLieu, avecAccuse, "(son lien personnel)")}
+                  {texteFinal(corps, apercu, journeeLieu, avecAccuse, LIEN_PERSONNEL)}
                 </p>
                 {pieces.length > 0 && (
                   <span className="text-xs text-text-muted">
@@ -1171,6 +1172,18 @@ function Ecrire({
                   </span>
                 )}
               </div>
+              {!texto && etape === "ecrire" && (
+                <BoutonEssai
+                  projetId={projetId}
+                  pour={nomComplet(apercu.figurants)}
+                  disabled={!corps.trim()}
+                  pieceIds={pieces.map((p) => p.id)}
+                  message={() => ({
+                    sujet: substituteTokens(sujet, rowTokens(apercu, journeeLieu)),
+                    corps: texteFinal(corps, apercu, journeeLieu, avecAccuse, LIEN_PERSONNEL),
+                  })}
+                />
+              )}
               {vides.map((v) => (
                 <p key={v.variable} role="status" className="text-sm font-semibold text-danger">
                   ⚠ {`{${v.variable}}`} est vide pour {v.nb === n ? "tout le monde" : `${v.nb} personne${v.nb > 1 ? "s" : ""}`} : le message
