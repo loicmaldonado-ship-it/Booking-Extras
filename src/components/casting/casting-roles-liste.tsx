@@ -17,6 +17,8 @@ import { creerOnglet, renommerOnglet, supprimerOnglet, rangerRoles } from "@/lib
 import { setCastingRolePosition, updateCastingRoleVisiblePartage, updateCastingRolesVisiblePartage } from "@/lib/casting/actions";
 import { ouvrirRolesAuxAgents } from "@/lib/casting/agents-actions";
 import { CASTING_MODE_LABELS, type CastingMode, type CategorieCachet } from "@/lib/casting/types";
+import { useOuvertes } from "@/components/casting/selftapes-vues";
+import { phraseARegarder } from "@/lib/casting/selftapes-vues-regles";
 import { cn } from "@/lib/cn";
 import { MEMOIRE_DUREE_MS } from "@/lib/memoire-sections";
 
@@ -57,6 +59,8 @@ export type ItemRole = {
   compte: { aTraiter: number; valides: number };
   // Date limite d'envoi et selftapes manquantes (30/12/2026) : « Selftapes avant le 14/01 : il en manque 5 ».
   echeance: Echeance | null;
+  // Selftapes que la personne connectée n'a pas encore ouvertes (31/12/2026), avec leur date d'envoi.
+  aRegarder: { entryId: string; envoiDu: string }[];
   // Avis du réal reçus sur les profils du rôle (27/12/2026) : visibles sans ouvrir la carte.
   avisReel: CompteAvis;
   // « Prénom NOM » de tous les profils du rôle : la recherche les trouve aussi (10/12/2026).
@@ -166,6 +170,8 @@ export function CastingRolesListe({
   const vueEffective: Vue = vue === "all" || vue === "none" || onglets.some((o) => o.id === vue) ? vue : "all";
   const ongletCourant = onglets.find((o) => o.id === vueEffective) ?? null;
   const ouvertAuxAgents = (it: ItemRole) => (it.id in agentsOuverts ? agentsOuverts[it.id] : it.ouvertAgents);
+  const ouvertes = useOuvertes();
+  const resteARegarder = (it: ItemRole) => it.aRegarder.filter((s) => ouvertes.get(s.entryId) !== s.envoiDu).length;
   const estVisible = (it: ItemRole) => (it.id in visibilites ? visibilites[it.id] : it.visible);
   const ongletDe = (it: ItemRole) => (it.id in rangements ? rangements[it.id] : it.ongletId);
   // Dans l'onglet « Le Migrant », inutile de répéter « Le Migrant · » devant chaque rôle importé.
@@ -850,6 +856,7 @@ export function CastingRolesListe({
                     )}
                   </span>
                 )}
+                {phraseARegarder(resteARegarder(it)) && <span className="text-sm font-bold text-text">👀 {phraseARegarder(resteARegarder(it))}</span>}
                 {it.echeance && (
                   <span className={cn("text-sm text-text", it.echeance.urgent ? "w-fit rounded-lg border-2 border-text px-2 py-0.5 font-bold" : "font-semibold")}>
                     ⏰ {it.echeance.texte}

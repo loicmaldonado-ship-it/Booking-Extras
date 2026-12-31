@@ -858,6 +858,7 @@ export function CastingEntryManageCard({
   origine = null,
   indispo = null,
   suivi = null,
+  pasRegardee = false,
   homonymes = null,
   presentiel,
   roleNom = null,
@@ -887,6 +888,8 @@ export function CastingEntryManageCard({
   indispo?: string | null;
   // Dernier échange (« Éléa lui a écrit hier ») et adresse mail qui ne marche pas.
   suivi?: SuiviCarte | null;
+  // Selftape reçue que la personne connectée n'a pas encore ouverte.
+  pasRegardee?: boolean;
   // Même nom qu'un profil de la base (fiche sans compte, proposée par un agent par exemple).
   homonymes?: Homonymes | null;
   // Jour et créneau de présentiel (page Casting) : choisis depuis la carte.
@@ -1151,6 +1154,16 @@ export function CastingEntryManageCard({
         >
           🎥 Selftape envoyée · {formatDayMonth(entry.submitted_at!)}
         </span>
+      )}
+      {pasRegardee && (
+        <button
+          type="button"
+          onClick={onOuvrirMedias}
+          title="Tu n'as pas encore ouvert cette selftape. Chaque membre de l'équipe a son propre suivi."
+          className="self-start rounded-full border-2 border-text bg-ink px-2.5 py-1 text-xs font-bold text-text hover:bg-ink-raised"
+        >
+          👀 Pas encore regardée
+        </button>
       )}
       {homonymes && <AlerteHomonyme homonymes={homonymes} />}
       {/* Couple : le ou la partenaire, avec son visage ; un clic ouvre son aperçu sans quitter le Casting (28/12/2026). */}
