@@ -7,7 +7,8 @@
 // retiré de la carte de départ (le fichier d'origine n'est effacé que si plus aucune carte ne s'en sert).
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkProjetAccess } from "@/lib/auth/session";
+import { checkProjetAccess, getCurrentProfile } from "@/lib/auth/session";
+import { noterSelftapeVue } from "./selftapes-vues";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { nomComplet, trierParNom } from "@/lib/noms";
 import { supprimerFichierPhotoSiOrphelin } from "@/lib/figurants/photos-fichiers";
@@ -153,6 +154,9 @@ export async function envoyerMediasCasting(args: {
       await annulerCopies();
       return { error: "La carte visée n'a pas pu être mise à jour ; rien n'a changé. Réessaie." };
     }
+    // Qui l'a rangée là l'a déjà vue : elle n'est « à regarder » que pour les autres.
+    const moi = majCible.submitted_at ? await getCurrentProfile() : null;
+    if (moi) await noterSelftapeVue(moi.id, cible.id, majCible.submitted_at as string);
   }
   if (photosCopiees.length) {
     const { error } = await supabase.from("figurant_photos").insert(

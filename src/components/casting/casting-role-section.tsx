@@ -15,6 +15,8 @@ import {
   updateAllCastingEntriesVisiblePartage,
   updateCastingRoleVisiblePartage,
 } from "@/lib/casting/actions";
+import { marquerSelftapeVue } from "@/lib/casting/selftapes-vues-actions";
+import { noterOuverte, useOuvertes } from "@/components/casting/selftapes-vues";
 import { cn } from "@/lib/cn";
 import { formatDateLong } from "@/lib/format-date";
 import { CastingEntryManageCard } from "@/components/casting/casting-entry-manage-card";
@@ -85,6 +87,7 @@ export function CastingRoleSection({
   homonymesByEntry,
   indisposByEntry,
   suiviByEntry,
+  aRegarder = [],
   position,
   defaultOpen = false,
 }: {
@@ -113,6 +116,8 @@ export function CastingRoleSection({
   indisposByEntry?: Record<string, string>;
   // Dernier échange et adresse mail qui ne marche pas, par profil.
   suiviByEntry?: Record<string, SuiviCarte>;
+  // Selftapes que la personne connectée n'a pas encore ouvertes.
+  aRegarder?: string[];
   // Position 1-indexée dans l'ordre d'affichage actuel du projet — pas
   // juste role.ordre brut (qui peut être décalé/non contigu) : ce que le
   // champ numéro doit montrer et permettre de changer directement.
@@ -160,6 +165,14 @@ export function CastingRoleSection({
   }
 
 
+  const ouvertes = useOuvertes();
+  // Vidéo lancée dans « ⚖️ Comparer » : comptée comme regardée, comme dans la fenêtre « 🎬 Vidéos / photos ».
+  function regarder(entryId: string) {
+    const envoiDu = entries.find((e) => e.id === entryId)?.submitted_at;
+    if (!envoiDu || ouvertes.get(entryId) === envoiDu) return;
+    noterOuverte(entryId, envoiDu);
+    marquerSelftapeVue(entryId).catch(() => {});
+  }
   const submitted = entries.filter((e) => e.submitted_at).length;
 
   // Profils affichés : filtrés sur un statut si demandé, puis rangés par statut ou par nom. L'aperçu (flèches
@@ -252,6 +265,7 @@ export function CastingRoleSection({
       origine={origineByEntry?.[entry.id] ?? null}
       indispo={indisposByEntry?.[entry.id] ?? null}
       suivi={suiviByEntry?.[entry.id] ?? null}
+      pasRegardee={aRegarder.includes(entry.id) && ouvertes.get(entry.id) !== entry.submitted_at}
       homonymes={homonymesByEntry?.[entry.id] ?? null}
       presentiel={{ place: presentielAssignments.get(entry.figurant_id) ?? null, journees: presentielJournees }}
       onOuvrirMedias={() => setMedias({ entryId: entry.id, nom: nomComplet(entry.figurants) || "—" })}
@@ -627,6 +641,7 @@ export function CastingRoleSection({
       {comparer && peutComparer(selected.size) && (
         <ComparerProfils
           roleNom={role.nom}
+          onRegarder={regarder}
           onClose={() => setComparer(false)}
           profils={entries
             .filter((e) => selected.has(e.id))

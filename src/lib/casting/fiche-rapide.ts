@@ -14,6 +14,7 @@ import { ordonnerPhotos } from "./ordre-photos";
 import { vignetteCasting } from "./vignette";
 import { dateLimiteEffective } from "./date-limite";
 import { attendSelftape } from "./vue-globale";
+import { noterSelftapeVue } from "./selftapes-vues";
 import { nomComplet } from "@/lib/noms";
 import type { BookingStatut } from "@/lib/bookings/types";
 
@@ -108,6 +109,8 @@ export async function chargerFicheRapide(entryId: string): Promise<{ error?: str
   const idVignetteReel = urlVignetteReel ? (photosFiche.get(e.figurant_id)?.find((p) => p.url === urlVignetteReel)?.id ?? null) : null;
 
   const profile = await getCurrentProfile();
+  // La fenêtre montre ses vidéos : cette selftape est regardée, pour la personne connectée seulement.
+  if (profile && e.submitted_at) await noterSelftapeVue(profile.id, e.id, e.submitted_at);
   const horsEquipe = !isOwner(profile) && !!e.figurants?.est_comedien && e.figurants.comedien_pool_id !== comedienPoolIdFor(profile);
   const joignable = !!(e.figurants?.email || e.figurants?.agent_email);
 

@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Image from "@/components/ui/image";
+import { noterOuverte } from "@/components/casting/selftapes-vues";
 import { Modale } from "@/components/ui/modale";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
@@ -191,6 +192,7 @@ export function FicheProfil<P extends Voisin>({
         if (!actif) return;
         if (r.error || !r.fiche) return setErreur(r.error ?? "Profil introuvable.");
         setFiche(r.fiche);
+        if (r.fiche.recueLe) noterOuverte(entryId, r.fiche.recueLe);
         setNotes(r.fiche.notes);
       })
       .catch(() => actif && setErreur("Impossible de charger la fiche : vérifie la connexion."));

@@ -20,19 +20,30 @@ export type ProfilCompare = {
 
 const COLONNES: Record<number, string> = { 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 xl:grid-cols-4" };
 
-export function ComparerProfils({ roleNom, profils, onClose }: { roleNom: string; profils: ProfilCompare[]; onClose: () => void }) {
+export function ComparerProfils({
+  roleNom,
+  profils,
+  onRegarder,
+  onClose,
+}: {
+  roleNom: string;
+  profils: ProfilCompare[];
+  // Une vidéo est lancée : sa selftape compte comme regardée.
+  onRegarder: (id: string) => void;
+  onClose: () => void;
+}) {
   return (
     <Modale titre={`⚖️ Comparer — ${roleNom}`} sousTitre={`${profils.length} profils côte à côte. Rien n'est modifié ici.`} onClose={onClose} tresLarge>
       <div className={cn("grid grid-cols-1 gap-4", COLONNES[profils.length] ?? "md:grid-cols-2")}>
         {profils.map((p) => (
-          <Colonne key={p.id} profil={p} />
+          <Colonne key={p.id} profil={p} onRegarder={onRegarder} />
         ))}
       </div>
     </Modale>
   );
 }
 
-function Colonne({ profil }: { profil: ProfilCompare }) {
+function Colonne({ profil, onRegarder }: { profil: ProfilCompare; onRegarder: (id: string) => void }) {
   const [photo, setPhoto] = useState(0);
   const principale = profil.photos[photo] ?? profil.photos[0] ?? null;
   return (
@@ -76,7 +87,7 @@ function Colonne({ profil }: { profil: ProfilCompare }) {
           {profil.videos.map((v) => (
             <figure key={v.url} className="flex flex-col gap-1">
               <figcaption className="text-xs font-semibold text-text">🎬 {v.label}</figcaption>
-              <video src={v.url} controls preload="metadata" playsInline className="w-full rounded-lg bg-black" />
+              <video src={v.url} onPlay={() => onRegarder(profil.id)} controls preload="metadata" playsInline className="w-full rounded-lg bg-black" />
             </figure>
           ))}
         </div>

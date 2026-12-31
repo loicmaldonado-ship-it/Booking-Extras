@@ -970,7 +970,7 @@ export default function AidePage() {
                 Les rôles s&apos;affichent en <strong className="text-text">cartes</strong> : le numéro et le nom, une
                 bande de portraits des premiers profils (la dernière case compte les autres), où ils en sont (
                 <UI>🎥 à traiter</UI>, <UI>✅ validés</UI>, <UI>⏳ en attente</UI>), la date limite avec ce qui manque (<UI>⏰ Selftapes avant le 14/01 : il en manque
-                5</UI>, encadré la veille et le jour même), l&apos;état du rôle et les réglages{" "}
+                5</UI>, encadré la veille et le jour même), les selftapes que tu n&apos;as pas encore ouvertes (<UI>👀 3 selftapes à regarder</UI>), l&apos;état du rôle et les réglages{" "}
                 <UI>👁️ Visible</UI> / <UI>🤝 Agents</UI>. Clique sur un portrait pour aller droit à ce profil : la
                 carte se déplie et la page descend jusqu&apos;à lui. Clique ailleurs sur la carte pour déplier le rôle
                 sur place, en grand. Tant que tu es dans ce rôle,
@@ -1102,6 +1102,12 @@ export default function AidePage() {
           passée</strong>, le lien se rouvre jusqu&apos;à cette date pour les personnes relancées seulement ; les autres restent
           fermé·es. Une étape de confirmation passe avant l&apos;envoi (par mail, agent en copie). Sur la carte du profil, son
           lien rouvert s&apos;affiche en <UI>🔔 Lien rouvert jusqu&apos;au …</UI>.
+        </Callout>
+        <Callout>
+          <strong className="text-text">👀 Pas encore regardée.</strong> Une selftape reçue que tu n&apos;as pas ouverte porte cette mention sur
+          la carte du profil, et la carte du rôle en donne le nombre. Clique dessus : la vidéo s&apos;ouvre et la mention
+          disparaît. Chacun·e a son suivi : si un·e collègue l&apos;a regardée, elle reste à regarder pour toi. Une nouvelle
+          version envoyée redevient « à regarder ».
         </Callout>
         <Callout>
           <strong className="text-text">🎬 Vidéos / photos : ce que le·la réal voit, profil par profil.</strong> Sur la

@@ -36,6 +36,7 @@ import { MenuDeroulant } from "@/components/ui/menu-deroulant";
 import { CastingRoleSection } from "@/components/casting/casting-role-section";
 import { CastingRolesListe, type EtatRole } from "@/components/casting/casting-roles-liste";
 import { getCurrentProjetId, setCurrentProjet } from "@/lib/projet-context";
+import { selftapesARegarder } from "@/lib/casting/selftapes-vues";
 import { getCurrentProfile, getAccessibleProjetIds, idsOrNone } from "@/lib/auth/session";
 import { isOwner } from "@/lib/auth/owner";
 import { hasSectionAccess } from "@/lib/auth/sections";
@@ -191,6 +192,7 @@ export default async function CastingPage({
     { data: indisposLues },
     echanges,
     mailsRevenus,
+    aRegarder,
   ] = await Promise.all([
     getPhotosByFigurantId(figurantIds),
     getCastingVideoUrlPairsByEntries(
@@ -235,6 +237,7 @@ export default async function CastingPage({
     // Sur chaque carte : « Éléa lui a écrit il y a 2 jours » et « ⚠️ Mail revenu » (30/12/2026).
     derniersEchanges(currentProjetId, figurantIds),
     lireMailsRevenus(filteredEntries.flatMap((e) => [e.figurants?.email, e.figurants?.agent_email])),
+    selftapesARegarder(profile?.id ?? null, filteredEntries),
   ]);
   // Par fiche : « Indisponible le 14/01 » quand une indisponibilité tombe dans les dates de tournage de son rôle.
   const indisposParPersonne = new Map<string, string[]>();
@@ -504,6 +507,7 @@ export default async function CastingPage({
               profils.map((e) => ({ recue: !!e.submitted_at, attendue: attendSelftape(e), datePerso: e.date_limite_perso })),
               maintenant.slice(0, 10)
             ),
+            aRegarder: (entriesByRole.get(role.id) ?? []).flatMap((e) => (e.submitted_at && aRegarder.includes(e.id) ? [{ entryId: e.id, envoiDu: e.submitted_at }] : [])),
             avisReel: compterAvisProfils(profils.map((e) => retourReel.avisParEntry[e.id] ?? [])),
             // Clé obligatoire : la carte part du serveur comme un morceau à part et s'affiche au milieu d'autres
             // éléments ; sans elle, React signale une « key » manquante dans la liste des rôles.
@@ -530,6 +534,7 @@ export default async function CastingPage({
                 homonymesByEntry={homonymesByEntry}
                 indisposByEntry={indisposByEntry}
                 suiviByEntry={suiviByEntry}
+                aRegarder={aRegarder}
                 position={i + 1}
                 defaultOpen
               />
