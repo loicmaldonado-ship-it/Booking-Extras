@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { aideMotDePasseEquipe, messageErreurMotDePasse, motDePasseEquipeAssezLong, MOT_DE_PASSE_EQUIPE_MIN } from "@/lib/auth/mot-de-passe-regles";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 // La session (issue du lien reçu par email) est déjà établie côté serveur
@@ -26,7 +27,7 @@ export function ResetPasswordForm() {
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
-      setError(error.message);
+      setError(messageErreurMotDePasse(error));
       setPending(false);
       return;
     }
@@ -45,13 +46,14 @@ export function ResetPasswordForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
-            minLength={6}
+            minLength={MOT_DE_PASSE_EQUIPE_MIN}
             required
             autoFocus
           />
         </Field>
+        <p className="-mt-2 text-sm text-text-muted">{aideMotDePasseEquipe(password)}</p>
         {error && <p className="text-sm text-danger">{error}</p>}
-        <Button type="submit" disabled={pending || password.length < 6} className="mt-2">
+        <Button type="submit" disabled={pending || !motDePasseEquipeAssezLong(password)} className="mt-2">
           {pending ? "..." : "Changer mon mot de passe"}
         </Button>
       </form>

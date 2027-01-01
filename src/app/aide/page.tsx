@@ -351,6 +351,12 @@ export default function AidePage() {
                 où (ou <UI>Je suis là</UI>) la garde ouverte. À l&apos;expiration, une fenêtre te demande seulement ton
                 mot de passe : tu restes sur la page et rien de ce que tu as écrit n&apos;est perdu.
               </>,
+              <>
+                <strong className="text-text">Ton mot de passe.</strong> Un nouveau mot de passe fait au moins 12
+                caractères : une petite phrase marche très bien. Tu le changes dans <UI>Mon profil</UI>. Après 6 essais
+                ratés, la connexion se bloque 15 minutes ; <UI>Mot de passe oublié ?</UI> t&apos;envoie un lien pour
+                entrer sans attendre.
+              </>,
             ]}
           />
         </div>
