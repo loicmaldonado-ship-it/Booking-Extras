@@ -5,6 +5,13 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { SESSION_STARTED_AT_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session-timeout";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import {
+  consommerLimiteEquipe,
+  rendreLimiteEquipe,
+  MESSAGE_CONNEXION_INDISPONIBLE,
+  MESSAGE_LIMITE_CONNEXION,
+  MESSAGE_LIMITE_OUBLI,
+} from "@/lib/auth/limite-equipe";
 
 export async function signIn(_prevState: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -15,12 +22,18 @@ export async function signIn(_prevState: unknown, formData: FormData) {
     return { error: "Email et mot de passe requis." };
   }
 
+  const limite = await consommerLimiteEquipe("connexion", email);
+  if (limite !== "ok") {
+    return { error: limite === "limite" ? MESSAGE_LIMITE_CONNEXION : MESSAGE_CONNEXION_INDISPONIBLE };
+  }
+
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return { error: "Email ou mot de passe incorrect." };
   }
+  await rendreLimiteEquipe(email);
 
   // Marque le début de session pour la déconnexion forcée au bout d'1h
   // (voir middleware.ts) — indépendant du rafraîchissement silencieux du
@@ -41,6 +54,12 @@ export async function signIn(_prevState: unknown, formData: FormData) {
 export async function requestPasswordReset(_prevState: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "Email requis." };
+
+  // Compté que le compte existe ou non : ce refus ne révèle donc rien sur l'adresse.
+  const limite = await consommerLimiteEquipe("oubli", email);
+  if (limite !== "ok") {
+    return { error: limite === "limite" ? MESSAGE_LIMITE_OUBLI : MESSAGE_CONNEXION_INDISPONIBLE };
+  }
 
   const supabase = await createServerSupabaseClient();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";

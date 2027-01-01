@@ -1,6 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  consommerLimiteEquipe,
+  rendreLimiteEquipe,
+  MESSAGE_CONNEXION_INDISPONIBLE,
+  MESSAGE_LIMITE_CONNEXION,
+} from "@/lib/auth/limite-equipe";
 import { SESSION_STARTED_AT_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session-timeout";
 
 // Reconnexion « sur place » : la session de l'équipe est coupée au bout d'1 h. Plutôt que de renvoyer vers /login
@@ -22,11 +28,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Email et mot de passe requis." }, { status: 400 });
   }
 
+  // Même compteur que la page de connexion : passer par ici ne donne pas d'essais en plus.
+  const limite = await consommerLimiteEquipe("connexion", email);
+  if (limite === "limite") return NextResponse.json({ error: MESSAGE_LIMITE_CONNEXION }, { status: 429 });
+  if (limite !== "ok") return NextResponse.json({ error: MESSAGE_CONNEXION_INDISPONIBLE }, { status: 503 });
+
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     return NextResponse.json({ error: "Email ou mot de passe incorrect." }, { status: 401 });
   }
+  await rendreLimiteEquipe(email);
 
   const debut = Date.now();
   const cookieStore = await cookies();

@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { aideMotDePasseEquipe, messageErreurMotDePasse, motDePasseEquipeAssezLong, MOT_DE_PASSE_EQUIPE_MIN } from "@/lib/auth/mot-de-passe-regles";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 export function AcceptInviteForm() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Refus du mot de passe : affiché dans le formulaire, qui reste ouvert pour réessayer.
+  const [erreurMotDePasse, setErreurMotDePasse] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -46,13 +49,13 @@ export function AcceptInviteForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
-    setError(null);
+    setErreurMotDePasse(null);
 
     const supabase = createBrowserSupabaseClient();
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
-      setError(error.message);
+      setErreurMotDePasse(messageErreurMotDePasse(error));
       setPending(false);
       return;
     }
@@ -87,12 +90,14 @@ export function AcceptInviteForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
-            minLength={6}
+            minLength={MOT_DE_PASSE_EQUIPE_MIN}
             required
             autoFocus
           />
         </Field>
-        <Button type="submit" disabled={pending || password.length < 6} className="mt-2">
+        <p className="-mt-2 text-sm text-text-muted">{aideMotDePasseEquipe(password)}</p>
+        {erreurMotDePasse && <p role="alert" className="text-sm text-danger">{erreurMotDePasse}</p>}
+        <Button type="submit" disabled={pending || !motDePasseEquipeAssezLong(password)} className="mt-2">
           {pending ? "..." : "Créer mon accès"}
         </Button>
       </form>

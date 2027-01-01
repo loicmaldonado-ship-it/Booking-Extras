@@ -10,6 +10,7 @@ import { updateMyAvatar } from "@/lib/auth/avatar-actions";
 import { prepareAvatar } from "@/lib/media/prepare-avatar";
 import { ACCEPT_IMAGES } from "@/lib/media/compress-image";
 import { updateMyProfile } from "@/lib/auth/profile-actions";
+import { aideMotDePasseEquipe, messageErreurMotDePasse, motDePasseEquipeAssezLong, MOT_DE_PASSE_EQUIPE_MIN } from "@/lib/auth/mot-de-passe-regles";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import type { CurrentProfile } from "@/lib/auth/session";
 import { LibelleEnvoi, useEtatEnregistrement } from "@/components/ui/libelle-envoi";
@@ -31,7 +32,7 @@ function ChangePasswordCard() {
 
     setPending(false);
     if (error) {
-      setError(error.message);
+      setError(messageErreurMotDePasse(error));
       return;
     }
     setPassword("");
@@ -48,12 +49,13 @@ function ChangePasswordCard() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
-            minLength={6}
+            minLength={MOT_DE_PASSE_EQUIPE_MIN}
           />
         </Field>
+        <p className="-mt-2 text-sm text-text-muted">{aideMotDePasseEquipe(password)}</p>
         {error && <p className="text-sm text-danger">{error}</p>}
         {success && <p className="text-sm text-turquoise">Mot de passe changé.</p>}
-        <Button type="submit" disabled={pending || password.length < 6} className="w-full sm:w-auto">
+        <Button type="submit" disabled={pending || !motDePasseEquipeAssezLong(password)} className="w-full sm:w-auto">
           {pending ? "..." : "Changer mon mot de passe"}
         </Button>
       </form>

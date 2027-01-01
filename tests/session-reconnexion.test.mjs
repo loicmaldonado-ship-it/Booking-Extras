@@ -19,15 +19,20 @@ function requete({ origine = 'http://localhost', contentType = 'application/json
   };
 }
 
-function route(signIn) {
+function route(signIn, limite = 'ok') {
   const cookiesPosés = [];
+  const rendus = [];
   const mocks = {
     'next/server': { NextResponse: { json: (donnees, init = {}) => ({ donnees, status: init.status ?? 200, headers: init.headers }) } },
     'next/headers': { cookies: async () => ({ set: (...a) => cookiesPosés.push(a) }) },
     '@/lib/supabase/server': { createServerSupabaseClient: async () => ({ auth: { signInWithPassword: signIn } }) },
+    '@/lib/auth/limite-equipe': {
+      consommerLimiteEquipe: async () => limite, rendreLimiteEquipe: async (e) => rendus.push(e),
+      MESSAGE_LIMITE_CONNEXION: 'limite', MESSAGE_CONNEXION_INDISPONIBLE: 'indisponible',
+    },
     '@/lib/auth/session-timeout': { SESSION_STARTED_AT_COOKIE: 'session_started_at', SESSION_MAX_AGE_SECONDS: 3600 },
   };
-  return { POST: compiler('../src/app/auth/reconnecter/route.ts', mocks).POST, cookiesPosés };
+  return { POST: compiler('../src/app/auth/reconnecter/route.ts', mocks).POST, cookiesPosés, rendus };
 }
 
 test('reconnexion : mot de passe correct → session rouverte et début de session remis à zéro', async () => {
@@ -46,6 +51,24 @@ test('reconnexion : mauvais mot de passe → 401, aucun cookie de session posé'
   const reponse = await POST(requete({ corps: { email: 'a@b.fr', password: 'faux' } }));
   assert.equal(reponse.status, 401);
   assert.equal(cookiesPosés.length, 0);
+});
+
+test('reconnexion : trop d’essais ou base muette → mot de passe jamais vérifié', async () => {
+  for (const [etat, statut] of [['limite', 429], ['indisponible', 503]]) {
+    let essais = 0;
+    const { POST, cookiesPosés, rendus } = route(async () => { essais++; return { error: null }; }, etat);
+    assert.equal((await POST(requete({ corps: { email: 'a@b.fr', password: 'x' } }))).status, statut);
+    assert.deepEqual([essais, cookiesPosés.length, rendus.length], [0, 0, 0]);
+  }
+});
+
+test('reconnexion : l’essai n’est rendu que si le mot de passe est bon', async () => {
+  const bon = route(async () => ({ error: null }));
+  await bon.POST(requete({ corps: { email: 'a@b.fr', password: 'x' } }));
+  assert.equal(bon.rendus.length, 1);
+  const faux = route(async () => ({ error: new Error('non') }));
+  await faux.POST(requete({ corps: { email: 'a@b.fr', password: 'x' } }));
+  assert.equal(faux.rendus.length, 0);
 });
 
 test('reconnexion : autre origine, corps non JSON ou champs manquants refusés', async () => {
