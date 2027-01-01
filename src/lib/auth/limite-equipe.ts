@@ -7,7 +7,7 @@ type Usage = "connexion" | "oubli";
 export type EtatLimite = "ok" | "limite" | "indisponible";
 
 export const MESSAGE_LIMITE_CONNEXION =
-  "Trop d'essais ratés. Attends 15 minutes, ou utilise « Mot de passe oublié ? » sur la page de connexion.";
+  "Trop d'essais ratés. Attends 15 minutes, ou utilise « Mot de passe oublié ? » sur la page de connexion.";
 export const MESSAGE_LIMITE_OUBLI = "Trop de demandes en peu de temps. Regarde tes mails, ou réessaie dans 15 minutes.";
 export const MESSAGE_CONNEXION_INDISPONIBLE = "Connexion momentanément indisponible. Réessaie dans un instant.";
 
